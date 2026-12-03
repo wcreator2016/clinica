@@ -1,0 +1,70 @@
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { ErrorApi, pedir, type Usuario } from '@/api/cliente';
+import { almacen } from './almacen';
+
+interface ContextoSesion {
+  cargando: boolean;
+  token: string | null;
+  usuario: Usuario | null;
+  iniciar: (correo: string, clave: string) => Promise<void>;
+  registrar: (datos: { nombre: string; correo: string; clave: string; telefono?: string; cedula?: string }) => Promise<void>;
+  cerrar: () => Promise<void>;
+}
+
+const Contexto = createContext<ContextoSesion | null>(null);
+
+export function ProveedorSesion({ children }: { children: ReactNode }) {
+  const [cargando, setCargando] = useState(true);
+  const [token, setToken] = useState<string | null>(null);
+  const [usuario, setUsuario] = useState<Usuario | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const guardado = await almacen.leer();
+        if (guardado) {
+          const yo = await pedir<Usuario>('/auth/yo', { token: guardado });
+          setToken(guardado);
+          setUsuario(yo);
+        }
+      } catch (error) {
+        // Sesión caducada: se olvida. Sin conexión: se conserva para reintentar.
+        if (error instanceof ErrorApi && error.estado === 401) await almacen.borrar();
+      } finally {
+        setCargando(false);
+      }
+    })();
+  }, []);
+
+  const guardar = useCallback(async (respuesta: { token: string; usuario: Usuario }) => {
+    await almacen.guardar(respuesta.token);
+    setToken(respuesta.token);
+    setUsuario(respuesta.usuario);
+  }, []);
+
+  const valor = useMemo<ContextoSesion>(
+    () => ({
+      cargando,
+      token,
+      usuario,
+      iniciar: async (correo, clave) =>
+        guardar(await pedir('/auth/sesion', { metodo: 'POST', cuerpo: { correo, clave } })),
+      registrar: async (datos) => guardar(await pedir('/auth/registro', { metodo: 'POST', cuerpo: datos })),
+      cerrar: async () => {
+        if (token) await pedir('/auth/sesion', { metodo: 'DELETE', token }).catch(() => undefined);
+        await almacen.borrar();
+        setToken(null);
+        setUsuario(null);
+      },
+    }),
+    [cargando, token, usuario, guardar],
+  );
+
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+}
+
+export function useSesion(): ContextoSesion {
+  const valor = useContext(Contexto);
+  if (!valor) throw new Error('useSesion fuera de ProveedorSesion');
+  return valor;
+}

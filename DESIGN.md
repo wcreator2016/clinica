@@ -1,0 +1,291 @@
+---
+name: Clinic
+description: Citas médicas en Venezuela con un estilo sereno, cálido y legible.
+colors:
+  fondo: "#F3F2EE"
+  superficie: "#FDFDFB"
+  superficie-2: "#F6F5F1"
+  linea: "#E3E2DC"
+  tinta: "#1B2233"
+  tinta-hover: "#2E3650"
+  tinta-2: "#3A4152"
+  tenue: "#5A6070"
+  sobre-tinta: "#FFFFFF"
+  agua: "#78CDBE"
+  agua-hover: "#62C2B1"
+  agua-suave: "#DAF1EC"
+  agua-texto: "#0A6557"
+  lavado-melocoton: "#FCDFCB"
+  lavado-mantequilla: "#FBE6BF"
+  lavado-menta: "#D4EEDB"
+  lavado-cielo: "#D7E4F8"
+  lavado-agua: "#CCEDEE"
+  estado-pendiente-fondo: "#FBE6BF"
+  estado-pendiente-texto: "#7A4F00"
+  estado-confirmada-fondo: "#D4EEDB"
+  estado-confirmada-texto: "#1D6B3A"
+  estado-cambio-fondo: "#D7E4F8"
+  estado-cambio-texto: "#1F4F99"
+  estado-cerrada-fondo: "#F6DAD5"
+  estado-cerrada-texto: "#9B2C1F"
+  estado-neutro-fondo: "#E8E7E2"
+  estado-neutro-texto: "#3A4152"
+  error: "#B42318"
+typography:
+  display:
+    fontFamily: "Urbanist, system-ui, sans-serif"
+    fontSize: "32px"
+    fontWeight: 600
+    lineHeight: 1.15
+    letterSpacing: "-0.01em"
+  titulo:
+    fontFamily: "Urbanist, system-ui, sans-serif"
+    fontSize: "24px"
+    fontWeight: 600
+    lineHeight: 1.2
+  subtitulo:
+    fontFamily: "Urbanist, system-ui, sans-serif"
+    fontSize: "20px"
+    fontWeight: 600
+    lineHeight: 1.3
+  encabezado:
+    fontFamily: "Urbanist, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 600
+    lineHeight: 1.35
+  cuerpo:
+    fontFamily: "Urbanist, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 500
+    lineHeight: 1.5
+  cuerpo-sm:
+    fontFamily: "Urbanist, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 500
+    lineHeight: 1.45
+  etiqueta:
+    fontFamily: "Urbanist, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 600
+    lineHeight: 1.3
+    letterSpacing: "0.01em"
+rounded:
+  sm: "10px"
+  md: "14px"
+  lg: "20px"
+  xl: "26px"
+  full: "999px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "24px"
+  xl: "32px"
+  2xl: "48px"
+components:
+  boton-primario:
+    backgroundColor: "{colors.tinta}"
+    textColor: "{colors.sobre-tinta}"
+    typography: "{typography.encabezado}"
+    rounded: "{rounded.md}"
+    padding: "0 20px"
+    height: "48px"
+  boton-primario-hover:
+    backgroundColor: "{colors.tinta-hover}"
+  boton-secundario:
+    backgroundColor: "{colors.superficie}"
+    textColor: "{colors.tinta}"
+    typography: "{typography.encabezado}"
+    rounded: "{rounded.md}"
+    padding: "0 20px"
+    height: "48px"
+  boton-acento:
+    backgroundColor: "{colors.agua}"
+    textColor: "{colors.tinta}"
+    typography: "{typography.encabezado}"
+    rounded: "{rounded.md}"
+    padding: "0 20px"
+    height: "48px"
+  boton-acento-hover:
+    backgroundColor: "{colors.agua-hover}"
+  chip:
+    backgroundColor: "{colors.superficie}"
+    textColor: "{colors.tinta-2}"
+    typography: "{typography.cuerpo-sm}"
+    rounded: "{rounded.sm}"
+    padding: "0 14px"
+    height: "40px"
+  chip-activo:
+    backgroundColor: "{colors.agua}"
+    textColor: "{colors.tinta}"
+    typography: "{typography.cuerpo-sm}"
+    rounded: "{rounded.sm}"
+    padding: "0 14px"
+    height: "40px"
+  campo:
+    backgroundColor: "{colors.superficie}"
+    textColor: "{colors.tinta}"
+    typography: "{typography.cuerpo}"
+    rounded: "{rounded.md}"
+    padding: "0 16px"
+    height: "52px"
+  tarjeta:
+    backgroundColor: "{colors.superficie}"
+    textColor: "{colors.tinta}"
+    rounded: "{rounded.lg}"
+    padding: "16px"
+  tarjeta-cabecera-medico:
+    backgroundColor: "{colors.lavado-melocoton}"
+    rounded: "{rounded.md}"
+    height: "96px"
+  insignia-estado:
+    backgroundColor: "{colors.estado-pendiente-fondo}"
+    textColor: "{colors.estado-pendiente-texto}"
+    typography: "{typography.etiqueta}"
+    rounded: "{rounded.full}"
+    padding: "4px 10px"
+---
+
+# Design System: Clinic
+
+## Overview
+
+**Sereno, cálido y legible.** Clinic tiene que transmitir calma a un paciente que busca médico y orden a un médico que gestiona su agenda entre consultas. No es una interfaz clínica y fría ni una app de moda: es un fondo de piedra cálida, tarjetas claras muy redondeadas, una tinta azul casi negra para lo importante y un verde agua como único acento.
+
+Referencia de partida: la plantilla comercial «Curava» (demo de codeandchill.store). **Clinic toma su lenguaje (paleta cálida, formas redondeadas, tipografía geométrica, lavados pastel detrás de cada médico), no su código, sus ilustraciones ni su composición exacta.** Los valores de este archivo son propios y están ajustados a nuestras reglas de accesibilidad.
+
+Modo de las superficies: casi toda la app es **Operate** (pedir cita, gestionar agenda, administrar). Aquí la marca vive en los detalles precisos (color, radio, ritmo) y no en efectos. Los patrones que el usuario ya conoce de su móvil se respetan.
+
+Plataformas: Expo (React Native) para Android, iPhone y web, con un mismo sistema de tokens. La web del administrador usa los mismos tokens con más densidad.
+
+## Colors
+
+### Primary
+- **Tinta** (`tinta`): texto principal, botones principales, barra de navegación lateral en web. Es el color de la acción: «Reservar», «Confirmar», «Guardar».
+- **Tinta secundaria** (`tinta-2`) y **tenue** (`tenue`): texto de apoyo y metadatos. `tenue` sobre `fondo` cumple 4,5:1; no se usa nada más claro para texto.
+
+### Secondary
+- **Agua** (`agua`): el único acento. Se usa como **relleno** (chip activo, pestaña activa, botón de acento, indicador de selección) siempre con texto `tinta` encima. **Nunca como color de texto sobre fondo claro**: para texto o iconos con acento se usa `agua-texto`.
+- **Agua suave** (`agua-suave`): fondo de selección y de avisos no leídos.
+
+### Neutral
+- **Fondo** (`fondo`): piedra cálida, el lienzo de todas las pantallas.
+- **Superficie** (`superficie`, `superficie-2`): tarjetas, campos y hojas inferiores.
+- **Línea** (`linea`): separadores y bordes de campos.
+
+### Lavados
+`lavado-melocoton`, `lavado-mantequilla`, `lavado-menta`, `lavado-cielo` y `lavado-agua` van **solo detrás de la foto o las iniciales de cada médico**, rotando por médico de forma estable (el mismo médico siempre con el mismo lavado). Dan calidez sin decorar el resto de la interfaz.
+
+### Estados de la cita
+Cada estado tiene fondo y texto propios, **siempre con icono y palabra**; nunca se distingue solo por color:
+
+| Estado | Tokens | Icono orientativo |
+|---|---|---|
+| Pendiente | `estado-pendiente-*` | reloj |
+| Confirmada | `estado-confirmada-*` | marca de verificación |
+| Cambio propuesto | `estado-cambio-*` | flechas de intercambio |
+| Rechazada, vencida, cancelada | `estado-cerrada-*` | círculo con aspa |
+| Atendida, no asistió | `estado-neutro-*` | marca o guion |
+
+### Named Rules
+- **Un solo acento.** El verde agua es la única nota de color de la interfaz; los lavados pastel solo acompañan al médico.
+- **El color nunca va solo.** Estados, errores y selección llevan siempre texto o icono además del color.
+
+## Typography
+
+Una sola familia: **Urbanist** (Google Fonts, licencia libre OFL), con `system-ui` como respaldo. Pesos 500 para texto y 600 para títulos; nunca menos de 500 en texto corrido, porque Urbanist en 400 se queda fino en pantallas modestas.
+
+### Hierarchy
+- `display` 32 px: título de pantalla principal («Busca tu médico», «Agenda de hoy»).
+- `titulo` 24 px: título de pantalla secundaria y nombre del médico en su perfil.
+- `subtitulo` 20 px: secciones dentro de una pantalla.
+- `encabezado` 17 px: nombre del médico en tarjetas, botones, encabezados de lista.
+- `cuerpo` 16 px: **tamaño base**. Todo el texto que hay que leer.
+- `cuerpo-sm` 14 px: metadatos (especialidad, consultorio, hora siguiente).
+- `etiqueta` 13 px: insignias de estado y contadores. Es el mínimo absoluto.
+
+### Named Rules
+- **Base de 16 px.** La plantilla de referencia usa 14 px; Clinic sube a 16 px porque la usan personas mayores.
+- **El texto crece con el sistema.** Se respeta el tamaño de letra del teléfono (Dynamic Type y escala de Android); los diseños deben aguantar hasta un 130 % sin cortar textos.
+- **Horas y fechas en formato venezolano**: «mar. 24 nov., 10:30 a. m.», cifras alineadas en listas de agenda.
+
+## Layout
+
+- **Móvil primero.** Margen lateral de 16 px, separación entre tarjetas de 16 px, separación entre secciones de 24 a 32 px.
+- **Zonas táctiles de al menos 48 × 48 px** (más que el mínimo habitual de 44, por los usuarios mayores), con 8 px entre elementos tocables.
+- **Navegación en móvil:** barra inferior con un máximo de 5 destinos por rol.
+  - Paciente: Inicio, Mapa, Mis citas, Avisos, Perfil.
+  - Médico: Agenda, Solicitudes, Pacientes, Avisos, Perfil.
+- **Navegación en web y tableta:** barra lateral estrecha de color `tinta` con iconos y nombre visible al pasar o al ampliar; el contenido en una columna de hasta 1200 px. El administrador solo usa web.
+- **Listas de médicos:** una columna en móvil, rejilla de 2 a 3 tarjetas en web.
+- **Respetar las zonas seguras** (muesca, barra de gestos) en Android e iPhone.
+
+## Elevation & Depth
+
+Profundidad suave y escasa: la jerarquía la dan el color de superficie y el espacio, no las sombras.
+- **Tarjeta en reposo:** sombra muy suave y larga (`0 1px 2px` de tinta al 5 % más `0 14px 30px -20px` de tinta al 30 %).
+- **Hoja inferior, diálogo o menú:** una sombra más marcada (`0 2px 6px` al 8 % más `0 30px 60px -24px` al 40 %).
+- **Campos y chips:** sin sombra, con borde `linea`.
+- En Android se traduce a `elevation` baja (1 a 3) para no ensuciar el fondo.
+
+## Shapes
+
+- `lg` (20 px): tarjetas y hojas inferiores. Es la forma característica de Clinic.
+- `md` (14 px): botones, campos y la cabecera lavada de la tarjeta del médico.
+- `sm` (10 px): chips y elementos pequeños.
+- `full`: insignias de estado, avatares y botón de favorito.
+- Foto del médico en círculo, con un borde blanco de 3 px sobre su lavado.
+
+## Components
+
+### Buttons
+- **Primario** (`boton-primario`): fondo tinta, texto blanco, 48 px de alto. Una sola acción primaria por pantalla («Reservar», «Confirmar cita»).
+- **Secundario** (`boton-secundario`): superficie con borde `linea`, texto tinta («Ver perfil», «Cómo llegar»).
+- **Acento** (`boton-acento`): verde agua con texto tinta, para acciones positivas de bajo riesgo dentro de una tarjeta.
+- Acciones destructivas («Cancelar cita», «Rechazar»): botón secundario con texto `error` y confirmación previa.
+- Estado de carga dentro del propio botón; nunca se deja pulsar dos veces (la API además es idempotente).
+
+### Chips
+- Filtros de especialidad con icono y texto. Activo: relleno `agua` y texto tinta. Fila con desplazamiento horizontal en móvil.
+
+### Cards / Containers
+**Tarjeta de médico** (componente característico):
+- Cabecera con lavado pastel y la foto en círculo; si no hay foto, **iniciales** sobre el lavado (nunca una foto de archivo).
+- Nombre (`encabezado`), especialidad y consultorio (`cuerpo-sm`, `tenue`) con icono de ubicación.
+- Pie separado por una línea: «Próxima hora: mar. 24 nov., 10:30» y botón «Reservar».
+- Sin estrellas ni número de valoraciones mientras las valoraciones no estén decididas; sin etiqueta de vídeo (fuera de alcance).
+
+**Tarjeta de cita:** fecha y hora grandes, médico, consultorio, insignia de estado y la acción que toque en ese estado («Cómo llegar», «Responder propuesta», «Cancelar»).
+
+**Aviso en la bandeja:** fondo `agua-suave` si no está leído, icono según el destino, texto y hora relativa; al tocarlo abre su destino.
+
+### Inputs / Fields
+- 52 px de alto, etiqueta visible encima (nunca solo el texto de ejemplo), ayuda debajo y error junto al campo en color `error` con icono.
+- Buscador con icono de lupa y botón para borrar.
+- Teclado adecuado a cada campo (teléfono, número de cédula, correo).
+
+### Navigation
+- Pestañas subrayadas dentro de una pantalla («Todos», «Guardados», «Consultorios»), con la pestaña activa subrayada en `agua` y texto tinta en peso 600.
+- Barra inferior en móvil y barra lateral en web, como en Layout.
+
+### Mapa
+- MapLibre con un estilo de mapa claro y desaturado acorde al fondo piedra; chinchetas en `tinta` con el consultorio seleccionado en `agua`.
+- Hoja inferior con la tarjeta del consultorio y el botón «Cómo llegar».
+- Atribución «© OpenStreetMap» siempre visible.
+
+## Do's and Don'ts
+
+### Do:
+- Usar el fondo piedra y las tarjetas claras redondeadas en todas las pantallas.
+- Mantener una sola acción primaria en tinta por pantalla.
+- Acompañar todo estado de cita con icono y palabra.
+- Mostrar como pendiente lo que no tenemos: iniciales en vez de fotos, «Sin horas disponibles esta semana» en vez de huecos inventados.
+- Respetar `prefers-reduced-motion` y la escala de texto del sistema. Animaciones cortas (150 a 250 ms) con una curva suave de salida, solo para dar continuidad (abrir una hoja, cambiar de pestaña).
+
+### Don't:
+- No copiar código, ilustraciones, fotos ni la composición exacta de la plantilla Curava; tampoco su barra lateral con muesca curva.
+- No usar el verde agua como color de texto sobre fondos claros.
+- No usar texto por debajo de 13 px ni texto corrido por debajo de 16 px.
+- No mostrar estrellas, valoraciones ni consulta por vídeo hasta que se decidan.
+- No usar fotos de médicos de archivo ni datos de ejemplo que parezcan reales.
+- No añadir más colores de acento ni degradados decorativos.

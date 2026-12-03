@@ -1,0 +1,72 @@
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
+import type { FastifyReply } from 'fastify';
+import { ZodError } from 'zod';
+
+/**
+ * Error de negocio con un código estable (para la app) y un mensaje en
+ * español listo para mostrar al usuario.
+ */
+export class ErrorNegocio extends HttpException {
+  constructor(
+    readonly codigo: string,
+    mensaje: string,
+    estado: HttpStatus = HttpStatus.CONFLICT,
+    readonly detalle?: unknown,
+  ) {
+    super({ error: codigo, mensaje, ...(detalle === undefined ? {} : { detalle }) }, estado);
+  }
+}
+
+/** Respuestas de error uniformes: `{ error, mensaje, detalle? }`. */
+@Catch()
+export class FiltroErrores implements ExceptionFilter {
+  private readonly logger = new Logger('Errores');
+
+  catch(excepcion: unknown, host: ArgumentsHost): void {
+    const respuesta = host.switchToHttp().getResponse<FastifyReply>();
+
+    if (excepcion instanceof ZodError) {
+      respuesta.status(HttpStatus.BAD_REQUEST).send({
+        error: 'datos_invalidos',
+        mensaje: 'Revisa los datos enviados.',
+        detalle: excepcion.issues.map((i) => ({ campo: i.path.join('.'), problema: i.message })),
+      });
+      return;
+    }
+
+    if (excepcion instanceof HttpException) {
+      const cuerpo = excepcion.getResponse();
+      const estado = excepcion.getStatus();
+      if (typeof cuerpo === 'object' && cuerpo !== null && 'error' in cuerpo && 'mensaje' in cuerpo) {
+        respuesta.status(estado).send(cuerpo);
+      } else {
+        respuesta.status(estado).send({ error: 'error_http', mensaje: excepcion.message });
+      }
+      return;
+    }
+
+    this.logger.error(excepcion);
+    respuesta.status(HttpStatus.INTERNAL_SERVER_ERROR).send({
+      error: 'error_interno',
+      mensaje: 'Algo salió mal. Inténtalo de nuevo en unos minutos.',
+    });
+  }
+}
+
+/** Código de PostgreSQL de una violación de restricción de exclusión. */
+export const PG_EXCLUSION = '23P01';
+/** Código de PostgreSQL de una violación de unicidad. */
+export const PG_UNICO = '23505';
+
+export function codigoPg(error: unknown): string | undefined {
+  return typeof error === 'object' && error !== null && 'code' in error
+    ? String((error as { code: unknown }).code)
+    : undefined;
+}

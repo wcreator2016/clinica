@@ -1,0 +1,18 @@
+{
+  "name": "clinic",
+  "private": true,
+  "description": "Clinic: plataforma de citas médicas (Venezuela). App Expo y API NestJS.",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "db:up": "wsl docker compose up -d --wait",
+    "db:down": "wsl docker compose down",
+    "api": "npm run dev -w @clinic/api",
+    "app": "npm run start -w @clinic/app",
+    "test": "npm run test -w @clinic/api"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

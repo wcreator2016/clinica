@@ -1,0 +1,28 @@
+import { DynamicModule, Module } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { AuthController } from './auth/auth.controller';
+import { GuardiaSesion } from './auth/auth.guard';
+import { AuthService } from './auth/auth.service';
+import { CitasController } from './citas/citas.controller';
+import { CitasService } from './citas/citas.service';
+import { FiltroErrores } from './comun/errores';
+import { DbModule } from './db/db.module';
+import { DirectorioController } from './directorio/directorio.controller';
+import { SaludController } from './salud.controller';
+
+@Module({})
+export class AppModule {
+  static con(databaseUrl: string): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [DbModule.con(databaseUrl)],
+      controllers: [SaludController, AuthController, CitasController, DirectorioController],
+      providers: [
+        AuthService,
+        CitasService,
+        { provide: APP_GUARD, useClass: GuardiaSesion },
+        { provide: APP_FILTER, useClass: FiltroErrores },
+      ],
+    };
+  }
+}

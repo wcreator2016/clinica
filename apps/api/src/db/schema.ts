@@ -1,0 +1,495 @@
+/**
+ * Esquema de la base de datos (modelo de datos v7, docs/proyecto.md sección 6 y 10).
+ *
+ * Lo que Drizzle no sabe expresar (restricciones de exclusión, Row Level Security,
+ * comprobaciones con rangos) está en la migración SQL escrita a mano
+ * `drizzle/0001_reglas.sql`.
+ */
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  customType,
+  date,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  time,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+/** Rango de fechas y horas con zona horaria de PostgreSQL, en texto: `[inicio,fin)`. */
+const tstzrange = customType<{ data: string }>({
+  dataType() {
+    return 'tstzrange';
+  },
+});
+
+/** Punto geográfico de PostGIS (longitud, latitud en WGS 84). */
+const geographyPoint = customType<{ data: string }>({
+  dataType() {
+    return 'geography(Point,4326)';
+  },
+});
+
+const ahora = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+const id = () => uuid().primaryKey().defaultRandom();
+
+// ---------------------------------------------------------------------------
+// Tipos enumerados: los estados no admiten texto libre (10.5).
+// ---------------------------------------------------------------------------
+export const rolUsuario = pgEnum('rol_usuario', ['paciente', 'medico', 'admin']);
+export const estadoMedico = pgEnum('estado_medico', ['pendiente', 'aprobado', 'rechazado', 'suspendido']);
+export const tipoHora = pgEnum('tipo_hora', ['automatica', 'flexible']);
+export const estadoCita = pgEnum('estado_cita', [
+  'pendiente',
+  'confirmada',
+  'cambio_propuesto',
+  'rechazada',
+  'vencida',
+  'cancelada',
+  'atendida',
+  'no_asistio',
+]);
+export const actor = pgEnum('actor', ['paciente', 'medico', 'sistema']);
+export const estadoCambio = pgEnum('estado_cambio', ['pendiente', 'aceptado', 'rechazado', 'vencido', 'retirado']);
+export const estadoNota = pgEnum('estado_nota', ['borrador', 'firmada']);
+export const estadoAdjunto = pgEnum('estado_adjunto', ['subiendo', 'listo', 'fallido']);
+export const tipoAcceso = pgEnum('tipo_acceso', ['resumen_paciente', 'nota', 'adjunto']);
+export const resultadoAcceso = pgEnum('resultado_acceso', ['permitido', 'denegado']);
+export const tipoAviso = pgEnum('tipo_aviso', ['cita', 'cuenta_medico', 'suscripcion']);
+export const destinoAviso = pgEnum('destino_aviso', ['cita', 'perfil', 'suscripcion']);
+export const canalAviso = pgEnum('canal_aviso', ['app', 'correo']);
+export const estadoEnvio = pgEnum('estado_envio', ['pendiente', 'enviando', 'enviado', 'fallido', 'descartado']);
+export const plataforma = pgEnum('plataforma', ['android', 'ios', 'web']);
+export const conceptoPago = pgEnum('concepto_pago', ['suscripcion', 'anticipo']);
+export const moneda = pgEnum('moneda', ['VES', 'USD']);
+export const metodoPago = pgEnum('metodo_pago', ['pago_movil', 'transferencia', 'zelle', 'efectivo', 'otro']);
+export const origenPago = pgEnum('origen_pago', ['manual', 'pasarela']);
+
+// ---------------------------------------------------------------------------
+// Cuentas
+// ---------------------------------------------------------------------------
+export const usuario = pgTable(
+  'usuario',
+  {
+    id: id(),
+    rol: rolUsuario().notNull(),
+    nombre: text().notNull(),
+    correo: text().notNull(),
+    telefono: text(),
+    claveHash: text().notNull(),
+    creadoEn: ahora(),
+  },
+  (t) => [uniqueIndex('usuario_correo_unico').on(sql`lower(${t.correo})`)],
+);
+
+/** Sesiones iniciadas. Se guarda solo el hash del token, nunca el token. */
+export const sesion = pgTable(
+  'sesion',
+  {
+    id: id(),
+    usuarioId: uuid().notNull().references(() => usuario.id, { onDelete: 'cascade' }),
+    tokenHash: text().notNull().unique(),
+    creadaEn: ahora(),
+    expiraEn: timestamp({ withTimezone: true }).notNull(),
+    revocadaEn: timestamp({ withTimezone: true }),
+  },
+  (t) => [index('sesion_usuario').on(t.usuarioId)],
+);
+
+export const paciente = pgTable('paciente', {
+  usuarioId: uuid()
+    .primaryKey()
+    .references(() => usuario.id, { onDelete: 'cascade' }),
+  cedula: text(),
+  fechaNacimiento: date(),
+});
+
+export const medico = pgTable('medico', {
+  usuarioId: uuid()
+    .primaryKey()
+    .references(() => usuario.id, { onDelete: 'cascade' }),
+  estado: estadoMedico().notNull().default('pendiente'),
+  creadoEn: ahora(),
+});
+
+export const especialidad = pgTable('especialidad', {
+  id: id(),
+  nombre: text().notNull().unique(),
+});
+
+export const medicoEspecialidad = pgTable(
+  'medico_especialidad',
+  {
+    medicoId: uuid()
+      .notNull()
+      .references(() => medico.usuarioId, { onDelete: 'cascade' }),
+    especialidadId: uuid()
+      .notNull()
+      .references(() => especialidad.id),
+  },
+  (t) => [primaryKey({ columns: [t.medicoId, t.especialidadId] })],
+);
+
+export const consultorio = pgTable('consultorio', {
+  id: id(),
+  nombre: text().notNull(),
+  direccion: text().notNull(),
+  ubicacion: geographyPoint().notNull(),
+  creadoEn: ahora(),
+});
+
+export const medicoConsultorio = pgTable(
+  'medico_consultorio',
+  {
+    id: id(),
+    medicoId: uuid()
+      .notNull()
+      .references(() => medico.usuarioId),
+    consultorioId: uuid()
+      .notNull()
+      .references(() => consultorio.id),
+    activo: boolean().notNull().default(true),
+  },
+  (t) => [
+    unique('medico_consultorio_par_unico').on(t.medicoId, t.consultorioId),
+    // Destino de las FK compuestas que obligan a que el médico coincida (10.5).
+    unique('medico_consultorio_id_medico').on(t.id, t.medicoId),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Agenda
+// ---------------------------------------------------------------------------
+/** Bloque semanal de horario. Los turnos se calculan al vuelo (10.1). */
+export const horario = pgTable(
+  'horario',
+  {
+    id: id(),
+    medicoConsultorioId: uuid()
+      .notNull()
+      .references(() => medicoConsultorio.id, { onDelete: 'cascade' }),
+    /** 0 = domingo … 6 = sábado, como `extract(dow)` de PostgreSQL. */
+    diaSemana: smallint().notNull(),
+    inicio: time().notNull(),
+    fin: time().notNull(),
+    duracionMinutos: integer().notNull(),
+    tipo: tipoHora().notNull(),
+  },
+  (t) => [
+    check('horario_dia_valido', sql`${t.diaSemana} between 0 and 6`),
+    check('horario_fin_tras_inicio', sql`${t.fin} > ${t.inicio}`),
+    check('horario_duracion_valida', sql`${t.duracionMinutos} between 5 and 480`),
+    index('horario_por_consultorio').on(t.medicoConsultorioId, t.diaSemana),
+  ],
+);
+
+export const bloqueo = pgTable(
+  'bloqueo',
+  {
+    id: id(),
+    medicoId: uuid()
+      .notNull()
+      .references(() => medico.usuarioId),
+    desde: timestamp({ withTimezone: true }).notNull(),
+    hasta: timestamp({ withTimezone: true }).notNull(),
+    motivo: text(),
+  },
+  (t) => [
+    check('bloqueo_hasta_tras_desde', sql`${t.hasta} > ${t.desde}`),
+    unique('bloqueo_id_medico').on(t.id, t.medicoId),
+  ],
+);
+
+export const cita = pgTable(
+  'cita',
+  {
+    id: id(),
+    pacienteId: uuid()
+      .notNull()
+      .references(() => paciente.usuarioId),
+    medicoId: uuid().notNull(),
+    medicoConsultorioId: uuid().notNull(),
+    inicio: timestamp({ withTimezone: true }).notNull(),
+    fin: timestamp({ withTimezone: true }).notNull(),
+    tipo: tipoHora().notNull(),
+    estado: estadoCita().notNull(),
+    /** Plazo del médico para responder una solicitud (solo en pendientes). */
+    venceEn: timestamp({ withTimezone: true }),
+    /** Sube cada vez que cambia la hora o el consultorio (4.4). */
+    version: integer().notNull().default(1),
+    motivoConsulta: text(),
+    actorFinal: actor(),
+    motivoFinal: text(),
+    creadaEn: ahora(),
+    actualizadaEn: ahora(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'cita_medico_coherente',
+      columns: [t.medicoConsultorioId, t.medicoId],
+      foreignColumns: [medicoConsultorio.id, medicoConsultorio.medicoId],
+    }),
+    unique('cita_id_medico').on(t.id, t.medicoId),
+    unique('cita_id_medico_paciente').on(t.id, t.medicoId, t.pacienteId),
+    check('cita_fin_tras_inicio', sql`${t.fin} > ${t.inicio}`),
+    check('cita_pendiente_con_plazo', sql`${t.estado} <> 'pendiente' or ${t.venceEn} is not null`),
+    index('cita_por_paciente').on(t.pacienteId, t.estado),
+    index('cita_por_medico').on(t.medicoId, t.inicio),
+  ],
+);
+
+/**
+ * Única fuente de verdad de la agenda (10.1). La restricción de exclusión
+ * (sin solapes por médico) está en `drizzle/0001_reglas.sql`.
+ */
+export const ocupacionAgenda = pgTable(
+  'ocupacion_agenda',
+  {
+    id: id(),
+    medicoId: uuid().notNull(),
+    intervalo: tstzrange().notNull(),
+    citaId: uuid(),
+    bloqueoId: uuid(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'ocupacion_cita_coherente',
+      columns: [t.citaId, t.medicoId],
+      foreignColumns: [cita.id, cita.medicoId],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'ocupacion_bloqueo_coherente',
+      columns: [t.bloqueoId, t.medicoId],
+      foreignColumns: [bloqueo.id, bloqueo.medicoId],
+    }).onDelete('cascade'),
+    check('ocupacion_un_origen', sql`num_nonnulls(${t.citaId}, ${t.bloqueoId}) = 1`),
+    unique('ocupacion_una_por_cita').on(t.citaId),
+    unique('ocupacion_una_por_bloqueo').on(t.bloqueoId),
+  ],
+);
+
+export const cambioCita = pgTable(
+  'cambio_cita',
+  {
+    id: id(),
+    citaId: uuid().notNull(),
+    medicoId: uuid().notNull(),
+    inicioAnterior: timestamp({ withTimezone: true }).notNull(),
+    finAnterior: timestamp({ withTimezone: true }).notNull(),
+    medicoConsultorioAnteriorId: uuid().notNull(),
+    inicioPropuesto: timestamp({ withTimezone: true }).notNull(),
+    finPropuesto: timestamp({ withTimezone: true }).notNull(),
+    medicoConsultorioPropuestoId: uuid().notNull(),
+    motivo: text(),
+    estado: estadoCambio().notNull().default('pendiente'),
+    venceEn: timestamp({ withTimezone: true }).notNull(),
+    creadoEn: ahora(),
+    respondidoEn: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: 'cambio_cita_coherente',
+      columns: [t.citaId, t.medicoId],
+      foreignColumns: [cita.id, cita.medicoId],
+    }),
+    foreignKey({
+      name: 'cambio_consultorio_propuesto_coherente',
+      columns: [t.medicoConsultorioPropuestoId, t.medicoId],
+      foreignColumns: [medicoConsultorio.id, medicoConsultorio.medicoId],
+    }),
+    foreignKey({
+      name: 'cambio_consultorio_anterior_coherente',
+      columns: [t.medicoConsultorioAnteriorId, t.medicoId],
+      foreignColumns: [medicoConsultorio.id, medicoConsultorio.medicoId],
+    }),
+    // Como mucho una propuesta pendiente por cita (10.2).
+    uniqueIndex('cambio_una_pendiente_por_cita').on(t.citaId).where(sql`${t.estado} = 'pendiente'`),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Historial clínico (Row Level Security en `drizzle/0001_reglas.sql`)
+// ---------------------------------------------------------------------------
+export const notaClinica = pgTable(
+  'nota_clinica',
+  {
+    id: id(),
+    citaId: uuid().notNull(),
+    medicoId: uuid().notNull(),
+    pacienteId: uuid().notNull(),
+    /** Contenido cifrado por la API antes de guardarlo. */
+    contenidoCifrado: text().notNull(),
+    estado: estadoNota().notNull().default('borrador'),
+    firmadaEn: timestamp({ withTimezone: true }),
+    corrigeA: uuid(),
+    creadaEn: ahora(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'nota_cita_coherente',
+      columns: [t.citaId, t.medicoId, t.pacienteId],
+      foreignColumns: [cita.id, cita.medicoId, cita.pacienteId],
+    }),
+    foreignKey({ name: 'nota_corrige_a', columns: [t.corrigeA], foreignColumns: [t.id] }),
+    check('nota_firmada_con_fecha', sql`${t.estado} <> 'firmada' or ${t.firmadaEn} is not null`),
+  ],
+);
+
+export const adjunto = pgTable(
+  'adjunto',
+  {
+    id: id(),
+    notaId: uuid()
+      .notNull()
+      .references(() => notaClinica.id),
+    nombre: text().notNull(),
+    tipo: text().notNull(),
+    tamano: integer().notNull(),
+    estado: estadoAdjunto().notNull().default('subiendo'),
+    sha256: text(),
+    /** Ruta del archivo cifrado en el disco privado del servidor. */
+    ruta: text().notNull(),
+    creadoEn: ahora(),
+  },
+  (t) => [
+    check('adjunto_tipo_permitido', sql`${t.tipo} in ('application/pdf', 'image/jpeg', 'image/png')`),
+    check('adjunto_tamano_maximo', sql`${t.tamano} > 0 and ${t.tamano} <= 10485760`),
+  ],
+);
+
+/** Registro de accesos al historial: solo inserción (10.3). */
+export const accesoHistorial = pgTable('acceso_historial', {
+  id: id(),
+  usuarioId: uuid()
+    .notNull()
+    .references(() => usuario.id),
+  tipoAcceso: tipoAcceso().notNull(),
+  recursoSolicitadoId: uuid().notNull(),
+  resultado: resultadoAcceso().notNull(),
+  pacienteId: uuid().references(() => paciente.usuarioId),
+  notaId: uuid().references(() => notaClinica.id),
+  adjuntoId: uuid().references(() => adjunto.id),
+  fecha: ahora(),
+});
+
+// ---------------------------------------------------------------------------
+// Reintentos seguros (10.4)
+// ---------------------------------------------------------------------------
+export const idempotencia = pgTable(
+  'idempotencia',
+  {
+    id: id(),
+    usuarioId: uuid()
+      .notNull()
+      .references(() => usuario.id, { onDelete: 'cascade' }),
+    clave: text().notNull(),
+    operacion: text().notNull(),
+    huellaPeticion: text().notNull(),
+    estadoHttp: integer(),
+    respuesta: jsonb(),
+    creadaEn: ahora(),
+    expiraEn: timestamp({ withTimezone: true }).notNull(),
+  },
+  (t) => [unique('idempotencia_clave_por_usuario').on(t.usuarioId, t.clave)],
+);
+
+// ---------------------------------------------------------------------------
+// Avisos (4.4)
+// ---------------------------------------------------------------------------
+export const aviso = pgTable(
+  'aviso',
+  {
+    id: id(),
+    usuarioId: uuid()
+      .notNull()
+      .references(() => usuario.id, { onDelete: 'cascade' }),
+    claveEvento: text().notNull(),
+    tipo: tipoAviso().notNull(),
+    destino: destinoAviso().notNull(),
+    citaId: uuid().references(() => cita.id),
+    versionCita: integer(),
+    titulo: text().notNull(),
+    cuerpo: text().notNull(),
+    creadoEn: ahora(),
+    leidoEn: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    unique('aviso_unico_por_evento').on(t.usuarioId, t.claveEvento),
+    index('aviso_bandeja').on(t.usuarioId, t.creadoEn),
+  ],
+);
+
+export const dispositivo = pgTable('dispositivo', {
+  id: id(),
+  usuarioId: uuid()
+    .notNull()
+    .references(() => usuario.id, { onDelete: 'cascade' }),
+  plataforma: plataforma().notNull(),
+  /** Token nativo de FCM o APNs (no el de Expo). */
+  tokenPush: text().notNull().unique(),
+  creadoEn: ahora(),
+});
+
+export const envioAviso = pgTable(
+  'envio_aviso',
+  {
+    id: id(),
+    avisoId: uuid()
+      .notNull()
+      .references(() => aviso.id, { onDelete: 'cascade' }),
+    dispositivoId: uuid().references(() => dispositivo.id, { onDelete: 'cascade' }),
+    canal: canalAviso().notNull(),
+    estado: estadoEnvio().notNull().default('pendiente'),
+    intentos: integer().notNull().default(0),
+    ultimoIntentoEn: timestamp({ withTimezone: true }),
+    error: text(),
+  },
+  (t) => [unique('envio_unico').on(t.avisoId, t.canal, t.dispositivoId).nullsNotDistinct()],
+);
+
+// ---------------------------------------------------------------------------
+// Pagos (4.5). Sin solapes entre períodos no anulados: ver `0001_reglas.sql`.
+// ---------------------------------------------------------------------------
+export const pago = pgTable(
+  'pago',
+  {
+    id: id(),
+    medicoId: uuid()
+      .notNull()
+      .references(() => medico.usuarioId),
+    registradoPor: uuid().references(() => usuario.id),
+    concepto: conceptoPago().notNull(),
+    monto: numeric({ precision: 14, scale: 2 }).notNull(),
+    moneda: moneda().notNull(),
+    metodo: metodoPago().notNull(),
+    origen: origenPago().notNull().default('manual'),
+    referencia: text(),
+    fechaPago: date().notNull(),
+    periodoDesde: date().notNull(),
+    periodoHasta: date().notNull(),
+    anuladoEn: timestamp({ withTimezone: true }),
+    anuladoPor: uuid().references(() => usuario.id),
+    motivoAnulacion: text(),
+    creadoEn: ahora(),
+  },
+  (t) => [
+    check('pago_monto_positivo', sql`${t.monto} > 0`),
+    check('pago_periodo_valido', sql`${t.periodoHasta} >= ${t.periodoDesde}`),
+    check(
+      'pago_anulacion_completa',
+      sql`(${t.anuladoEn} is null) = (${t.anuladoPor} is null) and (${t.anuladoEn} is null) = (${t.motivoAnulacion} is null)`,
+    ),
+  ],
+);

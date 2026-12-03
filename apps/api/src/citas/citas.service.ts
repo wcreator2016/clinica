@@ -1,0 +1,382 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import type { PoolClient } from 'pg';
+import { z } from 'zod';
+import { ZONA_HORARIA } from '../config';
+import { BaseDatos } from '../db/db.module';
+import { ErrorNegocio, PG_EXCLUSION, codigoPg } from '../comun/errores';
+import { conIdempotencia, Resultado } from '../comun/idempotencia';
+import { crearAviso, fechaHora } from './avisos';
+import { liberarCaducadasQueSolapan } from './vencimientos';
+
+const HORA = 60 * 60 * 1000;
+/** Máximo de citas activas por paciente (decisión 2 de la sección 10). */
+export const MAXIMO_CITAS_ACTIVAS = 3;
+
+export const esquemaReserva = z.object({
+  medicoConsultorioId: z.uuid('Consultorio no válido.'),
+  inicio: z.iso.datetime({ offset: true, message: 'Hora no válida.' }),
+  motivoConsulta: z.string().trim().max(500).optional(),
+});
+
+export const esquemaCancelacion = z.object({
+  motivo: z.string().trim().max(300).optional(),
+});
+
+export const esquemaDisponibilidad = z.object({
+  desde: z.iso.date().optional(),
+  dias: z.coerce.number().int().min(1).max(14).default(7),
+});
+
+export interface CitaRespuesta {
+  id: string;
+  estado: string;
+  tipo: 'automatica' | 'flexible';
+  inicio: string;
+  fin: string;
+  venceEn: string | null;
+  medicoConsultorioId: string;
+  version: number;
+}
+
+/** Condición SQL: la ocupación de la cita `ci` sigue vigente en el instante `$ahora`. */
+const sqlCitaVigente = (ci: string, ahora: string) => `
+  not (${ci}.estado = 'pendiente' and ${ci}.vence_en <= ${ahora})
+  and not (${ci}.estado = 'cambio_propuesto' and exists (
+    select 1 from cambio_cita cc
+     where cc.cita_id = ${ci}.id and cc.estado = 'pendiente' and cc.vence_en <= ${ahora}))`;
+
+@Injectable()
+export class CitasService {
+  constructor(private readonly base: BaseDatos) {}
+
+  /**
+   * Reservar (hora automática → confirmada) o solicitar (hora flexible →
+   * pendiente). Reglas: 10.1 y 10.4.
+   */
+  reservar(
+    pacienteId: string,
+    clave: string,
+    datos: z.infer<typeof esquemaReserva>,
+  ): Promise<Resultado<CitaRespuesta>> {
+    return this.base.transaccion((c) =>
+      conIdempotencia(c, pacienteId, clave, 'reservar', datos, async () => {
+        // 1. Bloquear al paciente: sus reservas simultáneas pasan de una en una (cupo).
+        const paciente = await c.query(`select usuario_id from paciente where usuario_id = $1 for update`, [
+          pacienteId,
+        ]);
+        if (paciente.rowCount === 0) {
+          throw new ErrorNegocio('solo_pacientes', 'Solo los pacientes pueden pedir citas.', HttpStatus.FORBIDDEN);
+        }
+
+        // 2. La hora pedida debe ser un turno del horario de un médico disponible.
+        const turno = await this.buscarTurno(c, datos.medicoConsultorioId, datos.inicio);
+
+        // 3. Reloj de la base, leído tras los bloqueos.
+        const ahora = await reloj(c);
+        const inicio = new Date(datos.inicio);
+        let venceEn: Date | null = null;
+        if (turno.tipo === 'automatica') {
+          if (inicio.getTime() < ahora.getTime() + HORA) {
+            throw new ErrorNegocio(
+              'antelacion_insuficiente',
+              'Las horas de reserva inmediata se piden con al menos 1 hora de antelación.',
+              HttpStatus.UNPROCESSABLE_ENTITY,
+            );
+          }
+        } else {
+          venceEn = new Date(Math.min(ahora.getTime() + 24 * HORA, inicio.getTime() - 2 * HORA));
+          if (venceEn.getTime() < ahora.getTime() + HORA) {
+            throw new ErrorNegocio(
+              'antelacion_insuficiente',
+              'Las horas que confirma el médico se piden con al menos 3 horas de antelación.',
+              HttpStatus.UNPROCESSABLE_ENTITY,
+            );
+          }
+        }
+
+        // 4. Cupo de citas activas (10.4), con el paciente ya bloqueado.
+        const activas = await contarActivas(c, pacienteId, ahora);
+        if (activas >= MAXIMO_CITAS_ACTIVAS) {
+          throw new ErrorNegocio(
+            'limite_citas',
+            `Ya tienes ${MAXIMO_CITAS_ACTIVAS} citas activas. Cancela una o espera a que pase para pedir otra.`,
+          );
+        }
+
+        // 5. Vencimiento perezoso de lo que bloquea este intervalo (10.1).
+        await liberarCaducadasQueSolapan(c, turno.medicoId, inicio, turno.fin);
+
+        // 6. Crear la cita y ocupar la agenda. La restricción de exclusión decide quién gana.
+        const estado = turno.tipo === 'automatica' ? 'confirmada' : 'pendiente';
+        const { rows } = await c.query<{ id: string; version: number }>(
+          `insert into cita (paciente_id, medico_id, medico_consultorio_id, inicio, fin, tipo, estado, vence_en, motivo_consulta)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id, version`,
+          [
+            pacienteId,
+            turno.medicoId,
+            datos.medicoConsultorioId,
+            inicio,
+            turno.fin,
+            turno.tipo,
+            estado,
+            venceEn,
+            datos.motivoConsulta || null,
+          ],
+        );
+        const cita = rows[0];
+        try {
+          await c.query(
+            `insert into ocupacion_agenda (medico_id, intervalo, cita_id) values ($1, tstzrange($2, $3, '[)'), $4)`,
+            [turno.medicoId, inicio, turno.fin, cita.id],
+          );
+        } catch (error) {
+          if (codigoPg(error) === PG_EXCLUSION) {
+            throw new ErrorNegocio('turno_ocupado', 'Esta hora acaba de ocuparse. Elige otra, por favor.');
+          }
+          throw error;
+        }
+
+        // 7. Avisos en la bandeja, en la misma transacción.
+        const cuando = fechaHora(inicio);
+        if (estado === 'confirmada') {
+          await crearAviso(c, {
+            usuarioId: pacienteId,
+            claveEvento: `cita:${cita.id}:v${cita.version}:confirmada`,
+            tipo: 'cita',
+            destino: 'cita',
+            citaId: cita.id,
+            versionCita: cita.version,
+            titulo: 'Tu cita está confirmada',
+            cuerpo: `${cuando} con ${turno.nombreMedico}.`,
+          });
+        } else {
+          await crearAviso(c, {
+            usuarioId: pacienteId,
+            claveEvento: `cita:${cita.id}:solicitada`,
+            tipo: 'cita',
+            destino: 'cita',
+            citaId: cita.id,
+            titulo: 'Solicitud enviada',
+            cuerpo: `Te avisaremos cuando ${turno.nombreMedico} confirme tu cita del ${cuando}.`,
+          });
+          await crearAviso(c, {
+            usuarioId: turno.medicoId,
+            claveEvento: `cita:${cita.id}:solicitud`,
+            tipo: 'cita',
+            destino: 'cita',
+            citaId: cita.id,
+            titulo: 'Nueva solicitud de cita',
+            cuerpo: `Para el ${cuando}. Responde antes del ${fechaHora(venceEn as Date)}.`,
+          });
+        }
+
+        return {
+          estadoHttp: HttpStatus.CREATED,
+          cuerpo: {
+            id: cita.id,
+            estado,
+            tipo: turno.tipo,
+            inicio: inicio.toISOString(),
+            fin: turno.fin.toISOString(),
+            venceEn: venceEn?.toISOString() ?? null,
+            medicoConsultorioId: datos.medicoConsultorioId,
+            version: cita.version,
+          },
+        };
+      }),
+    );
+  }
+
+  /** El paciente cancela su cita, hasta 2 horas antes (4.1). */
+  cancelarPorPaciente(
+    pacienteId: string,
+    citaId: string,
+    clave: string,
+    datos: z.infer<typeof esquemaCancelacion>,
+  ): Promise<Resultado<{ id: string; estado: 'cancelada' }>> {
+    return this.base.transaccion((c) =>
+      conIdempotencia(c, pacienteId, clave, `cancelar:${citaId}`, datos, async () => {
+        // Orden de bloqueo único: cita, después su propuesta pendiente; luego el reloj.
+        const { rows } = await c.query<{
+          id: string;
+          estado: string;
+          paciente_id: string;
+          medico_id: string;
+          inicio: Date;
+        }>(`select id, estado, paciente_id, medico_id, inicio from cita where id = $1 for update`, [citaId]);
+        const cita = rows[0];
+        if (!cita || cita.paciente_id !== pacienteId) {
+          throw new ErrorNegocio('cita_no_encontrada', 'No encontramos esa cita.', HttpStatus.NOT_FOUND);
+        }
+        const { rows: cambios } = await c.query<{ id: string }>(
+          `select id from cambio_cita where cita_id = $1 and estado = 'pendiente' for update`,
+          [citaId],
+        );
+        const ahora = await reloj(c);
+
+        if (!['pendiente', 'confirmada', 'cambio_propuesto'].includes(cita.estado)) {
+          throw new ErrorNegocio('estado_no_permite', 'Esta cita ya no se puede cancelar.');
+        }
+        const { rows: ocupaciones } = await c.query<{ desde: Date }>(
+          `select lower(intervalo) as desde from ocupacion_agenda where cita_id = $1`,
+          [citaId],
+        );
+        const desde = ocupaciones[0]?.desde ?? cita.inicio;
+        if (desde.getTime() - ahora.getTime() < 2 * HORA) {
+          throw new ErrorNegocio(
+            'fuera_de_plazo',
+            'Ya no se puede cancelar esta cita: faltan menos de 2 horas.',
+            HttpStatus.UNPROCESSABLE_ENTITY,
+          );
+        }
+
+        if (cambios[0]) {
+          await c.query(`update cambio_cita set estado = 'retirado', respondido_en = $2 where id = $1`, [
+            cambios[0].id,
+            ahora,
+          ]);
+        }
+        await c.query(
+          `update cita set estado = 'cancelada', actor_final = 'paciente', motivo_final = $2, actualizada_en = $3
+            where id = $1`,
+          [citaId, datos.motivo || 'Cancelada por el paciente', ahora],
+        );
+        await c.query(`delete from ocupacion_agenda where cita_id = $1`, [citaId]);
+        await crearAviso(c, {
+          usuarioId: cita.medico_id,
+          claveEvento: `cita:${citaId}:cancelada`,
+          tipo: 'cita',
+          destino: 'cita',
+          citaId,
+          titulo: 'Un paciente canceló su cita',
+          cuerpo: `La cita del ${fechaHora(desde)} quedó libre.`,
+        });
+        return { estadoHttp: HttpStatus.OK, cuerpo: { id: citaId, estado: 'cancelada' as const } };
+      }),
+    );
+  }
+
+  /** Citas del paciente, próximas primero. */
+  async misCitas(pacienteId: string) {
+    const { rows } = await this.base.pool.query(
+      `select ci.id, ci.estado, ci.tipo, ci.inicio, ci.fin, ci.vence_en as "venceEn", ci.version,
+              ci.motivo_consulta as "motivoConsulta", ci.motivo_final as "motivoFinal",
+              u.nombre as "medicoNombre", co.nombre as "consultorioNombre", co.direccion as "consultorioDireccion",
+              st_y(co.ubicacion::geometry) as lat, st_x(co.ubicacion::geometry) as lng,
+              cc.inicio_propuesto as "inicioPropuesto", cc.fin_propuesto as "finPropuesto",
+              cc.vence_en as "propuestaVenceEn", cc.motivo as "motivoPropuesta"
+         from cita ci
+         join usuario u on u.id = ci.medico_id
+         join medico_consultorio mc on mc.id = ci.medico_consultorio_id
+         join consultorio co on co.id = mc.consultorio_id
+         left join cambio_cita cc on cc.cita_id = ci.id and cc.estado = 'pendiente'
+        where ci.paciente_id = $1
+        order by (ci.estado in ('pendiente', 'confirmada', 'cambio_propuesto')) desc, ci.inicio
+        limit 100`,
+      [pacienteId],
+    );
+    return rows;
+  }
+
+  /**
+   * Turnos libres de un médico en un consultorio (10.1). Trata como libres los
+   * turnos cuyas solicitudes o propuestas ya vencieron, aunque la tarea
+   * programada no haya pasado.
+   */
+  async disponibilidad(medicoConsultorioId: string, consulta: z.infer<typeof esquemaDisponibilidad>) {
+    const { rows } = await this.base.pool.query<{ inicio: Date; fin: Date; tipo: 'automatica' | 'flexible' }>(
+      `with params as (
+         select coalesce($2::date, (now() at time zone '${ZONA_HORARIA}')::date) as desde,
+                $3::int as dias, clock_timestamp() as ahora
+       ),
+       bloques as (
+         select (p.desde + g)::date as dia, h.inicio as h_inicio, h.fin as h_fin, h.duracion_minutos, h.tipo, mc.medico_id
+           from params p
+           cross join generate_series(0, p.dias - 1) g
+           join horario h on h.dia_semana = extract(dow from (p.desde + g))
+           join medico_consultorio mc on mc.id = h.medico_consultorio_id
+           join medico m on m.usuario_id = mc.medico_id and m.estado = 'aprobado'
+          where mc.id = $1 and mc.activo
+            and exists (select 1 from pago pa
+                         where pa.medico_id = mc.medico_id and pa.concepto = 'suscripcion' and pa.anulado_en is null
+                           and (p.ahora at time zone '${ZONA_HORARIA}')::date between pa.periodo_desde and pa.periodo_hasta)
+       ),
+       turnos as (
+         select ((b.dia + b.h_inicio + make_interval(mins => n * b.duracion_minutos)) at time zone '${ZONA_HORARIA}') as inicio,
+                b.duracion_minutos, b.tipo, b.medico_id
+           from bloques b
+           cross join lateral generate_series(
+             0, floor(extract(epoch from (b.h_fin - b.h_inicio)) / 60 / b.duracion_minutos)::int - 1) n
+       )
+       select t.inicio, t.inicio + make_interval(mins => t.duracion_minutos) as fin, t.tipo
+         from turnos t, params p
+        where ((t.tipo = 'automatica' and t.inicio >= p.ahora + interval '1 hour')
+            or (t.tipo = 'flexible' and t.inicio >= p.ahora + interval '3 hours'))
+          and not exists (
+                select 1 from ocupacion_agenda o
+                  left join cita ci on ci.id = o.cita_id
+                 where o.medico_id = t.medico_id
+                   and o.intervalo && tstzrange(t.inicio, t.inicio + make_interval(mins => t.duracion_minutos), '[)')
+                   and (o.bloqueo_id is not null or (${sqlCitaVigente('ci', 'p.ahora')})))
+        order by t.inicio`,
+      [medicoConsultorioId, consulta.desde ?? null, consulta.dias],
+    );
+    return rows.map((r) => ({ inicio: r.inicio.toISOString(), fin: r.fin.toISOString(), tipo: r.tipo }));
+  }
+
+  /** Comprueba que `inicio` es un turno del horario y devuelve sus datos. */
+  private async buscarTurno(c: PoolClient, medicoConsultorioId: string, inicio: string) {
+    const { rows } = await c.query<{
+      medico_id: string;
+      tipo: 'automatica' | 'flexible';
+      fin: Date;
+      nombre_medico: string;
+    }>(
+      `with pedido as (select $2::timestamptz as t, ($2::timestamptz at time zone '${ZONA_HORARIA}') as local)
+       select mc.medico_id, h.tipo, p.t + make_interval(mins => h.duracion_minutos) as fin, u.nombre as nombre_medico
+         from pedido p
+         join medico_consultorio mc on mc.id = $1 and mc.activo
+         join medico m on m.usuario_id = mc.medico_id and m.estado = 'aprobado'
+         join usuario u on u.id = mc.medico_id
+         join horario h on h.medico_consultorio_id = mc.id
+        where h.dia_semana = extract(dow from p.local)
+          and p.local::time >= h.inicio
+          and (p.local::time - h.inicio) + make_interval(mins => h.duracion_minutos) <= (h.fin - h.inicio)
+          and (extract(epoch from (p.local::time - h.inicio))::bigint % (h.duracion_minutos * 60)) = 0
+          and exists (select 1 from pago pa
+                       where pa.medico_id = mc.medico_id and pa.concepto = 'suscripcion' and pa.anulado_en is null
+                         and (now() at time zone '${ZONA_HORARIA}')::date between pa.periodo_desde and pa.periodo_hasta)
+        limit 1`,
+      [medicoConsultorioId, inicio],
+    );
+    const turno = rows[0];
+    if (!turno) {
+      throw new ErrorNegocio(
+        'hora_no_disponible',
+        'Esa hora no está en el horario disponible del médico.',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
+    return { medicoId: turno.medico_id, tipo: turno.tipo, fin: turno.fin, nombreMedico: turno.nombre_medico };
+  }
+}
+
+async function reloj(c: PoolClient): Promise<Date> {
+  const { rows } = await c.query<{ ahora: Date }>(`select clock_timestamp() as ahora`);
+  return rows[0].ahora;
+}
+
+/** Citas activas del paciente (10.4): estado activo, ocupación futura y plazo no vencido. */
+async function contarActivas(c: PoolClient, pacienteId: string, ahora: Date): Promise<number> {
+  const { rows } = await c.query<{ total: number }>(
+    `select count(*)::int as total
+       from cita ci
+       join ocupacion_agenda o on o.cita_id = ci.id
+      where ci.paciente_id = $1
+        and ci.estado in ('pendiente', 'confirmada', 'cambio_propuesto')
+        and upper(o.intervalo) > $2
+        and ${sqlCitaVigente('ci', '$2')}`,
+    [pacienteId, ahora],
+  );
+  return rows[0].total;
+}

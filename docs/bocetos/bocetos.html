@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Clinic · Bocetos de pantallas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --fondo:#F3F2EE; --superficie:#FDFDFB; --superficie-2:#F6F5F1; --linea:#E3E2DC;
+  --tinta:#1B2233; --tinta-2:#3A4152; --tenue:#5A6070; --sobre-tinta:#fff;
+  --agua:#78CDBE; --agua-suave:#DAF1EC; --agua-texto:#0A6557;
+  --l-melocoton:#FCDFCB; --l-mantequilla:#FBE6BF; --l-menta:#D4EEDB; --l-cielo:#D7E4F8; --l-agua:#CCEDEE;
+  --pend-f:#FBE6BF; --pend-t:#7A4F00; --conf-f:#D4EEDB; --conf-t:#1D6B3A;
+  --camb-f:#D7E4F8; --camb-t:#1F4F99; --cerr-f:#F6DAD5; --cerr-t:#9B2C1F;
+  --neu-f:#E8E7E2; --neu-t:#3A4152; --error:#B42318;
+  --sombra:0 1px 2px #1B22330d, 0 14px 30px -20px #1B22334d;
+  --sombra-lg:0 2px 6px #1B223314, 0 30px 60px -24px #1B223366;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#E9E8E3;font-family:Urbanist,system-ui,sans-serif;font-weight:500;color:var(--tinta);-webkit-font-smoothing:antialiased}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.s{width:16px;height:16px}
+svg.i.l{width:24px;height:24px}
+
+#lienzo{display:inline-block;padding:48px 56px 64px}
+.cab{margin-bottom:36px;max-width:1300px}
+.cab h1{font-size:30px;font-weight:600;letter-spacing:-.01em}
+.cab p{font-size:16px;color:var(--tenue);margin-top:8px;line-height:1.5}
+.fila{display:flex;gap:44px;margin-bottom:56px}
+.grupo{font-size:15px;font-weight:600;color:var(--tinta-2);margin:0 0 16px}
+.pieza h2{font-size:16px;font-weight:600;margin-bottom:12px;color:var(--tinta-2)}
+
+.tel{width:390px;height:844px;background:var(--fondo);border-radius:46px;position:relative;overflow:hidden;
+  box-shadow:0 0 0 10px #1B2233, 0 40px 80px -30px #1B223399;display:flex;flex-direction:column}
+.barra-estado{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;font-size:15px;font-weight:600;flex:none}
+.barra-estado .isla{width:110px;height:30px;border-radius:20px;background:#1B2233}
+.cont{flex:1;padding:4px 16px 0;overflow:hidden;display:flex;flex-direction:column}
+.display{font-size:32px;font-weight:600;letter-spacing:-.01em;line-height:1.15}
+.titulo{font-size:24px;font-weight:600;line-height:1.2}
+.sub{font-size:20px;font-weight:600}
+.enc{font-size:17px;font-weight:600;line-height:1.35}
+.cuerpo{font-size:16px;line-height:1.5}
+.sm{font-size:14px;line-height:1.45}
+.tenue{color:var(--tenue)}
+.ph{color:var(--tinta-2);border-bottom:1.5px dashed #A9ABB3;padding-bottom:1px}
+
+.campo{height:52px;border-radius:14px;background:var(--superficie);border:1px solid var(--linea);display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--tenue);font-size:16px}
+.chips{display:flex;gap:8px;overflow:hidden;margin:0 -16px;padding:0 16px}
+.chip{height:40px;border-radius:10px;background:var(--superficie);border:1px solid var(--linea);display:flex;align-items:center;gap:7px;padding:0 14px;font-size:14px;color:var(--tinta-2);white-space:nowrap;flex:none}
+.chip.on{background:var(--agua);border-color:var(--agua);color:var(--tinta);font-weight:600}
+
+.tarjeta{background:var(--superficie);border-radius:20px;box-shadow:var(--sombra);padding:16px}
+.medico .lav{height:96px;border-radius:14px;display:flex;align-items:center;justify-content:center;position:relative}
+.ava{width:72px;height:72px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;color:var(--tinta-2)}
+.ava svg{width:30px;height:30px}
+.medico .datos{text-align:center;padding:12px 0 12px}
+.medico .datos .enc{margin-bottom:2px}
+.lugar{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px}
+.pie{border-top:1px solid var(--linea);padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.btn{height:48px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 20px;font-size:17px;font-weight:600;white-space:nowrap}
+.btn.p{background:var(--tinta);color:#fff}
+.btn.s{background:var(--superficie);color:var(--tinta);border:1px solid var(--linea)}
+.btn.a{background:var(--agua);color:var(--tinta)}
+.btn.d{background:var(--superficie);color:var(--error);border:1px solid var(--linea)}
+.btn.c{height:44px;font-size:16px;padding:0 16px}
+.btn.full{width:100%}
+
+.ins{display:inline-flex;align-items:center;gap:5px;height:26px;border-radius:999px;padding:0 10px 0 8px;font-size:13px;font-weight:600;letter-spacing:.01em}
+.ins svg{width:14px;height:14px;stroke-width:2.2}
+.ins.pend{background:var(--pend-f);color:var(--pend-t)}
+.ins.conf{background:var(--conf-f);color:var(--conf-t)}
+.ins.camb{background:var(--camb-f);color:var(--camb-t)}
+.ins.cerr{background:var(--cerr-f);color:var(--cerr-t)}
+.ins.neu{background:var(--neu-f);color:var(--neu-t)}
+
+.nav{height:84px;flex:none;background:var(--superficie);border-top:1px solid var(--linea);display:flex;justify-content:space-around;padding:10px 6px 0}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;color:var(--tenue);width:68px;position:relative}
+.nav div.on{color:var(--tinta);font-weight:600}
+.nav div.on::before{content:"";position:absolute;top:-4px;width:52px;height:32px;border-radius:999px;background:var(--agua-suave);z-index:0}
+.nav svg{position:relative;z-index:1;width:22px;height:22px}
+.nav .punto{position:absolute;top:-2px;right:16px;width:9px;height:9px;border-radius:50%;background:var(--error);border:2px solid var(--superficie);z-index:2}
+
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--linea);margin-bottom:16px}
+.tabs div{padding:10px 2px 12px;font-size:16px;color:var(--tenue)}
+.tabs div.on{color:var(--tinta);font-weight:600;box-shadow:inset 0 -3px 0 var(--agua)}
+
+.volver{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.icobtn{width:44px;height:44px;border-radius:50%;background:var(--superficie);border:1px solid var(--linea);display:flex;align-items:center;justify-content:center}
+
+.seg{display:flex;background:var(--superficie-2);border:1px solid var(--linea);border-radius:14px;padding:4px;gap:4px}
+.seg div{flex:1;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;color:var(--tenue)}
+.seg div.on{background:var(--superficie);color:var(--tinta);font-weight:600;box-shadow:var(--sombra)}
+.dias{display:flex;gap:8px;margin-left:-16px;margin-right:-16px;padding:0 16px;overflow:hidden}
+.dia{flex:none;width:84px;height:76px;border-radius:14px;background:var(--superficie);border:1px solid var(--linea);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;color:var(--tenue)}
+.dia b{font-size:19px;color:var(--tinta);font-weight:600}
+.dia.on{background:var(--tinta);border-color:var(--tinta);color:#C9CDD8}
+.dia.on b{color:#fff}
+.dia.off{background:transparent;border-style:dashed}
+.dia.off b{color:var(--tenue);font-weight:500}
+.horas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.hora{height:52px;border-radius:12px;background:var(--superficie);border:1px solid var(--linea);display:flex;align-items:center;justify-content:center;gap:6px;font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.hora svg{width:15px;height:15px;color:var(--tenue)}
+.hora.on{background:var(--agua);border-color:var(--tinta);box-shadow:0 0 0 1.5px var(--tinta) inset}
+.hora.on svg{color:var(--tinta)}
+.leyenda{display:flex;gap:16px;font-size:13.5px;color:var(--tenue)}
+.leyenda span{display:flex;align-items:center;gap:5px}
+.fijo{flex:none;background:var(--superficie);border-top:1px solid var(--linea);padding:14px 16px 28px}
+
+.cita{padding:16px}
+.cita .arriba{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.cuando{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.prop{background:var(--camb-f);border-radius:14px;padding:12px 14px;margin-top:12px}
+.prop .t{font-size:13px;font-weight:600;color:var(--camb-t)}
+.acciones{display:flex;gap:8px;margin-top:12px}
+.acciones .btn{flex:1}
+
+.mapa{position:absolute;inset:0;background:#ECEBE5}
+.buscador-mapa{position:absolute;top:58px;left:16px;right:16px;display:flex;gap:8px}
+.buscador-mapa .campo{flex:1;box-shadow:var(--sombra)}
+.hoja{position:absolute;left:0;right:0;bottom:84px;background:var(--superficie);border-radius:26px 26px 0 0;box-shadow:var(--sombra-lg);padding:10px 16px 16px}
+.asa{width:40px;height:5px;border-radius:9px;background:#D3D2CC;margin:0 auto 14px}
+.atrib{position:absolute;right:10px;font-size:11px;color:var(--tinta-2);background:#FDFDFBcc;padding:2px 6px;border-radius:6px}
+.fila-med{display:flex;align-items:center;gap:12px;padding:10px 0}
+.ava-s{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--tinta-2);flex:none}
+.ava-s svg{width:22px;height:22px}
+
+.aviso{display:flex;gap:12px;padding:14px;border-radius:16px;background:var(--superficie);border:1px solid var(--linea);margin-bottom:8px}
+.aviso.nuevo{background:var(--agua-suave);border-color:#BFE5DD}
+.aviso .ico{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.aviso .txt{flex:1}
+.aviso .cuando-av{font-size:13px;color:var(--tenue);white-space:nowrap;font-weight:500;margin-left:auto;padding-left:8px}
+.aviso .tit{display:flex;align-items:baseline}
+
+.agenda{display:flex;flex-direction:column;gap:8px}
+.franja{display:flex;gap:12px}
+.franja .h{width:46px;font-size:14px;font-weight:600;color:var(--tinta-2);padding-top:14px;font-variant-numeric:tabular-nums;flex:none}
+.franja .b{flex:1}
+.bloque{border-radius:14px;padding:12px 14px;background:var(--superficie);border:1px solid var(--linea)}
+.bloque.libre{background:transparent;border:1.5px dashed #C9C8C1;color:var(--tenue);display:flex;align-items:center;gap:8px;font-size:15px}
+.bloque.bloqueo{background:var(--superficie-2);color:var(--tinta-2);display:flex;align-items:center;gap:8px;font-size:15px}
+.bloque.sol{border:1.5px solid #E9C97C;background:#FFFBF1}
+.bloque .fila-b{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.resumen{display:flex;gap:8px;margin:14px 0 16px}
+.resumen div{flex:1;background:var(--superficie);border:1px solid var(--linea);border-radius:14px;padding:10px 12px;font-size:14px;color:var(--tenue)}
+.resumen b{display:block;font-size:20px;color:var(--tinta);font-weight:600}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="cambio" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
+  <symbol id="aspa" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+  <symbol id="campana" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="inicio" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+  <symbol id="mapa" viewBox="0 0 24 24"><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0L9.9 18.45a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0z"/><path d="M15 5.76v15"/><path d="M9 3.24v15"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="persona" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+  <symbol id="atras" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="rayo" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+  <symbol id="ruta" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></symbol>
+  <symbol id="bandeja" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="personas" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="candado" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="corazon" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+  <symbol id="ojo" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="esteto" viewBox="0 0 24 24"><path d="M11 2v2M5 2v2M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></symbol>
+  <symbol id="sonrisa" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></symbol>
+  <symbol id="ajustes" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+  <symbol id="aviso-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+</svg>
+
+<div id="lienzo">
+  <div class="cab">
+    <h1>Clinic · Bocetos de las pantallas principales</h1>
+    <p>Estilo de <b>DESIGN.md</b>. Los textos subrayados con trazos son <b>marcadores</b> de contenido que aún no tenemos (nombres de médicos, pacientes y consultorios). Fechas y horas son ilustrativas. Sin valoraciones ni fotos de archivo.</p>
+  </div>
+
+  <div class="grupo">Paciente</div>
+  <div class="fila">
+
+    <!-- 1. Inicio -->
+    <div class="pieza"><h2>1 · Inicio: buscar médico</h2>
+    <div class="tel">
+      <div class="barra-estado"><span>9:41</span><span class="isla"></span><span>100%</span></div>
+      <div class="cont">
+        <div class="display" style="margin:10px 0 4px">Busca tu médico</div>
+        <div class="sm tenue" style="margin-bottom:16px">Pide tu cita y llega con la ruta al consultorio.</div>
+        <div class="campo"><svg class="i"><use href="#buscar"/></svg>Médico, especialidad o síntoma</div>
+        <div style="display:flex;gap:8px;margin:10px 0 14px">
+          <div class="campo" style="flex:1;height:48px;font-size:15px;color:var(--tinta)"><svg class="i s"><use href="#pin"/></svg>Cerca de mí</div>
+          <div class="campo" style="flex:1;height:48px;font-size:15px;color:var(--tinta)"><svg class="i s"><use href="#cal"/></svg>Cualquier día</div>
+        </div>
+        <div class="chips" style="margin-bottom:18px">
+          <div class="chip on">Todas</div>
+          <div class="chip"><svg class="i s"><use href="#esteto"/></svg>Medicina general</div>
+          <div class="chip"><svg class="i s"><use href="#corazon"/></svg>Cardiología</div>
+          <div class="chip"><svg class="i s"><use href="#sonrisa"/></svg>Pediatría</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
+          <div class="sub">Médicos cerca de ti</div><div class="sm" style="color:var(--agua-texto);font-weight:600">Ver en el mapa</div>
+        </div>
+        <div class="tarjeta medico">
+          <div class="lav" style="background:var(--l-melocoton)"><div class="ava"><svg class="i"><use href="#persona"/></svg></div></div>
+          <div class="datos">
+            <div class="enc"><span class="ph">Nombre del médico</span></div>
+            <div class="sm tenue">Medicina general</div>
+            <div class="lugar sm tenue"><svg class="i s"><use href="#pin"/></svg><span class="ph">Consultorio</span> · 1,2 km</div>
+          </div>
+          <div class="pie">
+            <div class="sm tenue">Próxima hora<br><b style="color:var(--tinta)">Hoy, 4:30 p. m.</b></div>
+            <div class="btn p c">Reservar</div>
+          </div>
+        </div>
+        <div class="tarjeta medico" style="margin-top:12px">
+          <div class="lav" style="background:var(--l-cielo)"><div class="ava"><svg class="i"><use href="#persona"/></svg></div></div>
+        </div>
+      </div>
+      <div class="nav">
+        <div class="on"><svg class="i"><use href="#inicio"/></svg>Inicio</div>
+        <div><svg class="i"><use href="#mapa"/></svg>Mapa</div>
+        <div><svg class="i"><use href="#cal"/></svg>Mis citas</div>
+        <div><svg class="i"><use href="#campana"/></svg>Avisos<span class="punto"></span></div>
+        <div><svg class="i"><use href="#persona"/></svg>Perfil</div>
+      </div>
+    </div></div>
+
+    <!-- 2. Elegir hora -->
+    <div class="pieza"><h2>2 · Perfil del médico: elegir hora</h2>
+    <div class="tel">
+      <div class="barra-estado"><span>9:41</span><span class="isla"></span><span>100%</span></div>
+      <div class="cont">
+        <div class="volver"><div class="icobtn"><svg class="i"><use href="#atras"/></svg></div></div>
+        <div style="display:flex;gap:14px;align-items:center;margin-bottom:16px">
+          <div class="ava-s" style="width:64px;height:64px;background:var(--l-melocoton);border:3px solid #fff"><svg class="i"><use href="#persona"/></svg></div>
+          <div><div class="titulo"><span class="ph">Nombre del médico</span></div><div class="sm tenue" style="margin-top:4px">Medicina general</div></div>
+        </div>
+        <div class="sm" style="font-weight:600;margin-bottom:6px">Consultorio</div>
+        <div class="seg" style="margin-bottom:16px">
+          <div class="on"><svg class="i s"><use href="#pin"/></svg><span class="ph">Consultorio A</span></div>
+          <div><span class="ph">Consultorio B</span></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><div class="enc">Noviembre</div><div class="sm tenue">Hora de Caracas</div></div>
+        <div class="dias" style="margin-bottom:16px">
+          <div class="dia on">mar.<b>24</b></div><div class="dia">mié.<b>25</b></div><div class="dia">jue.<b>26</b></div><div class="dia off" title="Sin horas">vie.<b>27</b><span style="font-size:13px;line-height:1.1">sin horas</span></div><div class="dia">sáb.<b>28</b></div>
+        </div>
+        <div class="leyenda" style="margin-bottom:10px">
+          <span><svg class="i s"><use href="#rayo"/></svg>Se confirma al instante</span>
+          <span><svg class="i s"><use href="#reloj"/></svg>La confirma el médico</span>
+        </div>
+        <div class="horas" style="margin-bottom:16px">
+          <div class="hora"><svg class="i"><use href="#rayo"/></svg>8:00</div>
+          <div class="hora"><svg class="i"><use href="#rayo"/></svg>8:30</div>
+          <div class="hora on"><svg class="i"><use href="#rayo"/></svg>10:30</div>
+          <div class="hora"><svg class="i"><use href="#rayo"/></svg>11:00</div>
+          <div class="hora"><svg class="i"><use href="#reloj"/></svg>2:00</div>
+          <div class="hora"><svg class="i"><use href="#reloj"/></svg>2:30</div>
+        </div>
+        <div class="sm" style="font-weight:600;margin-bottom:6px">Motivo de la consulta <span class="tenue" style="font-weight:500">(opcional)</span></div>
+        <div class="campo" style="height:52px">Cuéntale brevemente al médico</div>
+      </div>
+      <div class="fijo">
+        <div class="sm tenue" style="margin-bottom:10px;display:flex;gap:6px;align-items:center"><svg class="i s" style="color:var(--agua-texto)"><use href="#rayo"/></svg>mar. 24 nov., 10:30 a. m. · se confirma al instante</div>
+        <div class="btn p full">Reservar cita</div>
+      </div>
+    </div></div>
+
+    <!-- 3. Mis citas -->
+    <div class="pieza"><h2>3 · Mis citas</h2>
+    <div class="tel">
+      <div class="barra-estado"><span>9:41</span><span class="isla"></span><span>100%</span></div>
+      <div class="cont">
+        <div class="display" style="margin:10px 0 12px">Mis citas</div>
+        <div class="tabs"><div class="on">Próximas</div><div>Anteriores</div></div>
+        <div class="sm tenue" style="margin-bottom:12px">3 citas activas de un máximo de 3.</div>
+
+        <div class="tarjeta cita" style="margin-bottom:12px">
+          <div class="arriba"><div class="cuando">Hoy, 4:30 p. m.</div><span class="ins conf"><svg class="i"><use href="#ok"/></svg>Confirmada</span></div>
+          <div class="sm tenue" style="margin-top:6px"><span class="ph">Nombre del médico</span> · Medicina general</div>
+          <div class="sm tenue lugar" style="justify-content:flex-start"><svg class="i s"><use href="#pin"/></svg><span class="ph">Consultorio</span></div>
+          <div class="acciones"><div class="btn a c"><svg class="i s"><use href="#ruta"/></svg>Cómo llegar</div><div class="btn d c">Cancelar</div></div>
+        </div>
+
+        <div class="tarjeta cita" style="margin-bottom:12px">
+          <div class="arriba"><div class="cuando" style="color:var(--tenue);text-decoration:line-through;text-decoration-thickness:1.5px">mié. 25 nov., 9:00 a. m.</div><span class="ins camb"><svg class="i"><use href="#cambio"/></svg>Cambio</span></div>
+          <div class="sm tenue" style="margin-top:6px"><span class="ph">Nombre del médico</span> · Cardiología</div>
+          <div class="prop">
+            <div class="t">El médico propone otra hora</div>
+            <div class="enc" style="margin-top:2px">jue. 26 nov., 2:00 p. m.</div>
+            <div class="sm" style="color:var(--camb-t)">Responde antes de hoy, 9:00 p. m.</div>
+          </div>
+          <div class="acciones"><div class="btn p c">Aceptar</div><div class="btn s c">Rechazar</div></div>
+        </div>
+
+        <div class="tarjeta cita">
+          <div class="arriba"><div class="cuando">sáb. 28 nov., 2:30 p. m.</div><span class="ins pend"><svg class="i"><use href="#reloj"/></svg>Pendiente</span></div>
+          <div class="sm tenue" style="margin-top:6px"><span class="ph">Nombre del médico</span> · Pediatría</div>
+          <div class="sm" style="margin-top:8px;color:var(--pend-t)">El médico confirmará antes de mañana, 2:30 p. m.</div>
+        </div>
+      </div>
+      <div class="nav">
+        <div><svg class="i"><use href="#inicio"/></svg>Inicio</div>
+        <div><svg class="i"><use href="#mapa"/></svg>Mapa</div>
+        <div class="on"><svg class="i"><use href="#cal"/></svg>Mis citas</div>
+        <div><svg class="i"><use href="#campana"/></svg>Avisos<span class="punto"></span></div>
+        <div><svg class="i"><use href="#persona"/></svg>Perfil</div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="fila">
+    <!-- 4. Mapa -->
+    <div class="pieza"><h2>4 · Mapa de consultorios</h2>
+    <div class="tel">
+      <div class="mapa">
+        <svg viewBox="0 0 390 844" width="390" height="844" style="position:absolute;inset:0">
+          <rect width="390" height="844" fill="#ECEBE5"/>
+          <path d="M-20 300 C 80 260, 180 330, 410 250" stroke="#CFE6EA" stroke-width="26" fill="none"/>
+          <rect x="30" y="120" width="120" height="90" rx="8" fill="#DCEBD8"/>
+          <rect x="250" y="380" width="110" height="80" rx="8" fill="#DCEBD8"/>
+          <g stroke="#FFFFFF" stroke-width="12" fill="none" stroke-linecap="round">
+            <path d="M-10 430 L 400 360"/><path d="M120 -10 L 170 860"/><path d="M300 -10 L 240 860"/><path d="M-10 610 L 400 560"/>
+          </g>
+          <g stroke="#FFFFFF" stroke-width="6" fill="none">
+            <path d="M-10 200 L 400 170"/><path d="M40 -10 L 70 860"/><path d="M-10 520 L 400 480"/><path d="M350 -10 L 330 860"/>
+          </g>
+          <path d="M120 520 L 150 400 L 212 372" stroke="#1B2233" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round" fill="none" opacity=".55"/>
+          <circle cx="120" cy="520" r="16" fill="#4C8DF6" opacity=".2"/><circle cx="120" cy="520" r="7" fill="#4C8DF6" stroke="#fff" stroke-width="3"/>
+          <g transform="translate(96 330)"><path d="M14 0a14 14 0 0 1 14 14c0 10-14 22-14 22S0 24 0 14A14 14 0 0 1 14 0Z" fill="#1B2233"/><circle cx="14" cy="14" r="5" fill="#fff"/></g>
+          <g transform="translate(300 250)"><path d="M14 0a14 14 0 0 1 14 14c0 10-14 22-14 22S0 24 0 14A14 14 0 0 1 14 0Z" fill="#1B2233"/><circle cx="14" cy="14" r="5" fill="#fff"/></g>
+          <g transform="translate(194 326)"><path d="M18 0a18 18 0 0 1 18 18c0 13-18 28-18 28S0 31 0 18A18 18 0 0 1 18 0Z" fill="#78CDBE" stroke="#1B2233" stroke-width="2"/><circle cx="18" cy="18" r="6.5" fill="#1B2233"/></g>
+          <g transform="translate(290 470)"><path d="M14 0a14 14 0 0 1 14 14c0 10-14 22-14 22S0 24 0 14A14 14 0 0 1 14 0Z" fill="#1B2233"/><circle cx="14" cy="14" r="5" fill="#fff"/></g>
+        </svg>
+      </div>
+      <div class="barra-estado" style="position:relative"><span>9:41</span><span class="isla"></span><span>100%</span></div>
+      <div class="buscador-mapa">
+        <div class="campo"><svg class="i"><use href="#buscar"/></svg>Buscar en esta zona</div>
+        <div class="icobtn" style="width:52px;height:52px;box-shadow:var(--sombra)"><svg class="i"><use href="#ajustes"/></svg></div>
+      </div>
+      <div class="atrib" style="bottom:438px">© OpenStreetMap</div>
+      <div class="hoja">
+        <div class="asa"></div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+          <div><div class="titulo" style="font-size:22px"><span class="ph">Nombre del consultorio</span></div>
+          <div class="sm tenue lugar" style="justify-content:flex-start"><svg class="i s"><use href="#pin"/></svg><span class="ph">Dirección</span> · 1,2 km</div></div>
+        </div>
+        <div style="border-top:1px solid var(--linea);margin-top:12px">
+          <div class="fila-med"><div class="ava-s" style="background:var(--l-melocoton)"><svg class="i"><use href="#persona"/></svg></div>
+            <div style="flex:1"><div class="enc" style="font-size:16px"><span class="ph">Nombre del médico</span></div><div class="sm tenue">Medicina general · hoy, 4:30 p. m.</div></div></div>
+          <div class="fila-med" style="border-top:1px solid var(--linea)"><div class="ava-s" style="background:var(--l-menta)"><svg class="i"><use href="#persona"/></svg></div>
+            <div style="flex:1"><div class="enc" style="font-size:16px"><span class="ph">Nombre del médico</span></div><div class="sm tenue">Pediatría · sáb. 28 nov.</div></div></div>
+        </div>
+        <div class="acciones"><div class="btn p"><svg class="i s"><use href="#ruta"/></svg>Cómo llegar</div><div class="btn s">Ver médicos</div></div>
+        <div class="sm tenue" style="text-align:center;margin-top:8px">Se abre en Google Maps o Waze</div>
+      </div>
+      <div class="nav" style="position:absolute;bottom:0;left:0;right:0">
+        <div><svg class="i"><use href="#inicio"/></svg>Inicio</div>
+        <div class="on"><svg class="i"><use href="#mapa"/></svg>Mapa</div>
+        <div><svg class="i"><use href="#cal"/></svg>Mis citas</div>
+        <div><svg class="i"><use href="#campana"/></svg>Avisos<span class="punto"></span></div>
+        <div><svg class="i"><use href="#persona"/></svg>Perfil</div>
+      </div>
+    </div></div>
+
+    <!-- 5. Avisos -->
+    <div class="pieza"><h2>5 · Bandeja de avisos</h2>
+    <div class="tel">
+      <div class="barra-estado"><span>9:41</span><span class="isla"></span><span>100%</span></div>
+      <div class="cont">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 16px">
+          <div class="display">Avisos</div><div class="sm" style="color:var(--agua-texto);font-weight:600">Marcar todo como leído</div>
+        </div>
+        <div class="sm" style="font-weight:600;color:var(--tinta-2);margin-bottom:8px">Nuevos</div>
+        <div class="aviso nuevo"><div class="ico" style="background:var(--camb-f);color:var(--camb-t)"><svg class="i"><use href="#cambio"/></svg></div>
+          <div class="txt"><div class="tit"><div class="enc" style="font-size:16px">El médico propone otra hora</div><div class="cuando-av">hace 5 min</div></div><div class="sm tenue">Tu cita del mié. 25 nov. Responde antes de hoy, 9:00 p. m.</div></div></div>
+        <div class="aviso nuevo"><div class="ico" style="background:var(--conf-f);color:var(--conf-t)"><svg class="i"><use href="#ok"/></svg></div>
+          <div class="txt"><div class="tit"><div class="enc" style="font-size:16px">Tu cita está confirmada</div><div class="cuando-av">hace 1 h</div></div><div class="sm tenue">Hoy, 4:30 p. m. con <span class="ph">Nombre del médico</span>.</div></div></div>
+        <div class="sm" style="font-weight:600;color:var(--tinta-2);margin:14px 0 8px">Anteriores</div>
+        <div class="aviso"><div class="ico" style="background:var(--superficie-2);color:var(--tinta-2)"><svg class="i"><use href="#campana"/></svg></div>
+          <div class="txt"><div class="tit"><div class="enc" style="font-size:16px">Recordatorio de tu cita</div><div class="cuando-av">ayer</div></div><div class="sm tenue">Mañana, 4:30 p. m. Toca para ver cómo llegar.</div></div></div>
+        <div class="aviso"><div class="ico" style="background:var(--cerr-f);color:var(--cerr-t)"><svg class="i"><use href="#aspa"/></svg></div>
+          <div class="txt"><div class="tit"><div class="enc" style="font-size:16px">Tu solicitud venció</div><div class="cuando-av">lun.</div></div><div class="sm tenue">El médico no respondió a tiempo. La hora quedó libre para pedir otra.</div></div></div>
+        <div class="aviso"><div class="ico" style="background:var(--pend-f);color:var(--pend-t)"><svg class="i"><use href="#reloj"/></svg></div>
+          <div class="txt"><div class="tit"><div class="enc" style="font-size:16px">Solicitud enviada</div><div class="cuando-av">dom.</div></div><div class="sm tenue">Te avisaremos cuando el médico la confirme.</div></div></div>
+      </div>
+      <div class="nav">
+        <div><svg class="i"><use href="#inicio"/></svg>Inicio</div>
+        <div><svg class="i"><use href="#mapa"/></svg>Mapa</div>
+        <div><svg class="i"><use href="#cal"/></svg>Mis citas</div>
+        <div class="on"><svg class="i"><use href="#campana"/></svg>Avisos</div>
+        <div><svg class="i"><use href="#persona"/></svg>Perfil</div>
+      </div>
+    </div></div>
+
+    <!-- 6. Médico: agenda -->
+    <div class="pieza"><h2>6 · Médico: agenda del día</h2>
+    <div class="tel">
+      <div class="barra-estado"><span>9:41</span><span class="isla"></span><span>100%</span></div>
+      <div class="cont">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 2px">
+          <div class="display">Hoy</div>
+          <div style="display:flex;gap:8px"><div class="icobtn"><svg class="i"><use href="#atras"/></svg></div><div class="icobtn"><svg class="i" style="transform:scaleX(-1)"><use href="#atras"/></svg></div></div>
+        </div>
+        <div class="cuerpo tenue">martes 24 de noviembre</div>
+        <div class="chips" style="margin-top:12px">
+          <div class="chip on">Todos los consultorios</div>
+          <div class="chip"><span class="ph">Consultorio A</span></div>
+          <div class="chip"><span class="ph">Consultorio B</span></div>
+        </div>
+        <div class="resumen">
+          <div><b>5</b>citas</div><div><b>1</b>por confirmar</div><div><b>2</b>horas libres</div>
+        </div>
+        <div class="agenda">
+          <div class="franja"><div class="h">8:00</div><div class="b"><div class="bloque">
+            <div class="enc" style="font-size:16px"><span class="ph">Nombre del paciente</span></div><div class="fila-b" style="margin-top:4px"><div class="sm tenue"><span class="ph">Consultorio A</span> · 30 min</div><span class="ins conf"><svg class="i"><use href="#ok"/></svg>Confirmada</span></div></div></div></div>
+          <div class="franja"><div class="h">8:30</div><div class="b"><div class="bloque libre"><svg class="i s"><use href="#rayo"/></svg>Libre · reserva automática</div></div></div>
+          <div class="franja"><div class="h">10:30</div><div class="b"><div class="bloque sol">
+            <div class="enc" style="font-size:16px"><span class="ph">Nombre del paciente</span></div><div class="fila-b" style="margin-top:4px"><div class="sm" style="color:var(--pend-t)">Responde antes de las 8:30</div><span class="ins pend"><svg class="i"><use href="#reloj"/></svg>Pendiente</span></div>
+            <div class="acciones" style="margin-top:10px"><div class="btn p c">Aceptar</div><div class="btn s c">Proponer otra</div></div><div class="sm" style="color:var(--error);font-weight:600;text-align:center;margin-top:10px">Rechazar solicitud</div>
+          </div></div></div>
+          <div class="franja"><div class="h">12:00</div><div class="b"><div class="bloque bloqueo"><svg class="i s"><use href="#candado"/></svg>Bloqueado · motivo personal</div></div></div>
+          <div class="franja"><div class="h">2:00</div><div class="b"><div class="bloque">
+            <div class="enc" style="font-size:16px"><span class="ph">Nombre del paciente</span></div><div class="fila-b" style="margin-top:4px"><div class="sm tenue"><span class="ph">Consultorio B</span> · 30 min</div><span class="ins conf"><svg class="i"><use href="#ok"/></svg>Confirmada</span></div></div></div></div>
+        </div>
+      </div>
+      <div class="nav">
+        <div class="on"><svg class="i"><use href="#cal"/></svg>Agenda</div>
+        <div><svg class="i"><use href="#bandeja"/></svg>Solicitudes<span class="punto"></span></div>
+        <div><svg class="i"><use href="#personas"/></svg>Pacientes</div>
+        <div><svg class="i"><use href="#campana"/></svg>Avisos</div>
+        <div><svg class="i"><use href="#persona"/></svg>Perfil</div>
+      </div>
+    </div></div>
+  </div>
+</div>
+</body>
+</html>

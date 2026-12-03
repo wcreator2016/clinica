@@ -1,0 +1,284 @@
+import type { LucideIcon } from 'lucide-react-native';
+import type { ReactNode } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  type TextInputProps,
+  type TextProps,
+  View,
+  type ViewStyle,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  colores,
+  espacios,
+  estadosCita,
+  type EstadoCita,
+  radios,
+  sombras,
+  TOQUE_MINIMO,
+  tipografia,
+  type VarianteTexto,
+} from '@/tema/tokens';
+import { iconoEstado } from './iconos';
+
+export function Texto({
+  variante = 'cuerpo',
+  color = colores.tinta,
+  style,
+  ...resto
+}: TextProps & { variante?: VarianteTexto; color?: string }) {
+  return <Text {...resto} style={[tipografia[variante], { color }, style]} />;
+}
+
+/** Pantalla con fondo piedra, zona segura y desplazamiento. */
+export function Pantalla({
+  children,
+  desplazable = true,
+  pie,
+}: {
+  children: ReactNode;
+  desplazable?: boolean;
+  pie?: ReactNode;
+}) {
+  return (
+    <SafeAreaView style={estilos.pantalla} edges={['top', 'left', 'right']}>
+      {desplazable ? (
+        <ScrollView contentContainerStyle={estilos.contenido} keyboardShouldPersistTaps="handled">
+          <View style={estilos.columna}>{children}</View>
+        </ScrollView>
+      ) : (
+        <View style={[estilos.contenido, { flex: 1 }]}>
+          <View style={[estilos.columna, { flex: 1 }]}>{children}</View>
+        </View>
+      )}
+      {pie ? <View style={estilos.pie}>{pie}</View> : null}
+    </SafeAreaView>
+  );
+}
+
+type VarianteBoton = 'primario' | 'secundario' | 'acento' | 'peligro';
+
+export function Boton({
+  titulo,
+  onPress,
+  variante = 'primario',
+  cargando = false,
+  desactivado = false,
+  icono: Icono,
+  compacto = false,
+  style,
+  etiquetaAccesible,
+  soloVisual = false,
+}: {
+  titulo: string;
+  onPress: () => void;
+  /** Dentro de otro elemento pulsable: se dibuja igual, pero sin ser un botón propio. */
+  soloVisual?: boolean;
+  variante?: VarianteBoton;
+  cargando?: boolean;
+  desactivado?: boolean;
+  icono?: LucideIcon;
+  compacto?: boolean;
+  style?: ViewStyle;
+  etiquetaAccesible?: string;
+}) {
+  const v = variantesBoton[variante];
+  const inactivo = desactivado || cargando;
+  if (soloVisual) {
+    return (
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[estilos.boton, compacto && estilos.botonCompacto, { backgroundColor: v.fondo, borderColor: v.borde }, style]}>
+        {Icono ? <Icono size={18} color={v.texto} strokeWidth={2} /> : null}
+        <Texto variante="encabezado" color={v.texto} style={compacto ? { fontSize: 16 } : undefined}>
+          {titulo}
+        </Texto>
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={etiquetaAccesible ?? titulo}
+      accessibilityState={{ disabled: inactivo, busy: cargando }}
+      disabled={inactivo}
+      onPress={onPress}
+      style={({ pressed }) => [
+        estilos.boton,
+        compacto && estilos.botonCompacto,
+        { backgroundColor: pressed ? v.fondoPulsado : v.fondo, borderColor: v.borde },
+        inactivo && { opacity: 0.55 },
+        style,
+      ]}>
+      {cargando ? (
+        <ActivityIndicator color={v.texto} />
+      ) : (
+        <>
+          {Icono ? <Icono size={18} color={v.texto} strokeWidth={2} /> : null}
+          <Texto variante="encabezado" color={v.texto} style={compacto ? { fontSize: 16 } : undefined}>
+            {titulo}
+          </Texto>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+const variantesBoton: Record<VarianteBoton, { fondo: string; fondoPulsado: string; texto: string; borde: string }> = {
+  primario: { fondo: colores.tinta, fondoPulsado: colores.tintaHover, texto: colores.sobreTinta, borde: colores.tinta },
+  secundario: { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.tinta, borde: colores.linea },
+  acento: { fondo: colores.agua, fondoPulsado: colores.aguaHover, texto: colores.tinta, borde: colores.agua },
+  peligro: { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.error, borde: colores.linea },
+};
+
+export function Tarjeta({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  return <View style={[estilos.tarjeta, style]}>{children}</View>;
+}
+
+/** Campo con etiqueta visible encima, ayuda y error junto al campo. */
+export function Campo({
+  etiqueta,
+  ayuda,
+  error,
+  ...resto
+}: TextInputProps & { etiqueta: string; ayuda?: string; error?: string }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <Texto variante="cuerpoSm" style={{ fontFamily: tipografia.encabezado.fontFamily }}>
+        {etiqueta}
+      </Texto>
+      <TextInput
+        accessibilityLabel={etiqueta}
+        placeholderTextColor={colores.tenue}
+        {...resto}
+        style={[estilos.campo, error ? { borderColor: colores.error } : null, resto.style]}
+      />
+      {error ? (
+        <Texto variante="cuerpoSm" color={colores.error} accessibilityLiveRegion="polite">
+          {error}
+        </Texto>
+      ) : ayuda ? (
+        <Texto variante="cuerpoSm" color={colores.tenue}>
+          {ayuda}
+        </Texto>
+      ) : null}
+    </View>
+  );
+}
+
+/** Insignia de estado: siempre icono y palabra, nunca solo color. */
+export function InsigniaEstado({ estado }: { estado: EstadoCita }) {
+  const e = estadosCita[estado];
+  const Icono = iconoEstado(estado);
+  return (
+    <View style={[estilos.insignia, { backgroundColor: e.fondo }]}>
+      <Icono size={14} color={e.texto} strokeWidth={2.2} />
+      <Texto variante="etiqueta" color={e.texto}>
+        {e.etiqueta}
+      </Texto>
+    </View>
+  );
+}
+
+/** Estado vacío o de error con explicación y una acción opcional. */
+export function Aviso({
+  icono: Icono,
+  titulo,
+  texto,
+  accion,
+}: {
+  icono: LucideIcon;
+  titulo: string;
+  texto?: string;
+  accion?: ReactNode;
+}) {
+  return (
+    <View style={estilos.vacio}>
+      <View style={estilos.vacioIcono}>
+        <Icono size={26} color={colores.tinta2} strokeWidth={1.9} />
+      </View>
+      <Texto variante="encabezado" style={{ textAlign: 'center' }}>
+        {titulo}
+      </Texto>
+      {texto ? (
+        <Texto variante="cuerpo" color={colores.tenue} style={{ textAlign: 'center' }}>
+          {texto}
+        </Texto>
+      ) : null}
+      {accion}
+    </View>
+  );
+}
+
+export function Cargando() {
+  return (
+    <View style={{ paddingVertical: espacios.xl, alignItems: 'center' }}>
+      <ActivityIndicator color={colores.tinta} accessibilityLabel="Cargando" />
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  pantalla: { flex: 1, backgroundColor: colores.fondo },
+  contenido: { paddingHorizontal: espacios.md, paddingTop: espacios.md, paddingBottom: espacios.xl },
+  columna: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: espacios.md },
+  pie: {
+    backgroundColor: colores.superficie,
+    borderTopWidth: 1,
+    borderTopColor: colores.linea,
+    padding: espacios.md,
+  },
+  boton: {
+    minHeight: TOQUE_MINIMO,
+    borderRadius: radios.md,
+    borderWidth: 1,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: espacios.sm,
+  },
+  botonCompacto: { minHeight: 44, paddingHorizontal: espacios.md },
+  tarjeta: {
+    backgroundColor: colores.superficie,
+    borderRadius: radios.lg,
+    padding: espacios.md,
+    ...sombras.tarjeta,
+  },
+  campo: {
+    minHeight: 52,
+    borderRadius: radios.md,
+    borderWidth: 1,
+    borderColor: colores.linea,
+    backgroundColor: colores.superficie,
+    paddingHorizontal: espacios.md,
+    ...tipografia.cuerpo,
+    color: colores.tinta,
+  },
+  insignia: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    alignSelf: 'flex-start',
+    borderRadius: radios.completo,
+    paddingVertical: 4,
+    paddingLeft: 8,
+    paddingRight: 10,
+  },
+  vacio: { alignItems: 'center', gap: espacios.sm, paddingVertical: espacios.xl, paddingHorizontal: espacios.md },
+  vacioIcono: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colores.superficie2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: espacios.xs,
+  },
+});
