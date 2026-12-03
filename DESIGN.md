@@ -217,8 +217,21 @@ Una sola familia: **Urbanist** (Google Fonts, licencia libre OFL), con `system-u
   - Paciente: Inicio, Mapa, Mis citas, Avisos, Perfil.
   - Médico: Agenda, Solicitudes, Pacientes, Avisos, Perfil.
 - **Navegación en web y tableta:** barra lateral estrecha de color `tinta` con iconos y nombre visible al pasar o al ampliar; el contenido en una columna de hasta 1200 px. El administrador solo usa web.
-- **Listas de médicos:** una columna en móvil, rejilla de 2 a 3 tarjetas en web.
+- **Listas de médicos:** rejilla de 2 a 5 tarjetas en web (estilo Curava); en la app móvil, lista de filas compactas (ver «Web y app móvil»).
 - **Respetar las zonas seguras** (muesca, barra de gestos) en Android e iPhone.
+
+### Web y app móvil (decidido el 3 de diciembre de 2026)
+
+Una sola marca (colores, tipografía, logo, formas) con dos composiciones:
+
+- **Web:** el lenguaje inspirado en Curava descrito en este archivo: barra lateral estrecha, cabecera con fecha, buscador y «Reservar cita», pestañas subrayadas, chips de especialidad y rejilla de tarjetas de médico con cabecera pastel.
+- **App móvil (Android e iPhone): nativa con la misma marca.**
+  - Título grande al inicio de cada pestaña, que se reduce al desplazar.
+  - Barra inferior de 5 destinos (ver Navegación en móvil).
+  - Médicos en **filas compactas**: avatar o iniciales sobre su lavado (48 px), nombre, especialidad · consultorio y «Próxima hora» con un botón compacto «Reservar». Sin cabecera pastel grande.
+  - Elegir hora en una **hoja inferior** con días y horas; botón «Reservar» fijo abajo, dentro de la zona segura.
+  - Mapa a pantalla completa con la ficha del consultorio en una hoja inferior.
+  - Gestos y transiciones del sistema (volver deslizando en iPhone, botón atrás en Android).
 
 ## Elevation & Depth
 

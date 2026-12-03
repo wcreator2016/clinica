@@ -284,31 +284,59 @@ export class CitasService {
    * programada no haya pasado.
    */
   async disponibilidad(medicoConsultorioId: string, consulta: z.infer<typeof esquemaDisponibilidad>) {
-    const { rows } = await this.base.pool.query<{ inicio: Date; fin: Date; tipo: 'automatica' | 'flexible' }>(
+    const filas = await this.turnosLibres([medicoConsultorioId], consulta.desde ?? null, consulta.dias);
+    return filas.map((r) => ({ inicio: r.inicio.toISOString(), fin: r.fin.toISOString(), tipo: r.tipo }));
+  }
+
+  /**
+   * Primera hora libre de cada consultorio en los próximos 14 días, para las
+   * tarjetas del directorio. Los que no tienen ninguna no aparecen en el mapa.
+   */
+  async proximasHoras(medicoConsultorioIds: string[]) {
+    const resultado = new Map<string, { inicio: string; tipo: 'automatica' | 'flexible' }>();
+    if (medicoConsultorioIds.length === 0) return resultado;
+    const filas = await this.turnosLibres(medicoConsultorioIds, null, 14, true);
+    for (const f of filas) resultado.set(f.medicoConsultorioId, { inicio: f.inicio.toISOString(), tipo: f.tipo });
+    return resultado;
+  }
+
+  /**
+   * Turnos libres calculados al vuelo desde los bloques de horario (10.1),
+   * con la antelación mínima (1 h automáticas, 3 h flexibles) y sin las
+   * ocupaciones vigentes. Con `soloPrimera`, una fila por consultorio.
+   */
+  private async turnosLibres(ids: string[], desde: string | null, dias: number, soloPrimera = false) {
+    const { rows } = await this.base.pool.query<{
+      medicoConsultorioId: string;
+      inicio: Date;
+      fin: Date;
+      tipo: 'automatica' | 'flexible';
+    }>(
       `with params as (
          select coalesce($2::date, (now() at time zone '${ZONA_HORARIA}')::date) as desde,
                 $3::int as dias, clock_timestamp() as ahora
        ),
        bloques as (
-         select (p.desde + g)::date as dia, h.inicio as h_inicio, h.fin as h_fin, h.duracion_minutos, h.tipo, mc.medico_id
+         select mc.id as mc_id, (p.desde + g)::date as dia, h.inicio as h_inicio, h.fin as h_fin, h.duracion_minutos, h.tipo, mc.medico_id
            from params p
            cross join generate_series(0, p.dias - 1) g
            join horario h on h.dia_semana = extract(dow from (p.desde + g))
            join medico_consultorio mc on mc.id = h.medico_consultorio_id
            join medico m on m.usuario_id = mc.medico_id and m.estado = 'aprobado'
-          where mc.id = $1 and mc.activo
+          where mc.id = any($1::uuid[]) and mc.activo
             and exists (select 1 from pago pa
                          where pa.medico_id = mc.medico_id and pa.concepto = 'suscripcion' and pa.anulado_en is null
                            and (p.ahora at time zone '${ZONA_HORARIA}')::date between pa.periodo_desde and pa.periodo_hasta)
        ),
        turnos as (
-         select ((b.dia + b.h_inicio + make_interval(mins => n * b.duracion_minutos)) at time zone '${ZONA_HORARIA}') as inicio,
+         select b.mc_id, ((b.dia + b.h_inicio + make_interval(mins => n * b.duracion_minutos)) at time zone '${ZONA_HORARIA}') as inicio,
                 b.duracion_minutos, b.tipo, b.medico_id
            from bloques b
            cross join lateral generate_series(
              0, floor(extract(epoch from (b.h_fin - b.h_inicio)) / 60 / b.duracion_minutos)::int - 1) n
        )
-       select t.inicio, t.inicio + make_interval(mins => t.duracion_minutos) as fin, t.tipo
+       select ${soloPrimera ? 'distinct on (t.mc_id)' : ''} t.mc_id as "medicoConsultorioId", t.inicio,
+              t.inicio + make_interval(mins => t.duracion_minutos) as fin, t.tipo
          from turnos t, params p
         where ((t.tipo = 'automatica' and t.inicio >= p.ahora + interval '1 hour')
             or (t.tipo = 'flexible' and t.inicio >= p.ahora + interval '3 hours'))
@@ -318,10 +346,10 @@ export class CitasService {
                  where o.medico_id = t.medico_id
                    and o.intervalo && tstzrange(t.inicio, t.inicio + make_interval(mins => t.duracion_minutos), '[)')
                    and (o.bloqueo_id is not null or (${sqlCitaVigente('ci', 'p.ahora')})))
-        order by t.inicio`,
-      [medicoConsultorioId, consulta.desde ?? null, consulta.dias],
+        order by ${soloPrimera ? 't.mc_id, ' : ''}t.inicio`,
+      [ids, desde, dias],
     );
-    return rows.map((r) => ({ inicio: r.inicio.toISOString(), fin: r.fin.toISOString(), tipo: r.tipo }));
+    return rows;
   }
 
   /** Comprueba que `inicio` es un turno del horario y devuelve sus datos. */

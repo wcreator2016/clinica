@@ -76,6 +76,9 @@ export const conceptoPago = pgEnum('concepto_pago', ['suscripcion', 'anticipo'])
 export const moneda = pgEnum('moneda', ['VES', 'USD']);
 export const metodoPago = pgEnum('metodo_pago', ['pago_movil', 'transferencia', 'zelle', 'efectivo', 'otro']);
 export const origenPago = pgEnum('origen_pago', ['manual', 'pasarela']);
+/** Alta de clínicas, farmacias y laboratorios: igual que la de médicos. */
+export const estadoAlta = pgEnum('estado_alta', ['pendiente', 'aprobado', 'rechazado', 'suspendido']);
+export const tipoEstablecimiento = pgEnum('tipo_establecimiento', ['farmacia', 'laboratorio']);
 
 // ---------------------------------------------------------------------------
 // Cuentas
@@ -114,13 +117,38 @@ export const paciente = pgTable('paciente', {
     .references(() => usuario.id, { onDelete: 'cascade' }),
   cedula: text(),
   fechaNacimiento: date(),
+  /** Estado de Venezuela y ciudad de residencia, para ordenar resultados cercanos. */
+  estadoRegion: text(),
+  ciudad: text(),
 });
+
+/** Familiares por los que el paciente puede pedir cita (hijos, padres…). */
+export const familiar = pgTable(
+  'familiar',
+  {
+    id: id(),
+    pacienteId: uuid()
+      .notNull()
+      .references(() => paciente.usuarioId, { onDelete: 'cascade' }),
+    nombre: text().notNull(),
+    parentesco: text().notNull(),
+    cedula: text(),
+    fechaNacimiento: date(),
+    creadoEn: ahora(),
+  },
+  (t) => [unique('familiar_id_paciente').on(t.id, t.pacienteId), index('familiar_por_paciente').on(t.pacienteId)],
+);
 
 export const medico = pgTable('medico', {
   usuarioId: uuid()
     .primaryKey()
     .references(() => usuario.id, { onDelete: 'cascade' }),
   estado: estadoMedico().notNull().default('pendiente'),
+  profesion: text().notNull().default('Médico'),
+  cedula: text(),
+  /** Número de matrícula o de colegio médico. */
+  matricula: text(),
+  presentacion: text(),
   creadoEn: ahora(),
 });
 
@@ -142,13 +170,57 @@ export const medicoEspecialidad = pgTable(
   (t) => [primaryKey({ columns: [t.medicoId, t.especialidadId] })],
 );
 
-export const consultorio = pgTable('consultorio', {
+/** Clínica o centro médico: agrupa varias sedes (consultorios) y sus médicos. */
+export const clinica = pgTable('clinica', {
   id: id(),
+  /** Parte final de la dirección pública: /clinicas/<slug>. */
+  slug: text().notNull().unique(),
   nombre: text().notNull(),
-  direccion: text().notNull(),
-  ubicacion: geographyPoint().notNull(),
+  descripcion: text(),
+  telefono: text(),
+  whatsapp: text(),
+  estado: estadoAlta().notNull().default('pendiente'),
   creadoEn: ahora(),
 });
+
+export const consultorio = pgTable(
+  'consultorio',
+  {
+    id: id(),
+    nombre: text().notNull(),
+    direccion: text().notNull(),
+    estadoRegion: text(),
+    ciudad: text(),
+    ubicacion: geographyPoint().notNull(),
+    /** Si el consultorio es una sede de una clínica. */
+    clinicaId: uuid().references(() => clinica.id),
+    creadoEn: ahora(),
+  },
+  (t) => [index('consultorio_por_clinica').on(t.clinicaId)],
+);
+
+/** Farmacias y laboratorios del directorio (fase 1: solo directorio y mapa). */
+export const establecimiento = pgTable(
+  'establecimiento',
+  {
+    id: id(),
+    tipo: tipoEstablecimiento().notNull(),
+    slug: text().notNull().unique(),
+    nombre: text().notNull(),
+    descripcion: text(),
+    telefono: text(),
+    whatsapp: text(),
+    /** Horario de atención en texto, tal como lo da el establecimiento. */
+    horario: text(),
+    direccion: text().notNull(),
+    estadoRegion: text(),
+    ciudad: text(),
+    ubicacion: geographyPoint().notNull(),
+    estado: estadoAlta().notNull().default('pendiente'),
+    creadoEn: ahora(),
+  },
+  (t) => [index('establecimiento_por_tipo').on(t.tipo, t.estado)],
+);
 
 export const medicoConsultorio = pgTable(
   'medico_consultorio',
@@ -161,8 +233,11 @@ export const medicoConsultorio = pgTable(
       .notNull()
       .references(() => consultorio.id),
     activo: boolean().notNull().default(true),
+    /** Precio de la consulta en USD en este consultorio; vacío = «Consultar precio». */
+    precioConsultaUsd: numeric({ precision: 10, scale: 2 }),
   },
   (t) => [
+    check('medico_consultorio_precio_positivo', sql`${t.precioConsultaUsd} is null or ${t.precioConsultaUsd} > 0`),
     unique('medico_consultorio_par_unico').on(t.medicoId, t.consultorioId),
     // Destino de las FK compuestas que obligan a que el médico coincida (10.5).
     unique('medico_consultorio_id_medico').on(t.id, t.medicoId),
@@ -230,6 +305,8 @@ export const cita = pgTable(
     /** Sube cada vez que cambia la hora o el consultorio (4.4). */
     version: integer().notNull().default(1),
     motivoConsulta: text(),
+    /** Si la cita es para un familiar del paciente; vacío = para el propio paciente. */
+    familiarId: uuid(),
     actorFinal: actor(),
     motivoFinal: text(),
     creadaEn: ahora(),
@@ -240,6 +317,11 @@ export const cita = pgTable(
       name: 'cita_medico_coherente',
       columns: [t.medicoConsultorioId, t.medicoId],
       foreignColumns: [medicoConsultorio.id, medicoConsultorio.medicoId],
+    }),
+    foreignKey({
+      name: 'cita_familiar_del_paciente',
+      columns: [t.familiarId, t.pacienteId],
+      foreignColumns: [familiar.id, familiar.pacienteId],
     }),
     unique('cita_id_medico').on(t.id, t.medicoId),
     unique('cita_id_medico_paciente').on(t.id, t.medicoId, t.pacienteId),
@@ -493,3 +575,13 @@ export const pago = pgTable(
     ),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// Ajustes que cambia el administrador (p. ej. la tasa BCV del día).
+// ---------------------------------------------------------------------------
+export const ajuste = pgTable('ajuste', {
+  clave: text().primaryKey(),
+  valor: jsonb().notNull(),
+  actualizadoEn: ahora(),
+  actualizadoPor: uuid().references(() => usuario.id),
+});

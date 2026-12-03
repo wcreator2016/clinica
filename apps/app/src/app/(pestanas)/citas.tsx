@@ -22,11 +22,14 @@ function ListaCitas({ token }: { token: string }) {
   const [confirmando, setConfirmando] = useState<string | null>(null);
   const [cancelando, setCancelando] = useState<string | null>(null);
   const [errorCancelar, setErrorCancelar] = useState<{ id: string; mensaje: string } | null>(null);
+  // Hora de referencia para «se puede cancelar»: se fija al cargar, no en cada render.
+  const [ahora, setAhora] = useState(() => Date.now());
 
   const cargar = useCallback(async () => {
     setError(null);
     try {
       setCitas(await pedir<MiCita[]>('/citas/mias', { token }));
+      setAhora(Date.now());
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar tus citas.');
     }
@@ -81,7 +84,7 @@ function ListaCitas({ token }: { token: string }) {
             {proximas.length} {proximas.length === 1 ? 'cita activa' : 'citas activas'} de un máximo de 3.
           </Texto>
           {proximas.map((c) => {
-            const puedeCancelar = new Date(c.inicioPropuesto ?? c.inicio).getTime() - Date.now() >= DOS_HORAS;
+            const puedeCancelar = new Date(c.inicioPropuesto ?? c.inicio).getTime() - ahora >= DOS_HORAS;
             return (
               <Tarjeta key={c.id} style={{ gap: 6 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start' }}>

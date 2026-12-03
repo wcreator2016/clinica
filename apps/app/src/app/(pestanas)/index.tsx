@@ -1,80 +1,129 @@
-import { Search, Stethoscope, WifiOff } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
-import { ErrorApi, type MedicoListado, pedir } from '@/api/cliente';
+import { Search, Stethoscope, WifiOff, X } from 'lucide-react-native';
+import { Fragment, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
-import { TarjetaMedico } from '@/componentes/tarjeta-medico';
-import { colores, espacios, radios, tipografia } from '@/tema/tokens';
+import { TarjetaClinica, TarjetaLugar } from '@/componentes/directorio/tarjetas';
+import { FilaMedico } from '@/componentes/tarjeta-medico';
+import { resumenDirectorio, useDirectorio, type Vista, vistas } from '@/datos/directorio';
+import { useTasa } from '@/datos/tasa';
+import { colores, espacios, fuentes, radios, sombras, tipografia } from '@/tema/tokens';
 
+/** Directorio de la app móvil: título grande, pestañas en chips y filas compactas (DESIGN.md). */
 export default function Inicio() {
-  const [busqueda, setBusqueda] = useState('');
-  const [medicos, setMedicos] = useState<MedicoListado[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [vista, setVista] = useState<Vista>('medicos');
+  const [q, setQ] = useState('');
+  const [especialidad, setEspecialidad] = useState<string | null>(null);
+  const d = useDirectorio(vista, { q, especialidad, ciudad: null });
+  const tasa = useTasa();
+  const lista = vista === 'medicos' ? d.medicos : vista === 'clinicas' ? d.clinicas : d.lugares;
 
-  const cargar = useCallback(async (texto: string) => {
-    setError(null);
-    try {
-      const q = texto.trim();
-      setMedicos(await pedir<MedicoListado[]>(`/medicos${q ? `?q=${encodeURIComponent(q)}` : ''}`));
-    } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar los médicos.');
-    }
-  }, []);
-
-  useEffect(() => {
-    const espera = setTimeout(() => void cargar(busqueda), 350);
-    return () => clearTimeout(espera);
-  }, [busqueda, cargar]);
+  const Chip = ({ activo, texto, onPress }: { activo: boolean; texto: string; onPress: () => void }) => (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: activo }}
+      style={[estilos.chip, activo && estilos.chipActivo]}>
+      <Texto variante="cuerpoSm" color={activo ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
+        {texto}
+      </Texto>
+    </Pressable>
+  );
 
   return (
     <Pantalla>
-      <View style={{ gap: 4, marginTop: espacios.sm }}>
+      <View style={{ gap: 2, marginTop: espacios.sm }}>
         <Texto variante="display" accessibilityRole="header">
-          Busca tu médico
+          Buscar
         </Texto>
         <Texto variante="cuerpoSm" color={colores.tenue}>
-          Pide tu cita y llega con la ruta al consultorio.
+          {resumenDirectorio(vista, lista?.length ?? null, 0) || 'Médicos, clínicas, farmacias y laboratorios'}
         </Texto>
       </View>
 
       <View style={estilos.buscador}>
         <Search size={20} color={colores.tenue} strokeWidth={1.9} />
         <TextInput
-          value={busqueda}
-          onChangeText={setBusqueda}
-          placeholder="Médico o especialidad"
+          value={q}
+          onChangeText={setQ}
+          placeholder={vista === 'medicos' ? 'Médico o especialidad' : 'Nombre'}
           placeholderTextColor={colores.tenue}
-          accessibilityLabel="Buscar médico o especialidad"
+          accessibilityLabel="Buscar en el directorio"
           returnKeyType="search"
           style={estilos.entrada}
         />
+        {q ? (
+          <Pressable onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Borrar búsqueda" hitSlop={12}>
+            <X size={20} color={colores.tenue} strokeWidth={1.9} />
+          </Pressable>
+        ) : null}
       </View>
 
-      <Texto variante="subtitulo" accessibilityRole="header">
-        Médicos disponibles
-      </Texto>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        {vistas.map((v) => (
+          <Chip key={v.id} activo={v.id === vista} texto={v.titulo} onPress={() => setVista(v.id)} />
+        ))}
+      </ScrollView>
 
-      {error ? (
+      {vista === 'medicos' && d.especialidades.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {[{ id: null, nombre: 'Todas' }, ...d.especialidades].map((e) => {
+            const activo = especialidad === e.id;
+            return (
+              <Pressable
+                key={e.id ?? 'todas'}
+                onPress={() => setEspecialidad(e.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: activo }}
+                style={[estilos.chipSuave, activo && { backgroundColor: colores.agua, borderColor: colores.agua }]}>
+                <Texto variante="cuerpoSm">{e.nombre}</Texto>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+
+      {d.error ? (
         <Aviso
           icono={WifiOff}
-          titulo="No pudimos cargar los médicos"
-          texto={error}
-          accion={<Boton titulo="Reintentar" variante="secundario" onPress={() => void cargar(busqueda)} />}
+          titulo="No pudimos cargar el directorio"
+          texto={d.error}
+          accion={<Boton titulo="Reintentar" variante="secundario" onPress={() => void d.recargar()} />}
         />
-      ) : medicos === null ? (
+      ) : d.cargando || lista === null ? (
         <Cargando />
-      ) : medicos.length === 0 ? (
+      ) : lista.length === 0 ? (
         <Aviso
           icono={Stethoscope}
-          titulo={busqueda ? 'Sin resultados' : 'Todavía no hay médicos disponibles'}
+          titulo={d.busquedaAplicada || especialidad ? 'Sin resultados' : 'Todavía no hay resultados aquí'}
           texto={
-            busqueda
+            d.busquedaAplicada || especialidad
               ? 'Prueba con otro nombre o especialidad.'
-              : 'Aquí aparecerán los médicos aprobados con su suscripción al día.'
+              : 'Aquí aparecerán los perfiles aprobados del directorio.'
           }
         />
       ) : (
-        medicos.map((m) => <TarjetaMedico key={m.medicoConsultorioId} medico={m} />)
+        <View style={estilos.grupo}>
+          {vista === 'medicos'
+            ? d.medicos?.map((m, i) => (
+                <Fragment key={m.medicoId}>
+                  {i > 0 ? <View style={estilos.separador} /> : null}
+                  <FilaMedico medico={m} tasa={tasa} />
+                </Fragment>
+              ))
+            : vista === 'clinicas'
+              ? d.clinicas?.map((c, i) => (
+                  <Fragment key={c.slug}>
+                    {i > 0 ? <View style={estilos.separador} /> : null}
+                    <TarjetaClinica clinica={c} compacta />
+                  </Fragment>
+                ))
+              : d.lugares?.map((l, i) => (
+                  <Fragment key={l.slug}>
+                    {i > 0 ? <View style={estilos.separador} /> : null}
+                    <TarjetaLugar lugar={l} compacta />
+                  </Fragment>
+                ))}
+        </View>
       )}
     </Pantalla>
   );
@@ -93,4 +142,25 @@ const estilos = StyleSheet.create({
     paddingHorizontal: espacios.md,
   },
   entrada: { flex: 1, minHeight: 50, ...tipografia.cuerpo, color: colores.tinta },
+  chip: {
+    minHeight: 40,
+    paddingHorizontal: 16,
+    borderRadius: radios.completo,
+    backgroundColor: colores.superficie,
+    borderWidth: 1,
+    borderColor: colores.linea,
+    justifyContent: 'center',
+  },
+  chipActivo: { backgroundColor: colores.tinta, borderColor: colores.tinta },
+  chipSuave: {
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: radios.sm,
+    borderWidth: 1,
+    borderColor: colores.linea,
+    backgroundColor: colores.superficie,
+    justifyContent: 'center',
+  },
+  grupo: { borderRadius: radios.lg, overflow: 'hidden', backgroundColor: colores.superficie, ...sombras.tarjeta },
+  separador: { height: 1, backgroundColor: colores.linea, marginLeft: 80 },
 });

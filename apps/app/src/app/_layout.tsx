@@ -28,6 +28,8 @@ export default function Raiz() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colores.fondo } }}>
         <Stack.Screen name="(pestanas)" />
         <Stack.Screen name="medico/[id]" />
+        <Stack.Screen name="clinica/[slug]" />
+        <Stack.Screen name="lugar/[slug]" />
       </Stack>
     </ProveedorSesion>
   );

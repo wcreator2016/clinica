@@ -30,8 +30,9 @@ async function sembrar() {
 
     const ya = await c.query(`select 1 from usuario where correo like 'medico%@ejemplo.clinic'`);
     if (ya.rowCount) {
+      await sembrarFase1(c);
       await c.query('commit');
-      console.log('La semilla de ejemplo ya estaba cargada (paciente de ejemplo comprobado).');
+      console.log('La semilla de ejemplo ya estaba cargada; datos de la fase 1 comprobados.');
       return;
     }
 
@@ -104,14 +105,52 @@ async function sembrar() {
         }
       }
     }
+    await sembrarFase1(c);
     await c.query('commit');
-    console.log('Semilla de ejemplo cargada: 3 médicos, 2 consultorios, 3 especialidades.');
+    console.log('Semilla de ejemplo cargada: 3 médicos, 2 consultorios, 3 especialidades, 1 clínica, 1 farmacia y 1 laboratorio.');
   } catch (error) {
     await c.query('rollback');
     throw error;
   } finally {
     await c.end();
   }
+}
+
+/**
+ * Datos de ejemplo de la fase 1 (clínica, farmacia, laboratorio, precios, ciudad).
+ * Idempotente: se puede ejecutar sobre una base que ya tenga la semilla anterior.
+ * No fija la tasa BCV: ese dato real lo introduce el administrador.
+ */
+async function sembrarFase1(c: Client) {
+  await c.query(
+    `update consultorio set estado_region = 'Distrito Capital', ciudad = 'Caracas'
+      where nombre like 'Consultorio de ejemplo%' and ciudad is null`,
+  );
+  const clinica = await c.query<{ id: string }>(
+    `insert into clinica (slug, nombre, descripcion, estado)
+     values ('clinica-de-ejemplo', 'Clínica de ejemplo', 'Clínica de ejemplo para desarrollo. No es un centro real.', 'aprobado')
+     on conflict (slug) do update set nombre = excluded.nombre returning id`,
+  );
+  await c.query(`update consultorio set clinica_id = $1 where nombre = 'Consultorio de ejemplo A'`, [clinica.rows[0].id]);
+  // Precios de ejemplo: uno de los consultorios queda sin precio («Consultar precio»).
+  await c.query(
+    `update medico_consultorio mc set precio_consulta_usd = p.precio
+       from (values ('medico1@ejemplo.clinic', 'Consultorio de ejemplo A', 30.00),
+                    ('medico2@ejemplo.clinic', 'Consultorio de ejemplo A', 25.00)) as p(correo, consultorio, precio)
+       join usuario u on u.correo = p.correo
+       join consultorio co on co.nombre = p.consultorio
+      where mc.medico_id = u.id and mc.consultorio_id = co.id and mc.precio_consulta_usd is null`,
+  );
+  await c.query(
+    `insert into establecimiento (tipo, slug, nombre, descripcion, horario, direccion, estado_region, ciudad, ubicacion, estado)
+     values ('farmacia', 'farmacia-de-ejemplo', 'Farmacia de ejemplo', 'Farmacia de ejemplo para desarrollo. No es real.',
+             'Lunes a sábado, 8:00 a. m. a 8:00 p. m. (ejemplo)', 'Dirección de ejemplo C, Caracas', 'Distrito Capital', 'Caracas',
+             st_makepoint(-66.8650, 10.4920)::geography, 'aprobado'),
+            ('laboratorio', 'laboratorio-de-ejemplo', 'Laboratorio de ejemplo', 'Laboratorio de ejemplo para desarrollo. No es real.',
+             'Lunes a viernes, 7:00 a. m. a 4:00 p. m. (ejemplo)', 'Dirección de ejemplo D, Caracas', 'Distrito Capital', 'Caracas',
+             st_makepoint(-66.8710, 10.5005)::geography, 'aprobado')
+     on conflict (slug) do nothing`,
+  );
 }
 
 sembrar().catch((error: unknown) => {

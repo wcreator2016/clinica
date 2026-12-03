@@ -1,8 +1,8 @@
 import { Map as IconoMapa, MapPin, Navigation, WifiOff } from 'lucide-react-native';
-import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { ErrorApi, type MedicoListado, pedir } from '@/api/cliente';
+import type { Establecimiento } from '@/api/cliente';
 import { Aviso, Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
+import { useDatos } from '@/datos/usar-datos';
 import { colores, espacios, radios } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 
@@ -11,37 +11,48 @@ import { abrirRuta } from '@/util/ruta';
  * Venezuela alojadas en el VPS llega con la prueba técnica 2 (docs/proyecto.md, 9.4):
  * necesita una compilación de desarrollo de Expo, no funciona en Expo Go.
  */
+interface PuntosMapa {
+  consultorios: {
+    id: string;
+    nombre: string;
+    direccion: string;
+    ciudad: string | null;
+    lat: number;
+    lng: number;
+    clinicaNombre: string | null;
+    medicos: { medicoId: string; nombre: string; profesion: string }[];
+  }[];
+  establecimientos: Establecimiento[];
+}
+
 export default function Mapa() {
-  const [medicos, setMedicos] = useState<MedicoListado[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const cargar = async () => {
-    setError(null);
-    try {
-      setMedicos(await pedir<MedicoListado[]>('/medicos'));
-    } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar los consultorios.');
-    }
-  };
-
-  useEffect(() => {
-    void cargar();
-  }, []);
-
-  const consultorios = useMemo(() => {
-    const mapa = new Map<string, { m: MedicoListado; medicos: string[] }>();
-    for (const m of medicos ?? []) {
-      const actual = mapa.get(m.consultorioId);
-      if (actual) actual.medicos.push(m.nombre);
-      else mapa.set(m.consultorioId, { m, medicos: [m.nombre] });
-    }
-    return [...mapa.values()];
-  }, [medicos]);
+  const { datos, error, recargar } = useDatos<PuntosMapa>('/mapa', 'No pudimos cargar los consultorios.');
+  const cargar = recargar;
+  const puntos = datos
+    ? [
+        ...datos.consultorios.map((c) => ({
+          clave: c.id,
+          nombre: c.clinicaNombre ? `${c.nombre} · ${c.clinicaNombre}` : c.nombre,
+          direccion: c.direccion,
+          detalle: c.medicos.map((m) => m.nombre).join(' · '),
+          lat: c.lat,
+          lng: c.lng,
+        })),
+        ...datos.establecimientos.map((e) => ({
+          clave: e.slug,
+          nombre: e.nombre,
+          direccion: e.direccion,
+          detalle: e.tipo === 'farmacia' ? 'Farmacia' : 'Laboratorio',
+          lat: e.lat,
+          lng: e.lng,
+        })),
+      ]
+    : null;
 
   return (
     <Pantalla>
       <Texto variante="display" accessibilityRole="header" style={{ marginTop: espacios.sm }}>
-        Consultorios
+        Lugares
       </Texto>
       <View
         style={{
@@ -68,14 +79,14 @@ export default function Mapa() {
           texto={error}
           accion={<Boton titulo="Reintentar" variante="secundario" onPress={() => void cargar()} />}
         />
-      ) : medicos === null ? (
+      ) : puntos === null ? (
         <Cargando />
-      ) : consultorios.length === 0 ? (
-        <Aviso icono={MapPin} titulo="Todavía no hay consultorios" texto="Aparecerán cuando haya médicos disponibles." />
+      ) : puntos.length === 0 ? (
+        <Aviso icono={MapPin} titulo="Todavía no hay lugares" texto="Aparecerán cuando haya médicos o establecimientos aprobados." />
       ) : (
-        consultorios.map(({ m, medicos: nombres }) => (
-          <Tarjeta key={m.consultorioId} style={{ gap: 6 }}>
-            <Texto variante="encabezado">{m.consultorioNombre}</Texto>
+        puntos.map((m) => (
+          <Tarjeta key={m.clave} style={{ gap: 6 }}>
+            <Texto variante="encabezado">{m.nombre}</Texto>
             <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
               <MapPin size={16} color={colores.tenue} strokeWidth={1.9} />
               <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1 }}>
@@ -83,7 +94,7 @@ export default function Mapa() {
               </Texto>
             </View>
             <Texto variante="cuerpoSm" color={colores.tenue}>
-              {nombres.join(' · ')}
+              {m.detalle}
             </Texto>
             <Boton
               titulo="Cómo llegar"

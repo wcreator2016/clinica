@@ -59,17 +59,113 @@ export interface Usuario {
   nombre: string;
 }
 
+export interface ProximaHora {
+  inicio: string;
+  tipo: 'automatica' | 'flexible';
+}
+
+/** Tarjeta del directorio: un médico, en su consultorio más cercano o con hora más pronto. */
 export interface MedicoListado {
   medicoConsultorioId: string;
   medicoId: string;
   nombre: string;
+  profesion: string;
   consultorioId: string;
   consultorioNombre: string;
   direccion: string;
+  ciudad: string | null;
+  estadoRegion: string | null;
   lat: number;
   lng: number;
+  precioUsd: number | null;
+  clinicaSlug: string | null;
+  clinicaNombre: string | null;
   distanciaMetros: number | null;
   especialidades: string[];
+  /** Cuántos consultorios tiene en total. */
+  consultorios: number;
+  proximaHora: ProximaHora | null;
+}
+
+export interface ConsultorioPerfil {
+  medicoConsultorioId: string;
+  consultorioId: string;
+  nombre: string;
+  direccion: string;
+  ciudad: string | null;
+  estadoRegion: string | null;
+  lat: number;
+  lng: number;
+  precioUsd: number | null;
+  clinicaSlug: string | null;
+  clinicaNombre: string | null;
+  proximaHora: ProximaHora | null;
+}
+
+export interface PerfilMedico {
+  medicoId: string;
+  nombre: string;
+  profesion: string;
+  presentacion: string | null;
+  especialidades: string[];
+  consultorios: ConsultorioPerfil[];
+}
+
+export interface Especialidad {
+  id: string;
+  nombre: string;
+}
+
+export interface ClinicaListada {
+  slug: string;
+  nombre: string;
+  descripcion: string | null;
+  telefono: string | null;
+  whatsapp: string | null;
+  sedes: number;
+  ciudades: string[];
+  medicos: number;
+}
+
+export interface Sede {
+  id: string;
+  nombre: string;
+  direccion: string;
+  ciudad: string | null;
+  estadoRegion: string | null;
+  lat: number;
+  lng: number;
+}
+
+export interface PerfilClinica {
+  slug: string;
+  nombre: string;
+  descripcion: string | null;
+  telefono: string | null;
+  whatsapp: string | null;
+  sedes: Sede[];
+  medicos: MedicoListado[];
+}
+
+export interface Establecimiento {
+  slug: string;
+  tipo: 'farmacia' | 'laboratorio';
+  nombre: string;
+  descripcion: string | null;
+  telefono: string | null;
+  whatsapp: string | null;
+  horario: string | null;
+  direccion: string;
+  ciudad: string | null;
+  estadoRegion: string | null;
+  lat: number;
+  lng: number;
+}
+
+/** Tasa BCV publicada por el administrador (Bs. por 1 USD). */
+export interface TasaBcv {
+  valor: number;
+  fecha: string;
 }
 
 export interface Turno {

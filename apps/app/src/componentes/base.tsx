@@ -24,7 +24,7 @@ import {
   tipografia,
   type VarianteTexto,
 } from '@/tema/tokens';
-import { iconoEstado } from './iconos';
+import { IconoEstado } from './iconos';
 
 export function Texto({
   variante = 'cuerpo',
@@ -175,10 +175,9 @@ export function Campo({
 /** Insignia de estado: siempre icono y palabra, nunca solo color. */
 export function InsigniaEstado({ estado }: { estado: EstadoCita }) {
   const e = estadosCita[estado];
-  const Icono = iconoEstado(estado);
   return (
     <View style={[estilos.insignia, { backgroundColor: e.fondo }]}>
-      <Icono size={14} color={e.texto} strokeWidth={2.2} />
+      <IconoEstado estado={estado} size={14} color={e.texto} strokeWidth={2.2} />
       <Texto variante="etiqueta" color={e.texto}>
         {e.etiqueta}
       </Texto>
