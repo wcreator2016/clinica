@@ -14,6 +14,7 @@ import {
   prepararEntorno,
   reservar,
 } from './utilidades';
+import { TareaVencimientos } from '../src/citas/tarea-vencimientos';
 
 let entorno: Entorno;
 let medico: Medico;
@@ -183,6 +184,48 @@ describe('Prueba 1: reservas simultáneas del mismo turno', () => {
     ]);
     expect(aviso.rowCount).toBe(1);
     expect(await ocupacionesEn(inicio, horaCaracas(1, '15:30'))).toBe(1);
+  });
+
+  it('la tarea de vencimientos vence una solicitud aunque nadie vuelva a pedir esa hora, y no repite el aviso', async () => {
+    const paciente = await crearPaciente(entorno.pool);
+    const inicio = horaCaracas(1, '16:00');
+    const solicitud = await reservar(entorno.url, paciente, { medicoConsultorioId: medico.consultorioA, inicio });
+    expect(solicitud.estado).toBe(201);
+    expect(solicitud.cuerpo.estado).toBe('pendiente');
+
+    const tarea = entorno.app.get(TareaVencimientos);
+    // Con el plazo aún abierto, la tarea no la toca.
+    await tarea.pasar();
+    const pendiente = await entorno.pool.query<{ estado: string }>(`select estado from cita where id = $1`, [
+      solicitud.cuerpo.id,
+    ]);
+    expect(pendiente.rows[0].estado).toBe('pendiente');
+
+    await entorno.pool.query(`update cita set vence_en = now() - interval '1 minute' where id = $1`, [
+      solicitud.cuerpo.id,
+    ]);
+    expect(await tarea.pasar()).toBeGreaterThanOrEqual(1);
+
+    const { rows } = await entorno.pool.query<{ estado: string; actor_final: string }>(
+      `select estado, actor_final from cita where id = $1`,
+      [solicitud.cuerpo.id],
+    );
+    expect(rows[0]).toEqual({ estado: 'vencida', actor_final: 'sistema' });
+    expect(await ocupacionesEn(inicio, horaCaracas(1, '16:30'))).toBe(0);
+
+    // Una segunda pasada no la vuelve a vencer ni repite el aviso.
+    await tarea.pasar();
+    const avisos = await entorno.pool.query(`select 1 from aviso where usuario_id = $1 and clave_evento = $2`, [
+      paciente.id,
+      `cita:${solicitud.cuerpo.id}:vencida`,
+    ]);
+    expect(avisos.rowCount).toBe(1);
+
+    // El paciente la ve como vencida en Mis citas.
+    const mias = await fetch(`${entorno.url}/citas/mias`, {
+      headers: { authorization: `Bearer ${paciente.token}` },
+    }).then((r) => r.json());
+    expect(mias.find((c: { id: string }) => c.id === solicitud.cuerpo.id)?.estado).toBe('vencida');
   });
 
   it('cancelar con más de 2 horas libera la hora; la misma clave devuelve el mismo resultado', async () => {

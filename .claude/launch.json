@@ -13,6 +13,21 @@
       "runtimeArgs": ["expo", "start", "--web", "--port", "8081"],
       "cwd": "apps/app",
       "port": 8081
+    },
+    {
+      "name": "api-flexibles",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "@clinic/api"],
+      "env": { "PORT": "3001", "CITAS_FLEXIBLES": "activas" },
+      "port": 3001
+    },
+    {
+      "name": "app-web-flexibles",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["expo", "start", "--web", "--port", "8082"],
+      "cwd": "apps/app",
+      "env": { "EXPO_PUBLIC_API_URL": "http://localhost:3001" },
+      "port": 8082
     }
   ]
 }

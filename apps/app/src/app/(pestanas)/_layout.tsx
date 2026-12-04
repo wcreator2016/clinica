@@ -1,9 +1,14 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { Bell, CalendarDays, Search, Map, UserRound } from 'lucide-react-native';
+import { Bell, CalendarDays, Inbox, Search, Map, UserRound } from 'lucide-react-native';
+import { useSesion } from '@/sesion/sesion';
 import { colores, fuentes } from '@/tema/tokens';
 
-/** Barra inferior del paciente: 5 destinos como máximo (DESIGN.md, Layout). */
+/**
+ * Barra inferior: 5 destinos como máximo (DESIGN.md, Layout). El médico ve Solicitudes
+ * en lugar de Mis citas; el resto, al revés.
+ */
 export default function Pestanas() {
+  const esMedico = useSesion().usuario?.rol === 'medico';
   return (
     <Tabs
       screenOptions={{
@@ -31,8 +36,17 @@ export default function Pestanas() {
       <Tabs.Screen
         name="citas"
         options={{
+          href: esMedico ? null : undefined,
           title: 'Mis citas',
           tabBarIcon: ({ color }) => <CalendarDays size={22} color={color} strokeWidth={1.9} />,
+        }}
+      />
+      <Tabs.Screen
+        name="solicitudes"
+        options={{
+          href: esMedico ? undefined : null,
+          title: 'Solicitudes',
+          tabBarIcon: ({ color }) => <Inbox size={22} color={color} strokeWidth={1.9} />,
         }}
       />
       <Tabs.Screen

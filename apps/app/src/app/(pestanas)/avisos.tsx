@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { type AvisoBandeja, ErrorApi, pedir } from '@/api/cliente';
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
+import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, radios } from '@/tema/tokens';
 import { formatoFechaHora } from '@/util/fechas';
 
@@ -16,6 +17,7 @@ export default function Avisos() {
 function Bandeja({ token }: { token: string }) {
   const [avisos, setAvisos] = useState<AvisoBandeja[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const esMedico = useSesion().usuario?.rol === 'medico';
 
   const cargar = useCallback(async () => {
     setError(null);
@@ -37,7 +39,7 @@ function Bandeja({ token }: { token: string }) {
       setAvisos((lista) => lista?.map((x) => (x.id === a.id ? { ...x, leidoEn: new Date().toISOString() } : x)) ?? null);
       void pedir(`/avisos/${a.id}/leido`, { metodo: 'POST', token }).catch(() => undefined);
     }
-    if (a.destino === 'cita') router.push('/citas');
+    if (a.destino === 'cita') router.push(esMedico ? '/solicitudes' : '/citas');
   };
 
   const nuevos = (avisos ?? []).filter((a) => !a.leidoEn);

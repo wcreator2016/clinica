@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { CalendarPlus, MapPin, Navigation, WifiOff } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { useAccionCita } from '@/api/acciones';
 import { ErrorApi, type MiCita, nuevaClave, pedir } from '@/api/cliente';
 import { Aviso, Boton, Cargando, InsigniaEstado, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
@@ -27,6 +28,8 @@ function ListaCitas({ token }: { token: string }) {
   // Una clave por cancelación, no por pulsación: si la respuesta se pierde, el reintento recupera el resultado
   // original en vez de intentarlo de nuevo. Solo se descarta cuando el resultado ya se conoce.
   const clavesCancelar = useRef(new Map<string, string>());
+  // Respuesta a un cambio de hora propuesto por el médico.
+  const [rechazando, setRechazando] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     setError(null);
@@ -37,6 +40,8 @@ function ListaCitas({ token }: { token: string }) {
       setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar tus citas.');
     }
   }, [token]);
+
+  const cambio = useAccionCita(token, cargar);
 
   useFocusEffect(
     useCallback(() => {
@@ -121,14 +126,67 @@ function ListaCitas({ token }: { token: string }) {
                   </Texto>
                 ) : null}
                 {c.estado === 'cambio_propuesto' && c.inicioPropuesto ? (
-                  <View style={{ backgroundColor: '#D7E4F8', borderRadius: 14, padding: 12, gap: 2 }}>
+                  <View style={{ backgroundColor: '#D7E4F8', borderRadius: 14, padding: 12, gap: 6 }}>
                     <Texto variante="etiqueta" color="#1F4F99">
                       El médico propone otra hora
                     </Texto>
                     <Texto variante="encabezado">{formatoFechaHora(c.inicioPropuesto)}</Texto>
+                    {c.consultorioPropuesto && c.consultorioPropuesto !== c.consultorioNombre ? (
+                      <Texto variante="cuerpoSm" color="#1F4F99">
+                        En otro consultorio: {c.consultorioPropuesto}
+                        {c.direccionPropuesta ? ` · ${c.direccionPropuesta}` : ''}
+                      </Texto>
+                    ) : null}
+                    {c.motivoPropuesta ? (
+                      <Texto variante="cuerpoSm" color="#1F4F99">
+                        «{c.motivoPropuesta}»
+                      </Texto>
+                    ) : null}
                     {c.propuestaVenceEn ? (
                       <Texto variante="cuerpoSm" color="#1F4F99">
-                        Responde antes del {formatoFechaHora(c.propuestaVenceEn)}. (Responder llega en la próxima versión.)
+                        Responde antes del {formatoFechaHora(c.propuestaVenceEn)}. Si no respondes, la cita vence.
+                      </Texto>
+                    ) : null}
+                    {rechazando === c.id ? (
+                      <View style={{ gap: espacios.sm, marginTop: 4 }}>
+                        <Texto variante="cuerpo">
+                          ¿Rechazar la nueva hora? La cita se cancelará y podrás pedir otra con este médico.
+                        </Texto>
+                        <View style={{ flexDirection: 'row', gap: espacios.sm }}>
+                          <Boton
+                            titulo="Sí, rechazar"
+                            variante="peligro"
+                            compacto
+                            style={{ flex: 1 }}
+                            cargando={cambio.cargando(c.id, 'rechazar-cambio')}
+                            onPress={() =>
+                              void cambio.ejecutar(c.id, 'rechazar-cambio').then((ok) => ok && setRechazando(null))
+                            }
+                          />
+                          <Boton titulo="No" variante="secundario" compacto style={{ flex: 1 }} onPress={() => setRechazando(null)} />
+                        </View>
+                      </View>
+                    ) : (
+                      <View style={{ flexDirection: 'row', gap: espacios.sm, marginTop: 4 }}>
+                        <Boton
+                          titulo="Aceptar nueva hora"
+                          compacto
+                          style={{ flex: 1 }}
+                          cargando={cambio.cargando(c.id, 'aceptar-cambio')}
+                          onPress={() => void cambio.ejecutar(c.id, 'aceptar-cambio')}
+                        />
+                        <Boton
+                          titulo="Rechazar"
+                          variante="peligro"
+                          compacto
+                          style={{ flex: 1 }}
+                          onPress={() => setRechazando(c.id)}
+                        />
+                      </View>
+                    )}
+                    {cambio.error?.citaId === c.id ? (
+                      <Texto variante="cuerpoSm" color={colores.error} accessibilityLiveRegion="polite">
+                        {cambio.error.mensaje}
                       </Texto>
                     ) : null}
                   </View>

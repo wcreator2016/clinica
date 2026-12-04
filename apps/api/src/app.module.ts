@@ -8,6 +8,8 @@ import { AuthService } from './auth/auth.service';
 import { VerificadorProveedores } from './auth/proveedores';
 import { CitasController } from './citas/citas.controller';
 import { CitasService } from './citas/citas.service';
+import { RespuestasService } from './citas/respuestas.service';
+import { TareaVencimientos } from './citas/tarea-vencimientos';
 import { Almacen } from './comun/almacen';
 import { FiltroErrores } from './comun/errores';
 import { DbModule } from './db/db.module';
@@ -27,6 +29,8 @@ export class AppModule {
         Almacen,
         VerificadorProveedores,
         CitasService,
+        RespuestasService,
+        TareaVencimientos,
         { provide: APP_GUARD, useClass: GuardiaSesion },
         { provide: APP_FILTER, useClass: FiltroErrores },
       ],

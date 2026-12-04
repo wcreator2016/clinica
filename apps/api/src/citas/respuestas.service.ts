@@ -1,0 +1,358 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import type { PoolClient } from 'pg';
+import { z } from 'zod';
+import { BaseDatos } from '../db/db.module';
+import { ErrorNegocio, PG_EXCLUSION, codigoPg } from '../comun/errores';
+import { conIdempotencia, Resultado } from '../comun/idempotencia';
+import { crearAviso, fechaHora } from './avisos';
+import { buscarTurno, reloj } from './citas.service';
+import { liberarCaducadasQueSolapan, vencerSiCaducada } from './vencimientos';
+
+const HORA = 60 * 60 * 1000;
+
+export const esquemaDeclinar = z.object({
+  motivo: z.string().trim().max(300).optional(),
+});
+
+export const esquemaProponer = z.object({
+  medicoConsultorioId: z.uuid('Consultorio no válido.'),
+  inicio: z.iso.datetime({ offset: true, message: 'Hora no válida.' }),
+  motivo: z.string().trim().max(300).optional(),
+});
+
+interface CitaBloqueada {
+  id: string;
+  estado: string;
+  tipo: 'automatica' | 'flexible';
+  paciente_id: string;
+  medico_id: string;
+  medico_consultorio_id: string;
+  inicio: Date;
+  fin: Date;
+  vence_en: Date | null;
+  version: number;
+}
+
+interface CambioBloqueado {
+  id: string;
+  inicio_propuesto: Date;
+  fin_propuesto: Date;
+  medico_consultorio_propuesto_id: string;
+  vence_en: Date;
+}
+
+/** Resultado de una respuesta: la cita en su nuevo estado, o el error de plazo terminado. */
+export type CitaResuelta =
+  | { id: string; estado: string; inicio?: string; venceEn?: string }
+  | { error: 'plazo_terminado'; mensaje: string };
+
+/** Respuesta guardada cuando el plazo ya terminó: la cita queda vencida y la transacción se confirma. */
+const PLAZO_TERMINADO: { estadoHttp: number; cuerpo: CitaResuelta } = {
+  estadoHttp: HttpStatus.CONFLICT,
+  cuerpo: { error: 'plazo_terminado', mensaje: 'El plazo para responder terminó.' },
+};
+
+const noEncontrada = () => new ErrorNegocio('cita_no_encontrada', 'No encontramos esa cita.', HttpStatus.NOT_FOUND);
+
+/**
+ * Respuestas a una cita de hora flexible (4.1 y 10.2):
+ * - el médico acepta, declina o propone otra hora;
+ * - el paciente acepta o rechaza el cambio propuesto.
+ *
+ * Todas siguen el orden de bloqueo único: primero la cita, después su propuesta
+ * pendiente, y solo entonces leen el reloj de la base y comprueban estado y plazo.
+ */
+@Injectable()
+export class RespuestasService {
+  constructor(private readonly base: BaseDatos) {}
+
+  /** El médico acepta una solicitud pendiente: queda confirmada. */
+  aceptarSolicitud(medicoId: string, citaId: string, clave: string): Promise<Resultado<CitaResuelta>> {
+    return this.base.transaccion((c) =>
+      conIdempotencia(c, medicoId, clave, `aceptar:${citaId}`, {}, async (): Promise<{ estadoHttp: number; cuerpo: CitaResuelta }> => {
+        const { cita, ahora } = await bloquear(c, citaId, (ci) => ci.medico_id === medicoId);
+        if (cita.estado !== 'pendiente') throw yaRespondida();
+        if (cita.vence_en && cita.vence_en <= ahora) {
+          await vencerSiCaducada(c, citaId);
+          return PLAZO_TERMINADO;
+        }
+        await c.query(
+          `update cita set estado = 'confirmada', vence_en = null, actualizada_en = $2 where id = $1`,
+          [citaId, ahora],
+        );
+        await crearAviso(c, {
+          usuarioId: cita.paciente_id,
+          claveEvento: `cita:${citaId}:v${cita.version}:confirmada`,
+          tipo: 'cita',
+          destino: 'cita',
+          citaId,
+          versionCita: cita.version,
+          titulo: 'Tu cita está confirmada',
+          cuerpo: `El médico confirmó tu cita del ${fechaHora(cita.inicio)}.`,
+        });
+        return { estadoHttp: HttpStatus.OK, cuerpo: { id: citaId, estado: 'confirmada' } };
+      }),
+    );
+  }
+
+  /** El médico declina una solicitud pendiente: queda rechazada y la hora se libera. */
+  declinarSolicitud(
+    medicoId: string,
+    citaId: string,
+    clave: string,
+    datos: z.infer<typeof esquemaDeclinar>,
+  ): Promise<Resultado<CitaResuelta>> {
+    return this.base.transaccion((c) =>
+      conIdempotencia(c, medicoId, clave, `declinar:${citaId}`, datos, async (): Promise<{ estadoHttp: number; cuerpo: CitaResuelta }> => {
+        const { cita, ahora } = await bloquear(c, citaId, (ci) => ci.medico_id === medicoId);
+        if (cita.estado !== 'pendiente') throw yaRespondida();
+        if (cita.vence_en && cita.vence_en <= ahora) {
+          await vencerSiCaducada(c, citaId);
+          return PLAZO_TERMINADO;
+        }
+        const motivo = datos.motivo || 'El médico no puede atender a esa hora';
+        await c.query(
+          `update cita set estado = 'rechazada', actor_final = 'medico', motivo_final = $2, actualizada_en = $3
+            where id = $1`,
+          [citaId, motivo, ahora],
+        );
+        await c.query(`delete from ocupacion_agenda where cita_id = $1`, [citaId]);
+        await crearAviso(c, {
+          usuarioId: cita.paciente_id,
+          claveEvento: `cita:${citaId}:rechazada`,
+          tipo: 'cita',
+          destino: 'cita',
+          citaId,
+          titulo: 'El médico no pudo aceptar tu solicitud',
+          cuerpo: `Tu solicitud del ${fechaHora(cita.inicio)} no fue aceptada: ${motivo}. Puedes pedir otra hora.`,
+        });
+        return { estadoHttp: HttpStatus.OK, cuerpo: { id: citaId, estado: 'rechazada' } };
+      }),
+    );
+  }
+
+  /**
+   * El médico propone otra hora (10.2), sobre una solicitud pendiente o una cita confirmada
+   * de hora flexible. En una sola transacción: la ocupación se mueve a la hora propuesta,
+   * se crea la propuesta y la cita pasa a «cambio propuesto». Si la hora ya no está libre,
+   * no cambia nada.
+   */
+  proponerHora(
+    medicoId: string,
+    citaId: string,
+    clave: string,
+    datos: z.infer<typeof esquemaProponer>,
+  ): Promise<Resultado<CitaResuelta>> {
+    return this.base.transaccion((c) =>
+      conIdempotencia(c, medicoId, clave, `proponer:${citaId}`, datos, async (): Promise<{ estadoHttp: number; cuerpo: CitaResuelta }> => {
+        const { cita, ahora } = await bloquear(c, citaId, (ci) => ci.medico_id === medicoId);
+        const puede = cita.estado === 'pendiente' || (cita.estado === 'confirmada' && cita.tipo === 'flexible');
+        if (!puede) {
+          throw new ErrorNegocio(
+            'estado_no_permite',
+            cita.estado === 'confirmada'
+              ? 'En las horas que se confirman al instante solo se puede cancelar, no proponer otra hora.'
+              : 'Esta cita ya no admite cambios de hora.',
+          );
+        }
+        if (cita.estado === 'pendiente' && cita.vence_en && cita.vence_en <= ahora) {
+          await vencerSiCaducada(c, citaId);
+          return PLAZO_TERMINADO;
+        }
+
+        const turno = await buscarTurno(c, datos.medicoConsultorioId, datos.inicio, false);
+        if (turno.medicoId !== medicoId) throw noEncontrada();
+        const inicio = new Date(datos.inicio);
+        if (inicio.getTime() === cita.inicio.getTime() && datos.medicoConsultorioId === cita.medico_consultorio_id) {
+          throw new ErrorNegocio('misma_hora', 'Elige una hora distinta de la actual.', HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+        // Plazo del paciente: el menor entre 12 h y 1 h antes de la nueva hora, con al menos 1 h para responder.
+        const venceEn = new Date(Math.min(ahora.getTime() + 12 * HORA, inicio.getTime() - HORA));
+        if (venceEn.getTime() < ahora.getTime() + HORA) {
+          throw new ErrorNegocio(
+            'antelacion_insuficiente',
+            'Propón una hora con al menos 2 horas de antelación, para que el paciente tenga tiempo de responder.',
+            HttpStatus.UNPROCESSABLE_ENTITY,
+          );
+        }
+
+        // Vencimiento perezoso de lo que bloquee la hora nueva; después, mover la ocupación.
+        await liberarCaducadasQueSolapan(c, medicoId, inicio, turno.fin);
+        try {
+          await c.query(`update ocupacion_agenda set intervalo = tstzrange($2, $3, '[)') where cita_id = $1`, [
+            citaId,
+            inicio,
+            turno.fin,
+          ]);
+        } catch (error) {
+          if (codigoPg(error) === PG_EXCLUSION) {
+            throw new ErrorNegocio('hora_no_libre', 'Esa hora ya no está libre. Elige otra, por favor.');
+          }
+          throw error;
+        }
+
+        const { rows } = await c.query<{ id: string }>(
+          `insert into cambio_cita (cita_id, medico_id, inicio_anterior, fin_anterior, medico_consultorio_anterior_id,
+                                    inicio_propuesto, fin_propuesto, medico_consultorio_propuesto_id, motivo, vence_en)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning id`,
+          [
+            citaId,
+            medicoId,
+            cita.inicio,
+            cita.fin,
+            cita.medico_consultorio_id,
+            inicio,
+            turno.fin,
+            datos.medicoConsultorioId,
+            datos.motivo || null,
+            venceEn,
+          ],
+        );
+        await c.query(`update cita set estado = 'cambio_propuesto', actualizada_en = $2 where id = $1`, [citaId, ahora]);
+        await crearAviso(c, {
+          usuarioId: cita.paciente_id,
+          claveEvento: `cambio:${rows[0].id}:propuesto`,
+          tipo: 'cita',
+          destino: 'cita',
+          citaId,
+          titulo: 'El médico propone otra hora',
+          cuerpo: `Propone el ${fechaHora(inicio)} en lugar del ${fechaHora(cita.inicio)}. Responde antes del ${fechaHora(venceEn)}.`,
+        });
+        return {
+          estadoHttp: HttpStatus.OK,
+          cuerpo: { id: citaId, estado: 'cambio_propuesto', inicio: inicio.toISOString(), venceEn: venceEn.toISOString() },
+        };
+      }),
+    );
+  }
+
+  /** El paciente acepta el cambio: la cita queda confirmada en la nueva hora (y sube su versión). */
+  aceptarCambio(pacienteId: string, citaId: string, clave: string): Promise<Resultado<CitaResuelta>> {
+    return this.base.transaccion((c) =>
+      conIdempotencia(c, pacienteId, clave, `aceptar-cambio:${citaId}`, {}, async (): Promise<{ estadoHttp: number; cuerpo: CitaResuelta }> => {
+        const { cita, cambio, ahora } = await bloquear(c, citaId, (ci) => ci.paciente_id === pacienteId);
+        if (cita.estado !== 'cambio_propuesto' || !cambio) throw yaRespondida();
+        if (cambio.vence_en <= ahora) {
+          await vencerSiCaducada(c, citaId);
+          return PLAZO_TERMINADO;
+        }
+        await c.query(`update cambio_cita set estado = 'aceptado', respondido_en = $2 where id = $1`, [cambio.id, ahora]);
+        const { rows } = await c.query<{ version: number }>(
+          `update cita set estado = 'confirmada', inicio = $2, fin = $3, medico_consultorio_id = $4,
+                  version = version + 1, vence_en = null, actualizada_en = $5
+            where id = $1 returning version`,
+          [citaId, cambio.inicio_propuesto, cambio.fin_propuesto, cambio.medico_consultorio_propuesto_id, ahora],
+        );
+        const version = rows[0].version;
+        const cuando = fechaHora(cambio.inicio_propuesto);
+        await crearAviso(c, {
+          usuarioId: cita.paciente_id,
+          claveEvento: `cita:${citaId}:v${version}:confirmada`,
+          tipo: 'cita',
+          destino: 'cita',
+          citaId,
+          versionCita: version,
+          titulo: 'Tu cita está confirmada',
+          cuerpo: `Nueva hora: ${cuando}.`,
+        });
+        await crearAviso(c, {
+          usuarioId: cita.medico_id,
+          claveEvento: `cambio:${cambio.id}:aceptado`,
+          tipo: 'cita',
+          destino: 'cita',
+          citaId,
+          titulo: 'El paciente aceptó el cambio',
+          cuerpo: `La cita queda para el ${cuando}.`,
+        });
+        return {
+          estadoHttp: HttpStatus.OK,
+          cuerpo: { id: citaId, estado: 'confirmada', inicio: cambio.inicio_propuesto.toISOString() },
+        };
+      }),
+    );
+  }
+
+  /** El paciente rechaza el cambio: la cita queda cancelada y la hora se libera. Se permite siempre dentro del plazo. */
+  rechazarCambio(pacienteId: string, citaId: string, clave: string): Promise<Resultado<CitaResuelta>> {
+    return this.base.transaccion((c) =>
+      conIdempotencia(c, pacienteId, clave, `rechazar-cambio:${citaId}`, {}, async (): Promise<{ estadoHttp: number; cuerpo: CitaResuelta }> => {
+        const { cita, cambio, ahora } = await bloquear(c, citaId, (ci) => ci.paciente_id === pacienteId);
+        if (cita.estado !== 'cambio_propuesto' || !cambio) throw yaRespondida();
+        if (cambio.vence_en <= ahora) {
+          await vencerSiCaducada(c, citaId);
+          return PLAZO_TERMINADO;
+        }
+        await c.query(`update cambio_cita set estado = 'rechazado', respondido_en = $2 where id = $1`, [cambio.id, ahora]);
+        await c.query(
+          `update cita set estado = 'cancelada', actor_final = 'paciente', motivo_final = 'Cambio de hora no aceptado',
+                  actualizada_en = $2
+            where id = $1`,
+          [citaId, ahora],
+        );
+        await c.query(`delete from ocupacion_agenda where cita_id = $1`, [citaId]);
+        await crearAviso(c, {
+          usuarioId: cita.medico_id,
+          claveEvento: `cita:${citaId}:cancelada`,
+          tipo: 'cita',
+          destino: 'cita',
+          citaId,
+          titulo: 'El paciente no aceptó el cambio',
+          cuerpo: `La cita queda cancelada y la hora del ${fechaHora(cambio.inicio_propuesto)} vuelve a estar libre.`,
+        });
+        return { estadoHttp: HttpStatus.OK, cuerpo: { id: citaId, estado: 'cancelada' } };
+      }),
+    );
+  }
+
+  /** Citas activas del médico: solicitudes por responder, cambios esperando al paciente y próximas confirmadas. */
+  async citasDelMedico(medicoId: string) {
+    const { rows } = await this.base.pool.query(
+      `select ci.id, ci.estado, ci.tipo, ci.inicio, ci.fin, ci.vence_en as "venceEn", ci.version,
+              ci.motivo_consulta as "motivoConsulta", ci.medico_consultorio_id as "medicoConsultorioId",
+              coalesce(f.nombre, u.nombre) as "pacienteNombre", f.parentesco as "parentesco",
+              co.nombre as "consultorioNombre",
+              cc.inicio_propuesto as "inicioPropuesto", cc.vence_en as "propuestaVenceEn", cc.motivo as "motivoPropuesta",
+              cop.nombre as "consultorioPropuesto"
+         from cita ci
+         join usuario u on u.id = ci.paciente_id
+         left join familiar f on f.id = ci.familiar_id
+         join medico_consultorio mc on mc.id = ci.medico_consultorio_id
+         join consultorio co on co.id = mc.consultorio_id
+         join ocupacion_agenda o on o.cita_id = ci.id
+         left join cambio_cita cc on cc.cita_id = ci.id and cc.estado = 'pendiente'
+         left join medico_consultorio mcp on mcp.id = cc.medico_consultorio_propuesto_id
+         left join consultorio cop on cop.id = mcp.consultorio_id
+        where ci.medico_id = $1
+          and ci.estado in ('pendiente', 'confirmada', 'cambio_propuesto')
+          and upper(o.intervalo) > clock_timestamp()
+          and not (ci.estado = 'pendiente' and ci.vence_en <= clock_timestamp())
+          and not (ci.estado = 'cambio_propuesto' and cc.vence_en <= clock_timestamp())
+        order by (ci.estado = 'pendiente') desc, coalesce(cc.inicio_propuesto, ci.inicio)
+        limit 200`,
+      [medicoId],
+    );
+    return rows;
+  }
+}
+
+function yaRespondida() {
+  return new ErrorNegocio('estado_no_permite', 'Esta cita ya fue respondida o cambió de estado. Actualiza la lista.');
+}
+
+/** Bloquea la cita y después su propuesta pendiente (orden único, 10.2); solo entonces lee el reloj. */
+async function bloquear(c: PoolClient, citaId: string, esSuya: (cita: CitaBloqueada) => boolean) {
+  const { rows } = await c.query<CitaBloqueada>(
+    `select id, estado, tipo, paciente_id, medico_id, medico_consultorio_id, inicio, fin, vence_en, version
+       from cita where id = $1 for update`,
+    [citaId],
+  );
+  const cita = rows[0];
+  if (!cita || !esSuya(cita)) throw noEncontrada();
+  const { rows: cambios } = await c.query<CambioBloqueado>(
+    `select id, inicio_propuesto, fin_propuesto, medico_consultorio_propuesto_id, vence_en
+       from cambio_cita where cita_id = $1 and estado = 'pendiente' for update`,
+    [citaId],
+  );
+  const ahora = await reloj(c);
+  return { cita, cambio: cambios[0] as CambioBloqueado | undefined, ahora };
+}

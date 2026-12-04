@@ -245,7 +245,40 @@ export interface MiCita {
   lng: number;
   inicioPropuesto: string | null;
   propuestaVenceEn: string | null;
+  motivoPropuesta: string | null;
+  /** Consultorio de la hora propuesta (puede ser otro del mismo médico). */
+  consultorioPropuesto: string | null;
+  direccionPropuesta: string | null;
   motivoFinal: string | null;
+}
+
+/** Cita vista por el médico: solicitudes por responder, cambios en espera y próximas. */
+export interface CitaMedico {
+  id: string;
+  estado: 'pendiente' | 'confirmada' | 'cambio_propuesto';
+  tipo: 'automatica' | 'flexible';
+  inicio: string;
+  fin: string;
+  venceEn: string | null;
+  medicoConsultorioId: string;
+  pacienteNombre: string;
+  /** Si la cita es para un familiar del paciente. */
+  parentesco: string | null;
+  motivoConsulta: string | null;
+  consultorioNombre: string;
+  inicioPropuesto: string | null;
+  propuestaVenceEn: string | null;
+  motivoPropuesta: string | null;
+  consultorioPropuesto: string | null;
+}
+
+/** Hora libre del médico para proponer un cambio. */
+export interface HoraLibre {
+  medicoConsultorioId: string;
+  consultorioNombre: string;
+  inicio: string;
+  fin: string;
+  tipo: 'automatica' | 'flexible';
 }
 
 export interface AvisoBandeja {

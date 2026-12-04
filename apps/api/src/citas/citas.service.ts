@@ -46,9 +46,8 @@ const sqlCitaVigente = (ci: string, ahora: string) => `
      where cc.cita_id = ${ci}.id and cc.estado = 'pendiente' and cc.vence_en <= ${ahora}))`;
 
 /**
- * Horas flexibles (las confirma el médico). Apagadas por defecto en la beta: el médico todavía no puede
- * aceptarlas, rechazarlas ni proponer otra hora, así que una solicitud no se podría resolver.
- * Se encienden con CITAS_FLEXIBLES=activas.
+ * Horas flexibles (las confirma el médico, que puede aceptarlas, declinarlas o proponer otra hora).
+ * Apagadas por defecto; se encienden con CITAS_FLEXIBLES=activas.
  */
 export const flexiblesActivas = () => process.env.CITAS_FLEXIBLES === 'activas';
 
@@ -76,7 +75,7 @@ export class CitasService {
         }
 
         // 2. La hora pedida debe ser un turno del horario de un médico disponible.
-        const turno = await this.buscarTurno(c, datos.medicoConsultorioId, datos.inicio);
+        const turno = await buscarTurno(c, datos.medicoConsultorioId, datos.inicio);
         if (turno.tipo === 'flexible' && !flexiblesActivas()) {
           throw new ErrorNegocio(
             'flexible_no_disponible',
@@ -278,12 +277,15 @@ export class CitasService {
               u.nombre as "medicoNombre", co.nombre as "consultorioNombre", co.direccion as "consultorioDireccion",
               st_y(co.ubicacion::geometry) as lat, st_x(co.ubicacion::geometry) as lng,
               cc.inicio_propuesto as "inicioPropuesto", cc.fin_propuesto as "finPropuesto",
-              cc.vence_en as "propuestaVenceEn", cc.motivo as "motivoPropuesta"
+              cc.vence_en as "propuestaVenceEn", cc.motivo as "motivoPropuesta",
+              cop.nombre as "consultorioPropuesto", cop.direccion as "direccionPropuesta"
          from cita ci
          join usuario u on u.id = ci.medico_id
          join medico_consultorio mc on mc.id = ci.medico_consultorio_id
          join consultorio co on co.id = mc.consultorio_id
          left join cambio_cita cc on cc.cita_id = ci.id and cc.estado = 'pendiente'
+         left join medico_consultorio mcp on mcp.id = cc.medico_consultorio_propuesto_id
+         left join consultorio cop on cop.id = mcp.consultorio_id
         where ci.paciente_id = $1
         order by (ci.estado in ('pendiente', 'confirmada', 'cambio_propuesto')) desc, ci.inicio
         limit 100`,
@@ -315,11 +317,34 @@ export class CitasService {
   }
 
   /**
+   * Horas que el médico puede proponer como cambio (10.2): turnos libres de cualquiera
+   * de sus consultorios, automáticos o flexibles, con al menos 2 horas de antelación.
+   */
+  async horasParaProponer(medicoId: string, consulta: z.infer<typeof esquemaDisponibilidad>) {
+    const { rows: consultorios } = await this.base.pool.query<{ id: string; nombre: string }>(
+      `select mc.id, co.nombre from medico_consultorio mc join consultorio co on co.id = mc.consultorio_id
+        where mc.medico_id = $1 and mc.activo`,
+      [medicoId],
+    );
+    const nombres = new Map(consultorios.map((c) => [c.id, c.nombre]));
+    const filas = await this.turnosLibres([...nombres.keys()], consulta.desde ?? null, consulta.dias, false, true);
+    return filas.map((r) => ({
+      medicoConsultorioId: r.medicoConsultorioId,
+      consultorioNombre: nombres.get(r.medicoConsultorioId) ?? '',
+      inicio: r.inicio.toISOString(),
+      fin: r.fin.toISOString(),
+      tipo: r.tipo,
+    }));
+  }
+
+  /**
    * Turnos libres calculados al vuelo desde los bloques de horario (10.1),
    * con la antelación mínima (1 h automáticas, 3 h flexibles) y sin las
    * ocupaciones vigentes. Con `soloPrimera`, una fila por consultorio.
+   * Con `paraPropuesta`, las del médico al proponer un cambio: de los dos tipos,
+   * con 2 horas de antelación y aunque su suscripción haya vencido (4.2).
    */
-  private async turnosLibres(ids: string[], desde: string | null, dias: number, soloPrimera = false) {
+  private async turnosLibres(ids: string[], desde: string | null, dias: number, soloPrimera = false, paraPropuesta = false) {
     const { rows } = await this.base.pool.query<{
       medicoConsultorioId: string;
       inicio: Date;
@@ -338,9 +363,9 @@ export class CitasService {
            join medico_consultorio mc on mc.id = h.medico_consultorio_id
            join medico m on m.usuario_id = mc.medico_id and m.estado = 'aprobado'
           where mc.id = any($1::uuid[]) and mc.activo
-            and exists (select 1 from pago pa
+            and ($5::boolean or exists (select 1 from pago pa
                          where pa.medico_id = mc.medico_id and pa.concepto = 'suscripcion' and pa.anulado_en is null
-                           and (p.ahora at time zone '${ZONA_HORARIA}')::date between pa.periodo_desde and pa.periodo_hasta)
+                           and (p.ahora at time zone '${ZONA_HORARIA}')::date between pa.periodo_desde and pa.periodo_hasta))
        ),
        turnos as (
          select b.mc_id, ((b.dia + b.h_inicio + make_interval(mins => n * b.duracion_minutos)) at time zone '${ZONA_HORARIA}') as inicio,
@@ -352,8 +377,9 @@ export class CitasService {
        select ${soloPrimera ? 'distinct on (t.mc_id)' : ''} t.mc_id as "medicoConsultorioId", t.inicio,
               t.inicio + make_interval(mins => t.duracion_minutos) as fin, t.tipo
          from turnos t, params p
-        where ((t.tipo = 'automatica' and t.inicio >= p.ahora + interval '1 hour')
-            or ($4::boolean and t.tipo = 'flexible' and t.inicio >= p.ahora + interval '3 hours'))
+        where (($5::boolean and t.inicio >= p.ahora + interval '2 hours')
+            or (not $5::boolean and t.tipo = 'automatica' and t.inicio >= p.ahora + interval '1 hour')
+            or (not $5::boolean and $4::boolean and t.tipo = 'flexible' and t.inicio >= p.ahora + interval '3 hours'))
           and not exists (
                 select 1 from ocupacion_agenda o
                   left join cita ci on ci.id = o.cita_id
@@ -361,49 +387,13 @@ export class CitasService {
                    and o.intervalo && tstzrange(t.inicio, t.inicio + make_interval(mins => t.duracion_minutos), '[)')
                    and (o.bloqueo_id is not null or (${sqlCitaVigente('ci', 'p.ahora')})))
         order by ${soloPrimera ? 't.mc_id, ' : ''}t.inicio`,
-      [ids, desde, dias, flexiblesActivas()],
+      [ids, desde, dias, flexiblesActivas(), paraPropuesta],
     );
     return rows;
   }
-
-  /** Comprueba que `inicio` es un turno del horario y devuelve sus datos. */
-  private async buscarTurno(c: PoolClient, medicoConsultorioId: string, inicio: string) {
-    const { rows } = await c.query<{
-      medico_id: string;
-      tipo: 'automatica' | 'flexible';
-      fin: Date;
-      nombre_medico: string;
-    }>(
-      `with pedido as (select $2::timestamptz as t, ($2::timestamptz at time zone '${ZONA_HORARIA}') as local)
-       select mc.medico_id, h.tipo, p.t + make_interval(mins => h.duracion_minutos) as fin, u.nombre as nombre_medico
-         from pedido p
-         join medico_consultorio mc on mc.id = $1 and mc.activo
-         join medico m on m.usuario_id = mc.medico_id and m.estado = 'aprobado'
-         join usuario u on u.id = mc.medico_id
-         join horario h on h.medico_consultorio_id = mc.id
-        where h.dia_semana = extract(dow from p.local)
-          and p.local::time >= h.inicio
-          and (p.local::time - h.inicio) + make_interval(mins => h.duracion_minutos) <= (h.fin - h.inicio)
-          and (extract(epoch from (p.local::time - h.inicio))::bigint % (h.duracion_minutos * 60)) = 0
-          and exists (select 1 from pago pa
-                       where pa.medico_id = mc.medico_id and pa.concepto = 'suscripcion' and pa.anulado_en is null
-                         and (now() at time zone '${ZONA_HORARIA}')::date between pa.periodo_desde and pa.periodo_hasta)
-        limit 1`,
-      [medicoConsultorioId, inicio],
-    );
-    const turno = rows[0];
-    if (!turno) {
-      throw new ErrorNegocio(
-        'hora_no_disponible',
-        'Esa hora no está en el horario disponible del médico.',
-        HttpStatus.UNPROCESSABLE_ENTITY,
-      );
-    }
-    return { medicoId: turno.medico_id, tipo: turno.tipo, fin: turno.fin, nombreMedico: turno.nombre_medico };
-  }
 }
 
-async function reloj(c: PoolClient): Promise<Date> {
+export async function reloj(c: PoolClient): Promise<Date> {
   const { rows } = await c.query<{ ahora: Date }>(`select clock_timestamp() as ahora`);
   return rows[0].ahora;
 }
@@ -421,4 +411,43 @@ async function contarActivas(c: PoolClient, pacienteId: string, ahora: Date): Pr
     [pacienteId, ahora],
   );
   return rows[0].total;
+}
+
+/**
+ * Comprueba que `inicio` es un turno del horario y devuelve sus datos. Para reservar, el médico
+ * debe tener la suscripción vigente; al proponer un cambio no hace falta (4.2).
+ */
+export async function buscarTurno(c: PoolClient, medicoConsultorioId: string, inicio: string, exigirSuscripcion = true) {
+  const { rows } = await c.query<{
+    medico_id: string;
+    tipo: 'automatica' | 'flexible';
+    fin: Date;
+    nombre_medico: string;
+  }>(
+    `with pedido as (select $2::timestamptz as t, ($2::timestamptz at time zone '${ZONA_HORARIA}') as local)
+     select mc.medico_id, h.tipo, p.t + make_interval(mins => h.duracion_minutos) as fin, u.nombre as nombre_medico
+       from pedido p
+       join medico_consultorio mc on mc.id = $1 and mc.activo
+       join medico m on m.usuario_id = mc.medico_id and m.estado = 'aprobado'
+       join usuario u on u.id = mc.medico_id
+       join horario h on h.medico_consultorio_id = mc.id
+      where h.dia_semana = extract(dow from p.local)
+        and p.local::time >= h.inicio
+        and (p.local::time - h.inicio) + make_interval(mins => h.duracion_minutos) <= (h.fin - h.inicio)
+        and (extract(epoch from (p.local::time - h.inicio))::bigint % (h.duracion_minutos * 60)) = 0
+        and (not $3::boolean or exists (select 1 from pago pa
+                     where pa.medico_id = mc.medico_id and pa.concepto = 'suscripcion' and pa.anulado_en is null
+                       and (now() at time zone '${ZONA_HORARIA}')::date between pa.periodo_desde and pa.periodo_hasta))
+      limit 1`,
+    [medicoConsultorioId, inicio, exigirSuscripcion],
+  );
+  const turno = rows[0];
+  if (!turno) {
+    throw new ErrorNegocio(
+      'hora_no_disponible',
+      'Esa hora no está en el horario disponible del médico.',
+      HttpStatus.UNPROCESSABLE_ENTITY,
+    );
+  }
+  return { medicoId: turno.medico_id, tipo: turno.tipo, fin: turno.fin, nombreMedico: turno.nombre_medico };
 }

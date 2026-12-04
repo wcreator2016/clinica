@@ -13,6 +13,8 @@
  *
  * Solo corre contra una base local (localhost) y nunca con NODE_ENV=production.
  * Cuentas de los médicos de prueba: medico.demo1@demo.clinic … (contraseña: ejemplo-1234).
+ * Cuentas de paciente, una por revisor para que nadie vea las citas ni gaste el cupo de otro:
+ * paciente.demo1@demo.clinic … paciente.demo10@demo.clinic (contraseña: ejemplo-1234).
  */
 import argon2 from 'argon2';
 import { Client } from 'pg';
@@ -21,6 +23,7 @@ import { cargarEntorno } from '../config';
 const { databaseUrl } = cargarEntorno();
 const DOMINIO = '@demo.clinic';
 const AVISO = 'Datos de prueba: no es real.';
+const TOTAL_PACIENTES = 10;
 
 // ---------------------------------------------------------------------------
 // Azar reproducible: la misma semilla da siempre los mismos datos.
@@ -124,11 +127,14 @@ async function borrar(c: Client) {
   const consultorios = `
     select consultorio_id from medico_consultorio where medico_id in (${medicos})
     union select co.id from consultorio co join clinica cl on cl.id = co.clinica_id where cl.slug like 'demo-%'`;
+  // Citas con un médico de prueba o pedidas por un paciente de prueba.
+  const citas = `select id from cita where medico_id in (${medicos}) or paciente_id in (${medicos})`;
   await c.query(`create temp table demo_consultorio on commit drop as ${consultorios}`);
-  await c.query(`delete from aviso where cita_id in (select id from cita where medico_id in (${medicos}))`);
-  await c.query(`delete from cambio_cita where medico_id in (${medicos})`);
-  await c.query(`delete from ocupacion_agenda where medico_id in (${medicos})`);
-  await c.query(`delete from cita where medico_id in (${medicos})`);
+  await c.query(`create temp table demo_cita on commit drop as ${citas}`);
+  await c.query(`delete from aviso where cita_id in (select id from demo_cita)`);
+  await c.query(`delete from cambio_cita where cita_id in (select id from demo_cita)`);
+  await c.query(`delete from ocupacion_agenda where cita_id in (select id from demo_cita)`);
+  await c.query(`delete from cita where id in (select id from demo_cita)`);
   await c.query(`delete from bloqueo where medico_id in (${medicos})`);
   await c.query(`delete from pago where medico_id in (${medicos})`);
   await c.query(`delete from medico_consultorio where medico_id in (${medicos})`);
@@ -138,6 +144,27 @@ async function borrar(c: Client) {
   const est = await c.query(`delete from establecimiento where slug like 'demo-%'`);
   const usu = await c.query(`delete from usuario where correo like '%${DOMINIO}'`);
   return { usuarios: usu.rowCount ?? 0, establecimientos: est.rowCount ?? 0 };
+}
+
+// ---------------------------------------------------------------------------
+// Pacientes de prueba (uno por revisor)
+// ---------------------------------------------------------------------------
+/** Crea las cuentas de paciente que falten. Se puede repetir sin duplicar nada. */
+async function asegurarPacientes(c: Client): Promise<number> {
+  const clave = await argon2.hash('ejemplo-1234', { type: argon2.argon2id });
+  let nuevos = 0;
+  for (let i = 1; i <= TOTAL_PACIENTES; i++) {
+    const { rows } = await c.query<{ id: string }>(
+      `insert into usuario (rol, nombre, correo, clave_hash) values ('paciente', $1, $2, $3)
+       on conflict do nothing returning id`,
+      [`Paciente de prueba ${i}`, `paciente.demo${i}${DOMINIO}`, clave],
+    );
+    if (rows[0]) {
+      await c.query(`insert into paciente (usuario_id) values ($1)`, [rows[0].id]);
+      nuevos++;
+    }
+  }
+  return nuevos;
 }
 
 // ---------------------------------------------------------------------------
@@ -314,19 +341,26 @@ async function principal() {
     await c.query('begin');
     const ya = (await c.query(`select 1 from usuario where correo like '%${DOMINIO}' limit 1`)).rowCount;
     if (modo === 'cargar' && ya) {
-      await c.query('rollback');
-      console.log('Los datos de prueba ya están cargados. Usa --rehacer para volver a crearlos o --borrar para quitarlos.');
+      // Bases cargadas antes de que existieran las cuentas de paciente: se añaden las que falten.
+      const nuevos = await asegurarPacientes(c);
+      await c.query('commit');
+      console.log(
+        `Los datos de prueba ya están cargados${nuevos ? `; añadidas ${nuevos} cuentas de paciente` : ''}. ` +
+          'Usa --rehacer para volver a crearlos o --borrar para quitarlos.',
+      );
       return;
     }
     if (modo !== 'cargar') {
       const r = await borrar(c);
-      console.log(`Borrados: ${r.usuarios} médicos de prueba y ${r.establecimientos} farmacias y laboratorios.`);
+      console.log(`Borrados: ${r.usuarios} cuentas de prueba (médicos y pacientes) y ${r.establecimientos} farmacias y laboratorios.`);
     }
     if (modo !== 'borrar') {
       const r = await crear(c);
+      await asegurarPacientes(c);
       console.log(
         `Datos de prueba cargados: ${r.medicos} médicos (6 en revisión y 5 con la suscripción vencida), ${r.clinicas} clínicas con ${r.sedes} sedes visibles, ` +
-          `${r.consultoriosPropios} consultorios propios, 60 farmacias y 30 laboratorios (algunos sin aprobar), en ${ciudades.length} ciudades.`,
+          `${r.consultoriosPropios} consultorios propios, 60 farmacias y 30 laboratorios (algunos sin aprobar), en ${ciudades.length} ciudades, ` +
+          `y ${TOTAL_PACIENTES} cuentas de paciente (paciente.demo1${DOMINIO} … paciente.demo${TOTAL_PACIENTES}${DOMINIO}).`,
       );
     }
     await c.query('commit');

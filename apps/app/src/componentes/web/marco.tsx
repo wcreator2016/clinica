@@ -1,5 +1,5 @@
 import { router, usePathname } from 'expo-router';
-import { Bell, CalendarDays, CalendarPlus, Map, Stethoscope, UserRound } from 'lucide-react-native';
+import { Bell, CalendarDays, CalendarPlus, Inbox, Map, Stethoscope, UserRound } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { rutaActual } from '@/sesion/rutas';
@@ -8,7 +8,7 @@ import { colores, espacios, radios } from '@/tema/tokens';
 import { Boton, Texto } from '../base';
 import { BarraLateral, type Destino } from './barra-lateral';
 
-const destinos: Destino[] = [
+const todos: (Destino & { solo?: 'medico' | 'noMedico' })[] = [
   {
     ruta: '/buscar',
     etiqueta: 'Directorio',
@@ -16,7 +16,14 @@ const destinos: Destino[] = [
     activoSi: (p) => p.startsWith('/buscar') || p.startsWith('/medico') || p.startsWith('/clinica') || p.startsWith('/lugar'),
   },
   { ruta: '/mapa', etiqueta: 'Mapa', icono: Map, activoSi: (p) => p.startsWith('/mapa') },
-  { ruta: '/citas', etiqueta: 'Mis citas', icono: CalendarDays, activoSi: (p) => p.startsWith('/citas') },
+  { ruta: '/citas', etiqueta: 'Mis citas', icono: CalendarDays, activoSi: (p) => p.startsWith('/citas'), solo: 'noMedico' },
+  {
+    ruta: '/solicitudes',
+    etiqueta: 'Solicitudes',
+    icono: Inbox,
+    activoSi: (p) => p.startsWith('/solicitudes'),
+    solo: 'medico',
+  },
   { ruta: '/avisos', etiqueta: 'Avisos', icono: Bell, activoSi: (p) => p.startsWith('/avisos') },
   { ruta: '/perfil', etiqueta: 'Perfil', icono: UserRound, activoSi: (p) => p.startsWith('/perfil') },
 ];
@@ -37,6 +44,8 @@ const mayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice
 export function MarcoWeb({ children }: { children: ReactNode }) {
   const ruta = usePathname();
   const { usuario, token, cerrar } = useSesion();
+  const esMedico = usuario?.rol === 'medico';
+  const destinos: Destino[] = todos.filter((d) => !d.solo || (d.solo === 'medico') === esMedico);
   const entrar = () => router.push({ pathname: '/entrar', params: { volver: rutaActual(ruta) } });
   const { width } = useWindowDimensions();
   const angosta = width < 1000;
