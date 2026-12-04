@@ -435,7 +435,7 @@ function SelectorHoras(props: {
               accessibilityState={{ selected: activo }}
               accessibilityLabel={`${formatoDiaSemana(lista[0].inicio)} ${formatoDiaMes(lista[0].inicio)}, ${lista.length} horas`}
               style={[estilos.dia, activo && estilos.diaActivo]}>
-              <Texto variante="cuerpoSm" color={activo ? '#C9CDD8' : colores.tenue}>
+              <Texto variante="cuerpoSm" color={activo ? colores.sobreTintaSuave : colores.tenue}>
                 {formatoDiaSemana(lista[0].inicio)}
               </Texto>
               <Texto variante="subtitulo" color={activo ? colores.sobreTinta : colores.tinta}>

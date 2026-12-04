@@ -115,7 +115,7 @@ const estilos = StyleSheet.create({
     borderWidth: 1,
     borderColor: colores.linea,
   },
-  avisoNuevo: { backgroundColor: colores.aguaSuave, borderColor: '#BFE5DD' },
+  avisoNuevo: { backgroundColor: colores.aguaSuave, borderColor: colores.aguaBorde },
   icono: {
     width: 40,
     height: 40,

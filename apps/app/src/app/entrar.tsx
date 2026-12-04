@@ -64,11 +64,11 @@ export default function Entrar() {
             <Texto variante="display" color={colores.sobreTinta} style={{ fontSize: 40, lineHeight: 46 }}>
               Tu médico, tu hora y cómo llegar.
             </Texto>
-            <Texto variante="cuerpo" color="#C9CDD8">
+            <Texto variante="cuerpo" color={colores.sobreTintaSuave}>
               Busca por especialidad o ciudad, reserva la hora que te conviene y recibe la ruta hasta el consultorio.
             </Texto>
           </View>
-          <Texto variante="cuerpoSm" color="#9AA0AE">
+          <Texto variante="cuerpoSm" color={colores.sobreTintaTenue}>
             Venezuela
           </Texto>
         </View>

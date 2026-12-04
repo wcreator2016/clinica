@@ -2,24 +2,28 @@
 name: Clinic
 description: Citas médicas en Venezuela con un estilo sereno, cálido y legible.
 colors:
-  fondo: "#F3F2EE"
-  superficie: "#FDFDFB"
-  superficie-2: "#F6F5F1"
-  linea: "#E3E2DC"
-  tinta: "#1B2233"
-  tinta-hover: "#2E3650"
-  tinta-2: "#3A4152"
-  tenue: "#5A6070"
+  fondo: "#F3F6FA"
+  superficie: "#FFFFFF"
+  superficie-2: "#EEF2F8"
+  linea: "#DCE3EE"
+  linea-fuerte: "#B9C4D4"
+  tinta: "#0E2A47"
+  tinta-hover: "#1C3D63"
+  tinta-2: "#33475E"
+  tenue: "#56677C"
   sobre-tinta: "#FFFFFF"
-  agua: "#78CDBE"
-  agua-hover: "#62C2B1"
-  agua-suave: "#DAF1EC"
-  agua-texto: "#0A6557"
-  lavado-melocoton: "#FCDFCB"
-  lavado-mantequilla: "#FBE6BF"
-  lavado-menta: "#D4EEDB"
-  lavado-cielo: "#D7E4F8"
-  lavado-agua: "#CCEDEE"
+  sobre-tinta-suave: "#C6D3E3"
+  sobre-tinta-tenue: "#9DB0C6"
+  agua: "#8EC5FF"
+  agua-hover: "#74B6FF"
+  agua-suave: "#E1EFFF"
+  agua-borde: "#BCD9FB"
+  agua-texto: "#0B5394"
+  lavado-cielo: "#DCEBFF"
+  lavado-menta: "#E3F4EC"
+  lavado-mantequilla: "#FFF1D6"
+  lavado-lavanda: "#EDE7FB"
+  lavado-rosa: "#FDE4E1"
   estado-pendiente-fondo: "#FBE6BF"
   estado-pendiente-texto: "#7A4F00"
   estado-confirmada-fondo: "#D4EEDB"
@@ -135,7 +139,7 @@ components:
     rounded: "{rounded.lg}"
     padding: "16px"
   tarjeta-cabecera-medico:
-    backgroundColor: "{colors.lavado-melocoton}"
+    backgroundColor: "{colors.lavado-cielo}"
     rounded: "{rounded.md}"
     height: "96px"
   insignia-estado:
@@ -150,7 +154,7 @@ components:
 
 ## Overview
 
-**Sereno, cálido y legible.** Clinic tiene que transmitir calma a un paciente que busca médico y orden a un médico que gestiona su agenda entre consultas. No es una interfaz clínica y fría ni una app de moda: es un fondo de piedra cálida, tarjetas claras muy redondeadas, una tinta azul casi negra para lo importante y un verde agua como único acento.
+**Sereno, cálido y legible.** Clinic tiene que transmitir calma a un paciente que busca médico y orden a un médico que gestiona su agenda entre consultas. No es una interfaz fría ni una app de moda: es un fondo blanco azulado, tarjetas blancas muy redondeadas, un azul marino para lo importante y un celeste como único acento.
 
 Referencia de partida: la plantilla comercial «Curava» (demo de codeandchill.store). **Clinic toma su lenguaje (paleta cálida, formas redondeadas, tipografía geométrica, lavados pastel detrás de cada médico), no su código, sus ilustraciones ni su composición exacta.** Los valores de este archivo son propios y están ajustados a nuestras reglas de accesibilidad.
 
@@ -160,21 +164,24 @@ Plataformas: Expo (React Native) para Android, iPhone y web, con un mismo sistem
 
 ## Colors
 
+Paleta vigente: **Océano** (elegida el 3 de diciembre de 2026; antes era «Menta»: crema, azul noche y verde agua). Las demás paletas probadas viven en `apps/app/src/tema/paletas.ts`; en desarrollo, la web tiene un selector para compararlas. El acento se sigue llamando `agua` en el código por historia: hoy es celeste.
+
 ### Primary
 - **Tinta** (`tinta`): texto principal, botones principales, barra de navegación lateral en web. Es el color de la acción: «Reservar», «Confirmar», «Guardar».
 - **Tinta secundaria** (`tinta-2`) y **tenue** (`tenue`): texto de apoyo y metadatos. `tenue` sobre `fondo` cumple 4,5:1; no se usa nada más claro para texto.
 
 ### Secondary
-- **Agua** (`agua`): el único acento. Se usa como **relleno** (chip activo, pestaña activa, botón de acento, indicador de selección) siempre con texto `tinta` encima. **Nunca como color de texto sobre fondo claro**: para texto o iconos con acento se usa `agua-texto`.
-- **Agua suave** (`agua-suave`): fondo de selección y de avisos no leídos.
+- **Agua** (`agua`, celeste en Océano): el único acento. Se usa como **relleno** (chip activo, pestaña activa, botón de acento, indicador de selección) siempre con texto `tinta` encima. **Nunca como color de texto sobre fondo claro**: para texto o iconos con acento se usa `agua-texto`.
+- **Agua suave** (`agua-suave`): fondo de selección y de avisos no leídos, con borde `agua-borde`.
 
 ### Neutral
-- **Fondo** (`fondo`): piedra cálida, el lienzo de todas las pantallas.
+- **Fondo** (`fondo`): blanco azulado, el lienzo de todas las pantallas.
 - **Superficie** (`superficie`, `superficie-2`): tarjetas, campos y hojas inferiores.
-- **Línea** (`linea`): separadores y bordes de campos.
+- **Línea** (`linea`): separadores y bordes de campos. `linea-fuerte` para bordes discontinuos o que deben verse más.
+- **Sobre tinta** (`sobre-tinta`, `sobre-tinta-suave`, `sobre-tinta-tenue`): texto e iconos sobre fondos `tinta` (barra lateral, panel del acceso); todos cumplen 4,5:1.
 
 ### Lavados
-`lavado-melocoton`, `lavado-mantequilla`, `lavado-menta`, `lavado-cielo` y `lavado-agua` van **solo detrás de la foto o las iniciales de cada médico**, rotando por médico de forma estable (el mismo médico siempre con el mismo lavado). Dan calidez sin decorar el resto de la interfaz.
+`lavado-cielo`, `lavado-menta`, `lavado-mantequilla`, `lavado-lavanda` y `lavado-rosa` van **solo detrás de la foto o las iniciales de cada médico**, rotando por médico de forma estable (el mismo médico siempre con el mismo lavado). Dan calidez sin decorar el resto de la interfaz.
 
 ### Estados de la cita
 Cada estado tiene fondo y texto propios, **siempre con icono y palabra**; nunca se distingue solo por color:
@@ -188,7 +195,7 @@ Cada estado tiene fondo y texto propios, **siempre con icono y palabra**; nunca 
 | Atendida, no asistió | `estado-neutro-*` | marca o guion |
 
 ### Named Rules
-- **Un solo acento.** El verde agua es la única nota de color de la interfaz; los lavados pastel solo acompañan al médico.
+- **Un solo acento.** El celeste es la única nota de color de la interfaz; los lavados pastel solo acompañan al médico.
 - **El color nunca va solo.** Estados, errores y selección llevan siempre texto o icono además del color.
 
 ## Typography
@@ -254,7 +261,7 @@ Profundidad suave y escasa: la jerarquía la dan el color de superficie y el esp
 ### Buttons
 - **Primario** (`boton-primario`): fondo tinta, texto blanco, 48 px de alto. Una sola acción primaria por pantalla («Reservar», «Confirmar cita»).
 - **Secundario** (`boton-secundario`): superficie con borde `linea`, texto tinta («Ver perfil», «Cómo llegar»).
-- **Acento** (`boton-acento`): verde agua con texto tinta, para acciones positivas de bajo riesgo dentro de una tarjeta.
+- **Acento** (`boton-acento`): celeste con texto tinta, para acciones positivas de bajo riesgo dentro de una tarjeta.
 - Acciones destructivas («Cancelar cita», «Rechazar»): botón secundario con texto `error` y confirmación previa.
 - Estado de carga dentro del propio botón; nunca se deja pulsar dos veces (la API además es idempotente).
 
@@ -282,14 +289,14 @@ Profundidad suave y escasa: la jerarquía la dan el color de superficie y el esp
 - Barra inferior en móvil y barra lateral en web, como en Layout.
 
 ### Mapa
-- MapLibre con un estilo de mapa claro y desaturado acorde al fondo piedra; chinchetas en `tinta` con el consultorio seleccionado en `agua`.
+- MapLibre con un estilo de mapa claro y desaturado acorde al fondo; chinchetas en `tinta` con el consultorio seleccionado en `agua`.
 - Hoja inferior con la tarjeta del consultorio y el botón «Cómo llegar».
 - Atribución «© OpenStreetMap» siempre visible.
 
 ## Do's and Don'ts
 
 ### Do:
-- Usar el fondo piedra y las tarjetas claras redondeadas en todas las pantallas.
+- Usar el fondo blanco azulado y las tarjetas claras redondeadas en todas las pantallas.
 - Mantener una sola acción primaria en tinta por pantalla.
 - Acompañar todo estado de cita con icono y palabra.
 - Mostrar como pendiente lo que no tenemos: iniciales en vez de fotos, «Sin horas disponibles esta semana» en vez de huecos inventados.
@@ -297,7 +304,7 @@ Profundidad suave y escasa: la jerarquía la dan el color de superficie y el esp
 
 ### Don't:
 - No copiar código, ilustraciones, fotos ni la composición exacta de la plantilla Curava; tampoco su barra lateral con muesca curva.
-- No usar el verde agua como color de texto sobre fondos claros.
+- No usar el celeste (`agua`) como color de texto sobre fondos claros.
 - No usar texto por debajo de 13 px ni texto corrido por debajo de 16 px.
 - No mostrar estrellas, valoraciones ni consulta por vídeo hasta que se decidan.
 - No usar fotos de médicos de archivo ni datos de ejemplo que parezcan reales.

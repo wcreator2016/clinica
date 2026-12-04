@@ -59,7 +59,7 @@ export default function Mapa() {
           borderRadius: radios.lg,
           borderWidth: 1.5,
           borderStyle: 'dashed',
-          borderColor: '#C9C8C1',
+          borderColor: colores.lineaFuerte,
           padding: espacios.md,
           flexDirection: 'row',
           gap: 12,

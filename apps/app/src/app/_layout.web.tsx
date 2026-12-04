@@ -9,6 +9,7 @@ import { maybeCompleteAuthSession } from 'expo-web-browser';
 import { View } from 'react-native';
 import { Cargando } from '@/componentes/base';
 import { MarcoWeb } from '@/componentes/web/marco';
+import { SelectorPaleta } from '@/componentes/web/selector-paleta';
 import { esRutaPublica } from '@/sesion/rutas';
 import { ProveedorSesion, useSesion } from '@/sesion/sesion';
 import { colores } from '@/tema/tokens';
@@ -26,7 +27,11 @@ export default function RaizWeb() {
 
   return (
     <ProveedorSesion>
-      <Contenido />
+      <View style={{ flex: 1 }}>
+        <Contenido />
+        {/* Solo en desarrollo, mientras se elige la paleta definitiva. */}
+        {__DEV__ ? <SelectorPaleta /> : null}
+      </View>
     </ProveedorSesion>
   );
 }

@@ -2,25 +2,14 @@
  * Tokens de diseño de Clinic. La fuente de verdad es DESIGN.md (raíz del
  * proyecto); si cambia un valor allí, se cambia aquí.
  */
-export const colores = {
-  fondo: '#F3F2EE',
-  superficie: '#FDFDFB',
-  superficie2: '#F6F5F1',
-  linea: '#E3E2DC',
-  tinta: '#1B2233',
-  tintaHover: '#2E3650',
-  tinta2: '#3A4152',
-  tenue: '#5A6070',
-  sobreTinta: '#FFFFFF',
-  agua: '#78CDBE',
-  aguaHover: '#62C2B1',
-  aguaSuave: '#DAF1EC',
-  aguaTexto: '#0A6557',
-  error: '#B42318',
-} as const;
+import { paletaGuardada, paletas } from './paletas';
+
+const paleta = paletas[paletaGuardada()];
+
+export const colores = paleta.colores;
 
 /** Lavados pastel: solo detrás de la foto o las iniciales de cada médico. */
-export const lavados = ['#FCDFCB', '#FBE6BF', '#D4EEDB', '#D7E4F8', '#CCEDEE'] as const;
+export const lavados = paleta.lavados;
 
 /** El mismo médico siempre con el mismo lavado. */
 export function lavadoDe(id: string): string {

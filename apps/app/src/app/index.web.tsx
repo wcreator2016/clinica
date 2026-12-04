@@ -16,6 +16,7 @@ import {
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Boton, Texto } from '@/componentes/base';
+import { BannerPortada } from '@/componentes/web/banner-portada';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, fuentes, radios, sombras } from '@/tema/tokens';
 
@@ -98,8 +99,15 @@ export default function Presentacion() {
         </View>
       </View>
 
-      {/* Portada */}
-      <View style={{ paddingHorizontal: margen, paddingTop: estrecho ? espacios.lg : espacios.xxl }}>
+      {/* Banner principal */}
+      <View style={{ paddingHorizontal: estrecho ? espacios.sm : margen, paddingTop: estrecho ? espacios.sm : espacios.md }}>
+        <View style={estilos.columna}>
+          <BannerPortada estrecho={estrecho} conSesion={Boolean(token)} onProfesionales={() => ir('profesionales')} />
+        </View>
+      </View>
+
+      {/* Reserva en un vistazo */}
+      <View style={{ paddingHorizontal: margen, paddingTop: estrecho ? 56 : 96 }}>
         <View style={[estilos.columna, { flexDirection: columnas ? 'row' : 'column', gap: espacios.xxl, alignItems: 'center' }]}>
           <View style={{ flex: columnas ? 1.1 : undefined, gap: espacios.lg, width: columnas ? undefined : '100%' }}>
             <View style={estilos.etiqueta}>
@@ -111,7 +119,8 @@ export default function Presentacion() {
             <Texto
               variante="display"
               accessibilityRole="header"
-              style={{ fontSize: estrecho ? 38 : 56, lineHeight: estrecho ? 44 : 62, letterSpacing: -1 }}>
+              aria-level={2}
+              style={{ fontSize: estrecho ? 34 : 50, lineHeight: estrecho ? 40 : 56, letterSpacing: -1 }}>
               Encuentra a tu médico y reserva tu cita.
             </Texto>
             <Texto variante="cuerpo" color={colores.tinta2} style={{ fontSize: 18, lineHeight: 28, maxWidth: 520 }}>
@@ -173,7 +182,7 @@ export default function Presentacion() {
                 <Texto variante="encabezado" color={colores.sobreTinta}>
                   {p.titulo}
                 </Texto>
-                <Texto variante="cuerpoSm" color="#C9CDD8">
+                <Texto variante="cuerpoSm" color={colores.sobreTintaSuave}>
                   {p.texto}
                 </Texto>
                 <View style={estilos.pronto}>
@@ -199,7 +208,7 @@ export default function Presentacion() {
             <Smartphone size={34} color={colores.tinta} strokeWidth={1.8} />
           </View>
           <View style={{ flex: columnas ? 1 : undefined, gap: espacios.sm }}>
-            <Texto variante="titulo" accessibilityRole="header">
+            <Texto variante="titulo" accessibilityRole="header" aria-level={2}>
               Lleva tus citas en el teléfono
             </Texto>
             <Texto variante="cuerpo" color={colores.tinta2}>
@@ -246,10 +255,10 @@ function EnlaceMenu({ children, onPress }: { children: ReactNode; onPress: () =>
 function Encabezado({ titulo, texto, oscuro }: { titulo: string; texto: string; oscuro?: boolean }) {
   return (
     <View style={{ gap: espacios.sm, maxWidth: 640 }}>
-      <Texto variante="display" accessibilityRole="header" color={oscuro ? colores.sobreTinta : colores.tinta}>
+      <Texto variante="display" accessibilityRole="header" aria-level={2} color={oscuro ? colores.sobreTinta : colores.tinta}>
         {titulo}
       </Texto>
-      <Texto variante="cuerpo" color={oscuro ? '#C9CDD8' : colores.tinta2} style={{ fontSize: 17 }}>
+      <Texto variante="cuerpo" color={oscuro ? colores.sobreTintaSuave : colores.tinta2} style={{ fontSize: 17 }}>
         {texto}
       </Texto>
     </View>

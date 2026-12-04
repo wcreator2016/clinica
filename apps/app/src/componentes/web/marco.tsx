@@ -67,7 +67,7 @@ function BotonLateral({
       ]}>
       {({ hovered }) => (
         <>
-          <Icono size={21} color={activo ? colores.tinta : '#C9CDD8'} strokeWidth={1.9} />
+          <Icono size={21} color={activo ? colores.tinta : colores.sobreTintaSuave} strokeWidth={1.9} />
           {hovered ? (
             <View style={estilos.burbuja} pointerEvents="none">
               <Texto variante="etiqueta" color={colores.sobreTinta}>
