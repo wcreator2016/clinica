@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import {
   Building2,
   CalendarCheck,
-  CircleCheck,
   FlaskConical,
   type LucideIcon,
   Navigation,
@@ -11,12 +10,12 @@ import {
   Search,
   Smartphone,
   Stethoscope,
-  Zap,
 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Boton, Texto } from '@/componentes/base';
 import { BannerPortada } from '@/componentes/web/banner-portada';
+import { MuestraReserva } from '@/componentes/web/muestra-reserva';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, fuentes, radios, sombras } from '@/tema/tokens';
 
@@ -26,7 +25,7 @@ const pasos: { icono: LucideIcon; titulo: string; texto: string }[] = [
   {
     icono: Search,
     titulo: 'Busca',
-    texto: 'Por especialidad, por nombre o por ciudad. Ves médicos, clínicas, farmacias y laboratorios.',
+    texto: 'Por especialidad, por nombre o por ciudad, en la lista o en el mapa. Ves médicos, clínicas, farmacias y laboratorios.',
   },
   {
     icono: CalendarCheck,
@@ -102,7 +101,7 @@ export default function Presentacion() {
       {/* Banner principal */}
       <View style={{ paddingHorizontal: estrecho ? espacios.sm : margen, paddingTop: estrecho ? espacios.sm : espacios.md }}>
         <View style={estilos.columna}>
-          <BannerPortada estrecho={estrecho} conSesion={Boolean(token)} onProfesionales={() => ir('profesionales')} />
+          <BannerPortada estrecho={estrecho} dosColumnas={columnas} conSesion={Boolean(token)} onProfesionales={() => ir('profesionales')} />
         </View>
       </View>
 
@@ -113,7 +112,7 @@ export default function Presentacion() {
             <View style={estilos.etiqueta}>
               <View style={estilos.punto} />
               <Texto variante="etiqueta" color={colores.aguaTexto}>
-                Citas médicas en Venezuela
+                Reserva en línea
               </Texto>
             </View>
             <Texto
@@ -121,11 +120,12 @@ export default function Presentacion() {
               accessibilityRole="header"
               aria-level={2}
               style={{ fontSize: estrecho ? 34 : 50, lineHeight: estrecho ? 40 : 56, letterSpacing: -1 }}>
-              Encuentra a tu médico y reserva tu cita.
+              Ya sabes dónde queda. Ahora, reserva tu hora.
             </Texto>
             <Texto variante="cuerpo" color={colores.tinta2} style={{ fontSize: 18, lineHeight: 28, maxWidth: 520 }}>
-              Busca por especialidad o ciudad, mira las horas libres y recibe la ruta para llegar. Los precios se muestran en
-              dólares y en bolívares a la tasa del BCV.
+              Mira las horas libres del médico y elige la que te conviene. Las que llevan un rayo se confirman al instante;
+              las demás las confirma el médico y te avisamos. Los precios se muestran en dólares y en bolívares a la tasa
+              del BCV.
             </Texto>
             <View style={{ flexDirection: 'row', gap: espacios.sm, flexWrap: 'wrap' }}>
               {token ? (
@@ -138,7 +138,7 @@ export default function Presentacion() {
               )}
             </View>
           </View>
-          <Muestra />
+          <MuestraReserva estrecho={estrecho} />
         </View>
       </View>
 
@@ -265,50 +265,6 @@ function Encabezado({ titulo, texto, oscuro }: { titulo: string; texto: string; 
   );
 }
 
-/** Ilustración de la reserva hecha con la propia interfaz (sin datos de personas reales). */
-function Muestra() {
-  const horas = ['8:00', '8:30', '9:00', '9:30', '10:00', '10:30'];
-  const dias = [
-    ['lun', '7'],
-    ['mar', '8'],
-    ['mié', '9'],
-    ['jue', '10'],
-  ];
-  return (
-    <View style={estilos.muestra} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={estilos.muestraTarjeta}>
-        <Texto variante="encabezado">Elige tu hora</Texto>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {dias.map(([d, n], i) => (
-            <View key={n} style={[estilos.dia, i === 1 && estilos.diaActivo]}>
-              <Texto variante="etiqueta" color={i === 1 ? colores.tinta : colores.tenue}>
-                {d}
-              </Texto>
-              <Texto variante="encabezado">{n}</Texto>
-            </View>
-          ))}
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {horas.map((h, i) => (
-            <View key={h} style={[estilos.hora, i === 2 && estilos.horaActiva]}>
-              {i < 2 ? <Zap size={13} color={colores.aguaTexto} strokeWidth={2} /> : null}
-              <Texto variante="cuerpoSm" color={i === 2 ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
-                {h}
-              </Texto>
-            </View>
-          ))}
-        </View>
-      </View>
-      <View style={estilos.confirmada}>
-        <CircleCheck size={20} color="#1D6B3A" strokeWidth={2.2} />
-        <Texto variante="encabezado" color="#1D6B3A" style={{ fontSize: 15 }}>
-          Cita confirmada
-        </Texto>
-      </View>
-    </View>
-  );
-}
-
 const estilos = StyleSheet.create({
   columna: { width: '100%', maxWidth: 1200, alignSelf: 'center' },
   menu: { paddingVertical: espacios.md },
@@ -335,56 +291,6 @@ const estilos = StyleSheet.create({
     borderRadius: radios.completo,
   },
   punto: { width: 8, height: 8, borderRadius: 4, backgroundColor: colores.agua },
-  muestra: {
-    flex: 1,
-    width: '100%',
-    maxWidth: 520,
-    minHeight: 380,
-    backgroundColor: colores.tinta,
-    borderRadius: radios.xl,
-    padding: espacios.xl,
-    justifyContent: 'center',
-  },
-  muestraTarjeta: {
-    backgroundColor: colores.superficie,
-    borderRadius: radios.lg,
-    padding: espacios.lg,
-    gap: espacios.md,
-    ...sombras.tarjeta,
-  },
-  dia: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderRadius: radios.md,
-    borderWidth: 1,
-    borderColor: colores.linea,
-  },
-  diaActivo: { backgroundColor: colores.agua, borderColor: colores.agua },
-  hora: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 14,
-    minHeight: 40,
-    borderRadius: radios.sm,
-    borderWidth: 1,
-    borderColor: colores.linea,
-  },
-  horaActiva: { backgroundColor: colores.tinta, borderColor: colores.tinta },
-  confirmada: {
-    position: 'absolute',
-    right: -12,
-    bottom: 28,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#D4EEDB',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: radios.completo,
-    ...sombras.tarjeta,
-  },
   tarjeta: { backgroundColor: colores.superficie, borderRadius: radios.lg, padding: espacios.lg, gap: espacios.sm, ...sombras.tarjeta },
   icono: {
     width: 48,
