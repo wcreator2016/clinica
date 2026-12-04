@@ -1,10 +1,16 @@
 import { router } from 'expo-router';
 import { ArrowRight, FlaskConical, Hospital, type LucideIcon, MapPin, Navigation, Pill, Stethoscope } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { colores, fuentes, lavados } from '@/tema/tokens';
 import { Boton } from '../base';
 
 /** Tarjetas bajo el mapa: cada una tiene el color de su marcador y, al tocarla, marca la ruta hasta él. */
+/** Recorrido automático: cada lugar se muestra este tiempo antes de pasar al siguiente. */
+const INTERVALO_MS = 3800;
+
+const movimientoReducido = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+
 const lugares: { id: IdDestino; icono: LucideIcon; titulo: string; texto: string; lavado: number }[] = [
   { id: 'medico', icono: Stethoscope, titulo: 'Médicos', texto: 'Dónde atiende cada uno', lavado: 0 },
   { id: 'clinica', icono: Hospital, titulo: 'Clínicas', texto: 'Todas sus sedes en el mapa', lavado: 3 },
@@ -31,12 +37,50 @@ export function BannerPortada({
   const alineacion = dosColumnas ? 'left' : 'center';
   const [elegido, setElegido] = useState<IdDestino>('medico');
   const [tocado, setTocado] = useState(false);
+  // Recorrido automático por los cuatro lugares, uno a uno. Se detiene en cuanto la persona elige uno,
+  // se pausa al pasar el ratón o el foco por el banner y cuando no está a la vista. Sin él con «reducir movimiento».
+  const [automatico, setAutomatico] = useState(() => !movimientoReducido());
+  const [enPausa, setEnPausa] = useState(false);
+  const [aLaVista, setALaVista] = useState(true);
+  const [vuelta, setVuelta] = useState(0);
+  const seccion = useRef<HTMLElement>(null);
+  const corriendo = automatico && !enPausa && aLaVista;
+
+  useEffect(() => {
+    if (!corriendo) return;
+    const t = setTimeout(() => {
+      setElegido((actual) => lugares[(lugares.findIndex((l) => l.id === actual) + 1) % lugares.length].id);
+      setTocado(true);
+    }, INTERVALO_MS);
+    return () => clearTimeout(t);
+  }, [corriendo, elegido, vuelta]);
+
+  useEffect(() => {
+    if (!automatico || !seccion.current || typeof IntersectionObserver === 'undefined') return;
+    const observador = new IntersectionObserver(([e]) => setALaVista(e.isIntersecting), { threshold: 0.35 });
+    observador.observe(seccion.current);
+    return () => observador.disconnect();
+  }, [automatico]);
+
+  const pausar = (pausa: boolean) => {
+    setEnPausa(pausa);
+    // Al reanudar, el lugar actual vuelve a contar su tiempo completo (y su barra empieza de nuevo).
+    if (!pausa) setVuelta((v) => v + 1);
+  };
   const elegir = (id: IdDestino) => {
+    setAutomatico(false);
     setElegido(id);
     setTocado(true);
   };
   return (
     <section
+      ref={seccion}
+      onMouseEnter={() => pausar(true)}
+      onMouseLeave={() => pausar(false)}
+      onFocus={() => pausar(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) pausar(false);
+      }}
       aria-labelledby="titular-portada"
       style={{
         position: 'relative',
@@ -121,7 +165,7 @@ export function BannerPortada({
         </div>
 
         {/* Mapa ilustrado */}
-        <MapaIlustrado estrecho={estrecho} elegido={elegido} tocado={tocado} onElegir={elegir} />
+        <MapaIlustrado estrecho={estrecho} elegido={elegido} tocado={tocado} anunciar={!automatico} onElegir={elegir} />
       </div>
 
       {/* Lo que se encuentra en Clinic */}
@@ -149,6 +193,14 @@ export function BannerPortada({
             <span style={{ fontFamily: fuentes.media, fontSize: 14, lineHeight: 1.4, color: colores.sobreTintaSuave }}>
               {texto}
             </span>
+            {automatico && id === elegido ? (
+              <span
+                key={`${elegido}-${vuelta}`}
+                aria-hidden
+                className="bp-progreso"
+                style={{ animationPlayState: corriendo ? 'running' : 'paused' }}
+              />
+            ) : null}
           </button>
         ))}
       </div>
@@ -185,11 +237,14 @@ function MapaIlustrado({
   estrecho,
   elegido,
   tocado,
+  anunciar,
   onElegir,
 }: {
   estrecho: boolean;
   elegido: IdDestino;
   tocado: boolean;
+  /** Solo se anuncia el destino a lectores de pantalla cuando lo eligió la persona, no en el recorrido automático. */
+  anunciar: boolean;
   onElegir: (id: IdDestino) => void;
 }) {
   const destino = destinos.find((d) => d.id === elegido) ?? destinos[0];
@@ -339,7 +394,7 @@ function MapaIlustrado({
 
       {/* Panel inferior, como en una app de mapas */}
       <div
-        aria-live="polite"
+        aria-live={anunciar ? 'polite' : 'off'}
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -382,6 +437,12 @@ const CSS_BANNER = `
 .bp-marcador:hover .bp-cabeza { transform: translateY(-2px) scale(1.06); }
 .bp-marcador:focus-visible { outline: none; }
 .bp-lugar { transition: background-color 200ms ease, border-color 200ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.bp-progreso {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: ${colores.agua}; transform-origin: left center;
+  animation: bp-progreso ${INTERVALO_MS}ms linear both;
+}
+@keyframes bp-progreso { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .bp-lugar:hover { background-color: rgba(255,255,255,0.11) !important; transform: translateY(-2px); }
 .bp-lugar:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
 .bp-marcador:focus-visible .bp-cabeza { outline: 3px solid ${colores.aguaTexto}; outline-offset: 2px; }
@@ -389,6 +450,7 @@ const CSS_BANNER = `
   .mr-palabra, .bp-caer, .bp-pulso { animation: none; }
   .bp-ruta { animation: none; stroke-dashoffset: 0; }
   .bp-cabeza, .bp-lugar { transition: none; }
+  .bp-progreso { display: none; }
   .bp-lugar:hover { transform: none; }
 }
 `;
@@ -451,6 +513,8 @@ const iconoLugar: React.CSSProperties = {
 };
 
 const tarjetaLugar = (estrecho: boolean, activo: boolean): React.CSSProperties => ({
+  position: 'relative',
+  overflow: 'hidden',
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'flex-start',

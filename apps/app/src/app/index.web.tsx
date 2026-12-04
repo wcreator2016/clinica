@@ -1,10 +1,8 @@
 import { router } from 'expo-router';
 import {
   Building2,
-  CalendarCheck,
   FlaskConical,
   type LucideIcon,
-  Navigation,
   Pill,
   Plus,
   Search,
@@ -15,29 +13,12 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Boton, Texto } from '@/componentes/base';
 import { BannerPortada } from '@/componentes/web/banner-portada';
+import { ComoFunciona } from '@/componentes/web/como-funciona';
 import { MenuPortada, type SeccionPortada } from '@/componentes/web/menu-portada';
 import { MuestraReserva } from '@/componentes/web/muestra-reserva';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, radios, sombras } from '@/tema/tokens';
 
-
-const pasos: { icono: LucideIcon; titulo: string; texto: string }[] = [
-  {
-    icono: Search,
-    titulo: 'Busca',
-    texto: 'Por especialidad, por nombre o por ciudad, en la lista o en el mapa. Ves médicos, clínicas, farmacias y laboratorios.',
-  },
-  {
-    icono: CalendarCheck,
-    titulo: 'Reserva',
-    texto: 'Eliges la hora libre que te conviene y tu cita queda confirmada al momento. La cuenta se pide solo al reservar.',
-  },
-  {
-    icono: Navigation,
-    titulo: 'Llega',
-    texto: 'Recibes el aviso de confirmación y la ruta hasta el consultorio desde donde estés.',
-  },
-];
 
 const profesionales: { icono: LucideIcon; titulo: string; texto: string }[] = [
   { icono: Stethoscope, titulo: 'Soy médico', texto: 'Tu agenda, tus horarios y las solicitudes de tus pacientes en un solo lugar.' },
@@ -126,24 +107,7 @@ export default function Presentacion() {
       <View nativeID="como" style={{ paddingHorizontal: margen, paddingTop: 96 }}>
         <View style={[estilos.columna, { gap: espacios.xl }]}>
           <Encabezado titulo="Cómo funciona" texto="Tres pasos, desde la búsqueda hasta la puerta del consultorio." />
-          <View style={{ flexDirection: columnas ? 'row' : 'column', gap: espacios.lg }}>
-            {pasos.map((p, i) => (
-              <View key={p.titulo} style={[estilos.tarjeta, { flex: columnas ? 1 : undefined }]}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <View style={estilos.icono}>
-                    <p.icono size={22} color={colores.aguaTexto} strokeWidth={1.9} />
-                  </View>
-                  <Texto variante="etiqueta" color={colores.tenue}>
-                    Paso {i + 1}
-                  </Texto>
-                </View>
-                <Texto variante="subtitulo">{p.titulo}</Texto>
-                <Texto variante="cuerpo" color={colores.tinta2}>
-                  {p.texto}
-                </Texto>
-              </View>
-            ))}
-          </View>
+          <ComoFunciona estrecho={estrecho} />
         </View>
       </View>
 
