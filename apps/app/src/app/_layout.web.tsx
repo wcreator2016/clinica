@@ -10,7 +10,7 @@ import { View } from 'react-native';
 import { Cargando } from '@/componentes/base';
 import { MarcoWeb } from '@/componentes/web/marco';
 import { SelectorPaleta } from '@/componentes/web/selector-paleta';
-import { esRutaPublica } from '@/sesion/rutas';
+import { esRutaSinMarco, requiereSesion, rutaActual } from '@/sesion/rutas';
 import { ProveedorSesion, useSesion } from '@/sesion/sesion';
 import { colores } from '@/tema/tokens';
 
@@ -18,8 +18,8 @@ import { colores } from '@/tema/tokens';
 maybeCompleteAuthSession();
 
 /**
- * Web: la presentación y el acceso son públicos y van sin marco.
- * El sistema (directorio, citas, avisos, perfil) pide sesión y va dentro del marco.
+ * Web: la presentación y el acceso van sin marco. El directorio, el mapa y las fichas se ven sin cuenta,
+ * dentro del marco; lo personal (citas, avisos, perfil) pide sesión.
  */
 export default function RaizWeb() {
   const [fuentesListas, errorFuentes] = useFonts({ Urbanist_500Medium, Urbanist_600SemiBold, Urbanist_700Bold });
@@ -40,7 +40,15 @@ function Contenido() {
   const ruta = usePathname();
   const { cargando, token } = useSesion();
 
-  if (esRutaPublica(ruta)) return <Slot />;
+  if (esRutaSinMarco(ruta)) return <Slot />;
+
+  if (!requiereSesion(ruta)) {
+    return (
+      <MarcoWeb>
+        <Slot />
+      </MarcoWeb>
+    );
+  }
 
   if (cargando) {
     return (
@@ -52,8 +60,7 @@ function Contenido() {
 
   if (!token) {
     // Se guarda la ruta completa (con sus filtros) para volver a ella después de entrar.
-    const volver = typeof window === 'undefined' ? ruta : `${window.location.pathname}${window.location.search}`;
-    return <Redirect href={{ pathname: '/entrar', params: { volver } }} />;
+    return <Redirect href={{ pathname: '/entrar', params: { volver: rutaActual(ruta) } }} />;
   }
 
   return (

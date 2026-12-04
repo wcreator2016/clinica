@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { CalendarPlus, MapPin, Navigation, WifiOff } from 'lucide-react-native';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { ErrorApi, type MiCita, nuevaClave, pedir } from '@/api/cliente';
 import { Aviso, Boton, Cargando, InsigniaEstado, Pantalla, Tarjeta, Texto } from '@/componentes/base';
@@ -24,6 +24,9 @@ function ListaCitas({ token }: { token: string }) {
   const [errorCancelar, setErrorCancelar] = useState<{ id: string; mensaje: string } | null>(null);
   // Hora de referencia para «se puede cancelar»: se fija al cargar, no en cada render.
   const [ahora, setAhora] = useState(() => Date.now());
+  // Una clave por cancelación, no por pulsación: si la respuesta se pierde, el reintento recupera el resultado
+  // original en vez de intentarlo de nuevo. Solo se descarta cuando el resultado ya se conoce.
+  const clavesCancelar = useRef(new Map<string, string>());
 
   const cargar = useCallback(async () => {
     setError(null);
@@ -44,11 +47,21 @@ function ListaCitas({ token }: { token: string }) {
   const cancelar = async (id: string) => {
     setCancelando(id);
     setErrorCancelar(null);
+    let clave = clavesCancelar.current.get(id);
+    if (!clave) {
+      clave = nuevaClave();
+      clavesCancelar.current.set(id, clave);
+    }
     try {
-      await pedir(`/citas/${id}/cancelar`, { metodo: 'POST', token, clave: nuevaClave(), cuerpo: {} });
+      await pedir(`/citas/${id}/cancelar`, { metodo: 'POST', token, clave, cuerpo: {} });
+      clavesCancelar.current.delete(id);
       setConfirmando(null);
       await cargar();
     } catch (e) {
+      // Sin conexión o fallo del servidor: no sabemos si se canceló, así que se guarda la clave para el reintento.
+      // Un rechazo (4xx) es definitivo: el servidor no canceló y la clave ya no sirve.
+      const incierto = !(e instanceof ErrorApi) || e.estado === 0 || e.estado >= 500;
+      if (!incierto) clavesCancelar.current.delete(id);
       setErrorCancelar({ id, mensaje: e instanceof ErrorApi ? e.message : 'No pudimos cancelar la cita.' });
     } finally {
       setCancelando(null);

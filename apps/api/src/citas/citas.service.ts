@@ -45,6 +45,13 @@ const sqlCitaVigente = (ci: string, ahora: string) => `
     select 1 from cambio_cita cc
      where cc.cita_id = ${ci}.id and cc.estado = 'pendiente' and cc.vence_en <= ${ahora}))`;
 
+/**
+ * Horas flexibles (las confirma el médico). Apagadas por defecto en la beta: el médico todavía no puede
+ * aceptarlas, rechazarlas ni proponer otra hora, así que una solicitud no se podría resolver.
+ * Se encienden con CITAS_FLEXIBLES=activas.
+ */
+export const flexiblesActivas = () => process.env.CITAS_FLEXIBLES === 'activas';
+
 @Injectable()
 export class CitasService {
   constructor(private readonly base: BaseDatos) {}
@@ -70,6 +77,13 @@ export class CitasService {
 
         // 2. La hora pedida debe ser un turno del horario de un médico disponible.
         const turno = await this.buscarTurno(c, datos.medicoConsultorioId, datos.inicio);
+        if (turno.tipo === 'flexible' && !flexiblesActivas()) {
+          throw new ErrorNegocio(
+            'flexible_no_disponible',
+            'Por ahora solo se reservan horas que se confirman al instante. Elige otra hora, por favor.',
+            HttpStatus.UNPROCESSABLE_ENTITY,
+          );
+        }
 
         // 3. Reloj de la base, leído tras los bloqueos.
         const ahora = await reloj(c);
@@ -339,7 +353,7 @@ export class CitasService {
               t.inicio + make_interval(mins => t.duracion_minutos) as fin, t.tipo
          from turnos t, params p
         where ((t.tipo = 'automatica' and t.inicio >= p.ahora + interval '1 hour')
-            or (t.tipo = 'flexible' and t.inicio >= p.ahora + interval '3 hours'))
+            or ($4::boolean and t.tipo = 'flexible' and t.inicio >= p.ahora + interval '3 hours'))
           and not exists (
                 select 1 from ocupacion_agenda o
                   left join cita ci on ci.id = o.cita_id
@@ -347,7 +361,7 @@ export class CitasService {
                    and o.intervalo && tstzrange(t.inicio, t.inicio + make_interval(mins => t.duracion_minutos), '[)')
                    and (o.bloqueo_id is not null or (${sqlCitaVigente('ci', 'p.ahora')})))
         order by ${soloPrimera ? 't.mc_id, ' : ''}t.inicio`,
-      [ids, desde, dias],
+      [ids, desde, dias, flexiblesActivas()],
     );
     return rows;
   }

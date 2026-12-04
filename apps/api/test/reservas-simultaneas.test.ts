@@ -18,6 +18,9 @@ import {
 let entorno: Entorno;
 let medico: Medico;
 
+// Estas pruebas cubren también las horas flexibles, apagadas por defecto en la beta.
+process.env.CITAS_FLEXIBLES = 'activas';
+
 beforeAll(async () => {
   entorno = await prepararEntorno();
   medico = await crearMedico(entorno.pool);
@@ -227,6 +230,36 @@ describe('Prueba 1: reservas simultáneas del mismo turno', () => {
       body: JSON.stringify({ medicoConsultorioId: medico.consultorioA, inicio: horaCaracas(1, '11:30') }),
     });
     expect(sinClave.status).toBe(400);
+  });
+});
+
+describe('Beta: horas flexibles apagadas', () => {
+  it('no aparecen libres y no se pueden pedir; las automáticas siguen igual', async () => {
+    delete process.env.CITAS_FLEXIBLES;
+    try {
+      const paciente = await crearPaciente(entorno.pool);
+      const horas = await fetch(
+        `${entorno.url}/consultorios-medico/${medico.consultorioA}/disponibilidad?desde=${fechaCaracas(2)}&dias=1`,
+      ).then((r) => r.json());
+      const tipos = new Set(horas.map((t: { tipo: string }) => t.tipo));
+      expect([...tipos]).toEqual(['automatica']);
+
+      const flexible = await reservar(entorno.url, paciente, {
+        medicoConsultorioId: medico.consultorioA,
+        inicio: horaCaracas(2, '16:00'),
+      });
+      expect(flexible.estado).toBe(422);
+      expect(flexible.cuerpo.error).toBe('flexible_no_disponible');
+
+      const automatica = await reservar(entorno.url, paciente, {
+        medicoConsultorioId: medico.consultorioA,
+        inicio: horaCaracas(2, '11:30'),
+      });
+      expect(automatica.estado).toBe(201);
+      expect(automatica.cuerpo.estado).toBe('confirmada');
+    } finally {
+      process.env.CITAS_FLEXIBLES = 'activas';
+    }
   });
 });
 

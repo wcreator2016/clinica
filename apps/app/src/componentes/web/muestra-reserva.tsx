@@ -1,4 +1,4 @@
-import { CircleCheck, Zap } from 'lucide-react-native';
+import { CircleCheck } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { colores, fuentes } from '@/tema/tokens';
 
@@ -9,8 +9,6 @@ const DIAS = [
   ['jue', '10'],
 ] as const;
 const HORAS = ['8:00', '8:30', '9:00', '9:30', '10:00', '10:30'];
-/** Las horas con rayo se confirman al instante; por eso la animación elige una de ellas. */
-const AL_INSTANTE = new Set(['8:00', '8:30']);
 const DIA_ELEGIDO = 1;
 const HORA_ELEGIDA = 1;
 
@@ -134,7 +132,6 @@ export function MuestraReserva({ estrecho }: { estrecho: boolean }) {
                   fontSize: 14,
                   color: activa ? colores.sobreTinta : colores.tinta,
                 }}>
-                {AL_INSTANTE.has(h) ? <Zap size={13} color={activa ? colores.agua : colores.aguaTexto} strokeWidth={2} /> : null}
                 {h}
               </span>
             );

@@ -8,7 +8,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ProveedorSesion, useSesion } from '@/sesion/sesion';
+import { ProveedorSesion } from '@/sesion/sesion';
 import { colores } from '@/tema/tokens';
 
 SplashScreen.preventAutoHideAsync();
@@ -30,19 +30,19 @@ export default function Raiz() {
   );
 }
 
-/** El sistema solo existe con sesión; sin ella quedan el inicio y el acceso. */
+/**
+ * El directorio, el mapa y las fichas se ven sin cuenta. Lo personal (citas, avisos, perfil)
+ * pide sesión dentro de su pestaña, y la reserva la pide al confirmar.
+ */
 function Navegacion() {
-  const { token } = useSesion();
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colores.fondo } }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="entrar" />
-      <Stack.Protected guard={!!token}>
-        <Stack.Screen name="(pestanas)" />
-        <Stack.Screen name="medico/[id]" />
-        <Stack.Screen name="clinica/[slug]" />
-        <Stack.Screen name="lugar/[slug]" />
-      </Stack.Protected>
+      <Stack.Screen name="(pestanas)" />
+      <Stack.Screen name="medico/[id]" />
+      <Stack.Screen name="clinica/[slug]" />
+      <Stack.Screen name="lugar/[slug]" />
     </Stack>
   );
 }

@@ -30,7 +30,7 @@ const pasos: { icono: LucideIcon; titulo: string; texto: string }[] = [
   {
     icono: CalendarCheck,
     titulo: 'Reserva',
-    texto: 'Eliges la hora libre que te conviene. Algunas se confirman al instante y otras las confirma el médico.',
+    texto: 'Eliges la hora libre que te conviene y tu cita queda confirmada al momento. La cuenta se pide solo al reservar.',
   },
   {
     icono: Navigation,
@@ -123,17 +123,21 @@ export default function Presentacion() {
               Ya sabes dónde queda. Ahora, reserva tu hora.
             </Texto>
             <Texto variante="cuerpo" color={colores.tinta2} style={{ fontSize: 18, lineHeight: 28, maxWidth: 520 }}>
-              Mira las horas libres del médico y elige la que te conviene. Las que llevan un rayo se confirman al instante;
-              las demás las confirma el médico y te avisamos. Los precios se muestran en dólares y en bolívares a la tasa
-              del BCV.
+              Mira las horas libres del médico, elige la que te conviene y tu cita queda confirmada al momento. Puedes
+              buscar sin cuenta: solo te la pedimos al reservar. Los precios se muestran en dólares y en bolívares a la
+              tasa del BCV.
             </Texto>
             <View style={{ flexDirection: 'row', gap: espacios.sm, flexWrap: 'wrap' }}>
               {token ? (
                 <Boton titulo="Buscar médicos" icono={Search} onPress={() => router.push('/buscar')} />
               ) : (
                 <>
-                  <Boton titulo="Crear cuenta" onPress={() => router.push({ pathname: '/entrar', params: { modo: 'crear' } })} />
-                  <Boton titulo="Ya tengo cuenta" variante="secundario" onPress={() => router.push('/entrar')} />
+                  <Boton titulo="Buscar médicos" icono={Search} onPress={() => router.push('/buscar')} />
+                  <Boton
+                    titulo="Crear cuenta"
+                    variante="secundario"
+                    onPress={() => router.push({ pathname: '/entrar', params: { modo: 'crear' } })}
+                  />
                 </>
               )}
             </View>

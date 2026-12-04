@@ -3,6 +3,7 @@ import {
   Bell,
   CalendarDays,
   CalendarPlus,
+  LogIn,
   LogOut,
   type LucideIcon,
   Map,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { rutaActual } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, radios, sombras } from '@/tema/tokens';
 import { Boton, Texto } from '../base';
@@ -84,7 +86,8 @@ function BotonLateral({
 /** Marco de la app web: barra lateral estrecha, cabecera con fecha y acción principal. */
 export function MarcoWeb({ children }: { children: ReactNode }) {
   const ruta = usePathname();
-  const { usuario, cerrar } = useSesion();
+  const { usuario, token, cerrar } = useSesion();
+  const entrar = () => router.push({ pathname: '/entrar', params: { volver: rutaActual(ruta) } });
   const { width } = useWindowDimensions();
 
   // En el navegador del teléfono, la barra lateral se come el ancho: barra inferior.
@@ -143,11 +146,15 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
                 <Iniciales nombre={usuario.nombre} id={usuario.id} tamano={44} />
               </Pressable>
             ) : null}
-            <BotonLateral
-              icono={LogOut}
-              etiqueta="Cerrar sesión"
-              onPress={() => void cerrar().then(() => router.replace('/'))}
-            />
+            {token ? (
+              <BotonLateral
+                icono={LogOut}
+                etiqueta="Cerrar sesión"
+                onPress={() => void cerrar().then(() => router.replace('/'))}
+              />
+            ) : (
+              <BotonLateral icono={LogIn} etiqueta="Iniciar sesión" onPress={entrar} />
+            )}
           </View>
         </View>
       </View>
@@ -162,6 +169,7 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
             </Texto>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacios.sm }}>
+            {!token ? <Boton titulo="Iniciar sesión" variante="secundario" compacto onPress={entrar} /> : null}
             <Boton titulo="Reservar cita" icono={CalendarPlus} compacto onPress={() => router.push('/buscar')} />
           </View>
           </View>
