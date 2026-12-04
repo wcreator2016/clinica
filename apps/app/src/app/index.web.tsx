@@ -11,15 +11,15 @@ import {
   Smartphone,
   Stethoscope,
 } from 'lucide-react-native';
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Boton, Texto } from '@/componentes/base';
 import { BannerPortada } from '@/componentes/web/banner-portada';
+import { MenuPortada, type SeccionPortada } from '@/componentes/web/menu-portada';
 import { MuestraReserva } from '@/componentes/web/muestra-reserva';
 import { useSesion } from '@/sesion/sesion';
-import { colores, espacios, fuentes, radios, sombras } from '@/tema/tokens';
+import { colores, espacios, radios, sombras } from '@/tema/tokens';
 
-type Seccion = 'como' | 'profesionales' | 'app';
 
 const pasos: { icono: LucideIcon; titulo: string; texto: string }[] = [
   {
@@ -50,52 +50,28 @@ const profesionales: { icono: LucideIcon; titulo: string; texto: string }[] = [
 export default function Presentacion() {
   const { width } = useWindowDimensions();
   const { token } = useSesion();
+  const [desplazado, setDesplazado] = useState(false);
 
   const estrecho = width < 768;
   const columnas = width >= 980;
   const margen = estrecho ? espacios.md : espacios.xl;
 
   const reducido = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const ir = (s: Seccion) =>
+  const ir = (s: SeccionPortada) =>
     document.getElementById(s)?.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' });
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colores.fondo }}>
-      {/* Menú superior */}
-      <View style={[estilos.menu, { paddingHorizontal: margen }]}>
-        <View style={estilos.columna}>
-          <View style={estilos.filaMenu}>
-            <View style={estilos.marca}>
-              <View style={estilos.logo}>
-                <Plus size={20} color={colores.agua} strokeWidth={3} />
-              </View>
-              <Texto variante="subtitulo">Clinic</Texto>
-            </View>
-            {!estrecho ? (
-              <View style={estilos.enlaces}>
-                <EnlaceMenu onPress={() => ir('como')}>Cómo funciona</EnlaceMenu>
-                <EnlaceMenu onPress={() => ir('profesionales')}>Para profesionales</EnlaceMenu>
-                <EnlaceMenu onPress={() => ir('app')}>Descargar app</EnlaceMenu>
-              </View>
-            ) : null}
-            <View style={{ flexDirection: 'row', gap: espacios.sm }}>
-              {token ? (
-                <Boton titulo="Ir a mi cuenta" compacto onPress={() => router.push('/buscar')} />
-              ) : (
-                <>
-                  {!estrecho ? (
-                    <Boton titulo="Iniciar sesión" variante="secundario" compacto onPress={() => router.push('/entrar')} />
-                  ) : null}
-                  <Boton
-                    titulo={estrecho ? 'Entrar' : 'Crear cuenta'}
-                    compacto
-                    onPress={() => router.push(estrecho ? '/entrar' : { pathname: '/entrar', params: { modo: 'crear' } })}
-                  />
-                </>
-              )}
-            </View>
-          </View>
-        </View>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colores.fondo }}
+      stickyHeaderIndices={[0]}
+      scrollEventThrottle={16}
+      onScroll={(e) => {
+        const abajo = e.nativeEvent.contentOffset.y > 12;
+        if (abajo !== desplazado) setDesplazado(abajo);
+      }}>
+      {/* Menú superior: se queda arriba al desplazar */}
+      <View style={{ zIndex: 10 }}>
+        <MenuPortada ancho={width} desplazado={desplazado} conSesion={Boolean(token)} onSeccion={ir} />
       </View>
 
       {/* Banner principal */}
@@ -246,16 +222,6 @@ export default function Presentacion() {
   );
 }
 
-function EnlaceMenu({ children, onPress }: { children: ReactNode; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="link" style={({ hovered }) => [estilos.enlace, hovered && { opacity: 0.65 }]}>
-      <Texto variante="cuerpoSm" color={colores.tinta2} style={{ fontFamily: fuentes.semi, fontSize: 15 }}>
-        {children}
-      </Texto>
-    </Pressable>
-  );
-}
-
 function Encabezado({ titulo, texto, oscuro }: { titulo: string; texto: string; oscuro?: boolean }) {
   return (
     <View style={{ gap: espacios.sm, maxWidth: 640 }}>
@@ -271,8 +237,6 @@ function Encabezado({ titulo, texto, oscuro }: { titulo: string; texto: string; 
 
 const estilos = StyleSheet.create({
   columna: { width: '100%', maxWidth: 1200, alignSelf: 'center' },
-  menu: { paddingVertical: espacios.md },
-  filaMenu: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espacios.md },
   marca: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logo: {
     width: 40,
@@ -282,8 +246,6 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  enlaces: { flexDirection: 'row', gap: espacios.lg },
-  enlace: { minHeight: 44, justifyContent: 'center' },
   etiqueta: {
     flexDirection: 'row',
     alignItems: 'center',
