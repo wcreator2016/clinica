@@ -235,7 +235,7 @@ async function crear(c: Client) {
         if (!lugares.includes(sede.id)) lugares.push(sede.id);
       } else {
         consultoriosPropios++;
-        lugares.push(await nuevoConsultorio(`Consultorio ${mujer ? 'Dra.' : 'Dr.'} ${nombre.split(' ')[1]} ${consultoriosPropios}`, ciudad, null));
+        lugares.push(await nuevoConsultorio(`Consultorio ${mujer ? 'Dra.' : 'Dr.'} ${nombre.split(' ')[1]}`, ciudad, null));
       }
     }
 

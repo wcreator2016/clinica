@@ -1,7 +1,7 @@
 import { Map as IconoMapa, MapPin, Navigation, WifiOff } from 'lucide-react-native';
 import { View } from 'react-native';
-import type { Establecimiento } from '@/api/cliente';
 import { Aviso, Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
+import { lugaresDeMapa, type PuntosMapa } from '@/datos/lugares';
 import { useDatos } from '@/datos/usar-datos';
 import { colores, espacios, radios } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
@@ -11,42 +11,23 @@ import { abrirRuta } from '@/util/ruta';
  * Venezuela alojadas en el VPS llega con la prueba técnica 2 (docs/proyecto.md, 9.4):
  * necesita una compilación de desarrollo de Expo, no funciona en Expo Go.
  */
-interface PuntosMapa {
-  consultorios: {
-    id: string;
-    nombre: string;
-    direccion: string;
-    ciudad: string | null;
-    lat: number;
-    lng: number;
-    clinicaNombre: string | null;
-    medicos: { medicoId: string; nombre: string; profesion: string }[];
-  }[];
-  establecimientos: Establecimiento[];
-}
-
 export default function Mapa() {
   const { datos, error, recargar } = useDatos<PuntosMapa>('/mapa', 'No pudimos cargar los consultorios.');
   const cargar = recargar;
   const puntos = datos
-    ? [
-        ...datos.consultorios.map((c) => ({
-          clave: c.id,
-          nombre: c.clinicaNombre ? `${c.nombre} · ${c.clinicaNombre}` : c.nombre,
-          direccion: c.direccion,
-          detalle: c.medicos.map((m) => m.nombre).join(' · '),
-          lat: c.lat,
-          lng: c.lng,
-        })),
-        ...datos.establecimientos.map((e) => ({
-          clave: e.slug,
-          nombre: e.nombre,
-          direccion: e.direccion,
-          detalle: e.tipo === 'farmacia' ? 'Farmacia' : 'Laboratorio',
-          lat: e.lat,
-          lng: e.lng,
-        })),
-      ]
+    ? lugaresDeMapa(datos).map((l) => ({
+        clave: l.clave,
+        nombre: l.sede ? `${l.titulo} · ${l.sede}` : l.titulo,
+        direccion: l.ciudad && !l.direccion.includes(l.ciudad) ? `${l.direccion}, ${l.ciudad}` : l.direccion,
+        detalle:
+          l.tipo === 'farmacia'
+            ? 'Farmacia'
+            : l.tipo === 'laboratorio'
+              ? 'Laboratorio'
+              : l.medicos.map((m) => m.nombre).join(' · '),
+        lat: l.lat,
+        lng: l.lng,
+      }))
     : null;
 
   return (
@@ -67,8 +48,8 @@ export default function Mapa() {
         }}>
         <IconoMapa size={22} color={colores.tinta2} strokeWidth={1.9} />
         <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
-          El mapa interactivo llega con la prueba técnica del mapa de Venezuela. Mientras tanto, «Cómo llegar» abre la
-          ruta en tu app de mapas.
+          El mapa interactivo llega con la prueba técnica del mapa de Venezuela. Mientras tanto, «Cómo llegar» abre la ruta en tu
+          app de mapas.
         </Texto>
       </View>
 
@@ -82,7 +63,11 @@ export default function Mapa() {
       ) : puntos === null ? (
         <Cargando />
       ) : puntos.length === 0 ? (
-        <Aviso icono={MapPin} titulo="Todavía no hay lugares" texto="Aparecerán cuando haya médicos o establecimientos aprobados." />
+        <Aviso
+          icono={MapPin}
+          titulo="Todavía no hay lugares"
+          texto="Aparecerán cuando haya médicos o establecimientos aprobados."
+        />
       ) : (
         puntos.map((m) => (
           <Tarjeta key={m.clave} style={{ gap: 6 }}>

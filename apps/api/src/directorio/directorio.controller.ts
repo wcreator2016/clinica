@@ -278,7 +278,7 @@ export class DirectorioController {
     const consultorios = await this.base.pool.query(
       `select co.id, co.nombre, co.direccion, co.ciudad,
               st_y(co.ubicacion::geometry) as lat, st_x(co.ubicacion::geometry) as lng,
-              cl.slug as "clinicaSlug", cl.nombre as "clinicaNombre",
+              cl.slug as "clinicaSlug", cl.nombre as "clinicaNombre", cl.foto_url as "clinicaFotoUrl",
               json_agg(json_build_object('medicoId', u.id, 'nombre', u.nombre, 'profesion', m.profesion) order by u.nombre) as medicos
          from consultorio co
          join medico_consultorio mc on mc.consultorio_id = co.id and mc.activo
@@ -286,7 +286,7 @@ export class DirectorioController {
          join usuario u on u.id = m.usuario_id
          left join clinica cl on cl.id = co.clinica_id and cl.estado = 'aprobado'
         where ${sqlMedicoVisible('m')}
-        group by co.id, cl.slug, cl.nombre`,
+        group by co.id, cl.slug, cl.nombre, cl.foto_url`,
     );
     const establecimientos = await this.establecimientos({});
     return { consultorios: consultorios.rows, establecimientos };
