@@ -1,5 +1,7 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { AsistenteController } from './asistente/asistente.controller';
+import { ContactoController } from './asistente/contacto.controller';
 import { AuthController } from './auth/auth.controller';
 import { GuardiaSesion } from './auth/auth.guard';
 import { AuthService } from './auth/auth.service';
@@ -17,7 +19,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DbModule.con(databaseUrl)],
-      controllers: [SaludController, AuthController, CitasController, DirectorioController],
+      controllers: [SaludController, AuthController, CitasController, DirectorioController, AsistenteController, ContactoController],
       providers: [
         AuthService,
         VerificadorProveedores,

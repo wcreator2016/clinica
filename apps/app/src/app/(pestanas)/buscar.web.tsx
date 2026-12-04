@@ -34,9 +34,16 @@ const vacios: Record<Vista, { icono: typeof Stethoscope; titulo: string; texto: 
 
 /** Directorio de la web, al estilo Curava (DESIGN.md): pestañas, filtros, chips y rejilla. */
 export default function DirectorioWeb() {
-  const params = useLocalSearchParams<{ ver?: string }>();
+  const params = useLocalSearchParams<{ ver?: string; q?: string }>();
   const vista: Vista = esVista(params.ver) ? params.ver : 'medicos';
-  const [q, setQ] = useState('');
+  const qPedida = typeof params.q === 'string' ? params.q.slice(0, 100) : '';
+  const [q, setQ] = useState(qPedida);
+  // Una búsqueda nueva desde fuera (p. ej. el asistente) reemplaza la del campo.
+  const [qAnterior, setQAnterior] = useState(qPedida);
+  if (qPedida !== qAnterior) {
+    setQAnterior(qPedida);
+    setQ(qPedida);
+  }
   const [especialidad, setEspecialidad] = useState<string | null>(null);
   const [ciudad, setCiudad] = useState<string | null>(null);
   const [ancho, setAncho] = useState(0);

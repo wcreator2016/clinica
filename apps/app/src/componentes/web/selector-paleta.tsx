@@ -69,7 +69,7 @@ export function SelectorPaleta() {
 }
 
 const estilos = StyleSheet.create({
-  ancla: { position: 'fixed' as never, right: 20, zIndex: 1000, alignItems: 'flex-end', gap: 10 },
+  ancla: { position: 'fixed' as never, left: 20, zIndex: 1000, alignItems: 'flex-start', gap: 10 },
   boton: {
     flexDirection: 'row',
     alignItems: 'center',

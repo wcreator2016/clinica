@@ -604,3 +604,27 @@ export const ajuste = pgTable('ajuste', {
   actualizadoEn: ahora(),
   actualizadoPor: uuid().references(() => usuario.id),
 });
+
+// ---------------------------------------------------------------------------
+// Mensajes de contacto (asistente de la web). Los responde el equipo; nunca
+// se muestran a otros usuarios.
+// ---------------------------------------------------------------------------
+export const motivoContacto = pgEnum('motivo_contacto', ['general', 'profesional', 'problema']);
+
+export const mensajeContacto = pgTable(
+  'mensaje_contacto',
+  {
+    id: id(),
+    usuarioId: uuid().references(() => usuario.id, { onDelete: 'set null' }),
+    motivo: motivoContacto().notNull().default('general'),
+    nombre: text().notNull(),
+    correo: text().notNull(),
+    mensaje: text().notNull(),
+    atendidoEn: timestamp({ withTimezone: true }),
+    creadoEn: ahora(),
+  },
+  (t) => [
+    check('mensaje_contacto_largos', sql`length(${t.nombre}) <= 80 and length(${t.correo}) <= 120 and length(${t.mensaje}) <= 2000`),
+    index('mensaje_contacto_pendientes').on(t.creadoEn).where(sql`${t.atendidoEn} is null`),
+  ],
+);

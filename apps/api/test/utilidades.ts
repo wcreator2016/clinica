@@ -44,7 +44,7 @@ export async function prepararEntorno(): Promise<Entorno> {
   await pool.query(`
     truncate usuario, especialidad, consultorio, idempotencia, aviso, envio_aviso, dispositivo,
              pago, cita, ocupacion_agenda, cambio_cita, bloqueo, horario, medico_consultorio,
-             medico_especialidad, medico, paciente, sesion, familiar, clinica, establecimiento, ajuste, identidad_externa restart identity cascade`);
+             medico_especialidad, medico, paciente, sesion, familiar, clinica, establecimiento, ajuste, identidad_externa, mensaje_contacto restart identity cascade`);
   const app = await crearApp(urlBase);
   await app.listen(0, '127.0.0.1');
   const direccion = app.getHttpServer().address();
