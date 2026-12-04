@@ -168,6 +168,8 @@ export const medico = pgTable('medico', {
   /** Número de matrícula o de colegio médico. */
   matricula: text(),
   presentacion: text(),
+  /** Foto o logo público (https). Solo lo que el propio profesional o establecimiento sube. */
+  fotoUrl: text(),
   creadoEn: ahora(),
 });
 
@@ -198,6 +200,8 @@ export const clinica = pgTable('clinica', {
   descripcion: text(),
   telefono: text(),
   whatsapp: text(),
+  /** Foto o logo público (https). Solo lo que el propio profesional o establecimiento sube. */
+  fotoUrl: text(),
   estado: estadoAlta().notNull().default('pendiente'),
   creadoEn: ahora(),
 });
@@ -231,6 +235,8 @@ export const establecimiento = pgTable(
     whatsapp: text(),
     /** Horario de atención en texto, tal como lo da el establecimiento. */
     horario: text(),
+    /** Foto o logo público (https). Solo lo que el propio profesional o establecimiento sube. */
+    fotoUrl: text(),
     direccion: text().notNull(),
     estadoRegion: text(),
     ciudad: text(),

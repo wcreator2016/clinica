@@ -6,6 +6,7 @@ import { colores, espacios, lavadoDe, radios, sombras } from '@/tema/tokens';
 import { cuandoAmigable, distancia, formatoFechaHora } from '@/util/fechas';
 import { formatoPrecio } from '@/util/precio';
 import { Texto } from './base';
+import { Portada } from './directorio/portada';
 
 /** Iniciales sobre el lavado: nunca una foto de archivo (DESIGN.md). */
 export function Iniciales({ nombre, id, tamano = 72 }: { nombre: string; id: string; tamano?: number }) {
@@ -93,27 +94,6 @@ function lineaEspecialidad(m: Pick<MedicoListado, 'especialidades' | 'profesion'
   return m.especialidades.length > 0 ? m.especialidades.join(' · ') : m.profesion;
 }
 
-/** Iniciales en un cuadrado redondeado sobre el lavado del médico (tarjetas de la web). */
-function Avatar({ nombre, id }: { nombre: string; id: string }) {
-  const iniciales = nombre
-    .replace(/^(dr|dra)\.?\s+/i, '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('');
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[estilos.avatar, { backgroundColor: lavadoDe(id) }]}>
-      <Texto variante="encabezado" color={colores.tinta} style={{ fontSize: 18, letterSpacing: 0.5 }}>
-        {iniciales}
-      </Texto>
-    </View>
-  );
-}
-
 /** Tarjeta de médico de la web: quién es, dónde atiende, cuánto cuesta y cuándo hay hora. */
 export function TarjetaMedico({ medico, tasa, ancho }: { medico: MedicoListado; tasa: TasaBcv | null; ancho?: number }) {
   const precio = formatoPrecio(medico.precioUsd, tasa);
@@ -133,43 +113,42 @@ export function TarjetaMedico({ medico, tasa, ancho }: { medico: MedicoListado; 
         hovered && estilos.tarjetaEncima,
         pressed && { transform: [{ scale: 0.99 }] },
       ]}>
-      <View style={estilos.cabecera}>
-        <Avatar nombre={medico.nombre} id={medico.medicoId} />
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Texto variante="encabezado" numberOfLines={2} style={{ lineHeight: 22 }}>
-            {medico.nombre}
-          </Texto>
-          <Texto variante="cuerpoSm" color={colores.aguaTexto} numberOfLines={1} style={{ fontFamily: 'Urbanist_600SemiBold' }}>
-            {principal}
-            {otras.length > 0 ? (
-              <Texto variante="cuerpoSm" color={colores.tenue}>
-                {' '}
-                +{otras.length}
-              </Texto>
-            ) : null}
-          </Texto>
-        </View>
+      <Portada tipo="medico" nombre={medico.nombre} id={medico.medicoId} fotoUrl={medico.fotoUrl} />
+
+      <View style={{ gap: 4, paddingHorizontal: 4 }}>
+        <Texto variante="subtitulo" numberOfLines={2}>
+          {medico.nombre}
+        </Texto>
+        <Texto variante="cuerpo" color={colores.aguaTexto} numberOfLines={1} style={{ fontFamily: 'Urbanist_600SemiBold' }}>
+          {principal}
+          {otras.length > 0 ? (
+            <Texto variante="cuerpo" color={colores.tenue}>
+              {' '}
+              +{otras.length}
+            </Texto>
+          ) : null}
+        </Texto>
       </View>
 
       <View style={estilos.datos}>
         <View style={estilos.dato}>
-          <IconoLugar size={15} color={colores.tenue} strokeWidth={1.9} />
-          <Texto variante="cuerpoSm" color={colores.tinta2} numberOfLines={1} style={{ flexShrink: 1 }}>
+          <IconoLugar size={17} color={colores.tenue} strokeWidth={1.9} />
+          <Texto variante="cuerpo" color={colores.tinta2} numberOfLines={1} style={{ flexShrink: 1 }}>
             {lugar}
-            {extra ? <Texto variante="cuerpoSm" color={colores.tenue}>{` · ${extra}`}</Texto> : null}
+            {extra ? <Texto variante="cuerpo" color={colores.tenue}>{` · ${extra}`}</Texto> : null}
           </Texto>
         </View>
         <View style={estilos.dato}>
-          <Wallet size={15} color={colores.tenue} strokeWidth={1.9} />
+          <Wallet size={17} color={colores.tenue} strokeWidth={1.9} />
           {precio ? (
-            <Texto variante="cuerpoSm" color={colores.tinta2} numberOfLines={1} style={{ flexShrink: 1 }}>
-              <Texto variante="cuerpoSm" style={{ fontFamily: 'Urbanist_700Bold' }}>
+            <Texto variante="cuerpo" color={colores.tinta2} numberOfLines={1} style={{ flexShrink: 1 }}>
+              <Texto variante="cuerpo" style={{ fontFamily: 'Urbanist_700Bold' }}>
                 {precio.usd}
               </Texto>
-              {precio.bs ? <Texto variante="cuerpoSm" color={colores.tenue}>{` · ${precio.bs}`}</Texto> : null}
+              {precio.bs ? <Texto variante="cuerpo" color={colores.tenue}>{` · ${precio.bs}`}</Texto> : null}
             </Texto>
           ) : (
-            <Texto variante="cuerpoSm" color={colores.tenue}>
+            <Texto variante="cuerpo" color={colores.tenue}>
               Precio a consultar
             </Texto>
           )}
@@ -181,12 +160,12 @@ export function TarjetaMedico({ medico, tasa, ancho }: { medico: MedicoListado; 
           <Texto variante="etiqueta" color={medico.proximaHora ? colores.aguaTexto : colores.tenue}>
             {medico.proximaHora ? 'Próxima hora libre' : 'Sin horas en 14 días'}
           </Texto>
-          <Texto variante="encabezado" numberOfLines={1} style={{ fontSize: 15, lineHeight: 20 }}>
+          <Texto variante="encabezado" numberOfLines={1} style={{ fontSize: 17, lineHeight: 22 }}>
             {medico.proximaHora ? cuandoAmigable(medico.proximaHora.inicio) : 'Ver el perfil'}
           </Texto>
         </View>
         <View style={estilos.reservar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Texto variante="encabezado" color={colores.sobreTinta} style={{ fontSize: 15 }}>
+          <Texto variante="encabezado" color={colores.sobreTinta} style={{ fontSize: 16 }}>
             {medico.proximaHora ? 'Reservar' : 'Ver'}
           </Texto>
           <ArrowRight size={16} color={colores.agua} strokeWidth={2.4} />
@@ -231,8 +210,9 @@ const estilos = StyleSheet.create({
     borderRadius: radios.lg,
     borderWidth: 1,
     borderColor: colores.linea,
-    padding: 16,
-    gap: 14,
+    padding: 12,
+    paddingBottom: 14,
+    gap: 16,
     ...sombras.tarjeta,
     shadowOpacity: 0.05,
     transitionProperty: 'transform, box-shadow, border-color',
@@ -244,26 +224,24 @@ const estilos = StyleSheet.create({
     shadowOpacity: 0.14,
     shadowRadius: 26,
   },
-  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  datos: { gap: 8, flex: 1 },
+  datos: { gap: 10, flex: 1, paddingHorizontal: 4 },
   dato: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
   cita: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     padding: 10,
-    paddingLeft: 14,
-    borderRadius: radios.md,
+    paddingLeft: 16,
+    borderRadius: 16,
     backgroundColor: colores.aguaSuave,
   },
   reservar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: 12,
+    minHeight: 48,
+    paddingHorizontal: 18,
+    borderRadius: 14,
     backgroundColor: colores.tinta,
   },
   fila: {

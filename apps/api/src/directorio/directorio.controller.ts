@@ -40,7 +40,7 @@ const sqlMedicoVisible = (m: string) => `
 
 /** Columnas de una fila «médico en un consultorio» para las tarjetas. */
 const sqlColumnasTarjeta = (conUbicacion: boolean) => `
-  mc.id as "medicoConsultorioId", u.id as "medicoId", u.nombre, m.profesion,
+  mc.id as "medicoConsultorioId", u.id as "medicoId", u.nombre, m.profesion, m.foto_url as "fotoUrl",
   co.id as "consultorioId", co.nombre as "consultorioNombre", co.direccion, co.ciudad, co.estado_region as "estadoRegion",
   st_y(co.ubicacion::geometry) as lat, st_x(co.ubicacion::geometry) as lng,
   mc.precio_consulta_usd::float8 as "precioUsd",
@@ -55,6 +55,7 @@ interface FilaTarjeta {
   medicoId: string;
   nombre: string;
   profesion: string;
+  fotoUrl: string | null;
   consultorioId: string;
   consultorioNombre: string;
   direccion: string;
@@ -160,6 +161,7 @@ export class DirectorioController {
       medicoId: primero.medicoId,
       nombre: primero.nombre,
       profesion: primero.profesion,
+      fotoUrl: primero.fotoUrl,
       presentacion: primero.presentacion,
       especialidades: primero.especialidades,
       consultorios: rows.map((r) => ({
@@ -184,7 +186,7 @@ export class DirectorioController {
   async clinicas(@Query() consulta: unknown) {
     const { q, ciudad } = esquemaBusqueda.parse(consulta);
     const { rows } = await this.base.pool.query(
-      `select cl.slug, cl.nombre, cl.descripcion, cl.telefono, cl.whatsapp,
+      `select cl.slug, cl.nombre, cl.descripcion, cl.telefono, cl.whatsapp, cl.foto_url as "fotoUrl",
               count(distinct co.id)::int as sedes,
               array_remove(array_agg(distinct co.ciudad), null) as ciudades,
               (select count(distinct mc.medico_id)::int
@@ -208,7 +210,7 @@ export class DirectorioController {
   async perfilClinica(@Param('slug') slugCrudo: string) {
     const slug = esquemaSlug.parse(slugCrudo);
     const { rows } = await this.base.pool.query<{ id: string; slug: string; nombre: string }>(
-      `select id, slug, nombre, descripcion, telefono, whatsapp from clinica where slug = $1 and estado = 'aprobado'`,
+      `select id, slug, nombre, descripcion, telefono, whatsapp, foto_url as "fotoUrl" from clinica where slug = $1 and estado = 'aprobado'`,
       [slug],
     );
     const clinica = rows[0];
@@ -239,7 +241,7 @@ export class DirectorioController {
   async establecimientos(@Query() consulta: unknown) {
     const { tipo, q, ciudad } = esquemaEstablecimientos.parse(consulta);
     const { rows } = await this.base.pool.query(
-      `select slug, tipo, nombre, descripcion, telefono, whatsapp, horario, direccion, ciudad, estado_region as "estadoRegion",
+      `select slug, tipo, nombre, descripcion, telefono, whatsapp, horario, foto_url as "fotoUrl", direccion, ciudad, estado_region as "estadoRegion",
               st_y(ubicacion::geometry) as lat, st_x(ubicacion::geometry) as lng
          from establecimiento
         where estado = 'aprobado'
@@ -258,7 +260,7 @@ export class DirectorioController {
   async perfilEstablecimiento(@Param('slug') slugCrudo: string) {
     const slug = esquemaSlug.parse(slugCrudo);
     const { rows } = await this.base.pool.query(
-      `select slug, tipo, nombre, descripcion, telefono, whatsapp, horario, direccion, ciudad, estado_region as "estadoRegion",
+      `select slug, tipo, nombre, descripcion, telefono, whatsapp, horario, foto_url as "fotoUrl", direccion, ciudad, estado_region as "estadoRegion",
               st_y(ubicacion::geometry) as lat, st_x(ubicacion::geometry) as lng
          from establecimiento where slug = $1 and estado = 'aprobado'`,
       [slug],

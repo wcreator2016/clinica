@@ -74,6 +74,8 @@ export interface MedicoListado {
   medicoId: string;
   nombre: string;
   profesion: string;
+  /** Foto o logo que sube el propio profesional o establecimiento (https). */
+  fotoUrl: string | null;
   consultorioId: string;
   consultorioNombre: string;
   direccion: string;
@@ -110,6 +112,8 @@ export interface PerfilMedico {
   medicoId: string;
   nombre: string;
   profesion: string;
+  /** Foto o logo que sube el propio profesional o establecimiento (https). */
+  fotoUrl: string | null;
   presentacion: string | null;
   especialidades: string[];
   consultorios: ConsultorioPerfil[];
@@ -126,6 +130,8 @@ export interface ClinicaListada {
   descripcion: string | null;
   telefono: string | null;
   whatsapp: string | null;
+  /** Foto o logo que sube el propio profesional o establecimiento (https). */
+  fotoUrl: string | null;
   sedes: number;
   ciudades: string[];
   medicos: number;
@@ -147,6 +153,8 @@ export interface PerfilClinica {
   descripcion: string | null;
   telefono: string | null;
   whatsapp: string | null;
+  /** Foto o logo que sube el propio profesional o establecimiento (https). */
+  fotoUrl: string | null;
   sedes: Sede[];
   medicos: MedicoListado[];
 }
@@ -159,6 +167,8 @@ export interface Establecimiento {
   telefono: string | null;
   whatsapp: string | null;
   horario: string | null;
+  /** Foto o logo que sube el propio profesional o establecimiento (https). */
+  fotoUrl: string | null;
   direccion: string;
   ciudad: string | null;
   estadoRegion: string | null;

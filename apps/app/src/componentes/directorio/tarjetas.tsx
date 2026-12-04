@@ -5,6 +5,7 @@ import type { ClinicaListada, Establecimiento } from '@/api/cliente';
 import { colores, espacios, radios, sombras } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 import { Boton, Texto } from '../base';
+import { Portada } from './portada';
 
 function Icono({ tipo }: { tipo: 'clinica' | 'farmacia' | 'laboratorio' }) {
   const Elegido = tipo === 'clinica' ? Building2 : tipo === 'farmacia' ? Pill : FlaskConical;
@@ -54,29 +55,27 @@ export function TarjetaClinica({ clinica, compacta, ancho }: { clinica: ClinicaL
       accessibilityRole="link"
       accessibilityLabel={`${clinica.nombre}, ${resumenClinica(clinica)}`}
       style={({ hovered }) => [estilos.tarjeta, ancho ? { width: ancho } : null, hovered && { transform: [{ translateY: -2 }] }]}>
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <Icono tipo="clinica" />
-        <View style={{ flex: 1 }}>
-          <Texto variante="encabezado" numberOfLines={2}>
-            {clinica.nombre}
-          </Texto>
-          {clinica.ciudades.length > 0 ? (
-            <View style={estilos.lugar}>
-              <MapPin size={14} color={colores.tenue} strokeWidth={1.9} />
-              <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={1}>
-                {clinica.ciudades.join(', ')}
-              </Texto>
-            </View>
-          ) : null}
-        </View>
-      </View>
-      {clinica.descripcion ? (
-        <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={2}>
-          {clinica.descripcion}
+      <Portada tipo="clinica" nombre={clinica.nombre} id={clinica.slug} fotoUrl={clinica.fotoUrl} />
+      <View style={estilos.cuerpo}>
+        <Texto variante="subtitulo" numberOfLines={2}>
+          {clinica.nombre}
         </Texto>
-      ) : null}
+        {clinica.ciudades.length > 0 ? (
+          <View style={estilos.lugar}>
+            <MapPin size={17} color={colores.tenue} strokeWidth={1.9} />
+            <Texto variante="cuerpo" color={colores.tinta2} numberOfLines={1} style={{ flexShrink: 1 }}>
+              {clinica.ciudades.join(', ')}
+            </Texto>
+          </View>
+        ) : null}
+        {clinica.descripcion ? (
+          <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={2}>
+            {clinica.descripcion}
+          </Texto>
+        ) : null}
+      </View>
       <View style={estilos.pie}>
-        <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
+        <Texto variante="cuerpo" color={colores.tinta2} style={{ flex: 1, fontFamily: 'Urbanist_600SemiBold' }}>
           {resumenClinica(clinica)}
         </Texto>
         <Boton titulo="Ver clínica" compacto soloVisual onPress={() => abrirClinica(clinica.slug)} />
@@ -113,29 +112,30 @@ export function TarjetaLugar({ lugar, compacta, ancho }: { lugar: Establecimient
         onPress={() => abrirLugar(lugar.slug)}
         accessibilityRole="link"
         accessibilityLabel={`${lugar.nombre}, ver ficha`}
-        style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <Icono tipo={lugar.tipo} />
-        <View style={{ flex: 1 }}>
-          <Texto variante="encabezado" numberOfLines={2}>
+        style={{ gap: 16 }}>
+        <Portada tipo={lugar.tipo} nombre={lugar.nombre} id={lugar.slug} fotoUrl={lugar.fotoUrl} />
+        <View style={estilos.cuerpo}>
+          <Texto variante="subtitulo" numberOfLines={2}>
             {lugar.nombre}
           </Texto>
-          <Texto variante="cuerpoSm" color={colores.tenue}>
-            {lugar.tipo === 'farmacia' ? 'Farmacia' : 'Laboratorio'}
-            {lugar.ciudad ? ` · ${lugar.ciudad}` : ''}
-          </Texto>
+          {lugar.ciudad ? (
+            <Texto variante="cuerpo" color={colores.aguaTexto} style={{ fontFamily: 'Urbanist_600SemiBold' }}>
+              {lugar.ciudad}
+            </Texto>
+          ) : null}
         </View>
       </Pressable>
-      <View style={{ gap: 6 }}>
+      <View style={[estilos.cuerpo, { gap: 10 }]}>
         <View style={estilos.lugar}>
-          <MapPin size={14} color={colores.tenue} strokeWidth={1.9} />
-          <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={2} style={{ flexShrink: 1 }}>
+          <MapPin size={17} color={colores.tenue} strokeWidth={1.9} />
+          <Texto variante="cuerpoSm" color={colores.tinta2} numberOfLines={2} style={{ flexShrink: 1 }}>
             {lugar.direccion}
           </Texto>
         </View>
         {lugar.horario ? (
           <View style={estilos.lugar}>
-            <Clock3 size={14} color={colores.tenue} strokeWidth={1.9} />
-            <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={2} style={{ flexShrink: 1 }}>
+            <Clock3 size={17} color={colores.tenue} strokeWidth={1.9} />
+            <Texto variante="cuerpoSm" color={colores.tinta2} numberOfLines={2} style={{ flexShrink: 1 }}>
               {lugar.horario}
             </Texto>
           </View>
@@ -159,10 +159,15 @@ const estilos = StyleSheet.create({
   tarjeta: {
     backgroundColor: colores.superficie,
     borderRadius: radios.lg,
-    padding: espacios.md,
-    gap: 12,
+    borderWidth: 1,
+    borderColor: colores.linea,
+    padding: 12,
+    paddingBottom: 14,
+    gap: 16,
     ...sombras.tarjeta,
+    shadowOpacity: 0.05,
   },
+  cuerpo: { gap: 6, paddingHorizontal: 4 },
   icono: {
     width: 48,
     height: 48,
@@ -171,11 +176,12 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  lugar: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  lugar: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pie: {
     borderTopWidth: 1,
     borderTopColor: colores.linea,
-    paddingTop: 12,
+    paddingTop: 14,
+    marginHorizontal: 4,
     flexDirection: 'row',
     alignItems: 'center',
     gap: espacios.sm,
