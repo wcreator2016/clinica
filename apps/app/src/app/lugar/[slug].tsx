@@ -108,7 +108,7 @@ export default function LugarPantalla() {
 function Volver() {
   return (
     <Pressable
-      onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/buscar'))}
       accessibilityRole="button"
       accessibilityLabel="Volver"
       style={estilos.volver}>

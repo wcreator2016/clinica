@@ -146,7 +146,7 @@ export default function ClinicaPantalla() {
 function Volver() {
   return (
     <Pressable
-      onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/', params: { ver: 'clinicas' } }))}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/buscar', params: { ver: 'clinicas' } }))}
       accessibilityRole="button"
       accessibilityLabel="Volver"
       style={estilos.volver}>

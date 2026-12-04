@@ -24,7 +24,7 @@ export function RequiereSesion({ titulo, children }: { titulo: string; children:
           icono={LogIn}
           titulo="Inicia sesión para continuar"
           texto="Necesitas una cuenta para pedir citas y recibir avisos."
-          accion={<Boton titulo="Iniciar sesión o crear cuenta" onPress={() => router.push('/perfil')} />}
+          accion={<Boton titulo="Iniciar sesión o crear cuenta" onPress={() => router.push('/entrar')} />}
         />
       </Pantalla>
     );

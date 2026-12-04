@@ -3,7 +3,6 @@ import {
   Bell,
   CalendarDays,
   CalendarPlus,
-  LogIn,
   LogOut,
   type LucideIcon,
   Map,
@@ -20,10 +19,10 @@ import { Iniciales } from '../tarjeta-medico';
 
 const destinos: { ruta: string; etiqueta: string; icono: LucideIcon; activoSi: (p: string) => boolean }[] = [
   {
-    ruta: '/',
+    ruta: '/buscar',
     etiqueta: 'Directorio',
     icono: Stethoscope,
-    activoSi: (p) => p === '/' || p.startsWith('/medico') || p.startsWith('/clinica') || p.startsWith('/lugar'),
+    activoSi: (p) => p.startsWith('/buscar') || p.startsWith('/medico') || p.startsWith('/clinica') || p.startsWith('/lugar'),
   },
   { ruta: '/mapa', etiqueta: 'Mapa', icono: Map, activoSi: (p) => p.startsWith('/mapa') },
   { ruta: '/citas', etiqueta: 'Mis citas', icono: CalendarDays, activoSi: (p) => p.startsWith('/citas') },
@@ -120,9 +119,9 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
     <View style={estilos.marco}>
       <View style={estilos.lateral}>
         <Pressable
-          onPress={() => router.push('/')}
+          onPress={() => router.push('/buscar')}
           accessibilityRole="link"
-          accessibilityLabel="Clinic, ir al inicio"
+          accessibilityLabel="Clinic, ir al directorio"
           style={estilos.logo}>
           <Plus size={28} color={colores.agua} strokeWidth={3} />
         </Pressable>
@@ -140,15 +139,15 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
           </View>
           <View style={{ gap: espacios.sm, alignItems: 'center' }}>
             {usuario ? (
-              <>
-                <Pressable onPress={() => router.push('/perfil')} accessibilityRole="link" accessibilityLabel="Tu perfil">
-                  <Iniciales nombre={usuario.nombre} id={usuario.id} tamano={44} />
-                </Pressable>
-                <BotonLateral icono={LogOut} etiqueta="Cerrar sesión" onPress={() => void cerrar()} />
-              </>
-            ) : (
-              <BotonLateral icono={LogIn} etiqueta="Iniciar sesión" onPress={() => router.push('/perfil')} />
-            )}
+              <Pressable onPress={() => router.push('/perfil')} accessibilityRole="link" accessibilityLabel="Tu perfil">
+                <Iniciales nombre={usuario.nombre} id={usuario.id} tamano={44} />
+              </Pressable>
+            ) : null}
+            <BotonLateral
+              icono={LogOut}
+              etiqueta="Cerrar sesión"
+              onPress={() => void cerrar().then(() => router.replace('/'))}
+            />
           </View>
         </View>
       </View>
@@ -163,7 +162,7 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
             </Texto>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacios.sm }}>
-            <Boton titulo="Reservar cita" icono={CalendarPlus} compacto onPress={() => router.push('/')} />
+            <Boton titulo="Reservar cita" icono={CalendarPlus} compacto onPress={() => router.push('/buscar')} />
           </View>
           </View>
         </View>

@@ -117,3 +117,20 @@ describe('Directorio público', () => {
     expect((await obtener('/tasa-bcv')).cuerpo).toEqual({ valor: 100.5, fecha: '2026-12-03' });
   });
 });
+
+describe('CORS para la web', () => {
+  it('permite cerrar sesión (DELETE) y fijar la tasa (PUT) desde otro origen', async () => {
+    for (const metodo of ['DELETE', 'PUT']) {
+      const r = await fetch(`${e.url}/auth/sesion`, {
+        method: 'OPTIONS',
+        headers: {
+          origin: 'http://localhost:8081',
+          'access-control-request-method': metodo,
+          'access-control-request-headers': 'authorization',
+        },
+      });
+      expect(r.status).toBeLessThan(300);
+      expect(r.headers.get('access-control-allow-methods') ?? '').toContain(metodo);
+    }
+  });
+});

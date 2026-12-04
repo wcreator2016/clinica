@@ -88,7 +88,7 @@ export default function PerfilMedicoPantalla() {
   const reservar = async () => {
     if (!elegido || !mcId) return;
     if (!token) {
-      router.push('/perfil');
+      router.push('/entrar');
       return;
     }
     setEnviando(true);
@@ -120,7 +120,7 @@ export default function PerfilMedicoPantalla() {
           icono={perfil.error.includes('directorio') ? UserRoundX : WifiOff}
           titulo={perfil.error.includes('directorio') ? 'Perfil no disponible' : 'No pudimos cargar el perfil'}
           texto={perfil.error}
-          accion={<Boton titulo="Volver al directorio" variante="secundario" onPress={() => router.replace('/')} />}
+          accion={<Boton titulo="Volver al directorio" variante="secundario" onPress={() => router.replace('/buscar')} />}
         />
       </Envoltura>
     );
@@ -148,7 +148,7 @@ export default function PerfilMedicoPantalla() {
           accion={
             <View style={{ gap: espacios.sm, alignSelf: 'center', maxWidth: 420, width: '100%', marginTop: espacios.md }}>
               <Boton titulo="Ver mis citas" onPress={() => router.replace('/citas')} />
-              <Boton titulo="Volver al directorio" variante="secundario" onPress={() => router.replace('/')} />
+              <Boton titulo="Volver al directorio" variante="secundario" onPress={() => router.replace('/buscar')} />
             </View>
           }
         />
@@ -283,7 +283,7 @@ function Envoltura({ children, pie }: { children: ReactNode; pie?: ReactNode }) 
 function BotonVolver() {
   return (
     <Pressable
-      onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/buscar'))}
       accessibilityRole="button"
       accessibilityLabel="Volver"
       style={estilos.volver}>

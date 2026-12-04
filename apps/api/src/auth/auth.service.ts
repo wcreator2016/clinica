@@ -4,6 +4,7 @@ import argon2 from 'argon2';
 import { z } from 'zod';
 import { BaseDatos } from '../db/db.module';
 import { ErrorNegocio, PG_UNICO, codigoPg } from '../comun/errores';
+import type { PerfilExterno } from './proveedores';
 
 export const esquemaRegistro = z.object({
   nombre: z.string().trim().min(2, 'Escribe tu nombre completo.').max(120),
@@ -21,6 +22,9 @@ export const esquemaRegistro = z.object({
     .optional(),
   fechaNacimiento: z.iso.date().optional(),
 });
+
+export const esquemaGoogle = z.object({ idToken: z.string().min(20).max(8000) });
+export const esquemaFacebook = z.object({ accessToken: z.string().min(20).max(4000) });
 
 export const esquemaInicio = z.object({
   correo: z.email('Escribe un correo válido.'),
@@ -70,13 +74,14 @@ export class AuthService {
   }
 
   async iniciarSesion(datos: z.infer<typeof esquemaInicio>) {
-    const { rows } = await this.base.pool.query<UsuarioSesion & { clave_hash: string }>(
+    const { rows } = await this.base.pool.query<UsuarioSesion & { clave_hash: string | null }>(
       `select id, rol, nombre, clave_hash from usuario where lower(correo) = lower($1)`,
       [datos.correo],
     );
     const usuario = rows[0];
     // Se verifica siempre un hash para no delatar qué correos existen por el tiempo de respuesta.
-    const valida = usuario
+    // Las cuentas creadas con Google o Facebook no tienen contraseña: fallan igual que una incorrecta.
+    const valida = usuario?.clave_hash
       ? await argon2.verify(usuario.clave_hash, datos.clave)
       : await argon2.verify(await hashFicticio(), datos.clave).then(() => false);
     if (!usuario || !valida) {
@@ -89,6 +94,78 @@ export class AuthService {
     } finally {
       cliente.release();
     }
+  }
+
+  /**
+   * Entrar con Google o Facebook. Si la identidad ya existe, inicia sesión; si no, la enlaza a la
+   * cuenta con el mismo correo (solo si el proveedor lo garantiza) o crea una cuenta de paciente.
+   */
+  async accesoExterno(perfil: PerfilExterno): Promise<{ token: string; usuario: UsuarioSesion; nueva: boolean }> {
+    try {
+      return await this.intentarAccesoExterno(perfil);
+    } catch (error) {
+      // Dos primeros accesos a la vez: el segundo choca con el índice único y, al repetir, encuentra la cuenta.
+      if (codigoPg(error) === PG_UNICO) return this.intentarAccesoExterno(perfil);
+      throw error;
+    }
+  }
+
+  private intentarAccesoExterno(perfil: PerfilExterno) {
+    return this.base.transaccion(async (c) => {
+      const conocida = await c.query<UsuarioSesion>(
+        `select u.id, u.rol, u.nombre
+           from identidad_externa i join usuario u on u.id = i.usuario_id
+          where i.proveedor = $1 and i.sujeto = $2`,
+        [perfil.proveedor, perfil.sujeto],
+      );
+      if (conocida.rows[0]) {
+        const usuario = conocida.rows[0];
+        return { token: await this.crearSesion(c, usuario.id), usuario, nueva: false };
+      }
+
+      const nombreProveedor = perfil.proveedor === 'google' ? 'Google' : 'Facebook';
+      if (!perfil.correo) {
+        throw new ErrorNegocio(
+          'correo_requerido',
+          `Tu cuenta de ${nombreProveedor} no comparte un correo. Regístrate con tu correo o con otra opción.`,
+          HttpStatus.UNPROCESSABLE_ENTITY,
+        );
+      }
+
+      const existente = await c.query<UsuarioSesion>(
+        `select id, rol, nombre from usuario where lower(correo) = lower($1)`,
+        [perfil.correo],
+      );
+      if (existente.rows[0]) {
+        if (!perfil.correoVerificado) {
+          throw new ErrorNegocio(
+            'correo_en_uso',
+            `Ya existe una cuenta con el correo de tu ${nombreProveedor}. Entra con tu correo y contraseña.`,
+            HttpStatus.CONFLICT,
+          );
+        }
+        const usuario = existente.rows[0];
+        await this.enlazar(c, usuario.id, perfil);
+        return { token: await this.crearSesion(c, usuario.id), usuario, nueva: false };
+      }
+
+      const nombre = perfil.nombre?.trim() || perfil.correo.split('@')[0];
+      const { rows } = await c.query<{ id: string }>(
+        `insert into usuario (rol, nombre, correo, clave_hash) values ('paciente', $1, $2, null) returning id`,
+        [nombre, perfil.correo],
+      );
+      const id = rows[0].id;
+      await c.query(`insert into paciente (usuario_id) values ($1)`, [id]);
+      await this.enlazar(c, id, perfil);
+      return { token: await this.crearSesion(c, id), usuario: { id, rol: 'paciente' as const, nombre }, nueva: true };
+    });
+  }
+
+  private async enlazar(c: { query: (texto: string, valores: unknown[]) => Promise<unknown> }, usuarioId: string, perfil: PerfilExterno) {
+    await c.query(
+      `insert into identidad_externa (usuario_id, proveedor, sujeto, correo) values ($1, $2, $3, $4)`,
+      [usuarioId, perfil.proveedor, perfil.sujeto, perfil.correo],
+    );
   }
 
   async cerrarSesion(token: string): Promise<void> {

@@ -8,6 +8,8 @@ interface ContextoSesion {
   usuario: Usuario | null;
   iniciar: (correo: string, clave: string) => Promise<void>;
   registrar: (datos: { nombre: string; correo: string; clave: string; telefono?: string; cedula?: string }) => Promise<void>;
+  /** Google: `id_token`; Facebook: token de acceso. Crea la cuenta si es la primera vez. */
+  accesoExterno: (proveedor: 'google' | 'facebook', token: string) => Promise<void>;
   cerrar: () => Promise<void>;
 }
 
@@ -50,6 +52,13 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
       iniciar: async (correo, clave) =>
         guardar(await pedir('/auth/sesion', { metodo: 'POST', cuerpo: { correo, clave } })),
       registrar: async (datos) => guardar(await pedir('/auth/registro', { metodo: 'POST', cuerpo: datos })),
+      accesoExterno: async (proveedor, tokenProveedor) =>
+        guardar(
+          await pedir(`/auth/${proveedor}`, {
+            metodo: 'POST',
+            cuerpo: proveedor === 'google' ? { idToken: tokenProveedor } : { accessToken: tokenProveedor },
+          }),
+        ),
       cerrar: async () => {
         if (token) await pedir('/auth/sesion', { metodo: 'DELETE', token }).catch(() => undefined);
         await almacen.borrar();

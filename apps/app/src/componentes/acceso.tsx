@@ -1,0 +1,176 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { ErrorApi } from '@/api/cliente';
+import { useSesion } from '@/sesion/sesion';
+import { useFacebook } from '@/sesion/social/facebook';
+import { useGoogle } from '@/sesion/social/google';
+import { BotonProveedor, SeparadorCorreo } from './acceso-social';
+import { colores, espacios, radios } from '@/tema/tokens';
+import { Boton, Campo, Tarjeta, Texto } from './base';
+
+/** Formulario para iniciar sesión o crear la cuenta de paciente. */
+export function FormularioAcceso({
+  modoInicial = 'iniciar',
+  onListo,
+}: {
+  modoInicial?: 'iniciar' | 'crear';
+  onListo: () => void;
+}) {
+  const { iniciar, registrar, accesoExterno } = useSesion();
+  const google = useGoogle();
+  const facebook = useFacebook();
+  const [conProveedor, setConProveedor] = useState<'google' | 'facebook' | null>(null);
+  const [modo, setModo] = useState<'iniciar' | 'crear'>(modoInicial);
+  const [nombre, setNombre] = useState('');
+  const [correo, setCorreo] = useState('');
+  const [telefono, setTelefono] = useState('');
+  const [cedula, setCedula] = useState('');
+  const [clave, setClave] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const enviar = async () => {
+    setEnviando(true);
+    setError(null);
+    try {
+      if (modo === 'iniciar') {
+        await iniciar(correo.trim(), clave);
+      } else {
+        await registrar({
+          nombre: nombre.trim(),
+          correo: correo.trim(),
+          clave,
+          telefono: telefono.trim() || undefined,
+          cedula: cedula.trim() || undefined,
+        });
+      }
+      onListo();
+    } catch (e) {
+      setError(e instanceof ErrorApi ? e.message : 'No pudimos completar la operación.');
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const entrarCon = async (proveedor: 'google' | 'facebook') => {
+    const acceso = proveedor === 'google' ? google : facebook;
+    const nombreProveedor = proveedor === 'google' ? 'Google' : 'Facebook';
+    setError(null);
+    if (!acceso.disponible) {
+      setError(`El acceso con ${nombreProveedor} todavía no está disponible. Usa tu correo por ahora.`);
+      return;
+    }
+    setConProveedor(proveedor);
+    try {
+      const token = await acceso.iniciar();
+      if (!token) return; // La persona cerró la ventana: no es un error.
+      await accesoExterno(proveedor, token);
+      onListo();
+    } catch (e) {
+      setError(e instanceof ErrorApi ? e.message : `No pudimos entrar con ${nombreProveedor}. Inténtalo de nuevo.`);
+    } finally {
+      setConProveedor(null);
+    }
+  };
+  const ocupado = enviando || conProveedor !== null;
+
+  return (
+    <View style={{ gap: espacios.lg }}>
+      <Texto variante="display" accessibilityRole="header">
+        {modo === 'iniciar' ? 'Inicia sesión' : 'Crea tu cuenta'}
+      </Texto>
+      <View style={estilos.segmento} accessibilityRole="tablist">
+        {(['iniciar', 'crear'] as const).map((m) => (
+          <Pressable
+            key={m}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: modo === m }}
+            onPress={() => {
+              setModo(m);
+              setError(null);
+            }}
+            style={[estilos.opcion, modo === m && estilos.opcionActiva]}>
+            <Texto variante="encabezado" style={{ fontSize: 15 }} color={modo === m ? colores.tinta : colores.tenue}>
+              {m === 'iniciar' ? 'Iniciar sesión' : 'Crear cuenta'}
+            </Texto>
+          </Pressable>
+        ))}
+      </View>
+
+      <Tarjeta style={{ gap: espacios.md }}>
+        <BotonProveedor
+          proveedor="google"
+          cargando={conProveedor === 'google'}
+          desactivado={ocupado}
+          onPress={() => void entrarCon('google')}
+        />
+        <BotonProveedor
+          proveedor="facebook"
+          cargando={conProveedor === 'facebook'}
+          desactivado={ocupado}
+          onPress={() => void entrarCon('facebook')}
+        />
+        <SeparadorCorreo />
+        {modo === 'crear' ? (
+          <Campo etiqueta="Nombre completo" value={nombre} onChangeText={setNombre} autoComplete="name" textContentType="name" />
+        ) : null}
+        <Campo
+          etiqueta="Correo"
+          value={correo}
+          onChangeText={setCorreo}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+          textContentType="emailAddress"
+        />
+        {modo === 'crear' ? (
+          <>
+            <Campo
+              etiqueta="Teléfono (opcional)"
+              value={telefono}
+              onChangeText={setTelefono}
+              keyboardType="phone-pad"
+              autoComplete="tel"
+              placeholder="0414 123 4567"
+            />
+            <Campo
+              etiqueta="Cédula (opcional)"
+              value={cedula}
+              onChangeText={setCedula}
+              autoCapitalize="characters"
+              placeholder="V-12345678"
+            />
+          </>
+        ) : null}
+        <Campo
+          etiqueta="Contraseña"
+          value={clave}
+          onChangeText={setClave}
+          secureTextEntry
+          autoComplete={modo === 'crear' ? 'new-password' : 'current-password'}
+          ayuda={modo === 'crear' ? 'Al menos 8 caracteres.' : undefined}
+        />
+        {error ? (
+          <Texto variante="cuerpoSm" color={colores.error} accessibilityLiveRegion="polite">
+            {error}
+          </Texto>
+        ) : null}
+        <Boton titulo={modo === 'iniciar' ? 'Entrar' : 'Crear cuenta'} onPress={() => void enviar()} cargando={enviando} desactivado={conProveedor !== null} />
+      </Tarjeta>
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  segmento: {
+    flexDirection: 'row',
+    backgroundColor: colores.superficie2,
+    borderWidth: 1,
+    borderColor: colores.linea,
+    borderRadius: radios.md,
+    padding: 4,
+    gap: 4,
+  },
+  opcion: { flex: 1, minHeight: 44, borderRadius: radios.sm, alignItems: 'center', justifyContent: 'center' },
+  opcionActiva: { backgroundColor: colores.superficie },
+});

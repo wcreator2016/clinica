@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { Bell, CalendarDays, House, Map, UserRound } from 'lucide-react-native';
+import { Bell, CalendarDays, Search, Map, UserRound } from 'lucide-react-native';
 import { colores, fuentes } from '@/tema/tokens';
 
 /** Barra inferior del paciente: 5 destinos como máximo (DESIGN.md, Layout). */
@@ -21,8 +21,8 @@ export default function Pestanas() {
         sceneStyle: { backgroundColor: colores.fondo },
       }}>
       <Tabs.Screen
-        name="index"
-        options={{ title: 'Inicio', tabBarIcon: ({ color }) => <House size={22} color={color} strokeWidth={1.9} /> }}
+        name="buscar"
+        options={{ title: 'Buscar', tabBarIcon: ({ color }) => <Search size={22} color={color} strokeWidth={1.9} /> }}
       />
       <Tabs.Screen
         name="mapa"

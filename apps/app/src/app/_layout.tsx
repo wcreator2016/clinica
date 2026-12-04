@@ -8,7 +8,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ProveedorSesion } from '@/sesion/sesion';
+import { ProveedorSesion, useSesion } from '@/sesion/sesion';
 import { colores } from '@/tema/tokens';
 
 SplashScreen.preventAutoHideAsync();
@@ -25,12 +25,24 @@ export default function Raiz() {
   return (
     <ProveedorSesion>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colores.fondo } }}>
+      <Navegacion />
+    </ProveedorSesion>
+  );
+}
+
+/** El sistema solo existe con sesión; sin ella quedan el inicio y el acceso. */
+function Navegacion() {
+  const { token } = useSesion();
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colores.fondo } }}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="entrar" />
+      <Stack.Protected guard={!!token}>
         <Stack.Screen name="(pestanas)" />
         <Stack.Screen name="medico/[id]" />
         <Stack.Screen name="clinica/[slug]" />
         <Stack.Screen name="lugar/[slug]" />
-      </Stack>
-    </ProveedorSesion>
+      </Stack.Protected>
+    </Stack>
   );
 }

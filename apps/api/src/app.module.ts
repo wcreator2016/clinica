@@ -3,6 +3,7 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AuthController } from './auth/auth.controller';
 import { GuardiaSesion } from './auth/auth.guard';
 import { AuthService } from './auth/auth.service';
+import { VerificadorProveedores } from './auth/proveedores';
 import { CitasController } from './citas/citas.controller';
 import { CitasService } from './citas/citas.service';
 import { FiltroErrores } from './comun/errores';
@@ -19,6 +20,7 @@ export class AppModule {
       controllers: [SaludController, AuthController, CitasController, DirectorioController],
       providers: [
         AuthService,
+        VerificadorProveedores,
         CitasService,
         { provide: APP_GUARD, useClass: GuardiaSesion },
         { provide: APP_FILTER, useClass: FiltroErrores },

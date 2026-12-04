@@ -49,6 +49,7 @@ const id = () => uuid().primaryKey().defaultRandom();
 // Tipos enumerados: los estados no admiten texto libre (10.5).
 // ---------------------------------------------------------------------------
 export const rolUsuario = pgEnum('rol_usuario', ['paciente', 'medico', 'admin']);
+export const proveedorAcceso = pgEnum('proveedor_acceso', ['google', 'facebook']);
 export const estadoMedico = pgEnum('estado_medico', ['pendiente', 'aprobado', 'rechazado', 'suspendido']);
 export const tipoHora = pgEnum('tipo_hora', ['automatica', 'flexible']);
 export const estadoCita = pgEnum('estado_cita', [
@@ -91,10 +92,28 @@ export const usuario = pgTable(
     nombre: text().notNull(),
     correo: text().notNull(),
     telefono: text(),
-    claveHash: text().notNull(),
+    /** Nula si la cuenta solo entra con Google o Facebook. */
+    claveHash: text(),
     creadoEn: ahora(),
   },
   (t) => [uniqueIndex('usuario_correo_unico').on(sql`lower(${t.correo})`)],
+);
+
+/** Cuentas de Google o Facebook enlazadas a un usuario (`sujeto` es el id que da el proveedor). */
+export const identidadExterna = pgTable(
+  'identidad_externa',
+  {
+    id: id(),
+    usuarioId: uuid().notNull().references(() => usuario.id, { onDelete: 'cascade' }),
+    proveedor: proveedorAcceso().notNull(),
+    sujeto: text().notNull(),
+    correo: text(),
+    creadaEn: ahora(),
+  },
+  (t) => [
+    uniqueIndex('identidad_externa_unica').on(t.proveedor, t.sujeto),
+    index('identidad_externa_usuario').on(t.usuarioId),
+  ],
 );
 
 /** Sesiones iniciadas. Se guarda solo el hash del token, nunca el token. */
