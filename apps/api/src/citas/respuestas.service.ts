@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
+import { ZONA_HORARIA } from '../config';
 import { BaseDatos } from '../db/db.module';
 import { ErrorNegocio, PG_EXCLUSION, codigoPg } from '../comun/errores';
 import { conIdempotencia, Resultado } from '../comun/idempotencia';
@@ -13,6 +14,46 @@ const HORA = 60 * 60 * 1000;
 export const esquemaDeclinar = z.object({
   motivo: z.string().trim().max(300).optional(),
 });
+
+export const esquemaCancelarMedico = z.object({
+  motivo: z
+    .string({ message: 'Escribe el motivo de la cancelación.' })
+    .trim()
+    .min(3, 'Escribe el motivo de la cancelación.')
+    .max(300),
+});
+
+export const esquemaResultado = z.object({
+  resultado: z.enum(['atendida', 'no_asistio'], { message: 'Resultado no válido.' }),
+});
+
+export const esquemaAgenda = z.object({
+  desde: z.iso.date().optional(),
+  dias: z.coerce.number().int().min(1).max(14).default(1),
+});
+
+/** Columnas de una cita vista por el médico (lista de solicitudes y agenda). */
+const SELECT_CITA_MEDICO = `
+  select ci.id, ci.estado, ci.tipo, ci.inicio, ci.fin, ci.vence_en as "venceEn", ci.version,
+         ci.motivo_consulta as "motivoConsulta", ci.medico_consultorio_id as "medicoConsultorioId",
+         ci.motivo_final as "motivoFinal",
+         coalesce(f.nombre, u.nombre) as "pacienteNombre", f.parentesco as "parentesco",
+         co.nombre as "consultorioNombre",
+         cc.inicio_propuesto as "inicioPropuesto", cc.vence_en as "propuestaVenceEn", cc.motivo as "motivoPropuesta",
+         cop.nombre as "consultorioPropuesto"
+    from cita ci
+    join usuario u on u.id = ci.paciente_id
+    left join familiar f on f.id = ci.familiar_id
+    join medico_consultorio mc on mc.id = ci.medico_consultorio_id
+    join consultorio co on co.id = mc.consultorio_id
+    left join cambio_cita cc on cc.cita_id = ci.id and cc.estado = 'pendiente'
+    left join medico_consultorio mcp on mcp.id = cc.medico_consultorio_propuesto_id
+    left join consultorio cop on cop.id = mcp.consultorio_id`;
+
+/** Solicitudes y propuestas cuyo plazo ya terminó: ya no cuentan, aunque la tarea no haya pasado. */
+const SIN_CADUCADAS = `
+  not (ci.estado = 'pendiente' and ci.vence_en <= clock_timestamp())
+  and not (ci.estado = 'cambio_propuesto' and cc.vence_en <= clock_timestamp())`;
 
 export const esquemaProponer = z.object({
   medicoConsultorioId: z.uuid('Consultorio no válido.'),
@@ -304,32 +345,121 @@ export class RespuestasService {
     );
   }
 
+  /**
+   * El médico cancela una cita (4.1): en cualquier momento y siempre con motivo, que ve el paciente.
+   * Si había una propuesta pendiente, queda retirada. La hora se libera.
+   */
+  cancelarPorMedico(
+    medicoId: string,
+    citaId: string,
+    clave: string,
+    datos: z.infer<typeof esquemaCancelarMedico>,
+  ): Promise<Resultado<CitaResuelta>> {
+    return this.base.transaccion((c) =>
+      conIdempotencia(c, medicoId, clave, `cancelar-medico:${citaId}`, datos, async (): Promise<{ estadoHttp: number; cuerpo: CitaResuelta }> => {
+        const { cita, cambio, ahora } = await bloquear(c, citaId, (ci) => ci.medico_id === medicoId);
+        if (!['pendiente', 'confirmada', 'cambio_propuesto'].includes(cita.estado)) {
+          throw new ErrorNegocio('estado_no_permite', 'Esta cita ya no se puede cancelar.');
+        }
+        // Una solicitud o propuesta cuyo plazo ya terminó se vence en lugar de cancelarse.
+        if ((cita.estado === 'pendiente' && cita.vence_en && cita.vence_en <= ahora) || (cambio && cambio.vence_en <= ahora)) {
+          await vencerSiCaducada(c, citaId);
+          return PLAZO_TERMINADO;
+        }
+        const { rows } = await c.query<{ desde: Date }>(`select lower(intervalo) as desde from ocupacion_agenda where cita_id = $1`, [
+          citaId,
+        ]);
+        const cuando = rows[0]?.desde ?? cita.inicio;
+        if (cambio) {
+          await c.query(`update cambio_cita set estado = 'retirado', respondido_en = $2 where id = $1`, [cambio.id, ahora]);
+        }
+        await c.query(
+          `update cita set estado = 'cancelada', actor_final = 'medico', motivo_final = $2, actualizada_en = $3 where id = $1`,
+          [citaId, datos.motivo, ahora],
+        );
+        await c.query(`delete from ocupacion_agenda where cita_id = $1`, [citaId]);
+        await crearAviso(c, {
+          usuarioId: cita.paciente_id,
+          claveEvento: `cita:${citaId}:cancelada`,
+          tipo: 'cita',
+          destino: 'cita',
+          citaId,
+          titulo: 'El médico canceló tu cita',
+          cuerpo: `Tu cita del ${fechaHora(cuando)} quedó cancelada: ${datos.motivo}. Puedes pedir otra hora.`,
+        });
+        return { estadoHttp: HttpStatus.OK, cuerpo: { id: citaId, estado: 'cancelada' } };
+      }),
+    );
+  }
+
+  /** El médico marca una cita confirmada como atendida o no asistió, una vez llegada su hora (4.1). */
+  marcarResultado(
+    medicoId: string,
+    citaId: string,
+    clave: string,
+    datos: z.infer<typeof esquemaResultado>,
+  ): Promise<Resultado<CitaResuelta>> {
+    return this.base.transaccion((c) =>
+      conIdempotencia(c, medicoId, clave, `resultado:${citaId}`, datos, async (): Promise<{ estadoHttp: number; cuerpo: CitaResuelta }> => {
+        const { cita, ahora } = await bloquear(c, citaId, (ci) => ci.medico_id === medicoId);
+        if (cita.estado !== 'confirmada') {
+          throw new ErrorNegocio('estado_no_permite', 'Solo se marca el resultado de una cita confirmada.');
+        }
+        if (cita.inicio > ahora) {
+          throw new ErrorNegocio(
+            'antes_de_tiempo',
+            'Podrás marcar el resultado cuando llegue la hora de la cita.',
+            HttpStatus.UNPROCESSABLE_ENTITY,
+          );
+        }
+        await c.query(`update cita set estado = $2, actor_final = 'medico', actualizada_en = $3 where id = $1`, [
+          citaId,
+          datos.resultado,
+          ahora,
+        ]);
+        return { estadoHttp: HttpStatus.OK, cuerpo: { id: citaId, estado: datos.resultado } };
+      }),
+    );
+  }
+
   /** Citas activas del médico: solicitudes por responder, cambios esperando al paciente y próximas confirmadas. */
   async citasDelMedico(medicoId: string) {
     const { rows } = await this.base.pool.query(
-      `select ci.id, ci.estado, ci.tipo, ci.inicio, ci.fin, ci.vence_en as "venceEn", ci.version,
-              ci.motivo_consulta as "motivoConsulta", ci.medico_consultorio_id as "medicoConsultorioId",
-              coalesce(f.nombre, u.nombre) as "pacienteNombre", f.parentesco as "parentesco",
-              co.nombre as "consultorioNombre",
-              cc.inicio_propuesto as "inicioPropuesto", cc.vence_en as "propuestaVenceEn", cc.motivo as "motivoPropuesta",
-              cop.nombre as "consultorioPropuesto"
-         from cita ci
-         join usuario u on u.id = ci.paciente_id
-         left join familiar f on f.id = ci.familiar_id
-         join medico_consultorio mc on mc.id = ci.medico_consultorio_id
-         join consultorio co on co.id = mc.consultorio_id
+      `${SELECT_CITA_MEDICO}
          join ocupacion_agenda o on o.cita_id = ci.id
-         left join cambio_cita cc on cc.cita_id = ci.id and cc.estado = 'pendiente'
-         left join medico_consultorio mcp on mcp.id = cc.medico_consultorio_propuesto_id
-         left join consultorio cop on cop.id = mcp.consultorio_id
         where ci.medico_id = $1
           and ci.estado in ('pendiente', 'confirmada', 'cambio_propuesto')
           and upper(o.intervalo) > clock_timestamp()
-          and not (ci.estado = 'pendiente' and ci.vence_en <= clock_timestamp())
-          and not (ci.estado = 'cambio_propuesto' and cc.vence_en <= clock_timestamp())
+          and ${SIN_CADUCADAS}
         order by (ci.estado = 'pendiente') desc, coalesce(cc.inicio_propuesto, ci.inicio)
         limit 200`,
       [medicoId],
+    );
+    return rows;
+  }
+
+  /**
+   * Agenda del médico (8.3): sus citas de uno o varios días (hora de Caracas), con las ya
+   * atendidas o no asistidas. Una cita en cambio propuesto aparece en la hora propuesta,
+   * que es la que ocupa. Las canceladas, rechazadas y vencidas no se muestran.
+   */
+  async agenda(medicoId: string, consulta: z.infer<typeof esquemaAgenda>) {
+    const { rows } = await this.base.pool.query(
+      `with rango as (
+         select (d::timestamp at time zone '${ZONA_HORARIA}') as desde,
+                ((d + $3::int)::timestamp at time zone '${ZONA_HORARIA}') as hasta
+           from (select coalesce($2::date, (now() at time zone '${ZONA_HORARIA}')::date) as d) x
+       )
+       ${SELECT_CITA_MEDICO}
+         cross join rango r
+        where ci.medico_id = $1
+          and ci.estado in ('pendiente', 'confirmada', 'cambio_propuesto', 'atendida', 'no_asistio')
+          and coalesce(cc.inicio_propuesto, ci.inicio) >= r.desde
+          and coalesce(cc.inicio_propuesto, ci.inicio) < r.hasta
+          and ${SIN_CADUCADAS}
+        order by coalesce(cc.inicio_propuesto, ci.inicio)
+        limit 500`,
+      [medicoId, consulta.desde ?? null, consulta.dias],
     );
     return rows;
   }

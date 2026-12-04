@@ -255,7 +255,7 @@ export interface MiCita {
 /** Cita vista por el médico: solicitudes por responder, cambios en espera y próximas. */
 export interface CitaMedico {
   id: string;
-  estado: 'pendiente' | 'confirmada' | 'cambio_propuesto';
+  estado: 'pendiente' | 'confirmada' | 'cambio_propuesto' | 'atendida' | 'no_asistio';
   tipo: 'automatica' | 'flexible';
   inicio: string;
   fin: string;
@@ -270,6 +270,7 @@ export interface CitaMedico {
   propuestaVenceEn: string | null;
   motivoPropuesta: string | null;
   consultorioPropuesto: string | null;
+  motivoFinal: string | null;
 }
 
 /** Hora libre del médico para proponer un cambio. */

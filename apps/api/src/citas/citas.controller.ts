@@ -4,7 +4,14 @@ import { Publica, Roles, Usuario } from '../auth/auth.guard';
 import type { UsuarioSesion } from '../auth/auth.service';
 import { validarClave, Resultado } from '../comun/idempotencia';
 import { CitasService, esquemaCancelacion, esquemaDisponibilidad, esquemaReserva } from './citas.service';
-import { esquemaDeclinar, esquemaProponer, RespuestasService } from './respuestas.service';
+import {
+  esquemaAgenda,
+  esquemaCancelarMedico,
+  esquemaDeclinar,
+  esquemaProponer,
+  esquemaResultado,
+  RespuestasService,
+} from './respuestas.service';
 
 function responder<T>(respuesta: FastifyReply, resultado: Resultado<T>) {
   respuesta.status(resultado.estadoHttp);
@@ -142,5 +149,40 @@ export class CitasController {
   ) {
     const datos = esquemaProponer.parse(cuerpo);
     return responder(respuesta, await this.respuestas.proponerHora(usuario.id, id, validarClave(clave), datos));
+  }
+
+  /** Agenda por días del médico (hora de Caracas). */
+  @Roles('medico')
+  @Get('medico/agenda')
+  agenda(@Usuario() usuario: UsuarioSesion, @Query() consulta: unknown) {
+    return this.respuestas.agenda(usuario.id, esquemaAgenda.parse(consulta));
+  }
+
+  /** El médico cancela una cita, siempre con motivo. */
+  @Roles('medico')
+  @Post('citas/:id/cancelar-medico')
+  async cancelarMedico(
+    @Usuario() usuario: UsuarioSesion,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('idempotency-key') clave: string | undefined,
+    @Body() cuerpo: unknown,
+    @Res({ passthrough: true }) respuesta: FastifyReply,
+  ) {
+    const datos = esquemaCancelarMedico.parse(cuerpo ?? {});
+    return responder(respuesta, await this.respuestas.cancelarPorMedico(usuario.id, id, validarClave(clave), datos));
+  }
+
+  /** El médico marca la cita como atendida o no asistió. */
+  @Roles('medico')
+  @Post('citas/:id/resultado')
+  async resultado(
+    @Usuario() usuario: UsuarioSesion,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('idempotency-key') clave: string | undefined,
+    @Body() cuerpo: unknown,
+    @Res({ passthrough: true }) respuesta: FastifyReply,
+  ) {
+    const datos = esquemaResultado.parse(cuerpo ?? {});
+    return responder(respuesta, await this.respuestas.marcarResultado(usuario.id, id, validarClave(clave), datos));
   }
 }

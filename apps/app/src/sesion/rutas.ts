@@ -7,7 +7,7 @@ export const esRutaSinMarco = (ruta: string) => RUTAS_SIN_MARCO.includes(ruta);
  * Lo personal pide sesión. El directorio, el mapa y las fichas se ven sin cuenta:
  * la cuenta se pide al reservar, y después se vuelve a la misma hora.
  */
-const RUTAS_CON_SESION = ['/citas', '/solicitudes', '/avisos', '/perfil'];
+const RUTAS_CON_SESION = ['/citas', '/agenda', '/solicitudes', '/avisos', '/perfil'];
 
 export const requiereSesion = (ruta: string) => RUTAS_CON_SESION.some((r) => ruta === r || ruta.startsWith(`${r}/`));
 

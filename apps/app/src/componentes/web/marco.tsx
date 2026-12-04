@@ -1,5 +1,5 @@
 import { router, usePathname } from 'expo-router';
-import { Bell, CalendarDays, CalendarPlus, Inbox, Map, Stethoscope, UserRound } from 'lucide-react-native';
+import { Bell, CalendarDays, CalendarPlus, CalendarRange, Inbox, Map, Stethoscope, UserRound } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { rutaActual } from '@/sesion/rutas';
@@ -15,7 +15,8 @@ const todos: (Destino & { solo?: 'medico' | 'noMedico' })[] = [
     icono: Stethoscope,
     activoSi: (p) => p.startsWith('/buscar') || p.startsWith('/medico') || p.startsWith('/clinica') || p.startsWith('/lugar'),
   },
-  { ruta: '/mapa', etiqueta: 'Mapa', icono: Map, activoSi: (p) => p.startsWith('/mapa') },
+  { ruta: '/mapa', etiqueta: 'Mapa', icono: Map, activoSi: (p) => p.startsWith('/mapa'), solo: 'noMedico' },
+  { ruta: '/agenda', etiqueta: 'Agenda', icono: CalendarRange, activoSi: (p) => p.startsWith('/agenda'), solo: 'medico' },
   { ruta: '/citas', etiqueta: 'Mis citas', icono: CalendarDays, activoSi: (p) => p.startsWith('/citas'), solo: 'noMedico' },
   {
     ruta: '/solicitudes',
@@ -102,7 +103,9 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacios.sm }}>
               {!token ? <Boton titulo="Iniciar sesión" variante="secundario" compacto onPress={entrar} /> : null}
-              <Boton titulo="Reservar cita" icono={CalendarPlus} compacto onPress={() => router.push('/buscar')} />
+              {esMedico ? null : (
+                <Boton titulo="Reservar cita" icono={CalendarPlus} compacto onPress={() => router.push('/buscar')} />
+              )}
             </View>
           </View>
         </View>
