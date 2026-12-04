@@ -41,10 +41,14 @@ export async function pedir<T>(
   if (respuesta.status === 204) return undefined as T;
   const datos = await respuesta.json().catch(() => null);
   if (!respuesta.ok) {
+    // Si la API dice qué campo falla, se muestra eso en vez del aviso general «Revisa los datos enviados».
+    const problemas = Array.isArray(datos?.detalle)
+      ? datos.detalle.map((d: { problema?: unknown }) => d?.problema).filter((p: unknown): p is string => typeof p === 'string')
+      : [];
     throw new ErrorApi(
       respuesta.status,
       datos?.error ?? 'error',
-      datos?.mensaje ?? 'Algo salió mal. Inténtalo de nuevo en unos minutos.',
+      problemas.length > 0 ? problemas.join(' ') : (datos?.mensaje ?? 'Algo salió mal. Inténtalo de nuevo en unos minutos.'),
     );
   }
   return datos as T;

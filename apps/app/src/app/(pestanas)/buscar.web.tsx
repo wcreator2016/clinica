@@ -10,8 +10,9 @@ import { esVista, resumenDirectorio, useDirectorio, type Vista, vistas } from '@
 import { useTasa } from '@/datos/tasa';
 import { colores, espacios, fuentes, radios, tipografia } from '@/tema/tokens';
 
-const ANCHO_MINIMO_TARJETA = 255;
-const SEPARACION = 20;
+const ANCHO_MINIMO_TARJETA = 270;
+const SEPARACION = 24;
+const MAXIMO_COLUMNAS = 3;
 
 const vacios: Record<Vista, { icono: typeof Stethoscope; titulo: string; texto: string }> = {
   medicos: {
@@ -50,7 +51,8 @@ export default function DirectorioWeb() {
   const d = useDirectorio(vista, { q, especialidad, ciudad });
   const tasa = useTasa();
 
-  const columnas = Math.max(1, Math.floor((ancho + SEPARACION) / (ANCHO_MINIMO_TARJETA + SEPARACION)));
+  // Como mucho tres por fila, para que cada tarjeta tenga espacio.
+  const columnas = Math.min(MAXIMO_COLUMNAS, Math.max(1, Math.floor((ancho + SEPARACION) / (ANCHO_MINIMO_TARJETA + SEPARACION))));
   const anchoTarjeta = ancho > 0 ? (ancho - SEPARACION * (columnas - 1)) / columnas : undefined;
 
   const lista = vista === 'medicos' ? d.medicos : vista === 'clinicas' ? d.clinicas : d.lugares;
@@ -113,9 +115,9 @@ export default function DirectorioWeb() {
           value={ciudad ?? ''}
           onChange={(e) => setCiudad(e.target.value || null)}
           style={{
-            minHeight: 46,
-            minWidth: 190,
-            borderRadius: radios.md,
+            minHeight: 48,
+            minWidth: 200,
+            borderRadius: radios.completo,
             border: `1px solid ${colores.linea}`,
             backgroundColor: colores.superficie,
             color: colores.tinta,
@@ -144,7 +146,7 @@ export default function DirectorioWeb() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: activo }}
                 style={({ hovered }) => [estilos.chip, activo && estilos.chipActivo, hovered && !activo && { borderColor: colores.tenue }]}>
-                <Texto variante="cuerpoSm" color={colores.tinta} style={activo ? { fontFamily: fuentes.semi } : undefined}>
+                <Texto variante="cuerpoSm" color={activo ? colores.sobreTinta : colores.tinta} style={activo ? { fontFamily: fuentes.semi } : undefined}>
                   {e.nombre}
                 </Texto>
               </Pressable>
@@ -191,28 +193,28 @@ const estilos = StyleSheet.create({
   buscador: {
     flexGrow: 1,
     flexBasis: 280,
-    maxWidth: 420,
-    minHeight: 46,
-    borderRadius: radios.md,
+    maxWidth: 460,
+    minHeight: 48,
+    borderRadius: radios.completo,
     borderWidth: 1,
     borderColor: colores.linea,
     backgroundColor: colores.superficie,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 14,
+    paddingHorizontal: 18,
   },
   entrada: { flex: 1, minHeight: 44, ...tipografia.cuerpoSm, fontSize: 15, color: colores.tinta, outlineStyle: 'none' as never },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    minHeight: 36,
-    paddingHorizontal: 14,
-    borderRadius: radios.sm,
+    minHeight: 38,
+    paddingHorizontal: 16,
+    borderRadius: radios.completo,
     borderWidth: 1,
     borderColor: colores.linea,
     backgroundColor: colores.superficie,
     justifyContent: 'center',
   },
-  chipActivo: { backgroundColor: colores.agua, borderColor: colores.agua },
+  chipActivo: { backgroundColor: colores.tinta, borderColor: colores.tinta },
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch' },
 });

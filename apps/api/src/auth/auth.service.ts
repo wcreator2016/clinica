@@ -6,6 +6,13 @@ import { BaseDatos } from '../db/db.module';
 import { ErrorNegocio, PG_UNICO, codigoPg } from '../comun/errores';
 import type { PerfilExterno } from './proveedores';
 
+/** «19.083.945» → «V-19083945»; «e 1234567» → «E-1234567». Sin letra se asume venezolano (V). */
+export function normalizarCedula(valor: string): string {
+  const limpio = valor.toUpperCase().replace(/[\s.]/g, '');
+  const m = /^([VE])?-?(\d+)$/.exec(limpio);
+  return m ? `${m[1] ?? 'V'}-${m[2]}` : limpio;
+}
+
 export const esquemaRegistro = z.object({
   nombre: z.string().trim().min(2, 'Escribe tu nombre completo.').max(120),
   correo: z.email('Escribe un correo válido.').max(200),
@@ -15,10 +22,12 @@ export const esquemaRegistro = z.object({
     .regex(/^\+?[0-9 ()-]{7,20}$/, 'Escribe un teléfono válido.')
     .optional(),
   clave: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.').max(200),
+  // Se acepta como la escribe la gente («19083945», «V19.083.945», «e-1234567») y se guarda como «V-19083945».
   cedula: z
     .string()
     .trim()
-    .regex(/^[VEve]-?\d{5,9}$/, 'Escribe la cédula como V-12345678 o E-12345678.')
+    .transform(normalizarCedula)
+    .pipe(z.string().regex(/^[VE]-\d{5,9}$/, 'Escribe la cédula con 5 a 9 números, por ejemplo V-12345678.'))
     .optional(),
   fechaNacimiento: z.iso.date().optional(),
 });
