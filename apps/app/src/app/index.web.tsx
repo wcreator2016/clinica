@@ -1,31 +1,17 @@
 import { router } from 'expo-router';
-import {
-  Building2,
-  FlaskConical,
-  type LucideIcon,
-  Pill,
-  Plus,
-  Search,
-  Smartphone,
-  Stethoscope,
-} from 'lucide-react-native';
+import { Plus, Search } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Boton, Texto } from '@/componentes/base';
 import { BannerPortada } from '@/componentes/web/banner-portada';
 import { ComoFunciona } from '@/componentes/web/como-funciona';
+import { DescargaApp } from '@/componentes/web/descarga-app';
+import { ParaProfesionales } from '@/componentes/web/para-profesionales';
 import { MenuPortada, type SeccionPortada } from '@/componentes/web/menu-portada';
 import { MuestraReserva } from '@/componentes/web/muestra-reserva';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, radios, sombras } from '@/tema/tokens';
 
-
-const profesionales: { icono: LucideIcon; titulo: string; texto: string }[] = [
-  { icono: Stethoscope, titulo: 'Soy médico', texto: 'Tu agenda, tus horarios y las solicitudes de tus pacientes en un solo lugar.' },
-  { icono: Building2, titulo: 'Soy clínica', texto: 'Tus sedes, tus médicos y tus servicios en el directorio.' },
-  { icono: Pill, titulo: 'Soy farmacia', texto: 'Tu dirección, tu horario y la ruta para que te encuentren.' },
-  { icono: FlaskConical, titulo: 'Soy laboratorio', texto: 'Tu ficha con horario, contacto y cómo llegar.' },
-];
 
 /** Página pública de presentación (web). El sistema está detrás del inicio de sesión. */
 export default function Presentacion() {
@@ -119,52 +105,14 @@ export default function Presentacion() {
             titulo="Para profesionales y establecimientos"
             texto="Publica tu ficha en el directorio y recibe las citas de tus pacientes. El registro abre muy pronto."
           />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espacios.md }}>
-            {profesionales.map((p) => (
-              <View key={p.titulo} style={[estilos.tarjetaOscura, { flexBasis: columnas ? 0 : estrecho ? '100%' : '45%' }]}>
-                <p.icono size={24} color={colores.agua} strokeWidth={1.9} />
-                <Texto variante="encabezado" color={colores.sobreTinta}>
-                  {p.titulo}
-                </Texto>
-                <Texto variante="cuerpoSm" color={colores.sobreTintaSuave}>
-                  {p.texto}
-                </Texto>
-                <View style={estilos.pronto}>
-                  <Texto variante="etiqueta" color={colores.tinta}>
-                    Muy pronto
-                  </Texto>
-                </View>
-              </View>
-            ))}
-          </View>
+          <ParaProfesionales estrecho={estrecho} dosColumnas={columnas} />
         </View>
       </View>
 
-      {/* App móvil */}
+      {/* App móvil: el momento central de la portada */}
       <View nativeID="app" style={{ paddingHorizontal: margen, paddingTop: 96 }}>
-        <View
-          style={[
-            estilos.columna,
-            estilos.bloqueApp,
-            { flexDirection: columnas ? 'row' : 'column', padding: estrecho ? espacios.lg : espacios.xxl },
-          ]}>
-          <View style={estilos.iconoApp}>
-            <Smartphone size={34} color={colores.tinta} strokeWidth={1.8} />
-          </View>
-          <View style={{ flex: columnas ? 1 : undefined, gap: espacios.sm }}>
-            <Texto variante="titulo" accessibilityRole="header" aria-level={2}>
-              Lleva tus citas en el teléfono
-            </Texto>
-            <Texto variante="cuerpo" color={colores.tinta2}>
-              La app para Android usa la misma cuenta: buscas, reservas y recibes los avisos en tu teléfono.
-            </Texto>
-          </View>
-          <View style={{ gap: 6, alignItems: columnas ? 'flex-end' : 'flex-start' }}>
-            <Boton titulo="Descargar para Android" icono={Smartphone} desactivado onPress={() => undefined} />
-            <Texto variante="cuerpoSm" color={colores.tenue}>
-              Disponible muy pronto
-            </Texto>
-          </View>
+        <View style={estilos.columna}>
+          <DescargaApp estrecho={estrecho} dosColumnas={columnas} />
         </View>
       </View>
 
@@ -231,34 +179,6 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   bloqueOscuro: { backgroundColor: colores.tinta, borderRadius: radios.xl, gap: espacios.xl },
-  tarjetaOscura: {
-    flexGrow: 1,
-    minWidth: 220,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
-    borderRadius: radios.lg,
-    padding: espacios.lg,
-    gap: espacios.sm,
-  },
-  pronto: {
-    alignSelf: 'flex-start',
-    marginTop: 'auto',
-    backgroundColor: colores.agua,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radios.completo,
-  },
-  bloqueApp: { backgroundColor: colores.aguaSuave, borderRadius: radios.xl, gap: espacios.lg, alignItems: 'center' },
-  iconoApp: {
-    width: 72,
-    height: 72,
-    borderRadius: radios.lg,
-    backgroundColor: colores.superficie,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
-  },
   pie: {
     flexDirection: 'row',
     justifyContent: 'space-between',

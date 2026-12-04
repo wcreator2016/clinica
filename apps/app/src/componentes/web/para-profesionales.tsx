@@ -1,0 +1,503 @@
+import {
+  Bell,
+  Check,
+  Clock,
+  FlaskConical,
+  Hospital,
+  type LucideIcon,
+  MapPin,
+  Navigation,
+  Phone,
+  Pill,
+  Stethoscope,
+} from 'lucide-react-native';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { colores, fuentes, lavados } from '@/tema/tokens';
+
+type Perfil = { id: string; icono: LucideIcon; titulo: string; texto: string; lavado: number; Vista: () => React.ReactElement };
+
+const perfiles: Perfil[] = [
+  {
+    id: 'medico',
+    icono: Stethoscope,
+    titulo: 'Soy médico',
+    texto: 'Tu agenda, tus horarios y las solicitudes de tus pacientes en un solo lugar.',
+    lavado: 0,
+    Vista: VistaMedico,
+  },
+  {
+    id: 'clinica',
+    icono: Hospital,
+    titulo: 'Soy clínica',
+    texto: 'Tus sedes, tus médicos y tus servicios en el directorio.',
+    lavado: 3,
+    Vista: VistaClinica,
+  },
+  {
+    id: 'farmacia',
+    icono: Pill,
+    titulo: 'Soy farmacia',
+    texto: 'Tu dirección, tu horario y la ruta para que te encuentren.',
+    lavado: 1,
+    Vista: VistaFarmacia,
+  },
+  {
+    id: 'laboratorio',
+    icono: FlaskConical,
+    titulo: 'Soy laboratorio',
+    texto: 'Tu ficha con horario, contacto y cómo llegar.',
+    lavado: 2,
+    Vista: VistaLaboratorio,
+  },
+];
+
+const INTERVALO_MS = 4800;
+
+const movimientoReducido = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+
+/**
+ * «Para profesionales» (solo web): pestañas por tipo de profesional y, al lado, una vista previa animada de
+ * lo que tendrá cada uno. Se recorren solas; al elegir una se quedan ahí. Las vistas son ilustraciones:
+ * barras en lugar de datos, sin nombres ni cifras inventadas.
+ */
+export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean; dosColumnas: boolean }) {
+  const [reducido] = useState(movimientoReducido);
+  const [activo, setActivo] = useState(0);
+  const [automatico, setAutomatico] = useState(!reducido);
+  const [aLaVista, setALaVista] = useState(false);
+  const [enPausa, setEnPausa] = useState(false);
+  const [vuelta, setVuelta] = useState(0);
+  const caja = useRef<HTMLDivElement>(null);
+  const pestanas = useRef<(HTMLButtonElement | null)[]>([]);
+  const corriendo = automatico && aLaVista && !enPausa;
+
+  useEffect(() => {
+    if (!caja.current || typeof IntersectionObserver === 'undefined') return;
+    const observador = new IntersectionObserver(([e]) => setALaVista(e.isIntersecting), { threshold: 0.3 });
+    observador.observe(caja.current);
+    return () => observador.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!corriendo) return;
+    const t = setTimeout(() => setActivo((a) => (a + 1) % perfiles.length), INTERVALO_MS);
+    return () => clearTimeout(t);
+  }, [corriendo, activo, vuelta]);
+
+  const pausar = (pausa: boolean) => {
+    setEnPausa(pausa);
+    if (!pausa) setVuelta((v) => v + 1);
+  };
+  const elegir = (i: number) => {
+    setAutomatico(false);
+    setActivo(i);
+  };
+  // Pestañas accesibles: flechas, Inicio y Fin mueven el foco y eligen.
+  const teclas = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const siguiente =
+      e.key === 'ArrowDown' || e.key === 'ArrowRight'
+        ? (i + 1) % perfiles.length
+        : e.key === 'ArrowUp' || e.key === 'ArrowLeft'
+          ? (i - 1 + perfiles.length) % perfiles.length
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? perfiles.length - 1
+              : null;
+    if (siguiente === null) return;
+    e.preventDefault();
+    elegir(siguiente);
+    pestanas.current[siguiente]?.focus();
+  };
+
+  const perfil = perfiles[activo];
+  const Vista = perfil.Vista;
+
+  return (
+    <div
+      ref={caja}
+      className={reducido ? 'pp pp-quieto' : 'pp'}
+      onMouseEnter={() => pausar(true)}
+      onMouseLeave={() => pausar(false)}
+      onFocus={() => pausar(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) pausar(false);
+      }}
+      style={{
+        display: 'grid',
+        gridTemplateColumns: dosColumnas ? 'minmax(300px, 0.85fr) minmax(0, 1.15fr)' : '1fr',
+        gap: estrecho ? 16 : 28,
+        alignItems: 'stretch',
+      }}>
+      <style>{CSS_PRO}</style>
+
+      <div
+        role="tablist"
+        aria-label="Tipo de profesional"
+        aria-orientation={dosColumnas ? 'vertical' : 'horizontal'}
+        className={dosColumnas ? undefined : 'pp-tiras'}
+        style={{ display: 'flex', flexDirection: dosColumnas ? 'column' : 'row', gap: 10 }}>
+        {perfiles.map((p, i) => {
+          const esActivo = i === activo;
+          const Icono = p.icono;
+          return (
+            <button
+              key={p.id}
+              ref={(el) => {
+                pestanas.current[i] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`pp-pestana-${p.id}`}
+              aria-selected={esActivo}
+              aria-controls="pp-panel"
+              tabIndex={esActivo ? 0 : -1}
+              onClick={() => elegir(i)}
+              onKeyDown={(e) => teclas(e, i)}
+              className={`pp-pestana${esActivo ? ' pp-activa' : ''}`}
+              style={{ flex: dosColumnas ? undefined : '0 0 auto' }}>
+              <span className="pp-icono" style={{ background: lavados[p.lavado] }}>
+                <Icono size={20} color={colores.tinta} strokeWidth={2} />
+              </span>
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+                <span style={{ fontFamily: fuentes.semi, fontSize: 17, color: colores.sobreTinta }}>{p.titulo}</span>
+                {dosColumnas ? (
+                  <span className="pp-texto" style={{ fontFamily: fuentes.media, fontSize: 14, lineHeight: 1.45 }}>
+                    {p.texto}
+                  </span>
+                ) : null}
+              </span>
+              {automatico && esActivo ? (
+                <span
+                  key={`${activo}-${vuelta}`}
+                  aria-hidden
+                  className="pp-progreso"
+                  style={{ animationPlayState: corriendo ? 'running' : 'paused' }}
+                />
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        id="pp-panel"
+        role="tabpanel"
+        aria-labelledby={`pp-pestana-${perfil.id}`}
+        style={{
+          position: 'relative',
+          background: colores.superficie,
+          borderRadius: 24,
+          padding: estrecho ? 18 : 26,
+          minHeight: estrecho ? 300 : 360,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 16,
+          overflow: 'hidden',
+          boxShadow: '0 30px 60px -30px rgba(0,0,0,0.55)',
+        }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <span style={{ fontFamily: fuentes.semi, fontSize: 13, color: colores.tenue }}>Vista previa · {perfil.titulo}</span>
+          <span className="pp-pronto">
+            <span className="pp-punto" />
+            El registro abre muy pronto
+          </span>
+        </div>
+        {!dosColumnas ? (
+          <span style={{ fontFamily: fuentes.media, fontSize: 15, lineHeight: 1.5, color: colores.tinta2 }}>{perfil.texto}</span>
+        ) : null}
+        {/* La vista se monta de nuevo en cada cambio para que su animación empiece desde el principio. */}
+        <div key={perfil.id} aria-hidden style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+          <Vista />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Vistas previas (ilustraciones, sin datos reales) ---------- */
+
+const retraso = (ms: number): React.CSSProperties => ({ animationDelay: `${ms}ms` });
+
+function Barra({ ancho, alto = 10, oscura }: { ancho: number | string; alto?: number; oscura?: boolean }) {
+  return (
+    <span
+      style={{
+        display: 'block',
+        width: ancho,
+        height: alto,
+        borderRadius: alto,
+        background: oscura ? colores.lineaFuerte : colores.superficie2,
+      }}
+    />
+  );
+}
+
+function Titulo({ icono: Icono, texto, lavado }: { icono: LucideIcon; texto: string; lavado: number }) {
+  return (
+    <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <span className="pp-icono" style={{ background: lavados[lavado], width: 36, height: 36 }}>
+        <Icono size={18} color={colores.tinta} strokeWidth={2} />
+      </span>
+      <span style={{ fontFamily: fuentes.negrita, fontSize: 19, color: colores.tinta }}>{texto}</span>
+    </span>
+  );
+}
+
+/** Médico: la agenda del día se va llenando y llega el aviso de una cita nueva. */
+function VistaMedico() {
+  const horas = ['8:00', '8:30', '9:00', '9:30', '10:00', '10:30'];
+  const ocupadas = new Set([0, 2, 3, 5]);
+  return (
+    <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <Titulo icono={Stethoscope} texto="Tu agenda de hoy" lavado={0} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {horas.map((h, i) => (
+          <div key={h} style={{ display: 'grid', gridTemplateColumns: '52px 1fr', alignItems: 'center', gap: 12 }}>
+            <span style={{ fontFamily: fuentes.semi, fontSize: 13, color: colores.tenue }}>{h}</span>
+            {ocupadas.has(i) ? (
+              <span className="pp-entra pp-cita" style={retraso(150 + i * 140)}>
+                <Barra ancho="38%" oscura />
+                <span style={{ fontFamily: fuentes.semi, fontSize: 12, color: colores.aguaTexto }}>Confirmada</span>
+              </span>
+            ) : (
+              <span className="pp-libre">Libre</span>
+            )}
+          </div>
+        ))}
+      </div>
+      <span className="pp-aviso" style={retraso(1300)}>
+        <span className="pp-campana">
+          <Bell size={16} color={colores.sobreTinta} strokeWidth={2.2} />
+        </span>
+        Nueva cita reservada
+      </span>
+    </div>
+  );
+}
+
+/** Clínica: sus sedes caen en el mapa y aparecen sus médicos. */
+function VistaClinica() {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <Titulo icono={Hospital} texto="Tu clínica" lavado={3} />
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.1fr)', gap: 14 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span style={{ fontFamily: fuentes.semi, fontSize: 13, color: colores.tenue }}>Sedes</span>
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="pp-entra pp-fila" style={retraso(150 + i * 160)}>
+              <MapPin size={15} color={colores.aguaTexto} strokeWidth={2.2} />
+              <Barra ancho={`${70 - i * 12}%`} />
+            </span>
+          ))}
+        </div>
+        <svg viewBox="0 0 200 130" style={{ width: '100%', height: 'auto', borderRadius: 14, background: colores.superficie2 }}>
+          <g stroke={colores.superficie} strokeWidth={6}>
+            <line x1={0} x2={200} y1={45} y2={45} />
+            <line x1={0} x2={200} y1={95} y2={95} />
+            <line x1={60} x2={60} y1={0} y2={130} />
+            <line x1={140} x2={140} y1={0} y2={130} />
+          </g>
+          {[
+            [40, 40],
+            [110, 88],
+            [170, 40],
+          ].map(([x, y], i) => (
+            <g key={i} transform={`translate(${x} ${y})`}>
+              <g className="pp-cae" style={retraso(300 + i * 200)}>
+                <path d="M0 0 C -3 -6, -10 -10, -10 -19 A 10 10 0 1 1 10 -19 C 10 -10, 3 -6, 0 0 Z" fill={colores.tinta} />
+                <circle cy={-19} r={4} fill={colores.agua} />
+              </g>
+            </g>
+          ))}
+        </svg>
+      </div>
+      <span style={{ fontFamily: fuentes.semi, fontSize: 13, color: colores.tenue }}>Tus médicos</span>
+      <div style={{ display: 'flex', gap: 8 }}>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <span key={i} className="pp-avatar" style={{ ...retraso(900 + i * 110), background: lavados[i] }}>
+            <Stethoscope size={16} color={colores.tinta} strokeWidth={2} />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Farmacia: la ficha muestra que está abierta y la ruta se dibuja hasta ella. */
+function VistaFarmacia() {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <Titulo icono={Pill} texto="Tu farmacia" lavado={1} />
+        <span className="pp-abierto pp-entra" style={retraso(200)}>
+          <span className="pp-latido" />
+          Abierta
+        </span>
+      </div>
+      <span className="pp-entra pp-fila" style={retraso(350)}>
+        <Clock size={15} color={colores.aguaTexto} strokeWidth={2.2} />
+        <Barra ancho="55%" />
+      </span>
+      <span className="pp-entra pp-fila" style={retraso(500)}>
+        <MapPin size={15} color={colores.aguaTexto} strokeWidth={2.2} />
+        <Barra ancho="70%" />
+      </span>
+      <svg viewBox="0 0 320 110" style={{ width: '100%', height: 'auto', borderRadius: 14, background: colores.superficie2 }}>
+        <g stroke={colores.superficie} strokeWidth={6}>
+          <line x1={0} x2={320} y1={35} y2={35} />
+          <line x1={0} x2={320} y1={80} y2={80} />
+          <line x1={90} x2={90} y1={0} y2={110} />
+          <line x1={220} x2={220} y1={0} y2={110} />
+        </g>
+        <path
+          className="pp-ruta"
+          d="M30 80 H90 V35 H220 V80 H270"
+          pathLength={1}
+          fill="none"
+          stroke={colores.aguaTexto}
+          strokeWidth={5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={retraso(600)}
+        />
+        <circle cx={30} cy={80} r={7} fill={colores.aguaTexto} stroke={colores.superficie} strokeWidth={3} />
+        <g transform="translate(278 76)">
+          <g className="pp-cae" style={retraso(1500)}>
+            <path d="M0 0 C -3 -6, -10 -10, -10 -19 A 10 10 0 1 1 10 -19 C 10 -10, 3 -6, 0 0 Z" fill={colores.tinta} />
+            <circle cy={-19} r={4} fill={colores.agua} />
+          </g>
+        </g>
+      </svg>
+      <span className="pp-boton pp-entra" style={retraso(1700)}>
+        <Navigation size={15} color={colores.tinta} strokeWidth={2.2} />
+        Cómo llegar
+      </span>
+    </div>
+  );
+}
+
+/** Laboratorio: la ficha se completa punto por punto. */
+function VistaLaboratorio() {
+  const puntos: { icono: LucideIcon; texto: string }[] = [
+    { icono: Clock, texto: 'Horario' },
+    { icono: Phone, texto: 'Contacto' },
+    { icono: MapPin, texto: 'Dirección' },
+    { icono: Navigation, texto: 'Cómo llegar' },
+  ];
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <Titulo icono={FlaskConical} texto="Tu laboratorio" lavado={2} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {puntos.map(({ icono: Icono, texto }, i) => (
+          <div key={texto} className="pp-entra pp-punto-ficha" style={retraso(150 + i * 260)}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+              <Icono size={16} color={colores.aguaTexto} strokeWidth={2.2} />
+              <span style={{ fontFamily: fuentes.semi, fontSize: 14, color: colores.tinta, width: 96 }}>{texto}</span>
+              <Barra ancho={`${60 - i * 8}%`} />
+            </span>
+            <span className="pp-visto" style={retraso(350 + i * 260)}>
+              <Check size={14} color="#1D6B3A" strokeWidth={3} />
+            </span>
+          </div>
+        ))}
+      </div>
+      <span className="pp-entra" style={{ ...retraso(1350), fontFamily: fuentes.semi, fontSize: 14, color: colores.aguaTexto }}>
+        Ficha completa en el directorio
+      </span>
+    </div>
+  );
+}
+
+const CSS_PRO = `
+.pp-tiras { overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.pp-tiras::-webkit-scrollbar { display: none; }
+.pp-pestana {
+  position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: 14px; text-align: left;
+  padding: 16px 18px; margin: 0; border-radius: 20px; cursor: pointer; font: inherit;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+  transition: background-color 260ms ease, border-color 260ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pp-tiras .pp-pestana { align-items: center; padding: 10px 16px 10px 10px; border-radius: 999px; }
+.pp-pestana:hover { background: rgba(255,255,255,0.09); }
+.pp-activa { background: rgba(255,255,255,0.13); border-color: ${colores.agua}; }
+.pp-pestana:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
+.pp-texto { color: ${colores.sobreTintaTenue}; transition: color 260ms ease; }
+.pp-activa .pp-texto { color: ${colores.sobreTintaSuave}; }
+.pp-icono {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+}
+.pp-progreso {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: ${colores.agua};
+  transform-origin: left center; animation: pp-progreso ${INTERVALO_MS}ms linear both;
+}
+@keyframes pp-progreso { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.pp-pronto {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+  background: ${colores.aguaSuave}; color: ${colores.aguaTexto}; font-family: ${fuentes.semi}; font-size: 13px;
+}
+.pp-punto { width: 8px; height: 8px; border-radius: 50%; background: ${colores.aguaTexto}; animation: pp-latir 1600ms ease-in-out infinite; }
+@keyframes pp-latir { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+.pp-entra { animation: pp-entra 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes pp-entra { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.pp-cita {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; padding: 0 12px;
+  border-radius: 10px; background: ${colores.aguaSuave}; border-left: 4px solid ${colores.aguaTexto};
+}
+.pp-libre {
+  display: flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 10px;
+  border: 1px dashed ${colores.linea}; font-family: ${fuentes.media}; font-size: 12px; color: ${colores.tenue};
+}
+.pp-aviso {
+  position: absolute; top: -4px; right: 0; display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px 8px 8px; border-radius: 999px; background: ${colores.tinta}; color: ${colores.sobreTinta};
+  font-family: ${fuentes.semi}; font-size: 13px; box-shadow: 0 14px 28px -14px rgba(14,42,71,0.7);
+  animation: pp-aviso 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@media (max-width: 640px) { .pp-aviso { position: static; align-self: flex-start; } }
+@keyframes pp-aviso { from { opacity: 0; transform: translateY(-10px) scale(0.9); } to { opacity: 1; transform: none; } }
+.pp-campana {
+  width: 28px; height: 28px; border-radius: 50%; background: ${colores.aguaTexto}; display: inline-flex; align-items: center; justify-content: center;
+  animation: pp-campana 900ms ease 1700ms both;
+}
+@keyframes pp-campana { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-16deg); } 40% { transform: rotate(13deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(4deg); } }
+.pp-fila { display: flex; align-items: center; gap: 10px; }
+.pp-cae { transform-box: fill-box; transform-origin: 50% 100%; animation: pp-cae 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes pp-cae { from { opacity: 0; transform: translateY(-14px) scale(0.6); } to { opacity: 1; transform: none; } }
+.pp-avatar {
+  width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  border: 3px solid ${colores.superficie}; margin-left: -6px;
+  animation: pp-avatar 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.pp-avatar:first-child { margin-left: 0; }
+@keyframes pp-avatar { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+.pp-abierto {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
+  background: #D4EEDB; color: #1D6B3A; font-family: ${fuentes.semi}; font-size: 13px;
+}
+.pp-latido { width: 8px; height: 8px; border-radius: 50%; background: #1D6B3A; box-shadow: 0 0 0 0 rgba(29,107,58,0.5); animation: pp-latido 1600ms ease-out infinite; }
+@keyframes pp-latido { 0% { box-shadow: 0 0 0 0 rgba(29,107,58,0.5); } 100% { box-shadow: 0 0 0 9px rgba(29,107,58,0); } }
+.pp-ruta { stroke-dasharray: 1 2; animation: pp-ruta 900ms cubic-bezier(0.65, 0, 0.35, 1) both; }
+@keyframes pp-ruta { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.pp-boton {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px;
+  background: ${colores.agua}; color: ${colores.tinta}; font-family: ${fuentes.semi}; font-size: 14px;
+}
+.pp-punto-ficha {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px;
+  border-radius: 14px; border: 1px solid ${colores.linea};
+}
+.pp-visto {
+  width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; background: #D4EEDB; display: inline-flex; align-items: center; justify-content: center;
+  animation: pp-avatar 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.pp-quieto *, .pp-quieto { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .pp *, .pp { animation: none !important; transition: none !important; }
+  .pp-progreso { display: none; }
+}
+`;
