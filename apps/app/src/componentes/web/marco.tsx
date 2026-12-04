@@ -198,7 +198,8 @@ export function PaginaWeb({ children, ancho = 1200 }: { children: ReactNode; anc
 
 const estilos = StyleSheet.create({
   marco: { flex: 1, flexDirection: 'row', backgroundColor: colores.fondo, minHeight: '100%' as never },
-  lateral: { width: 104, alignItems: 'center', paddingVertical: espacios.md, gap: espacios.md },
+  // Por encima del contenido: si no, la página tapa la burbuja con el nombre de cada botón.
+  lateral: { width: 104, alignItems: 'center', paddingVertical: espacios.md, gap: espacios.md, zIndex: 20 },
   logo: {
     width: 64,
     height: 64,
