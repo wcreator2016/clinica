@@ -64,6 +64,8 @@ export class FiltroErrores implements ExceptionFilter {
 export const PG_EXCLUSION = '23P01';
 /** Código de PostgreSQL de una violación de unicidad. */
 export const PG_UNICO = '23505';
+/** Clave foránea: la fila sigue referenciada (p. ej., un familiar con citas). */
+export const PG_RESTRICCION = '23503';
 
 export function codigoPg(error: unknown): string | undefined {
   return typeof error === 'object' && error !== null && 'code' in error

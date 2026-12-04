@@ -11,6 +11,8 @@ interface ContextoSesion {
   /** Google: `id_token`; Facebook: token de acceso. Crea la cuenta si es la primera vez. */
   accesoExterno: (proveedor: 'google' | 'facebook', token: string) => Promise<void>;
   cerrar: () => Promise<void>;
+  /** Tras editar el perfil: que el nombre nuevo se vea en toda la app sin volver a entrar. */
+  actualizarUsuario: (cambios: Partial<Pick<Usuario, 'nombre'>>) => void;
 }
 
 const Contexto = createContext<ContextoSesion | null>(null);
@@ -65,6 +67,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
         setToken(null);
         setUsuario(null);
       },
+      actualizarUsuario: (cambios) => setUsuario((u) => (u ? { ...u, ...cambios } : u)),
     }),
     [cargando, token, usuario, guardar],
   );

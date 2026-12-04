@@ -8,9 +8,11 @@ import { AuthService } from './auth/auth.service';
 import { VerificadorProveedores } from './auth/proveedores';
 import { CitasController } from './citas/citas.controller';
 import { CitasService } from './citas/citas.service';
+import { Almacen } from './comun/almacen';
 import { FiltroErrores } from './comun/errores';
 import { DbModule } from './db/db.module';
 import { DirectorioController } from './directorio/directorio.controller';
+import { PerfilController } from './perfil/perfil.controller';
 import { SaludController } from './salud.controller';
 
 @Module({})
@@ -19,9 +21,10 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DbModule.con(databaseUrl)],
-      controllers: [SaludController, AuthController, CitasController, DirectorioController, AsistenteController, ContactoController],
+      controllers: [SaludController, AuthController, CitasController, DirectorioController, AsistenteController, ContactoController, PerfilController],
       providers: [
         AuthService,
+        Almacen,
         VerificadorProveedores,
         CitasService,
         { provide: APP_GUARD, useClass: GuardiaSesion },

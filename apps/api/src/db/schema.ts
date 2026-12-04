@@ -94,6 +94,8 @@ export const usuario = pgTable(
     telefono: text(),
     /** Nula si la cuenta solo entra con Google o Facebook. */
     claveHash: text(),
+    /** Nombre del archivo de su foto en el almacén (JPEG sin metadatos). La del médico sale en el directorio. */
+    foto: text(),
     creadoEn: ahora(),
   },
   (t) => [uniqueIndex('usuario_correo_unico').on(sql`lower(${t.correo})`)],
@@ -130,16 +132,22 @@ export const sesion = pgTable(
   (t) => [index('sesion_usuario').on(t.usuarioId)],
 );
 
-export const paciente = pgTable('paciente', {
-  usuarioId: uuid()
-    .primaryKey()
-    .references(() => usuario.id, { onDelete: 'cascade' }),
-  cedula: text(),
-  fechaNacimiento: date(),
-  /** Estado de Venezuela y ciudad de residencia, para ordenar resultados cercanos. */
-  estadoRegion: text(),
-  ciudad: text(),
-});
+export const paciente = pgTable(
+  'paciente',
+  {
+    usuarioId: uuid()
+      .primaryKey()
+      .references(() => usuario.id, { onDelete: 'cascade' }),
+    cedula: text(),
+    fechaNacimiento: date(),
+    /** «femenino» o «masculino»; opcional, lo ve el médico en la consulta. */
+    sexo: text(),
+    /** Estado de Venezuela y ciudad de residencia, para ordenar resultados cercanos. */
+    estadoRegion: text(),
+    ciudad: text(),
+  },
+  (t) => [check('paciente_sexo_valido', sql`${t.sexo} is null or ${t.sexo} in ('femenino', 'masculino')`)],
+);
 
 /** Familiares por los que el paciente puede pedir cita (hijos, padres…). */
 export const familiar = pgTable(
@@ -168,8 +176,6 @@ export const medico = pgTable('medico', {
   /** Número de matrícula o de colegio médico. */
   matricula: text(),
   presentacion: text(),
-  /** Foto o logo público (https). Solo lo que el propio profesional o establecimiento sube. */
-  fotoUrl: text(),
   creadoEn: ahora(),
 });
 

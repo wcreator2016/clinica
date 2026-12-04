@@ -54,6 +54,23 @@ export async function pedir<T>(
   return datos as T;
 }
 
+/** Sube la foto de perfil ya recortada (JPEG). La API le quita los metadatos. */
+export async function subirFoto(token: string, foto: Blob): Promise<{ fotoUrl: string }> {
+  let respuesta: Response;
+  try {
+    respuesta = await fetch(`${URL_API}/perfil/foto`, {
+      method: 'PUT',
+      headers: { 'content-type': 'image/jpeg', authorization: `Bearer ${token}` },
+      body: foto,
+    });
+  } catch {
+    throw new ErrorApi(0, 'sin_conexion', 'No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.');
+  }
+  const datos = await respuesta.json().catch(() => null);
+  if (!respuesta.ok) throw new ErrorApi(respuesta.status, datos?.error ?? 'error', datos?.mensaje ?? 'No pudimos subir la foto.');
+  return datos;
+}
+
 // ---------------------------------------------------------------------------
 // Tipos de las respuestas
 // ---------------------------------------------------------------------------
@@ -174,6 +191,32 @@ export interface Establecimiento {
   estadoRegion: string | null;
   lat: number;
   lng: number;
+}
+
+/** Datos de la propia cuenta (pantalla de perfil). */
+export interface PerfilCuenta {
+  rol: Usuario['rol'];
+  nombre: string;
+  correo: string;
+  telefono: string | null;
+  fotoUrl: string | null;
+  tieneClave: boolean;
+  cedula: string | null;
+  fechaNacimiento: string | null;
+  sexo: 'femenino' | 'masculino' | null;
+  estadoRegion: string | null;
+  ciudad: string | null;
+  /** Proveedores enlazados: «google», «facebook». */
+  vinculadas: string[];
+}
+
+/** Familiar por el que el paciente puede pedir cita. */
+export interface Familiar {
+  id: string;
+  nombre: string;
+  parentesco: string;
+  cedula: string | null;
+  fechaNacimiento: string | null;
 }
 
 /** Tasa BCV publicada por el administrador (Bs. por 1 USD). */

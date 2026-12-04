@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Publica, Roles, Usuario } from '../auth/auth.guard';
 import type { UsuarioSesion } from '../auth/auth.service';
 import { CitasService } from '../citas/citas.service';
+import { Almacen } from '../comun/almacen';
 import { ErrorNegocio } from '../comun/errores';
 import { ZONA_HORARIA } from '../config';
 import { BaseDatos } from '../db/db.module';
@@ -40,7 +41,7 @@ const sqlMedicoVisible = (m: string) => `
 
 /** Columnas de una fila «médico en un consultorio» para las tarjetas. */
 const sqlColumnasTarjeta = (conUbicacion: boolean) => `
-  mc.id as "medicoConsultorioId", u.id as "medicoId", u.nombre, m.profesion, m.foto_url as "fotoUrl",
+  mc.id as "medicoConsultorioId", u.id as "medicoId", u.nombre, m.profesion, u.foto,
   co.id as "consultorioId", co.nombre as "consultorioNombre", co.direccion, co.ciudad, co.estado_region as "estadoRegion",
   st_y(co.ubicacion::geometry) as lat, st_x(co.ubicacion::geometry) as lng,
   mc.precio_consulta_usd::float8 as "precioUsd",
@@ -55,7 +56,7 @@ interface FilaTarjeta {
   medicoId: string;
   nombre: string;
   profesion: string;
-  fotoUrl: string | null;
+  foto: string | null;
   consultorioId: string;
   consultorioNombre: string;
   direccion: string;
@@ -80,6 +81,7 @@ export class DirectorioController {
   constructor(
     private readonly base: BaseDatos,
     private readonly citas: CitasService,
+    private readonly almacen: Almacen,
   ) {}
 
   @Publica()
@@ -161,7 +163,7 @@ export class DirectorioController {
       medicoId: primero.medicoId,
       nombre: primero.nombre,
       profesion: primero.profesion,
-      fotoUrl: primero.fotoUrl,
+      fotoUrl: primero.foto ? this.almacen.url(primero.foto) : null,
       presentacion: primero.presentacion,
       especialidades: primero.especialidades,
       consultorios: rows.map((r) => ({
@@ -350,8 +352,9 @@ export class DirectorioController {
         if (!mejor(actual.fila, f)) actual.fila = f;
       }
     }
-    const lista = [...porMedico.values()].map(({ fila, consultorios }) => ({
+    const lista = [...porMedico.values()].map(({ fila: { foto, ...fila }, consultorios }) => ({
       ...fila,
+      fotoUrl: foto ? this.almacen.url(foto) : null,
       consultorios,
       proximaHora: proximas.get(fila.medicoConsultorioId) ?? null,
     }));

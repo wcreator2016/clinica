@@ -1,14 +1,7 @@
-import {
-  FlaskConical,
-  Hospital,
-  type LucideIcon,
-  MapPin,
-  Pill,
-  Stethoscope,
-} from "lucide-react-native";
-import { type KeyboardEvent, useRef } from "react";
-import type { Vista } from "@/datos/directorio";
-import { colores, fuentes, lavados } from "@/tema/tokens";
+import { FlaskConical, Hospital, type LucideIcon, MapPin, Pill, Stethoscope } from 'lucide-react-native';
+import { type KeyboardEvent, useRef } from 'react';
+import type { Vista } from '@/datos/directorio';
+import { colores, fuentes, lavados } from '@/tema/tokens';
 
 const opciones: {
   id: Vista;
@@ -19,36 +12,36 @@ const opciones: {
   encabezado: string;
 }[] = [
   {
-    id: "medicos",
-    titulo: "Médicos",
-    texto: "Especialistas y consultas",
+    id: 'medicos',
+    titulo: 'Médicos',
+    texto: 'Especialistas y consultas',
     icono: Stethoscope,
     lavado: 0,
-    encabezado: "Encuentra a tu médico",
+    encabezado: 'Encuentra a tu médico',
   },
   {
-    id: "clinicas",
-    titulo: "Clínicas",
-    texto: "Centros y sus sedes",
+    id: 'clinicas',
+    titulo: 'Clínicas',
+    texto: 'Centros y sus sedes',
     icono: Hospital,
     lavado: 3,
-    encabezado: "Clínicas y centros médicos",
+    encabezado: 'Clínicas y centros médicos',
   },
   {
-    id: "farmacias",
-    titulo: "Farmacias",
-    texto: "Horarios y cómo llegar",
+    id: 'farmacias',
+    titulo: 'Farmacias',
+    texto: 'Horarios y cómo llegar',
     icono: Pill,
     lavado: 1,
-    encabezado: "Farmacias cerca de ti",
+    encabezado: 'Farmacias cerca de ti',
   },
   {
-    id: "laboratorios",
-    titulo: "Laboratorios",
-    texto: "Análisis y pruebas",
+    id: 'laboratorios',
+    titulo: 'Laboratorios',
+    texto: 'Análisis y pruebas',
     icono: FlaskConical,
     lavado: 2,
-    encabezado: "Laboratorios clínicos",
+    encabezado: 'Laboratorios clínicos',
   },
 ];
 
@@ -76,13 +69,13 @@ export function CabeceraDirectorio({
   // Flechas, Inicio y Fin mueven entre las pestañas (patrón de pestañas de WAI-ARIA).
   const teclas = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const destino =
-      e.key === "ArrowRight" || e.key === "ArrowDown"
+      e.key === 'ArrowRight' || e.key === 'ArrowDown'
         ? (i + 1) % opciones.length
-        : e.key === "ArrowLeft" || e.key === "ArrowUp"
+        : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
           ? (i - 1 + opciones.length) % opciones.length
-          : e.key === "Home"
+          : e.key === 'Home'
             ? 0
-            : e.key === "End"
+            : e.key === 'End'
               ? opciones.length - 1
               : null;
     if (destino === null) return;
@@ -96,18 +89,12 @@ export function CabeceraDirectorio({
       className="cd"
       style={{
         borderRadius: estrecho ? 24 : 32,
-        padding: estrecho ? "26px 16px 16px" : "40px 36px 28px",
-      }}
-    >
+        padding: estrecho ? '26px 16px 16px' : '40px 36px 28px',
+      }}>
       <style>{CSS_CABECERA}</style>
       {/* Decoración: pines que laten sobre una cuadrícula de calles. Solo cuando hay sitio a la derecha del título. */}
       {cuatroColumnas ? (
-        <svg
-          aria-hidden
-          className="cd-mapa"
-          viewBox="0 0 400 220"
-          preserveAspectRatio="xMaxYMid slice"
-        >
+        <svg aria-hidden className="cd-mapa" viewBox="0 0 400 220" preserveAspectRatio="xMaxYMid slice">
           <g stroke="rgba(255,255,255,0.07)" strokeWidth={10} fill="none">
             <path d="M0 70 H400 M0 160 H400 M120 0 V220 M260 0 V220 M340 0 V220" />
           </g>
@@ -135,12 +122,7 @@ export function CabeceraDirectorio({
                 fillOpacity={0.25}
                 style={{ animationDelay: `${i * 0.6}s` }}
               />
-              <circle
-                r={6}
-                fill={lavados[i]}
-                stroke={colores.tinta}
-                strokeWidth={2}
-              />
+              <circle r={6} fill={lavados[i]} stroke={colores.tinta} strokeWidth={2} />
             </g>
           ))}
         </svg>
@@ -148,26 +130,21 @@ export function CabeceraDirectorio({
 
       <div
         style={{
-          position: "relative",
-          display: "flex",
-          flexDirection: "column",
+          position: 'relative',
+          display: 'flex',
+          flexDirection: 'column',
           gap: 10,
           maxWidth: 640,
-        }}
-      >
+        }}>
         <span className="cd-etiqueta">
           <MapPin size={14} color={colores.agua} strokeWidth={2.4} />
           Directorio abierto · sin cuenta
         </span>
-        <h1
-          key={vista}
-          className="cd-titulo"
-          style={{ fontSize: estrecho ? 34 : 48 }}
-        >
+        <h1 key={vista} className="cd-titulo" style={{ fontSize: estrecho ? 34 : 48 }}>
           {actual.encabezado}
         </h1>
         <p className="cd-resumen" aria-live="polite">
-          {resumen || " "}
+          {resumen || ' '}
         </p>
       </div>
 
@@ -178,8 +155,7 @@ export function CabeceraDirectorio({
         style={{
           gridTemplateColumns: `repeat(${cuatroColumnas ? 4 : 2}, minmax(0, 1fr))`,
           marginTop: estrecho ? 20 : 28,
-        }}
-      >
+        }}>
         {opciones.map((o, i) => {
           const activo = o.id === vista;
           const Icono = o.icono;
@@ -193,32 +169,20 @@ export function CabeceraDirectorio({
               role="tab"
               aria-selected={activo}
               tabIndex={activo ? 0 : -1}
-              className={activo ? "cd-opcion cd-activa" : "cd-opcion"}
+              className={activo ? 'cd-opcion cd-activa' : 'cd-opcion'}
               onClick={() => onVista(o.id)}
-              onKeyDown={(e) => teclas(e, i)}
-            >
-              <span
-                className="cd-icono"
-                style={{ background: lavados[o.lavado] }}
-              >
-                <Icono
-                  size={estrecho ? 20 : 24}
-                  color={colores.tinta}
-                  strokeWidth={2}
-                />
+              onKeyDown={(e) => teclas(e, i)}>
+              <span className="cd-icono" style={{ background: lavados[o.lavado] }}>
+                <Icono size={estrecho ? 20 : 24} color={colores.tinta} strokeWidth={2} />
               </span>
               <span
                 style={{
-                  display: "flex",
-                  flexDirection: "column",
+                  display: 'flex',
+                  flexDirection: 'column',
                   gap: 2,
                   minWidth: 0,
-                }}
-              >
-                <span
-                  className="cd-nombre"
-                  style={{ fontSize: estrecho ? 16 : 19 }}
-                >
+                }}>
+                <span className="cd-nombre" style={{ fontSize: estrecho ? 16 : 19 }}>
                   {o.titulo}
                 </span>
                 {!estrecho ? <span className="cd-texto">{o.texto}</span> : null}
