@@ -137,7 +137,11 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
         aria-label="Tipo de profesional"
         aria-orientation={dosColumnas ? 'vertical' : 'horizontal'}
         className={dosColumnas ? undefined : 'pp-tiras'}
-        style={{ display: 'flex', flexDirection: dosColumnas ? 'column' : 'row', gap: 10 }}>
+        style={
+          dosColumnas
+            ? { display: 'flex', flexDirection: 'column', gap: 10 }
+            : { display: 'grid', gridTemplateColumns: estrecho ? 'repeat(2, minmax(0, 1fr))' : 'repeat(4, minmax(0, 1fr))', gap: 8 }
+        }>
         {perfiles.map((p, i) => {
           const esActivo = i === activo;
           const Icono = p.icono;
@@ -155,13 +159,14 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
               tabIndex={esActivo ? 0 : -1}
               onClick={() => elegir(i)}
               onKeyDown={(e) => teclas(e, i)}
-              className={`pp-pestana${esActivo ? ' pp-activa' : ''}`}
-              style={{ flex: dosColumnas ? undefined : '0 0 auto' }}>
+              className={`pp-pestana${esActivo ? ' pp-activa' : ''}`}>
               <span className="pp-icono" style={{ background: lavados[p.lavado] }}>
-                <Icono size={20} color={colores.tinta} strokeWidth={2} />
+                <Icono size={estrecho ? 18 : 20} color={colores.tinta} strokeWidth={2} />
               </span>
               <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-                <span style={{ fontFamily: fuentes.semi, fontSize: 17, color: colores.sobreTinta }}>{p.titulo}</span>
+                <span style={{ fontFamily: fuentes.semi, fontSize: estrecho ? 15 : 17, lineHeight: 1.2, color: colores.sobreTinta }}>
+                  {p.titulo}
+                </span>
                 {dosColumnas ? (
                   <span className="pp-texto" style={{ fontFamily: fuentes.media, fontSize: 14, lineHeight: 1.45 }}>
                     {p.texto}
@@ -411,15 +416,14 @@ function VistaLaboratorio() {
 }
 
 const CSS_PRO = `
-.pp-tiras { overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
-.pp-tiras::-webkit-scrollbar { display: none; }
 .pp-pestana {
   position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: 14px; text-align: left;
   padding: 16px 18px; margin: 0; border-radius: 20px; cursor: pointer; font: inherit;
   background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
   transition: background-color 260ms ease, border-color 260ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.pp-tiras .pp-pestana { align-items: center; padding: 10px 16px 10px 10px; border-radius: 999px; }
+.pp-tiras .pp-pestana { align-items: center; gap: 10px; min-width: 0; min-height: 60px; padding: 8px 10px; border-radius: 18px; }
+.pp-tiras .pp-icono { width: 38px; height: 38px; flex-shrink: 0; }
 .pp-pestana:hover { background: rgba(255,255,255,0.09); }
 .pp-activa { background: rgba(255,255,255,0.13); border-color: ${colores.agua}; }
 .pp-pestana:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }

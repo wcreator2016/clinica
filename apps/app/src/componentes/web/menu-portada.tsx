@@ -33,7 +33,8 @@ export function MenuPortada({
     { etiqueta: 'Para profesionales', ir: () => onSeccion('profesionales') },
     { etiqueta: 'Descargar app', ir: () => onSeccion('app') },
   ];
-  const enlaces = completo ? [...principales, ...secciones] : principales.concat(secciones.slice(0, 1));
+  // En anchos medios no caben todos: primero se va «Cómo funciona», luego quedan solo buscar y el mapa.
+  const enlaces = completo ? [...principales, ...secciones] : ancho >= 1024 ? principales.concat(secciones.slice(0, 1)) : principales;
 
   return (
     <header style={{ padding: estrecho ? '10px 12px 0' : '14px 32px 0', boxSizing: 'border-box', width: '100%' }}>
