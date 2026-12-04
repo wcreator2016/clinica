@@ -14,9 +14,11 @@ export function SelectorPaleta() {
   const actual = paletaGuardada();
   // En pantallas estrechas hay barra inferior: el botón sube para no taparla.
   const abajo = width < 768 ? 84 : 20;
+  // Con barra lateral, a su derecha (la barra ocupa 124 px, o 100 por debajo de 1000).
+  const izquierda = width < 768 ? 20 : width < 1000 ? 108 : 132;
 
   return (
-    <View style={[estilos.ancla, { bottom: abajo }]} pointerEvents="box-none">
+    <View style={[estilos.ancla, { bottom: abajo, left: izquierda }]} pointerEvents="box-none">
       {abierto ? (
         <View style={estilos.panel} accessibilityRole="menu">
           <View style={estilos.cabecera}>

@@ -2,6 +2,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, Plus } from 'lucide-react-native';
 import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { FormularioAcceso } from '@/componentes/acceso';
+import { IlustracionAcceso } from '@/componentes/web/ilustracion-acceso';
 import { Cargando, Pantalla, Texto } from '@/componentes/base';
 import { destinoSeguro } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
@@ -60,6 +61,7 @@ export default function Entrar() {
               Clinic
             </Texto>
           </Pressable>
+          <IlustracionAcceso />
           <View style={{ gap: espacios.md, maxWidth: 420 }}>
             <Texto variante="display" color={colores.sobreTinta} style={{ fontSize: 40, lineHeight: 46 }}>
               Tu médico, tu hora y cómo llegar.
@@ -109,6 +111,8 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
     margin: espacios.md,
     borderRadius: radios.xl,
+    overflow: 'hidden',
+    gap: espacios.lg,
   },
   marca: { flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'flex-start' },
   marcaMovil: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: espacios.sm },
