@@ -1,7 +1,7 @@
-/** Sin el marco del sistema: la presentación y el acceso. */
+/** Sin el marco del sistema: la presentación, el acceso y las páginas para profesionales. */
 export const RUTAS_SIN_MARCO = ['/', '/entrar'];
 
-export const esRutaSinMarco = (ruta: string) => RUTAS_SIN_MARCO.includes(ruta);
+export const esRutaSinMarco = (ruta: string) => RUTAS_SIN_MARCO.includes(ruta) || ruta.startsWith('/profesionales/');
 
 /**
  * Lo personal pide sesión. El directorio, el mapa y las fichas se ven sin cuenta:

@@ -1,4 +1,6 @@
+import { router } from 'expo-router';
 import {
+  ArrowRight,
   Bell,
   Check,
   Clock,
@@ -14,7 +16,9 @@ import {
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { colores, fuentes, lavados } from '@/tema/tokens';
 
-type Perfil = { id: string; icono: LucideIcon; titulo: string; texto: string; lavado: number; Vista: () => React.ReactElement };
+export type TipoProfesional = 'medico' | 'clinica' | 'farmacia' | 'laboratorio';
+
+type Perfil = { id: TipoProfesional; icono: LucideIcon; titulo: string; texto: string; lavado: number; Vista: () => React.ReactElement };
 
 const perfiles: Perfil[] = [
   {
@@ -216,7 +220,29 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
         <div key={perfil.id} aria-hidden style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
           <Vista />
         </div>
+        <button
+          type="button"
+          className="pp-mas"
+          onClick={() => router.push({ pathname: '/profesionales/[tipo]', params: { tipo: perfil.id } })}>
+          Conocer más · {perfil.titulo}
+          <ArrowRight size={16} color={colores.agua} strokeWidth={2.4} />
+        </button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Vista previa animada de un tipo de profesional, para usarla fuera de las pestañas
+ * (por ejemplo, en la página de cada área). Lleva sus propios estilos.
+ */
+export function VistaPrevia({ tipo }: { tipo: TipoProfesional }) {
+  const [reducido] = useState(movimientoReducido);
+  const Vista = perfiles.find((p) => p.id === tipo)!.Vista;
+  return (
+    <div className={reducido ? 'pp pp-quieto' : 'pp'} aria-hidden style={{ display: 'flex', flexDirection: 'column' }}>
+      <style>{CSS_PRO}</style>
+      <Vista />
     </div>
   );
 }
@@ -498,6 +524,16 @@ const CSS_PRO = `
   width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; background: #D4EEDB; display: inline-flex; align-items: center; justify-content: center;
   animation: pp-avatar 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
+
+.pp-mas {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px;
+  margin-top: auto; border: 0; border-radius: 999px; cursor: pointer; font-family: ${fuentes.semi}; font-size: 15px;
+  background: ${colores.tinta}; color: ${colores.sobreTinta};
+  transition: background-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pp-mas:hover { background: ${colores.tintaHover}; transform: translateY(-1px); }
+.pp-mas:active { transform: scale(0.97); }
+.pp-mas:focus-visible { outline: 3px solid ${colores.aguaTexto}; outline-offset: 2px; }
 
 .pp-quieto *, .pp-quieto { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {

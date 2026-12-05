@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Plus, Search } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Boton, Texto } from '@/componentes/base';
 import { BannerPortada } from '@/componentes/web/banner-portada';
@@ -12,6 +12,7 @@ import { MuestraReserva } from '@/componentes/web/muestra-reserva';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, radios, sombras } from '@/tema/tokens';
 
+const SECCIONES: SeccionPortada[] = ['como', 'profesionales', 'app'];
 
 /** Página pública de presentación (web). El sistema está detrás del inicio de sesión. */
 export default function Presentacion() {
@@ -26,6 +27,15 @@ export default function Presentacion() {
   const reducido = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const ir = (s: SeccionPortada) =>
     document.getElementById(s)?.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' });
+
+  // Desde las páginas de cada área se vuelve a una sección concreta (`/?seccion=profesionales`).
+  const { seccion } = useLocalSearchParams<{ seccion?: string }>();
+  useEffect(() => {
+    const s = SECCIONES.find((x) => x === seccion);
+    if (!s) return;
+    const t = setTimeout(() => document.getElementById(s)?.scrollIntoView({ block: 'start' }), 60);
+    return () => clearTimeout(t);
+  }, [seccion]);
 
   return (
     <ScrollView
