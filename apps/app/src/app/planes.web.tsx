@@ -1,11 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowRight, MessageCircle } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
-import { abrirAsistente } from '@/componentes/web/asistente/asistente';
 import { MenuPortada, type SeccionPortada } from '@/componentes/web/menu-portada';
 import { CSS_PAGINA, Encabezado, PiePagina } from '@/componentes/web/pagina-interna';
 import type { TipoProfesional } from '@/componentes/web/para-profesionales';
+import { AyudaPlanes } from '@/componentes/web/planes/ayuda-planes';
 import { Comparativa, CSS_PLANES, SelectorArea, TarjetasPlanes } from '@/componentes/web/planes/planes';
 import { AREAS, esTipoProfesional } from '@/componentes/web/profesionales/contenido';
 import { TitularMascara } from '@/componentes/web/profesionales/titular-mascara';
@@ -79,30 +78,7 @@ export default function PaginaPlanes() {
         </section>
 
         {/* Ayuda para elegir */}
-        <section
-          className="ap-columna ap-seccion ap-oscuro"
-          aria-labelledby="pl-ayuda"
-          style={{ padding: estrecho ? 28 : 48, flexDirection: estrecho ? 'column' : 'row', alignItems: estrecho ? 'flex-start' : 'center', justifyContent: 'space-between' }}>
-          <Encabezado
-            id="pl-ayuda"
-            oscuro
-            titulo="¿No sabes cuál elegir?"
-            texto="Cuéntale al asistente cómo atiendes y te ayudamos a elegir el plan que te conviene."
-          />
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button type="button" className="ap-boton pl-boton-claro" style={{ border: 0 }} onClick={() => abrirAsistente('profesional')}>
-              <MessageCircle size={18} color={colores.tinta} strokeWidth={2.2} />
-              Hablar con el asistente
-            </button>
-            <button
-              type="button"
-              className="ap-boton pl-ver-area"
-              onClick={() => router.push({ pathname: '/profesionales/[tipo]', params: { tipo: area } })}>
-              Ver la página de {AREAS[area].nombre.toLowerCase()}
-              <ArrowRight size={18} color={colores.sobreTinta} strokeWidth={2.2} />
-            </button>
-          </div>
-        </section>
+        <AyudaPlanes area={area} estrecho={estrecho} />
 
         <PiePagina />
       </main>
