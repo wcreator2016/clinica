@@ -116,7 +116,6 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
   };
 
   const perfil = perfiles[activo];
-  const Vista = perfil.Vista;
 
   return (
     <div
@@ -213,12 +212,42 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
             El registro abre muy pronto
           </span>
         </div>
+        {/*
+          Las cuatro vistas (y sus textos) van apiladas en la misma celda: el cuadro mide siempre lo que la más
+          alta y no salta al cambiar de pestaña. Solo se ve y se anima la activa; las demás quedan invisibles y quietas.
+        */}
         {!dosColumnas ? (
-          <span style={{ fontFamily: fuentes.media, fontSize: 15, lineHeight: 1.5, color: colores.tinta2 }}>{perfil.texto}</span>
+          <div style={{ display: 'grid' }}>
+            {perfiles.map((p) => (
+              <span
+                key={p.id}
+                aria-hidden={p.id !== perfil.id}
+                style={{
+                  gridArea: '1 / 1',
+                  visibility: p.id === perfil.id ? 'visible' : 'hidden',
+                  fontFamily: fuentes.media,
+                  fontSize: 15,
+                  lineHeight: 1.5,
+                  color: colores.tinta2,
+                }}>
+                {p.texto}
+              </span>
+            ))}
+          </div>
         ) : null}
-        {/* La vista se monta de nuevo en cada cambio para que su animación empiece desde el principio. */}
-        <div key={perfil.id} aria-hidden style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-          <Vista />
+        <div aria-hidden style={{ flex: 1, display: 'grid' }}>
+          {perfiles.map((p) => {
+            const visible = p.id === perfil.id;
+            return (
+              // La activa se monta de nuevo en cada cambio para que su animación empiece desde el principio.
+              <div
+                key={visible ? `${p.id}-activa` : p.id}
+                className={visible ? undefined : 'pp-quieto'}
+                style={{ gridArea: '1 / 1', display: 'flex', flexDirection: 'column', visibility: visible ? 'visible' : 'hidden' }}>
+                <p.Vista />
+              </div>
+            );
+          })}
         </div>
         <button
           type="button"

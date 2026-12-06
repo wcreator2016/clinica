@@ -2,6 +2,7 @@ import {
   Bell,
   BookUser,
   Building2,
+  ClipboardList,
   CalendarClock,
   CalendarRange,
   Clock,
@@ -16,12 +17,21 @@ import {
   Navigation,
   Pill,
   Search,
+  Send,
+  ShieldCheck,
   Stethoscope,
+  UserRoundCheck,
   Users,
 } from 'lucide-react-native';
 import type { TipoProfesional } from '../para-profesionales';
 
 export interface Beneficio {
+  icono: LucideIcon;
+  titulo: string;
+  texto: string;
+}
+
+export interface Paso {
   icono: LucideIcon;
   titulo: string;
   texto: string;
@@ -46,7 +56,7 @@ export interface AreaProfesional {
   entradilla: string;
   resumen: string;
   beneficios: Beneficio[];
-  pasos: { titulo: string; texto: string }[];
+  pasos: Paso[];
   preguntas: Pregunta[];
   /** Campo propio del formulario: especialidad o nombre del establecimiento. */
   campo: { etiqueta: string; ejemplo: string };
@@ -59,7 +69,7 @@ export interface AreaProfesional {
 const PRECIOS: Pregunta = {
   pregunta: '¿Cuánto cuesta?',
   respuesta:
-    'Los precios se publicarán en la página de planes. Mientras tanto, te los enviamos al responder tu solicitud.',
+    'Los precios se publicarán en la página de planes.',
 };
 
 export const AREAS: Record<TipoProfesional, AreaProfesional> = {
@@ -107,10 +117,10 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
       },
     ],
     pasos: [
-      { titulo: 'Envía tu solicitud', texto: 'Con tus datos y tu especialidad. Te respondemos por correo.' },
-      { titulo: 'Verificamos tu registro', texto: 'Comprobamos tu registro profesional antes de publicar tu perfil.' },
-      { titulo: 'Configura tus horarios', texto: 'Tus consultorios y bloques de horas automáticas o flexibles.' },
-      { titulo: 'Recibe a tus pacientes', texto: 'Reservan desde la web o la app y llegan con la ruta.' },
+      { icono: Send, titulo: 'Envía tu solicitud', texto: 'Con tus datos y tu especialidad. Te respondemos por correo.' },
+      { icono: ShieldCheck, titulo: 'Verificamos tu registro', texto: 'Comprobamos tu registro profesional antes de publicar tu perfil.' },
+      { icono: CalendarClock, titulo: 'Configura tus horarios', texto: 'Tus consultorios y bloques de horas automáticas o flexibles.' },
+      { icono: UserRoundCheck, titulo: 'Recibe a tus pacientes', texto: 'Reservan desde la web o la app y llegan con la ruta.' },
     ],
     preguntas: [
       PRECIOS,
@@ -180,10 +190,10 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
       },
     ],
     pasos: [
-      { titulo: 'Envía tu solicitud', texto: 'Con el nombre de la clínica y la ciudad. Te respondemos por correo.' },
-      { titulo: 'Verificamos la clínica', texto: 'Antes de publicarla en el directorio.' },
-      { titulo: 'Añadimos sedes y médicos', texto: 'Cada sede con su dirección y cada médico con su horario.' },
-      { titulo: 'Apareces en el directorio', texto: 'Los pacientes encuentran tu clínica y reservan.' },
+      { icono: Send, titulo: 'Envía tu solicitud', texto: 'Con el nombre de la clínica y la ciudad. Te respondemos por correo.' },
+      { icono: ShieldCheck, titulo: 'Verificamos la clínica', texto: 'Antes de publicarla en el directorio.' },
+      { icono: Building2, titulo: 'Añadimos sedes y médicos', texto: 'Cada sede con su dirección y cada médico con su horario.' },
+      { icono: Search, titulo: 'Apareces en el directorio', texto: 'Los pacientes encuentran tu clínica y reservan.' },
     ],
     preguntas: [
       PRECIOS,
@@ -248,10 +258,10 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
       },
     ],
     pasos: [
-      { titulo: 'Envía tu solicitud', texto: 'Con el nombre de la farmacia y la ciudad.' },
-      { titulo: 'Verificamos la farmacia', texto: 'Antes de publicarla en el directorio.' },
-      { titulo: 'Completamos tu ficha', texto: 'Dirección, chincheta, horario y contacto.' },
-      { titulo: 'Te encuentran', texto: 'En el directorio, en el mapa y con la ruta.' },
+      { icono: Send, titulo: 'Envía tu solicitud', texto: 'Con el nombre de la farmacia y la ciudad.' },
+      { icono: ShieldCheck, titulo: 'Verificamos la farmacia', texto: 'Antes de publicarla en el directorio.' },
+      { icono: ClipboardList, titulo: 'Completamos tu ficha', texto: 'Dirección, chincheta, horario y contacto.' },
+      { icono: MapPin, titulo: 'Te encuentran', texto: 'En el directorio, en el mapa y con la ruta.' },
     ],
     preguntas: [
       PRECIOS,
@@ -315,10 +325,10 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
       },
     ],
     pasos: [
-      { titulo: 'Envía tu solicitud', texto: 'Con el nombre del laboratorio y la ciudad.' },
-      { titulo: 'Verificamos el laboratorio', texto: 'Antes de publicarlo en el directorio.' },
-      { titulo: 'Completamos tu ficha', texto: 'Dirección, chincheta, horario y contacto.' },
-      { titulo: 'Te encuentran', texto: 'En el directorio, en el mapa y con la ruta.' },
+      { icono: Send, titulo: 'Envía tu solicitud', texto: 'Con el nombre del laboratorio y la ciudad.' },
+      { icono: ShieldCheck, titulo: 'Verificamos el laboratorio', texto: 'Antes de publicarlo en el directorio.' },
+      { icono: ClipboardList, titulo: 'Completamos tu ficha', texto: 'Dirección, chincheta, horario y contacto.' },
+      { icono: MapPin, titulo: 'Te encuentran', texto: 'En el directorio, en el mapa y con la ruta.' },
     ],
     preguntas: [
       PRECIOS,

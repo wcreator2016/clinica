@@ -1,12 +1,12 @@
 import { router, usePathname } from 'expo-router';
 import { ArrowUp, CircleCheck, MessageCircle, Sparkles, X } from 'lucide-react-native';
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { ErrorApi, type Especialidad, pedir } from '@/api/cliente';
 import { esRutaSinMarco } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
 import { colores, fuentes } from '@/tema/tokens';
-import { interpretar, type MotivoContacto, type Opcion, pasos, type Respuesta } from './guion';
+import { type IdPaso, interpretar, type MotivoContacto, type Opcion, pasos, type Respuesta } from './guion';
 
 type Mensaje =
   | { id: number; de: 'usuario'; texto: string }
@@ -18,6 +18,12 @@ const motivos: Record<MotivoContacto, string> = {
   profesional: 'Soy profesional',
   problema: 'Un problema con la web',
 };
+
+const EVENTO_ABRIR = 'clinic:abrir-asistente';
+
+/** Abre el asistente desde cualquier parte de la web, directamente en un paso del guion. */
+export const abrirAsistente = (paso: IdPaso) =>
+  window.dispatchEvent(new CustomEvent<IdPaso>(EVENTO_ABRIR, { detail: paso }));
 
 let siguienteId = 1;
 const nuevoId = () => siguienteId++;
@@ -56,11 +62,15 @@ export function Asistente() {
     setOpciones(r.opciones);
   };
 
-  const abrir = () => {
+  /** Abre el chat; con `paso`, empieza (o sigue) en ese paso en lugar del saludo. */
+  const abrir = (paso?: IdPaso) => {
     setAbierto(true);
-    if (preparado.current) return;
+    if (preparado.current) {
+      if (paso) responder(pasos[paso]);
+      return;
+    }
     preparado.current = true;
-    responder(pasos.inicio);
+    responder(pasos[paso ?? 'inicio']);
     pedir<{ ia: boolean }>('/asistente')
       .then((r) => setIa(r.ia))
       .catch(() => undefined);
@@ -70,6 +80,13 @@ export function Asistente() {
   };
 
   const cerrar = () => setAbierto(false);
+
+  // Otras partes de la web (p. ej. las páginas de profesionales) pueden abrirlo en un paso concreto.
+  const alPedir = useEffectEvent((e: Event) => abrir((e as CustomEvent<IdPaso>).detail));
+  useEffect(() => {
+    window.addEventListener(EVENTO_ABRIR, alPedir);
+    return () => window.removeEventListener(EVENTO_ABRIR, alPedir);
+  }, []);
 
   // Al abrir, el foco va al campo de texto y Escape cierra; al cerrar, vuelve a la burbuja.
   useEffect(() => {
@@ -168,7 +185,7 @@ export function Asistente() {
           style={{ bottom: abajo }}
           aria-label="Abrir el asistente de Clinic"
           aria-haspopup="dialog"
-          onClick={abrir}>
+          onClick={() => abrir()}>
           <span className="as-burbuja-icono">
             <MessageCircle size={22} color={colores.tinta} strokeWidth={2.2} />
           </span>
