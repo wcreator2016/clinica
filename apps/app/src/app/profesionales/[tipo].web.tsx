@@ -1,18 +1,32 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { MessageCircle, Plus, Search } from 'lucide-react-native';
-import { useState } from 'react';
+import { ArrowLeft, ChevronRight, MessageCircle, Search } from 'lucide-react-native';
+import { type ReactNode, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { abrirAsistente } from '@/componentes/web/asistente/asistente';
 import { MenuPortada, type SeccionPortada } from '@/componentes/web/menu-portada';
-import { VistaPrevia } from '@/componentes/web/para-profesionales';
+import { CSS_PAGINA, Encabezado, PiePagina } from '@/componentes/web/pagina-interna';
+import type { TipoProfesional } from '@/componentes/web/para-profesionales';
+import { colorDe } from '@/componentes/web/profesionales/al-entrar';
 import { AREAS, esTipoProfesional } from '@/componentes/web/profesionales/contenido';
 import { GrillaBeneficios } from '@/componentes/web/profesionales/beneficios';
 import { LineaPasos } from '@/componentes/web/profesionales/linea-pasos';
 import { OtrasAreas } from '@/componentes/web/profesionales/otras-areas';
 import { PreguntasFrecuentes } from '@/componentes/web/profesionales/preguntas';
+import { EscenaClinica } from '@/componentes/web/profesionales/escena-clinica';
+import { EscenaFarmacia } from '@/componentes/web/profesionales/escena-farmacia';
+import { EscenaLaboratorio } from '@/componentes/web/profesionales/escena-laboratorio';
+import { EscenaMedico } from '@/componentes/web/profesionales/escena-medico';
 import { TitularMascara } from '@/componentes/web/profesionales/titular-mascara';
 import { useSesion } from '@/sesion/sesion';
-import { colores, fuentes, lavados } from '@/tema/tokens';
+import { colores } from '@/tema/tokens';
+
+/** La escena animada de la portada de cada área. */
+const ESCENAS: Record<TipoProfesional, (p: { estrecho: boolean }) => ReactNode> = {
+  medico: EscenaMedico,
+  clinica: EscenaClinica,
+  farmacia: EscenaFarmacia,
+  laboratorio: EscenaLaboratorio,
+};
 
 /**
  * Página de cada área profesional (solo web): médicos, clínicas, farmacias y laboratorios.
@@ -27,6 +41,7 @@ export default function PaginaProfesional() {
   if (!esTipoProfesional(tipo)) return <Redirect href="/" />;
   const area = AREAS[tipo];
   const Icono = area.icono;
+  const Escena = ESCENAS[tipo];
 
   const estrecho = width < 768;
   const columnas = width >= 980;
@@ -48,37 +63,47 @@ export default function PaginaProfesional() {
       </View>
 
       <main className="ap" style={{ padding: `0 ${margen}px` }}>
-        <style>{CSS_AREA}</style>
+        <style>{CSS_PAGINA}</style>
 
-        {/* Miga de pan */}
-        <nav aria-label="Ruta" className="ap-columna ap-miga">
-          <button type="button" className="ap-enlace" onClick={() => aPortada('profesionales')}>
-            Para profesionales
-          </button>
-          <span aria-hidden>/</span>
-          <span aria-current="page">{area.nombre}</span>
+        {/* Ruta: una pastilla con volver, la sección y el área actual en su color. */}
+        <nav aria-label="Ruta" className="ap-columna ap-ruta-fila">
+          <ol className="ap-ruta">
+            <li>
+              <button
+                type="button"
+                className="ap-ruta-volver"
+                aria-label="Volver a Para profesionales"
+                onClick={() => aPortada('profesionales')}>
+                <ArrowLeft size={18} color={colores.tinta} strokeWidth={2.4} />
+              </button>
+            </li>
+            <li>
+              <button type="button" className="ap-ruta-enlace" onClick={() => aPortada('profesionales')}>
+                Para profesionales
+              </button>
+            </li>
+            <li aria-hidden className="ap-ruta-separador">
+              <ChevronRight size={16} color={colores.lineaFuerte} strokeWidth={2.4} />
+            </li>
+            <li aria-current="page" className="ap-ruta-actual">
+              <span className="ap-icono-mini" style={{ background: colorDe(area.lavado).fondo }}>
+                <Icono size={15} color={colorDe(area.lavado).tono} strokeWidth={2.3} />
+              </span>
+              {area.nombre}
+            </li>
+          </ol>
         </nav>
 
-        {/* Portada del área */}
-        <section
-          className="ap-columna"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: columnas ? '1.15fr 0.85fr' : '1fr',
-            gap: columnas ? 56 : 32,
-            alignItems: 'center',
-            paddingTop: estrecho ? 20 : 36,
-          }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 22, minWidth: 0 }}>
-            <span className="ap-etiqueta">
-              <span className="ap-icono-mini" style={{ background: lavados[area.lavado] }}>
-                <Icono size={16} color={colores.tinta} strokeWidth={2.2} />
-              </span>
-              {area.etiqueta}
-            </span>
-            <TitularMascara texto={area.titular} destacado={area.destacado} tamano={estrecho ? 38 : width < 1180 ? 52 : 62} />
-            <p className="ap-entradilla">{area.entradilla}</p>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        {/* Portada del área: titular centrado y debajo la escena animada de su área. */}
+        <section className="ap-columna" style={{ paddingTop: estrecho ? 20 : 40 }}>
+          <div className="ap-centrado">
+            <div style={{ maxWidth: 940 }}>
+              <TitularMascara texto={area.titular} destacado={area.destacado} tamano={estrecho ? 40 : width < 1180 ? 60 : 76} />
+            </div>
+            <p className="ap-entradilla" style={{ maxWidth: 640 }}>
+              {area.entradilla}
+            </p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
               <button type="button" className="ap-boton ap-primario" onClick={() => abrirAsistente('profesional')}>
                 <MessageCircle size={18} color={colores.sobreTinta} strokeWidth={2.2} />
                 Quiero publicar mi ficha
@@ -89,8 +114,8 @@ export default function PaginaProfesional() {
               </button>
             </div>
           </div>
-          <div className="ap-muestra" style={{ padding: estrecho ? 20 : 28 }}>
-            <VistaPrevia tipo={tipo} />
+          <div style={{ marginTop: estrecho ? 40 : 72 }}>
+            <Escena key={tipo} estrecho={width < 1024} />
           </div>
         </section>
 
@@ -122,100 +147,8 @@ export default function PaginaProfesional() {
           <OtrasAreas actual={tipo} columnas={width >= 900 ? 3 : 1} />
         </section>
 
-        {/* Pie */}
-        <footer className="ap-columna ap-pie">
-          <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span className="ap-logo">
-              <Plus size={16} color={colores.agua} strokeWidth={3} />
-            </span>
-            <span className="ap-h3" style={{ fontSize: 17 }}>
-              Clinic
-            </span>
-          </span>
-          <span className="ap-texto" style={{ fontSize: 14, color: colores.tenue }}>
-            © {new Date().getFullYear()} Clinic · Venezuela
-          </span>
-        </footer>
+        <PiePagina />
       </main>
     </ScrollView>
   );
 }
-
-function Encabezado({ id, titulo, texto, oscuro }: { id: string; titulo: string; texto: string; oscuro?: boolean }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxWidth: 640 }}>
-      <h2 id={id} className="ap-h2" style={{ color: oscuro ? colores.sobreTinta : colores.tinta }}>
-        {titulo}
-      </h2>
-      <p className="ap-texto" style={{ fontSize: 17, color: oscuro ? colores.sobreTintaSuave : colores.tinta2 }}>
-        {texto}
-      </p>
-    </div>
-  );
-}
-
-const CSS_AREA = `
-.ap { display: block; box-sizing: border-box; font-family: ${fuentes.media}; color: ${colores.tinta}; }
-.ap *, .ap *::before, .ap *::after { box-sizing: border-box; }
-.ap-columna { width: 100%; max-width: 1200px; margin: 0 auto; }
-.ap-seccion { margin-top: 96px; display: flex; flex-direction: column; gap: 32px; }
-.ap-miga { display: flex; align-items: center; gap: 8px; padding-top: 24px; font-size: 14px; color: ${colores.tenue}; }
-.ap-miga [aria-current] { color: ${colores.tinta}; font-family: ${fuentes.semi}; }
-.ap-enlace {
-  background: none; border: 0; padding: 12px 0; margin: 0; cursor: pointer; font: inherit; color: ${colores.aguaTexto};
-  text-decoration: underline; text-underline-offset: 3px;
-}
-.ap-enlace:focus-visible, .ap-boton:focus-visible {
-  outline: 3px solid ${colores.aguaTexto}; outline-offset: 2px;
-}
-.ap-etiqueta {
-  display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; padding: 5px 14px 5px 5px; border-radius: 999px;
-  background: ${colores.superficie}; border: 1px solid ${colores.linea}; font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta};
-}
-.ap-icono-mini {
-  width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-}
-.ap-entradilla { margin: 0; max-width: 560px; font-size: 19px; line-height: 30px; color: ${colores.tinta2}; }
-.ap-boton {
-  display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 24px; border-radius: 999px; cursor: pointer;
-  font-family: ${fuentes.semi}; font-size: 16px;
-  transition: background-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.ap-boton:active { transform: scale(0.98); }
-.ap-primario { background: ${colores.tinta}; color: ${colores.sobreTinta}; border: 1px solid ${colores.tinta}; }
-.ap-primario:hover { background: ${colores.tintaHover}; }
-.ap-secundario { background: ${colores.superficie}; color: ${colores.tinta}; border: 1px solid ${colores.lineaFuerte}; }
-.ap-secundario:hover { background: ${colores.superficie2}; }
-.ap-muestra {
-  background: ${colores.superficie}; border-radius: 26px; border: 1px solid ${colores.linea};
-  box-shadow: 0 24px 60px -28px rgba(14,42,71,0.35); min-height: 280px; display: flex; flex-direction: column; justify-content: center;
-}
-.ap-h2 { margin: 0; font-family: ${fuentes.semi}; font-weight: 600; font-size: 34px; line-height: 40px; letter-spacing: -0.4px; }
-.ap-h3 { margin: 0; font-family: ${fuentes.semi}; font-weight: 600; font-size: 18px; line-height: 24px; color: ${colores.tinta}; }
-.ap-texto { margin: 0; font-size: 16px; line-height: 24px; color: ${colores.tinta2}; }
-.ap-tarjeta {
-  background: ${colores.superficie}; border: 1px solid ${colores.linea}; border-radius: 20px; padding: 24px;
-  display: flex; flex-direction: column; gap: 10px;
-}
-.ap-oscuro {
-  border-radius: 26px; background:
-    radial-gradient(520px 320px at 92% 0%, rgba(142,197,255,0.2), transparent 70%),
-    radial-gradient(480px 300px at 0% 100%, rgba(186,164,240,0.16), transparent 70%),
-    ${colores.tinta};
-}
-.ap-pie {
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
-  margin-top: 96px; padding: 24px 0 48px; border-top: 1px solid ${colores.linea};
-}
-.ap-logo {
-  width: 32px; height: 32px; border-radius: 50%; background: ${colores.tinta}; display: inline-flex; align-items: center; justify-content: center;
-}
-@media (max-width: 767px) {
-  .ap-seccion { margin-top: 64px; }
-  .ap-h2 { font-size: 28px; line-height: 34px; }
-  .ap-entradilla { font-size: 17px; line-height: 27px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ap-boton { transition: none; }
-}
-`;

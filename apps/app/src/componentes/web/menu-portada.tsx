@@ -30,7 +30,7 @@ export function MenuPortada({
   ];
   const secciones: Enlace[] = [
     { etiqueta: 'Cómo funciona', ir: () => onSeccion('como') },
-    { etiqueta: 'Para profesionales', ir: () => onSeccion('profesionales') },
+    { etiqueta: 'Planes', ir: () => router.push('/planes') },
     { etiqueta: 'Descargar app', ir: () => onSeccion('app') },
   ];
   // En anchos medios no caben todos: primero se va «Cómo funciona», luego quedan solo buscar y el mapa.
