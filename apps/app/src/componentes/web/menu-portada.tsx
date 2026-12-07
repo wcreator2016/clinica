@@ -1,6 +1,20 @@
 import { router, usePathname } from 'expo-router';
-import { ArrowRight, Gem, LocateFixed, type LucideIcon, Plus, Route, Search, Smartphone, Sparkles, UserRound } from 'lucide-react-native';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  ChevronRight,
+  Gem,
+  LocateFixed,
+  type LucideIcon,
+  Menu,
+  Plus,
+  Route,
+  Search,
+  Smartphone,
+  Sparkles,
+  UserRound,
+  X,
+} from 'lucide-react-native';
+import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
 import { colores, fuentes } from '@/tema/tokens';
 
@@ -50,7 +64,8 @@ export function MenuPortada({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 16,
+          gap: estrecho ? 8 : 16,
+          position: 'relative',
           padding: estrecho ? '8px 8px 8px 10px' : '10px 10px 10px 14px',
           borderRadius: 999,
         }}>
@@ -77,27 +92,128 @@ export function MenuPortada({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           {conSesion ? (
-            <BotonCta texto="Ir a mi cuenta" onClick={() => router.push('/buscar')} />
+            <BotonCta texto={estrecho ? 'Mi cuenta' : 'Ir a mi cuenta'} compacto={estrecho} onClick={() => router.push('/buscar')} />
           ) : estrecho ? (
-            <>
-              <button
-                type="button"
-                className="mp-icono"
-                aria-label="Buscar médicos"
-                onClick={() => router.push('/buscar')}>
-                <Search size={19} color={colores.tinta} strokeWidth={2.2} />
-              </button>
-              <BotonCta texto="Entrar" compacto onClick={() => router.push('/entrar')} />
-            </>
+            <BotonCta texto="Entrar" compacto onClick={() => router.push('/entrar')} />
           ) : (
             <>
               <BotonEntrar onClick={() => router.push('/entrar')} />
               <BotonCta texto="Crear cuenta" onClick={() => router.push({ pathname: '/entrar', params: { modo: 'crear' } })} />
             </>
           )}
+          {/* Lo que no cabe en la barra (en el teléfono, todo) va en un panel que se abre con «Menú». */}
+          {completo ? null : (
+            <MenuDesplegable enlaces={[...principales, ...secciones]} conSesion={conSesion} estrecho={estrecho} />
+          )}
         </div>
       </nav>
     </header>
+  );
+}
+
+/**
+ * Menú para pantallas donde no caben todos los enlaces (sobre todo el navegador del teléfono): un botón
+ * redondo que abre un panel bajo la barra con todos los enlaces, cada uno con su icono de color, y el
+ * acceso a la cuenta. Se cierra al elegir, con Escape, al tocar fuera o con el mismo botón.
+ */
+function MenuDesplegable({ enlaces, conSesion, estrecho }: { enlaces: Enlace[]; conSesion: boolean; estrecho: boolean }) {
+  const [abierto, setAbierto] = useState(false);
+  const ruta = usePathname();
+  const id = useId();
+  const caja = useRef<HTMLDivElement>(null);
+  const boton = useRef<HTMLButtonElement>(null);
+  const opciones = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // Al abrir, el foco pasa al primer enlace; tocar fuera lo cierra.
+  useEffect(() => {
+    if (!abierto) return;
+    opciones.current[0]?.focus();
+    const fuera = (e: PointerEvent) => {
+      if (!caja.current?.contains(e.target as Node)) setAbierto(false);
+    };
+    document.addEventListener('pointerdown', fuera);
+    return () => document.removeEventListener('pointerdown', fuera);
+  }, [abierto]);
+
+  const cerrar = (devolverFoco: boolean) => {
+    setAbierto(false);
+    if (devolverFoco) boton.current?.focus();
+  };
+
+  const teclas = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      cerrar(true);
+      return;
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const lista = opciones.current.filter((o): o is HTMLButtonElement => Boolean(o));
+    const actual = lista.indexOf(document.activeElement as HTMLButtonElement);
+    if (actual < 0) return;
+    e.preventDefault();
+    lista[(actual + (e.key === 'ArrowDown' ? 1 : -1) + lista.length) % lista.length]?.focus();
+  };
+
+  const elegir = (ir: () => void) => {
+    setAbierto(false);
+    ir();
+  };
+
+  const registrar = (b: HTMLButtonElement | null, i: number) => {
+    opciones.current[i] = b;
+  };
+
+  return (
+    <div ref={caja} onKeyDown={teclas}>
+      <button
+        ref={boton}
+        type="button"
+        className={`mp-icono mp-menu-boton${abierto ? ' mp-menu-abierto' : ''}`}
+        aria-label={abierto ? 'Cerrar menú' : 'Abrir menú'}
+        aria-expanded={abierto}
+        aria-controls={id}
+        onClick={() => setAbierto((a) => !a)}>
+        {abierto ? <X size={20} color={colores.sobreTinta} strokeWidth={2.4} /> : <Menu size={20} color={colores.tinta} strokeWidth={2.4} />}
+      </button>
+      {abierto ? (
+        <div id={id} className="mp-panel" style={{ left: estrecho ? 0 : 'auto', width: estrecho ? '100%' : 340 }}>
+          <ul className="mp-panel-lista">
+            {enlaces.map(({ etiqueta, icono: Icono, color, ruta: destino, ir }, i) => {
+              const { fondo, tono } = colorDe(color);
+              const actual = destino !== undefined && destino === ruta;
+              return (
+                <li key={etiqueta} className="mp-panel-fila" style={{ animationDelay: `${i * 35}ms` }}>
+                  <button
+                    ref={(b) => registrar(b, i)}
+                    type="button"
+                    className={`mp-panel-enlace${actual ? ' mp-panel-actual' : ''}`}
+                    aria-current={actual ? 'page' : undefined}
+                    onClick={() => elegir(ir)}>
+                    <span className="mp-panel-icono" style={{ background: fondo }}>
+                      <Icono size={18} color={tono} strokeWidth={2.3} />
+                    </span>
+                    <span style={{ flex: 1 }}>{etiqueta}</span>
+                    <ChevronRight size={18} color={colores.tenue} strokeWidth={2.2} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {/* En el teléfono «Crear cuenta» no cabe en la barra; en anchos medios ya está a la vista. */}
+          {conSesion || !estrecho ? null : (
+            <div className="mp-panel-pie">
+              <button
+                ref={(b) => registrar(b, enlaces.length)}
+                type="button"
+                className="mp-panel-cuenta"
+                onClick={() => elegir(() => router.push({ pathname: '/entrar', params: { modo: 'crear' } }))}>
+                Crear cuenta
+              </button>
+            </div>
+          )}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -327,8 +443,36 @@ const CSS_MENU = `
 .mp-marca:focus-visible, .mp-enlace:focus-visible, .mp-icono:focus-visible {
   outline: 3px solid ${colores.aguaTexto}; outline-offset: 2px;
 }
+.mp-menu-boton { transition: background-color 200ms ease, transform 200ms ease; }
+.mp-menu-boton:active { transform: scale(0.94); }
+.mp-menu-abierto { background: ${colores.tinta}; }
+.mp-panel {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; box-sizing: border-box; padding: 8px; border-radius: 28px;
+  background: ${colores.superficie}; border: 1px solid ${colores.linea};
+  box-shadow: 0 30px 60px -24px rgba(14, 42, 71, 0.45);
+  transform-origin: top right; animation: mp-panel-entrar 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes mp-panel-entrar { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
+.mp-panel-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.mp-panel-fila { animation: mp-fila-entrar 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes mp-fila-entrar { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.mp-panel-enlace {
+  width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 12px 0 8px; border: 0; border-radius: 20px;
+  background: transparent; cursor: pointer; font: inherit; font-family: ${fuentes.semi}; font-size: 16px; color: ${colores.tinta}; text-align: left;
+  transition: background-color 160ms ease;
+}
+.mp-panel-enlace:hover, .mp-panel-enlace:focus-visible { background: ${colores.superficie2}; }
+.mp-panel-enlace:focus-visible, .mp-panel-cuenta:focus-visible { outline: 3px solid ${colores.aguaTexto}; outline-offset: -3px; }
+.mp-panel-actual { background: ${colores.aguaSuave}; }
+.mp-panel-icono { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.mp-panel-pie { margin-top: 6px; padding: 8px 4px 4px; border-top: 1px solid ${colores.linea}; }
+.mp-panel-cuenta {
+  width: 100%; min-height: 50px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-family: ${fuentes.semi}; font-size: 16px;
+  color: ${colores.sobreTinta}; background: linear-gradient(135deg, #183E66, ${colores.tinta} 60%);
+}
 @media (prefers-reduced-motion: reduce) {
-  .mp-barra, .mp-enlace, .mp-enlace-icono, .mp-pastilla { transition: none; }
+  .mp-panel, .mp-panel-fila { animation: none; }
+  .mp-barra, .mp-enlace, .mp-enlace-icono, .mp-pastilla, .mp-menu-boton, .mp-panel-enlace { transition: none; }
   .mp-enlace-activo .mp-enlace-icono { transform: none; }
 }
 ` + CSS_BOTONES_MENU;
