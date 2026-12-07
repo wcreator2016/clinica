@@ -1,5 +1,5 @@
 import { router, usePathname } from 'expo-router';
-import { ArrowRight, Gem, type LucideIcon, Map, Plus, Route, Search, Smartphone, Sparkles, UserRound } from 'lucide-react-native';
+import { ArrowRight, Gem, LocateFixed, type LucideIcon, Plus, Route, Search, Smartphone, Sparkles, UserRound } from 'lucide-react-native';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
 import { colores, fuentes } from '@/tema/tokens';
@@ -27,15 +27,15 @@ export function MenuPortada({
   const completo = ancho >= 1180;
 
   const principales: Enlace[] = [
-    { etiqueta: 'Buscar médicos', icono: Search, color: 0, ruta: '/buscar', ir: () => router.push('/buscar') },
-    { etiqueta: 'Mapa', icono: Map, color: 1, ruta: '/mapa', ir: () => router.push('/mapa') },
+    { etiqueta: 'Directorio', icono: Search, color: 0, ruta: '/buscar', ir: () => router.push('/buscar') },
+    { etiqueta: 'Cerca de mí', icono: LocateFixed, color: 1, ruta: '/mapa', ir: () => router.push('/mapa') },
   ];
   const secciones: Enlace[] = [
     { etiqueta: 'Cómo funciona', icono: Route, color: 2, ir: () => onSeccion('como') },
     { etiqueta: 'Planes', icono: Gem, color: 3, ruta: '/planes', ir: () => router.push('/planes') },
     { etiqueta: 'Descargar app', icono: Smartphone, color: 4, ir: () => onSeccion('app') },
   ];
-  // En anchos medios no caben todos: primero se va «Cómo funciona», luego quedan solo buscar y el mapa.
+  // En anchos medios no caben todos: primero se va «Cómo funciona», luego quedan solo el directorio y «Cerca de mí».
   const enlaces = completo ? [...principales, ...secciones] : ancho >= 1024 ? principales.concat(secciones.slice(0, 1)) : principales;
 
   return (
@@ -108,7 +108,7 @@ export function MenuPortada({
 
 /**
  * Los enlaces del menú dentro de una cápsula, con una pastilla blanca que se desliza hasta el enlace
- * bajo el ratón (o con el foco) y descansa en la página actual, o en «Buscar médicos» en la portada.
+ * bajo el ratón (o con el foco) y descansa en la página actual, o en «Directorio» en la portada.
  * Cada enlace lleva su icono en su color de Océano, que salta al llegar la pastilla.
  */
 function Enlaces({ enlaces }: { enlaces: Enlace[] }) {

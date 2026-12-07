@@ -1,5 +1,5 @@
 import { router, usePathname } from 'expo-router';
-import { Bell, CalendarDays, CalendarPlus, CalendarRange, Inbox, Map, Stethoscope, UserRound } from 'lucide-react-native';
+import { Bell, CalendarDays, CalendarPlus, CalendarRange, Inbox, LocateFixed, Stethoscope, UserRound } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { rutaActual } from '@/sesion/rutas';
@@ -15,7 +15,7 @@ const todos: (Destino & { solo?: 'medico' | 'noMedico' })[] = [
     icono: Stethoscope,
     activoSi: (p) => p.startsWith('/buscar') || p.startsWith('/medico') || p.startsWith('/clinica') || p.startsWith('/lugar'),
   },
-  { ruta: '/mapa', etiqueta: 'Mapa', icono: Map, activoSi: (p) => p.startsWith('/mapa'), solo: 'noMedico' },
+  { ruta: '/mapa', etiqueta: 'Cerca de mí', icono: LocateFixed, activoSi: (p) => p.startsWith('/mapa'), solo: 'noMedico' },
   { ruta: '/agenda', etiqueta: 'Agenda', icono: CalendarRange, activoSi: (p) => p.startsWith('/agenda'), solo: 'medico' },
   { ruta: '/citas', etiqueta: 'Mis citas', icono: CalendarDays, activoSi: (p) => p.startsWith('/citas'), solo: 'noMedico' },
   {
