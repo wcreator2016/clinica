@@ -86,29 +86,48 @@ export function AyudaPlanes({ area, estrecho }: { area: TipoProfesional; estrech
             <span className="ay-chat-estado">En línea</span>
           </span>
         </div>
-        <div key={`${area}-${vuelta}`} className="ay-mensajes">
-          <span className="ay-burbuja ay-suya ay-entra" style={t(T.hola)}>
-            ¿Cómo atiendes hoy?
-          </span>
-          <span className="ay-burbuja ay-mia ay-entra" style={t(T.pregunta)}>
-            {charla.pregunta}
-          </span>
+        {/* El alto lo fija una copia invisible de la conversación más larga de todas las áreas; la
+            animada va encima, así el bloque nunca crece mientras aparecen los mensajes. */}
+        <div className="ay-pila">
+          {(Object.keys(CHARLA) as TipoProfesional[]).map((a) => (
+            <Mensajes key={a} charla={CHARLA[a]} fantasma />
+          ))}
+          <Mensajes key={`${area}-${vuelta}`} charla={charla} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Los mensajes de la conversación. La versión `fantasma` no se ve: solo reserva el alto. */
+function Mensajes({ charla, fantasma }: { charla: { pregunta: string; porque: string }; fantasma?: boolean }) {
+  const entra = fantasma ? '' : ' ay-entra';
+  return (
+    <div className={`ay-mensajes${fantasma ? ' ay-fantasma' : ''}`}>
+      <span className={`ay-burbuja ay-suya${entra}`} style={t(T.hola)}>
+        ¿Cómo atiendes hoy?
+      </span>
+      <span className={`ay-burbuja ay-mia${entra}`} style={t(T.pregunta)}>
+        {charla.pregunta}
+      </span>
+      <span className="ay-hueco">
+        {!fantasma ? (
           <span className="ay-escribe" style={t(T.escribe)}>
             <span />
             <span />
             <span />
           </span>
-          <span className="ay-burbuja ay-suya ay-recomienda ay-entra" style={t(T.respuesta)}>
-            Te conviene
-            <span className="ay-plan">
-              <Zap size={14} color={colores.tinta} strokeWidth={2.6} />
-              {PLANES[RECOMENDADO].nombre}
-            </span>
-            <span className="ay-porque">{charla.porque}</span>
+        ) : null}
+        <span className={`ay-burbuja ay-suya ay-recomienda${entra}`} style={t(T.respuesta)}>
+          Te conviene
+          <span className="ay-plan">
+            <Zap size={14} color={colores.tinta} strokeWidth={2.6} />
+            {PLANES[RECOMENDADO].nombre}
           </span>
-        </div>
-      </div>
-    </section>
+          <span className="ay-porque">{charla.porque}</span>
+        </span>
+      </span>
+    </div>
   );
 }
 
@@ -181,8 +200,14 @@ const CSS_AYUDA = `
 .ay-chat-nombre { font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.sobreTinta}; }
 .ay-chat-estado { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: ${colores.sobreTintaSuave}; }
 .ay-chat-estado::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #6FD3A0; }
-.ay-mensajes { display: flex; flex-direction: column; gap: 10px; min-height: 236px; }
-.ay-burbuja { max-width: 86%; padding: 11px 15px; font-size: 14px; line-height: 20px; border-radius: 18px; }
+.ay-pila { display: grid; }
+.ay-pila > * { grid-area: 1 / 1; }
+.ay-fantasma { visibility: hidden; }
+.ay-mensajes { display: flex; flex-direction: column; justify-content: flex-start; gap: 10px; }
+/* Hueco de la respuesta: los puntos «escribiendo» ocupan el mismo sitio, sin empujar nada. */
+.ay-hueco { position: relative; align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; }
+.ay-hueco > .ay-burbuja { box-sizing: border-box; max-width: 86%; }
+.ay-burbuja { box-sizing: border-box; max-width: 86%; padding: 11px 15px; font-size: 14px; line-height: 20px; border-radius: 18px; }
 .ay-suya { align-self: flex-start; background: rgba(255,255,255,0.1); color: ${colores.sobreTinta}; border-bottom-left-radius: 6px; }
 .ay-mia { align-self: flex-end; background: ${colores.sobreTinta}; color: ${colores.tinta}; border-bottom-right-radius: 6px; }
 .ay-recomienda { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
@@ -200,15 +225,11 @@ const CSS_AYUDA = `
 .ay-visible .ay-recomienda { animation: ay-aparece 460ms ${CURVA} var(--em-t) both, ay-brillo 1600ms ease-out calc(var(--em-t) + 300ms) 1; }
 @keyframes ay-brillo { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ay-vivo) 50%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
 .ay-escribe {
-  align-self: flex-start; display: inline-flex; gap: 4px; padding: 12px 14px; border-radius: 18px; border-bottom-left-radius: 6px;
-  background: rgba(255,255,255,0.1); opacity: 0; height: 0; padding-top: 0; padding-bottom: 0; overflow: hidden;
+  position: absolute; left: 0; top: 0; display: inline-flex; gap: 4px; padding: 12px 14px; border-radius: 18px; border-bottom-left-radius: 6px;
+  background: rgba(255,255,255,0.1); opacity: 0;
 }
 .ay-visible .ay-escribe { animation: ay-escribiendo 1000ms ease var(--em-t) both; }
-@keyframes ay-escribiendo {
-  0% { opacity: 0; height: 0; padding-top: 0; padding-bottom: 0; }
-  12%, 88% { opacity: 1; height: 32px; padding-top: 12px; padding-bottom: 12px; }
-  100% { opacity: 0; height: 0; padding-top: 0; padding-bottom: 0; margin-bottom: -10px; }
-}
+@keyframes ay-escribiendo { 0% { opacity: 0; } 15%, 85% { opacity: 1; } 100% { opacity: 0; } }
 .ay-escribe > span { width: 7px; height: 7px; border-radius: 50%; background: ${colores.sobreTintaSuave}; }
 .ay-visible .ay-escribe > span { animation: ay-punto 900ms ease-in-out infinite; }
 .ay-escribe > span:nth-child(2) { animation-delay: 150ms !important; }

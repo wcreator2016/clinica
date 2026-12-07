@@ -1,10 +1,12 @@
-import { router } from 'expo-router';
-import { ArrowRight, type LucideIcon, Map, Plus, Search } from 'lucide-react-native';
+import { router, usePathname } from 'expo-router';
+import { ArrowRight, Gem, type LucideIcon, Map, Plus, Route, Search, Smartphone, Sparkles, UserRound } from 'lucide-react-native';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { colorDe } from '@/componentes/web/profesionales/al-entrar';
 import { colores, fuentes } from '@/tema/tokens';
 
 export type SeccionPortada = 'como' | 'profesionales' | 'app';
 
-type Enlace = { etiqueta: string; icono?: LucideIcon; ir: () => void };
+type Enlace = { etiqueta: string; icono: LucideIcon; color: number; ruta?: string; ir: () => void };
 
 /**
  * Menú de la presentación (solo web): una barra flotante con desenfoque que se queda arriba al desplazar.
@@ -25,13 +27,13 @@ export function MenuPortada({
   const completo = ancho >= 1180;
 
   const principales: Enlace[] = [
-    { etiqueta: 'Buscar médicos', icono: Search, ir: () => router.push('/buscar') },
-    { etiqueta: 'Mapa', icono: Map, ir: () => router.push('/mapa') },
+    { etiqueta: 'Buscar médicos', icono: Search, color: 0, ruta: '/buscar', ir: () => router.push('/buscar') },
+    { etiqueta: 'Mapa', icono: Map, color: 1, ruta: '/mapa', ir: () => router.push('/mapa') },
   ];
   const secciones: Enlace[] = [
-    { etiqueta: 'Cómo funciona', ir: () => onSeccion('como') },
-    { etiqueta: 'Planes', ir: () => router.push('/planes') },
-    { etiqueta: 'Descargar app', ir: () => onSeccion('app') },
+    { etiqueta: 'Cómo funciona', icono: Route, color: 2, ir: () => onSeccion('como') },
+    { etiqueta: 'Planes', icono: Gem, color: 3, ruta: '/planes', ir: () => router.push('/planes') },
+    { etiqueta: 'Descargar app', icono: Smartphone, color: 4, ir: () => onSeccion('app') },
   ];
   // En anchos medios no caben todos: primero se va «Cómo funciona», luego quedan solo buscar y el mapa.
   const enlaces = completo ? [...principales, ...secciones] : ancho >= 1024 ? principales.concat(secciones.slice(0, 1)) : principales;
@@ -71,28 +73,11 @@ export function MenuPortada({
           </span>
         </button>
 
-        {!estrecho ? (
-          <ul style={{ display: 'flex', alignItems: 'center', gap: 4, listStyle: 'none', margin: 0, padding: 0 }}>
-            {enlaces.map(({ etiqueta, icono: Icono, ir }, i) => (
-              <li key={etiqueta}>
-                <button
-                  type="button"
-                  className={i === 0 ? 'mp-enlace mp-destacado mp-principal' : Icono ? 'mp-enlace mp-destacado' : 'mp-enlace'}
-                  onClick={ir}>
-                  {Icono ? <Icono size={16} color={colores.aguaTexto} strokeWidth={2.2} /> : null}
-                  {etiqueta}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        {!estrecho ? <Enlaces enlaces={enlaces} /> : null}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           {conSesion ? (
-            <button type="button" className="mp-cta" onClick={() => router.push('/buscar')}>
-              Ir a mi cuenta
-              <ArrowRight size={16} color={colores.agua} strokeWidth={2.4} />
-            </button>
+            <BotonCta texto="Ir a mi cuenta" onClick={() => router.push('/buscar')} />
           ) : estrecho ? (
             <>
               <button
@@ -102,27 +87,105 @@ export function MenuPortada({
                 onClick={() => router.push('/buscar')}>
                 <Search size={19} color={colores.tinta} strokeWidth={2.2} />
               </button>
-              <button type="button" className="mp-cta" onClick={() => router.push('/entrar')}>
-                Entrar
-              </button>
+              <BotonCta texto="Entrar" compacto onClick={() => router.push('/entrar')} />
             </>
           ) : (
             <>
-              <button type="button" className="mp-enlace" onClick={() => router.push('/entrar')}>
-                Iniciar sesión
+              <button type="button" className="mp-entrar" onClick={() => router.push('/entrar')}>
+                <span className="mp-entrar-icono" aria-hidden>
+                  <UserRound size={16} color={colores.aguaTexto} strokeWidth={2.4} />
+                </span>
+                <span className="mp-entrar-texto">Iniciar sesión</span>
               </button>
-              <button
-                type="button"
-                className="mp-cta"
-                onClick={() => router.push({ pathname: '/entrar', params: { modo: 'crear' } })}>
-                Crear cuenta
-                <ArrowRight size={16} color={colores.agua} strokeWidth={2.4} />
-              </button>
+              <BotonCta texto="Crear cuenta" onClick={() => router.push({ pathname: '/entrar', params: { modo: 'crear' } })} />
             </>
           )}
         </div>
       </nav>
     </header>
+  );
+}
+
+/**
+ * Los enlaces del menú dentro de una cápsula, con una pastilla blanca que se desliza hasta el enlace
+ * bajo el ratón (o con el foco) y descansa en la página actual, o en «Buscar médicos» en la portada.
+ * Cada enlace lleva su icono en su color de Océano, que salta al llegar la pastilla.
+ */
+function Enlaces({ enlaces }: { enlaces: Enlace[] }) {
+  const ruta = usePathname();
+  const botones = useRef<(HTMLButtonElement | null)[]>([]);
+  const [posiciones, setPosiciones] = useState<{ left: number; width: number }[]>([]);
+  const [encima, setEncima] = useState<number | null>(null);
+  const activo = Math.max(0, enlaces.findIndex((e) => e.ruta === ruta));
+  const destino = encima ?? activo;
+  const pastilla = posiciones[destino];
+
+  // Mide cada enlace (y vuelve a medir si cambia su ancho, por ejemplo al cargar la fuente).
+  useEffect(() => {
+    const medir = () =>
+      setPosiciones(botones.current.map((b) => ({ left: b?.offsetLeft ?? 0, width: b?.offsetWidth ?? 0 })));
+    medir();
+    const observador = new ResizeObserver(medir);
+    botones.current.forEach((b) => b && observador.observe(b));
+    return () => observador.disconnect();
+  }, [enlaces.length]);
+
+  return (
+    <ul className="mp-enlaces" onPointerLeave={() => setEncima(null)}>
+      {pastilla ? (
+        <li
+          aria-hidden
+          className="mp-pastilla"
+          style={{ transform: `translateX(${pastilla.left}px)`, width: pastilla.width, '--mp-tono': colorDe(enlaces[destino].color).tono } as CSSProperties}
+        />
+      ) : null}
+      {enlaces.map(({ etiqueta, icono: Icono, color, ir }, i) => {
+        const { fondo, tono } = colorDe(color);
+        return (
+          <li key={etiqueta}>
+            <button
+              ref={(b) => {
+                botones.current[i] = b;
+              }}
+              type="button"
+              aria-current={i === activo && enlaces[i].ruta === ruta ? 'page' : undefined}
+              className={`mp-enlace${i === destino ? ' mp-enlace-activo' : ''}`}
+              style={{ '--mp-fondo': fondo, '--mp-tono': tono } as CSSProperties}
+              onPointerEnter={() => setEncima(i)}
+              onFocus={() => setEncima(i)}
+              onBlur={() => setEncima(null)}
+              onClick={ir}>
+              <span className="mp-enlace-icono">
+                <Icono size={15} color={tono} strokeWidth={2.3} />
+              </span>
+              {etiqueta}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * El botón más llamativo de la web: un degradado vivo (azul, violeta y verde de Océano) que fluye
+ * despacio, un destello que lo cruza, un halo que late y una flecha que se releva al pasar el ratón.
+ */
+function BotonCta({ texto, onClick, compacto }: { texto: string; onClick: () => void; compacto?: boolean }) {
+  return (
+    <button type="button" className={`mp-cta${compacto ? ' mp-cta-compacto' : ''}`} onClick={onClick}>
+      <span className="mp-cta-brillo" aria-hidden />
+      {!compacto ? (
+        <span className="mp-cta-chispa" aria-hidden>
+          <Sparkles size={15} color={colores.tinta} strokeWidth={2.4} />
+        </span>
+      ) : null}
+      <span className="mp-cta-texto">{texto}</span>
+      <span className="mp-cta-flecha" aria-hidden>
+        <ArrowRight className="mp-cta-flecha-1" size={15} color={colores.sobreTinta} strokeWidth={2.6} />
+        <ArrowRight className="mp-cta-flecha-2" size={15} color={colores.sobreTinta} strokeWidth={2.6} />
+      </span>
+    </button>
   );
 }
 
@@ -144,31 +207,99 @@ const CSS_MENU = `
   display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; font: inherit; white-space: nowrap;
 }
 .mp-marca { background: transparent; padding: 0 6px 0 0; gap: 10px; }
-.mp-enlace {
-  min-height: 44px; padding: 0 14px; border-radius: 999px; background: transparent;
-  font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.tinta2};
-  transition: background-color 180ms ease, color 180ms ease;
+/* Enlaces: cápsula con una pastilla blanca que se desliza bajo el ratón. */
+.mp-enlaces {
+  position: relative; display: flex; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 4px;
+  border-radius: 999px; background: color-mix(in srgb, ${colores.superficie2} 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, ${colores.linea} 70%, transparent);
 }
-.mp-enlace:hover { background: ${colores.aguaSuave}; color: ${colores.tinta}; }
-.mp-destacado { color: ${colores.tinta}; }
-.mp-principal { background: ${colores.aguaSuave}; box-shadow: inset 0 0 0 1px ${colores.aguaBorde}; }
-.mp-principal:hover { background: ${colores.aguaBorde}; }
+.mp-pastilla {
+  position: absolute; left: 0; top: 4px; bottom: 4px; border-radius: 999px; pointer-events: none;
+  background: ${colores.superficie};
+  box-shadow: 0 6px 16px -8px rgba(14,42,71,0.35), inset 0 0 0 1px color-mix(in srgb, var(--mp-tono) 22%, transparent), inset 0 -2px 0 color-mix(in srgb, var(--mp-tono) 55%, transparent);
+  transition: transform 460ms cubic-bezier(0.34, 1.3, 0.64, 1), width 460ms cubic-bezier(0.34, 1.3, 0.64, 1), box-shadow 300ms ease;
+}
+.mp-enlace {
+  position: relative; z-index: 1; min-height: 40px; padding: 0 14px 0 6px; border-radius: 999px; background: transparent; gap: 7px;
+  font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta2};
+  transition: color 200ms ease;
+}
+.mp-enlace-icono {
+  width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; transition: background-color 260ms ease, transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mp-enlace-activo { color: ${colores.tinta}; }
+.mp-enlace-activo .mp-enlace-icono { background: var(--mp-fondo); transform: rotate(-10deg) scale(1.06); }
 .mp-icono {
   width: 44px; height: 44px; justify-content: center; border-radius: 50%; background: ${colores.aguaSuave};
 }
+/* «Crear cuenta»: degradado vivo que fluye, destello, halo que late y flecha que se releva. */
 .mp-cta {
-  min-height: 44px; padding: 0 18px; border-radius: 999px; background: ${colores.tinta};
-  font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.sobreTinta};
-  box-shadow: 0 8px 18px -10px ${colores.tinta};
-  transition: background-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative; isolation: isolate; overflow: hidden; min-height: 48px; padding: 0 5px 0 6px; gap: 9px; border-radius: 999px;
+  font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.tinta};
+  background: linear-gradient(110deg, #8EC5FF, #B9A2FF 30%, #6FD3A0 55%, #8EC5FF 80%, #B9A2FF) 0 0 / 300% 100%;
+  box-shadow: 0 10px 24px -10px rgba(100,71,192,0.55), inset 0 1px 0 rgba(255,255,255,0.6);
+  animation: mp-fluir 7s linear infinite, mp-halo 2.8s ease-out 1s infinite;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.mp-cta:hover { background: ${colores.tintaHover}; transform: translateY(-1px); }
+@keyframes mp-fluir { to { background-position: 150% 0; } }
+@keyframes mp-halo {
+  0% { box-shadow: 0 10px 24px -10px rgba(100,71,192,0.55), inset 0 1px 0 rgba(255,255,255,0.6), 0 0 0 0 rgba(185,162,255,0.55); }
+  70%, 100% { box-shadow: 0 10px 24px -10px rgba(100,71,192,0.55), inset 0 1px 0 rgba(255,255,255,0.6), 0 0 0 10px rgba(185,162,255,0); }
+}
+.mp-cta-brillo {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.75) 50%, transparent 65%);
+  transform: translateX(-120%); animation: mp-destello 4s ease-in-out 1.5s infinite;
+}
+@keyframes mp-destello { 0% { transform: translateX(-120%); } 28%, 100% { transform: translateX(120%); } }
+.mp-cta-chispa {
+  width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.55); animation: mp-chispa 2.8s ease-in-out infinite;
+}
+@keyframes mp-chispa { 0%, 100% { transform: rotate(0) scale(1); } 50% { transform: rotate(18deg) scale(1.1); } }
+.mp-cta-texto { padding: 0 2px; }
+.mp-cta-flecha {
+  position: relative; overflow: hidden; width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: ${colores.tinta}; box-shadow: 0 4px 10px -4px rgba(14,42,71,0.6);
+}
+.mp-cta-flecha > * { position: absolute; transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1); }
+.mp-cta-flecha-2 { transform: translateX(-30px); }
+.mp-cta:hover { transform: translateY(-2px) scale(1.02); }
+.mp-cta:hover .mp-cta-flecha-1 { transform: translateX(30px); }
+.mp-cta:hover .mp-cta-flecha-2 { transform: none; }
 .mp-cta:active { transform: scale(0.97); }
+.mp-cta-compacto { min-height: 44px; padding: 0 4px 0 16px; }
+.mp-cta-compacto .mp-cta-flecha { width: 36px; height: 36px; }
+
+/* «Iniciar sesión»: un avatar que salta y un subrayado que se dibuja al pasar el ratón. */
+.mp-entrar {
+  display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 14px 0 6px; border: 0; border-radius: 999px; cursor: pointer;
+  background: transparent; font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.tinta}; white-space: nowrap;
+  transition: background-color 200ms ease;
+}
+.mp-entrar-icono {
+  width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: ${colores.aguaSuave}; box-shadow: inset 0 0 0 1px ${colores.aguaBorde};
+  transition: transform 460ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 200ms ease;
+}
+.mp-entrar-texto {
+  background: linear-gradient(90deg, #8EC5FF, #B9A2FF) 0 100% / 0% 2px no-repeat; padding-bottom: 2px;
+  transition: background-size 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mp-entrar:hover { background: ${colores.superficie2}; }
+.mp-entrar:hover .mp-entrar-icono { transform: translateY(-3px) rotate(-8deg); background-color: ${colores.superficie}; }
+.mp-entrar:hover .mp-entrar-texto { background-size: 100% 2px; }
+.mp-entrar:focus-visible { outline: 3px solid ${colores.aguaTexto}; outline-offset: 2px; }
 .mp-marca:focus-visible, .mp-enlace:focus-visible, .mp-cta:focus-visible, .mp-icono:focus-visible {
   outline: 3px solid ${colores.aguaTexto}; outline-offset: 2px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .mp-barra, .mp-enlace, .mp-cta { transition: none; }
-  .mp-cta:hover, .mp-cta:active { transform: none; }
+  .mp-barra, .mp-enlace, .mp-enlace-icono, .mp-pastilla, .mp-cta, .mp-entrar, .mp-entrar-icono, .mp-entrar-texto, .mp-cta-flecha > * { transition: none; }
+  .mp-cta, .mp-cta-brillo, .mp-cta-chispa { animation: none; }
+  .mp-cta-brillo { display: none; }
+  .mp-cta:hover, .mp-cta:active, .mp-entrar:hover .mp-entrar-icono, .mp-enlace-activo .mp-enlace-icono { transform: none; }
+  .mp-cta:hover .mp-cta-flecha-1 { transform: none; }
+  .mp-cta:hover .mp-cta-flecha-2 { transform: translateX(-30px); }
 }
 `;

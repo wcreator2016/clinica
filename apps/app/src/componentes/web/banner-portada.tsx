@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { ArrowRight, FlaskConical, Hospital, type LucideIcon, MapPin, Navigation, Pill, Stethoscope } from 'lucide-react-native';
+import { FlaskConical, Hospital, type LucideIcon, MapPin, Navigation, Pill, Stethoscope, UserRound } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { colores, fuentes, lavados } from '@/tema/tokens';
-import { Boton } from '../base';
+import { BotonPortada } from './botones-portada';
 
 /** Tarjetas bajo el mapa: cada una tiene el color de su marcador y, al tocarla, marca la ruta hasta él. */
 /** Recorrido automático: cada lugar se muestra este tiempo antes de pasar al siguiente. */
@@ -154,12 +154,13 @@ export function BannerPortada({
               justifyContent: dosColumnas ? 'flex-start' : 'center',
               marginTop: 4,
             }}>
-            <Boton titulo="Ver médicos en el mapa" icono={MapPin} variante="acento" onPress={() => router.push('/mapa')} />
-            <Boton
-              titulo={conSesion ? 'Ir a mi cuenta' : 'Soy profesional'}
-              icono={ArrowRight}
-              variante="secundario"
-              onPress={conSesion ? () => router.push('/buscar') : onProfesionales}
+            <BotonPortada texto="Ver médicos en el mapa" icono={MapPin} variante="acento" compacto onClick={() => router.push('/mapa')} />
+            <BotonPortada
+              texto={conSesion ? 'Ir a mi cuenta' : 'Soy profesional'}
+              icono={conSesion ? UserRound : Stethoscope}
+              variante="cristal"
+              compacto
+              onClick={conSesion ? () => router.push('/buscar') : onProfesionales}
             />
           </div>
         </div>

@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Plus, Search } from 'lucide-react-native';
+import { Plus, Search, UserPlus } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Boton, Texto } from '@/componentes/base';
+import { Texto } from '@/componentes/base';
+import { BotonPortada } from '@/componentes/web/botones-portada';
 import { BannerPortada } from '@/componentes/web/banner-portada';
 import { ComoFunciona } from '@/componentes/web/como-funciona';
 import { DescargaApp } from '@/componentes/web/descarga-app';
@@ -81,18 +82,15 @@ export default function Presentacion() {
               tasa del BCV.
             </Texto>
             <View style={{ flexDirection: 'row', gap: espacios.sm, flexWrap: 'wrap' }}>
-              {token ? (
-                <Boton titulo="Buscar médicos" icono={Search} onPress={() => router.push('/buscar')} />
-              ) : (
-                <>
-                  <Boton titulo="Buscar médicos" icono={Search} onPress={() => router.push('/buscar')} />
-                  <Boton
-                    titulo="Crear cuenta"
-                    variante="secundario"
-                    onPress={() => router.push({ pathname: '/entrar', params: { modo: 'crear' } })}
-                  />
-                </>
-              )}
+              <BotonPortada texto="Buscar médicos" icono={Search} onClick={() => router.push('/buscar')} />
+              {!token ? (
+                <BotonPortada
+                  texto="Crear cuenta"
+                  icono={UserPlus}
+                  variante="secundario"
+                  onClick={() => router.push({ pathname: '/entrar', params: { modo: 'crear' } })}
+                />
+              ) : null}
             </View>
           </View>
           <MuestraReserva estrecho={estrecho} />

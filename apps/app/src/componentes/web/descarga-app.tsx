@@ -1,6 +1,31 @@
-import { Bell, CircleCheck, Download, type LucideIcon, MapPin, Navigation, Search, Smartphone, Stethoscope, UserRound } from 'lucide-react-native';
+import { Bell, CircleCheck, type LucideIcon, MapPin, Navigation, Search, Smartphone, Stethoscope, UserRound } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { colores, fuentes, lavados } from '@/tema/tokens';
+
+/** Logo de Android (la cabeza del robot), dibujado a mano. */
+function LogoAndroid() {
+  return (
+    <svg className="da-tienda-logo" viewBox="0 0 24 24" aria-hidden>
+      <path d="M3.6 17.2a8.4 8.4 0 0 1 16.8 0Z" fill="#3DDC84" />
+      <path d="M7.4 9.6 5.7 6.8M16.6 9.6l1.7-2.8" stroke="#3DDC84" strokeWidth={1.4} strokeLinecap="round" />
+      <circle cx={8.6} cy={13.4} r={1} fill="#0B1626" />
+      <circle cx={15.4} cy={13.4} r={1} fill="#0B1626" />
+    </svg>
+  );
+}
+
+/** Logo de Apple (la manzana mordida), dibujado a mano. */
+function LogoApple() {
+  return (
+    <svg className="da-tienda-logo" viewBox="0 0 24 24" aria-hidden>
+      <path
+        d="M12 7.6c-1.3-.9-3.7-1-5 .5-1.8 1.9-1.5 5.7 0 8.3 1 1.8 2.2 3.3 3.6 3.3.7 0 1-.4 1.8-.4s1.1.4 1.8.4c1.5 0 2.6-1.7 3.4-3 .4-.7.7-1.4.9-2-1.6-.7-2.4-2.3-2.2-3.8.1-1.1.7-2 1.5-2.5-1.2-1.6-3.6-1.7-4.9-1Z"
+        fill="#FFFFFF"
+      />
+      <path d="M12.7 6.3c0-1.4 1.1-2.7 2.5-2.9.1 1.5-1.2 2.9-2.5 2.9Z" fill="#FFFFFF" />
+    </svg>
+  );
+}
 
 const ventajas: { icono: LucideIcon; titulo: string; texto: string; lavado: number }[] = [
   { icono: MapPin, titulo: 'Médicos cerca de ti', texto: 'En el mapa, desde donde estés.', lavado: 0 },
@@ -9,8 +34,8 @@ const ventajas: { icono: LucideIcon; titulo: string; texto: string; lavado: numb
 ];
 
 const tiendas = [
-  { plataforma: 'Android', clase: 'da-tienda-android', lavado: colores.agua },
-  { plataforma: 'iPhone', clase: 'da-tienda-iphone', lavado: lavados[3] },
+  { plataforma: 'Android', Logo: LogoAndroid },
+  { plataforma: 'iPhone', Logo: LogoApple },
 ];
 
 const pantallas = ['Mapa', 'Reserva', 'Confirmada'] as const;
@@ -123,24 +148,19 @@ export function DescargaApp({ estrecho, dosColumnas }: { estrecho: boolean; dosC
               maxWidth: estrecho ? 360 : 520,
               marginTop: 10,
             }}>
-            {tiendas.map(({ plataforma, clase, lavado }) => (
+            {tiendas.map(({ plataforma, Logo }) => (
               <button
                 key={plataforma}
                 type="button"
-                className={`da-tienda ${clase}`}
+                className="da-tienda"
                 aria-disabled="true"
                 aria-label={`Descargar para ${plataforma}, muy pronto`}
                 onClick={(e) => e.preventDefault()}>
-                <span className="da-tienda-icono" style={{ background: lavado }}>
-                  <Download size={24} color={colores.tinta} strokeWidth={2.4} />
+                <Logo />
+                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}>
+                  <span className="da-tienda-pequeno">Muy pronto en</span>
+                  <span className="da-tienda-grande">{plataforma}</span>
                 </span>
-                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
-                  <span style={{ fontFamily: fuentes.media, fontSize: 13, color: colores.sobreTintaSuave }}>Descargar para</span>
-                  <span style={{ fontFamily: fuentes.negrita, fontSize: 23, lineHeight: 1.05, color: colores.sobreTinta, letterSpacing: -0.4 }}>
-                    {plataforma}
-                  </span>
-                </span>
-                <span className="da-pronto">Muy pronto</span>
               </button>
             ))}
           </div>
@@ -320,32 +340,25 @@ const CSS_APP = `
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 .da-icono { width: 42px; height: 42px; flex-shrink: 0; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; }
+/* Tiendas: insignias clásicas, oscuras, con el logo de cada sistema; al pasar el ratón se elevan
+   y las cruza un brillo. */
 .da-tienda {
-  position: relative; display: flex; align-items: center; gap: 14px; min-height: 84px; padding: 14px 20px 14px 14px;
-  border: 0; border-radius: 22px; cursor: default; font: inherit; text-align: left; overflow: visible; isolation: isolate;
-  box-shadow: 0 22px 40px -20px rgba(14,42,71,0.85), inset 0 0 0 1px rgba(255,255,255,0.1);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 10px 22px 10px 16px;
+  border: 1px solid rgba(255,255,255,0.18); border-radius: 16px; cursor: default; font: inherit; text-align: left;
+  background: #0B1626; box-shadow: 0 16px 30px -18px rgba(11,22,38,0.9);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
 }
-.da-tienda-android { background: linear-gradient(135deg, ${colores.tinta} 0%, ${colores.tintaHover} 100%); }
-.da-tienda-iphone { background: linear-gradient(135deg, ${colores.tintaHover} 0%, ${colores.tinta} 100%); }
-.da-tienda::before {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
-  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.22) 48%, transparent 66%);
-  background-size: 250% 100%; background-position: 130% 0; animation: da-brillo 4.2s ease-in-out infinite;
+.da-tienda::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.14) 50%, transparent 65%);
+  transform: translateX(-110%); transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.da-tienda-iphone::before { animation-delay: 0.5s; }
-@keyframes da-brillo { 0%, 55% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
-.da-tienda:hover { transform: translateY(-3px); box-shadow: 0 30px 50px -22px rgba(14,42,71,0.9), inset 0 0 0 1px rgba(255,255,255,0.16); }
+.da-tienda:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.35); box-shadow: 0 22px 36px -18px rgba(11,22,38,0.95); }
+.da-tienda:hover::after { transform: translateX(110%); }
 .da-tienda:focus-visible { outline: 3px solid ${colores.aguaTexto}; outline-offset: 3px; }
-.da-tienda-icono {
-  width: 54px; height: 54px; flex-shrink: 0; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center;
-  box-shadow: inset 0 -3px 0 rgba(14,42,71,0.12);
-}
-.da-pronto {
-  position: absolute; top: -11px; right: 14px; padding: 4px 10px; border-radius: 999px;
-  background: ${colores.agua}; color: ${colores.tinta}; font-family: ${fuentes.semi}; font-size: 12px;
-  box-shadow: 0 6px 14px -8px rgba(14,42,71,0.6);
-}
+.da-tienda-logo { width: 32px; height: 32px; flex-shrink: 0; }
+.da-tienda-pequeno { font-family: ${fuentes.media}; font-size: 12px; line-height: 14px; letter-spacing: 0.2px; color: rgba(255,255,255,0.72); }
+.da-tienda-grande { font-family: ${fuentes.semi}; font-size: 22px; line-height: 26px; letter-spacing: -0.3px; color: #FFFFFF; }
 .da-punto:focus-visible { outline: 3px solid ${colores.aguaTexto}; outline-offset: 3px; }
 
 .da-telefono {
@@ -423,5 +436,7 @@ const CSS_APP = `
 .da-quieto *, .da-quieto { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .da *, .da { animation: none !important; transition: none !important; }
+  .da-tienda:hover { transform: none !important; }
+  .da-tienda::after { display: none; }
 }
 `;

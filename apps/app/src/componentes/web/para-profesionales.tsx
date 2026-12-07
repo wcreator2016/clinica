@@ -13,7 +13,8 @@ import {
   Pill,
   Stethoscope,
 } from 'lucide-react-native';
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { colorDe } from '@/componentes/web/profesionales/al-entrar';
 import { colores, fuentes, lavados } from '@/tema/tokens';
 
 export type TipoProfesional = 'medico' | 'clinica' | 'farmacia' | 'laboratorio';
@@ -249,12 +250,22 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
             );
           })}
         </div>
+        {/* Se monta de nuevo al cambiar de perfil: entra con un pequeño salto en el color de su área. */}
         <button
+          key={perfil.id}
           type="button"
           className="pp-mas"
+          style={{ '--pp-tono': colorDe(perfil.lavado).tono, '--pp-vivo': colorDe(perfil.lavado).vivo } as CSSProperties}
           onClick={() => router.push({ pathname: '/profesionales/[tipo]', params: { tipo: perfil.id } })}>
+          <span className="pp-mas-brillo" aria-hidden />
+          <span className="pp-mas-icono" aria-hidden>
+            <perfil.icono size={16} color={colores.tinta} strokeWidth={2.4} />
+          </span>
           Conocer más · {perfil.titulo}
-          <ArrowRight size={16} color={colores.agua} strokeWidth={2.4} />
+          <span className="pp-mas-flecha" aria-hidden>
+            <ArrowRight className="pp-mas-flecha-1" size={16} color={colores.tinta} strokeWidth={2.6} />
+            <ArrowRight className="pp-mas-flecha-2" size={16} color={colores.tinta} strokeWidth={2.6} />
+          </span>
         </button>
       </div>
     </div>
@@ -554,15 +565,55 @@ const CSS_PRO = `
   animation: pp-avatar 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
+/* «Conocer más»: pastilla oscura con borde de luz que gira, un destello que la cruza de vez en cuando,
+   el icono del área en su color vivo y una flecha que se relevea al pasar el ratón. */
+@property --pp-angulo { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .pp-mas {
-  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px;
-  margin-top: auto; border: 0; border-radius: 999px; cursor: pointer; font-family: ${fuentes.semi}; font-size: 15px;
-  background: ${colores.tinta}; color: ${colores.sobreTinta};
-  transition: background-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative; isolation: isolate; overflow: hidden; align-self: flex-start; margin-top: auto;
+  display: inline-flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 6px 0 6px;
+  border: 1.5px solid transparent; border-radius: 999px; cursor: pointer;
+  font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.sobreTinta};
+  background:
+    linear-gradient(${colores.tinta}, ${colores.tinta}) padding-box,
+    conic-gradient(from var(--pp-angulo), var(--pp-vivo), transparent 25%, transparent 50%, var(--pp-vivo) 75%, transparent 90%, var(--pp-vivo)) border-box;
+  box-shadow: 0 14px 30px -14px var(--pp-tono);
+  animation: pp-mas-entra 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both, pp-mas-girar 5s linear infinite;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease;
 }
-.pp-mas:hover { background: ${colores.tintaHover}; transform: translateY(-1px); }
+@keyframes pp-mas-entra { from { opacity: 0; transform: translateY(8px) scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes pp-mas-girar { to { --pp-angulo: 360deg; } }
+.pp-mas:hover { transform: translateY(-2px); box-shadow: 0 20px 36px -14px var(--pp-tono); }
 .pp-mas:active { transform: scale(0.97); }
-.pp-mas:focus-visible { outline: 3px solid ${colores.aguaTexto}; outline-offset: 2px; }
+.pp-mas:focus-visible { outline: 3px solid ${colores.aguaTexto}; outline-offset: 3px; }
+/* Destello diagonal que cruza el botón cada pocos segundos (y al pasar el ratón). */
+.pp-mas-brillo {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--pp-vivo) 45%, transparent) 50%, transparent 65%);
+  transform: translateX(-120%); animation: pp-mas-destello 4.5s ease-in-out 1.2s infinite;
+}
+@keyframes pp-mas-destello { 0% { transform: translateX(-120%); } 30%, 100% { transform: translateX(120%); } }
+.pp-mas-icono {
+  width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--pp-vivo); animation: pp-mas-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms both;
+  transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes pp-mas-pop { from { transform: scale(0.4) rotate(-30deg); } to { transform: none; } }
+.pp-mas:hover .pp-mas-icono { transform: rotate(-12deg) scale(1.08); }
+.pp-mas-flecha {
+  position: relative; overflow: hidden; width: 36px; height: 36px; flex-shrink: 0; margin-left: 4px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; background: ${colores.sobreTinta};
+}
+.pp-mas-flecha > * { position: absolute; transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+.pp-mas-flecha-2 { transform: translateX(-30px); }
+.pp-mas:hover .pp-mas-flecha-1 { transform: translateX(30px); }
+.pp-mas:hover .pp-mas-flecha-2 { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pp-mas, .pp-mas-icono, .pp-mas-brillo { animation: none !important; }
+  .pp-mas-brillo { display: none; }
+  .pp-mas, .pp-mas-icono, .pp-mas-flecha > * { transition: none !important; }
+  .pp-mas:hover .pp-mas-flecha-1 { transform: none; }
+  .pp-mas:hover .pp-mas-flecha-2 { transform: translateX(-30px); }
+}
 
 .pp-quieto *, .pp-quieto { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
