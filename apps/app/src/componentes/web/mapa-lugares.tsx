@@ -3,7 +3,7 @@ import type { GeoJSONSource, Map as MapaMaplibre, Marker, Popup } from 'maplibre
 import type { FeatureCollection, Point } from 'geojson';
 import { useEffect, useRef, useState } from 'react';
 import type { Lugar, TipoLugar } from '@/datos/lugares';
-import { colores, estadosCita, fuentes } from '@/tema/tokens';
+import { colores, fuentes } from '@/tema/tokens';
 
 /**
  * Mapa de la web con MapLibre. Mientras llega el mapa de Venezuela servido desde nuestro VPS
@@ -14,11 +14,24 @@ import { colores, estadosCita, fuentes } from '@/tema/tokens';
 const ESTILO = process.env.EXPO_PUBLIC_ESTILO_MAPA || 'https://tiles.openfreemap.org/styles/positron';
 const VENEZUELA = { centro: [-66.4, 7.6] as [number, number], zoom: 5.1 };
 
+/**
+ * Colores por tipo de lugar en el mapa: cuatro tonos bien separados (azul, bermellón, verde y ámbar,
+ * de la paleta de Okabe e Ito, pensada para que también se distingan con daltonismo) y de claridad
+ * distinta, para que un punto pequeño se reconozca de un vistazo.
+ */
 export const COLOR_TIPO: Record<TipoLugar, string> = {
-  consultorio: colores.tinta,
-  clinica: estadosCita.cambio_propuesto.texto,
-  farmacia: estadosCita.confirmada.texto,
-  laboratorio: estadosCita.pendiente.texto,
+  consultorio: '#0072B2',
+  clinica: '#D55E00',
+  farmacia: '#009E73',
+  laboratorio: '#E69F00',
+};
+
+/** Los mismos tonos, más oscuros, para textos e iconos sobre blanco (contraste de 4,5:1 o más). */
+export const TINTA_TIPO: Record<TipoLugar, string> = {
+  consultorio: '#005A8C',
+  clinica: '#B04A00',
+  farmacia: '#007A59',
+  laboratorio: '#8A5A00',
 };
 
 const reducido = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

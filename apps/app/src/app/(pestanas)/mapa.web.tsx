@@ -6,7 +6,7 @@ import { Aviso, Boton, Cargando, Texto } from '@/componentes/base';
 import { BotonTarjeta } from '@/componentes/boton-tarjeta';
 import { ChipsTipo } from '@/componentes/web/chips-tipo';
 import { FiltrosDirectorio } from '@/componentes/web/filtros-directorio';
-import { COLOR_TIPO, MapaLugares } from '@/componentes/web/mapa-lugares';
+import { MapaLugares, TINTA_TIPO } from '@/componentes/web/mapa-lugares';
 import { type Lugar, lugaresDeMapa, type PuntosMapa, type TipoLugar } from '@/datos/lugares';
 import { useDatos } from '@/datos/usar-datos';
 import { colores, espacios, radios } from '@/tema/tokens';
@@ -108,7 +108,7 @@ export default function LugaresWeb() {
           valor: t.tipo,
           texto: t.texto,
           icono: t.icono,
-          color: t.tipo ? COLOR_TIPO[t.tipo] : colores.tinta2,
+          color: t.tipo ? TINTA_TIPO[t.tipo] : colores.tinta2,
           cuantos: todos ? cuantos(t.tipo) : null,
         }))}
       />
@@ -219,7 +219,7 @@ function TarjetaLugarMapa({
   onResaltar: (si: boolean) => void;
 }) {
   const Icono = ICONO_TIPO[lugar.tipo];
-  const color = COLOR_TIPO[lugar.tipo];
+  const color = TINTA_TIPO[lugar.tipo];
   const medicos = textoMedicos(lugar);
   return (
     <View
