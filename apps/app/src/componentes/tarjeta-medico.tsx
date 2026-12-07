@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { ArrowRight, Building2, ChevronRight, Clock, MapPin, Wallet, Zap } from 'lucide-react-native';
+import { Building2, CalendarPlus, ChevronRight, Clock, MapPin, UserRound, Wallet, Zap } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { MedicoListado, ProximaHora, TasaBcv } from '@/api/cliente';
 import { colores, espacios, lavadoDe, radios, sombras } from '@/tema/tokens';
 import { cuandoAmigable, distancia, formatoFechaHora } from '@/util/fechas';
 import { formatoPrecio } from '@/util/precio';
 import { Texto } from './base';
+import { BotonTarjeta } from './boton-tarjeta';
 import { Portada } from './directorio/portada';
 
 /** Iniciales sobre el lavado: nunca una foto de archivo (DESIGN.md). */
@@ -113,64 +114,68 @@ export function TarjetaMedico({ medico, tasa, ancho }: { medico: MedicoListado; 
         hovered && estilos.tarjetaEncima,
         pressed && { transform: [{ scale: 0.99 }] },
       ]}>
-      <Portada tipo="medico" nombre={medico.nombre} id={medico.medicoId} fotoUrl={medico.fotoUrl} />
+      {({ hovered, focused }: { hovered?: boolean; focused?: boolean }) => (
+        <>
+          <Portada tipo="medico" nombre={medico.nombre} id={medico.medicoId} fotoUrl={medico.fotoUrl} />
 
-      <View style={{ gap: 4, paddingHorizontal: 4 }}>
-        <Texto variante="subtitulo" numberOfLines={2}>
-          {medico.nombre}
-        </Texto>
-        <Texto variante="cuerpo" color={colores.aguaTexto} numberOfLines={1} style={{ fontFamily: 'Urbanist_600SemiBold' }}>
-          {principal}
-          {otras.length > 0 ? (
-            <Texto variante="cuerpo" color={colores.tenue}>
-              {' '}
-              +{otras.length}
+          <View style={{ gap: 4, paddingHorizontal: 4 }}>
+            <Texto variante="subtitulo" numberOfLines={2}>
+              {medico.nombre}
             </Texto>
-          ) : null}
-        </Texto>
-      </View>
+            <Texto variante="cuerpo" color={colores.aguaTexto} numberOfLines={1} style={{ fontFamily: 'Urbanist_600SemiBold' }}>
+              {principal}
+              {otras.length > 0 ? (
+                <Texto variante="cuerpo" color={colores.tenue}>
+                  {' '}
+                  +{otras.length}
+                </Texto>
+              ) : null}
+            </Texto>
+          </View>
 
-      <View style={estilos.datos}>
-        <View style={estilos.dato}>
-          <IconoLugar size={17} color={colores.tenue} strokeWidth={1.9} />
-          <Texto variante="cuerpo" color={colores.tinta2} numberOfLines={1} style={{ flexShrink: 1 }}>
-            {lugar}
-            {extra ? <Texto variante="cuerpo" color={colores.tenue}>{` · ${extra}`}</Texto> : null}
-          </Texto>
-        </View>
-        <View style={estilos.dato}>
-          <Wallet size={17} color={colores.tenue} strokeWidth={1.9} />
-          {precio ? (
-            <Texto variante="cuerpo" color={colores.tinta2} numberOfLines={1} style={{ flexShrink: 1 }}>
-              <Texto variante="cuerpo" style={{ fontFamily: 'Urbanist_700Bold' }}>
-                {precio.usd}
+          <View style={estilos.datos}>
+            <View style={estilos.dato}>
+              <IconoLugar size={17} color={colores.tenue} strokeWidth={1.9} />
+              <Texto variante="cuerpo" color={colores.tinta2} numberOfLines={1} style={{ flexShrink: 1 }}>
+                {lugar}
+                {extra ? <Texto variante="cuerpo" color={colores.tenue}>{` · ${extra}`}</Texto> : null}
               </Texto>
-              {precio.bs ? <Texto variante="cuerpo" color={colores.tenue}>{` · ${precio.bs}`}</Texto> : null}
-            </Texto>
-          ) : (
-            <Texto variante="cuerpo" color={colores.tenue}>
-              Precio a consultar
-            </Texto>
-          )}
-        </View>
-      </View>
+            </View>
+            <View style={estilos.dato}>
+              <Wallet size={17} color={colores.tenue} strokeWidth={1.9} />
+              {precio ? (
+                <Texto variante="cuerpo" color={colores.tinta2} numberOfLines={1} style={{ flexShrink: 1 }}>
+                  <Texto variante="cuerpo" style={{ fontFamily: 'Urbanist_700Bold' }}>
+                    {precio.usd}
+                  </Texto>
+                  {precio.bs ? <Texto variante="cuerpo" color={colores.tenue}>{` · ${precio.bs}`}</Texto> : null}
+                </Texto>
+              ) : (
+                <Texto variante="cuerpo" color={colores.tenue}>
+                  Precio a consultar
+                </Texto>
+              )}
+            </View>
+          </View>
 
-      <View style={[estilos.cita, !medico.proximaHora && { backgroundColor: colores.superficie2 }]}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Texto variante="etiqueta" color={medico.proximaHora ? colores.aguaTexto : colores.tenue}>
-            {medico.proximaHora ? 'Próxima hora libre' : 'Sin horas en 14 días'}
-          </Texto>
-          <Texto variante="encabezado" numberOfLines={1} style={{ fontSize: 17, lineHeight: 22 }}>
-            {medico.proximaHora ? cuandoAmigable(medico.proximaHora.inicio) : 'Ver el perfil'}
-          </Texto>
-        </View>
-        <View style={estilos.reservar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Texto variante="encabezado" color={colores.sobreTinta} style={{ fontSize: 16 }}>
-            {medico.proximaHora ? 'Reservar' : 'Ver'}
-          </Texto>
-          <ArrowRight size={16} color={colores.agua} strokeWidth={2.4} />
-        </View>
-      </View>
+          <View style={[estilos.cita, !medico.proximaHora && { backgroundColor: colores.superficie2 }]}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Texto variante="etiqueta" color={medico.proximaHora ? colores.aguaTexto : colores.tenue}>
+                {medico.proximaHora ? 'Próxima hora libre' : 'Sin horas en 14 días'}
+              </Texto>
+              <Texto variante="encabezado" numberOfLines={1} style={{ fontSize: 17, lineHeight: 22 }}>
+                {medico.proximaHora ? cuandoAmigable(medico.proximaHora.inicio) : 'Ver el perfil'}
+              </Texto>
+            </View>
+            <BotonTarjeta
+              texto={medico.proximaHora ? 'Reservar' : 'Ver'}
+              icono={medico.proximaHora ? CalendarPlus : UserRound}
+              claro={!medico.proximaHora}
+              activo={Boolean(hovered || focused)}
+            />
+          </View>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -234,15 +239,6 @@ const estilos = StyleSheet.create({
     paddingLeft: 16,
     borderRadius: 16,
     backgroundColor: colores.aguaSuave,
-  },
-  reservar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 48,
-    paddingHorizontal: 18,
-    borderRadius: 14,
-    backgroundColor: colores.tinta,
   },
   fila: {
     flexDirection: 'row',

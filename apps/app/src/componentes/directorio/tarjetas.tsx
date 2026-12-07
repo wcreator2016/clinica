@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { Building2, ChevronRight, Clock3, FlaskConical, MapPin, Pill } from 'lucide-react-native';
+import { Building2, ChevronRight, Clock3, FlaskConical, MapPin, Navigation, Pill } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { ClinicaListada, Establecimiento } from '@/api/cliente';
 import { colores, espacios, radios, sombras } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
-import { Boton, Texto } from '../base';
+import { Texto } from '../base';
+import { BotonTarjeta } from '../boton-tarjeta';
 import { Portada } from './portada';
 
 function Icono({ tipo }: { tipo: 'clinica' | 'farmacia' | 'laboratorio' }) {
@@ -55,31 +56,35 @@ export function TarjetaClinica({ clinica, compacta, ancho }: { clinica: ClinicaL
       accessibilityRole="link"
       accessibilityLabel={`${clinica.nombre}, ${resumenClinica(clinica)}`}
       style={({ hovered }) => [estilos.tarjeta, ancho ? { width: ancho } : null, hovered && { transform: [{ translateY: -2 }] }]}>
-      <Portada tipo="clinica" nombre={clinica.nombre} id={clinica.slug} fotoUrl={clinica.fotoUrl} />
-      <View style={estilos.cuerpo}>
-        <Texto variante="subtitulo" numberOfLines={2}>
-          {clinica.nombre}
-        </Texto>
-        {clinica.ciudades.length > 0 ? (
-          <View style={estilos.lugar}>
-            <MapPin size={17} color={colores.tenue} strokeWidth={1.9} />
-            <Texto variante="cuerpo" color={colores.tinta2} numberOfLines={1} style={{ flexShrink: 1 }}>
-              {clinica.ciudades.join(', ')}
+      {({ hovered, focused }: { hovered?: boolean; focused?: boolean }) => (
+        <>
+          <Portada tipo="clinica" nombre={clinica.nombre} id={clinica.slug} fotoUrl={clinica.fotoUrl} />
+          <View style={estilos.cuerpo}>
+            <Texto variante="subtitulo" numberOfLines={2}>
+              {clinica.nombre}
             </Texto>
+            {clinica.ciudades.length > 0 ? (
+              <View style={estilos.lugar}>
+                <MapPin size={17} color={colores.tenue} strokeWidth={1.9} />
+                <Texto variante="cuerpo" color={colores.tinta2} numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {clinica.ciudades.join(', ')}
+                </Texto>
+              </View>
+            ) : null}
+            {clinica.descripcion ? (
+              <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={2}>
+                {clinica.descripcion}
+              </Texto>
+            ) : null}
           </View>
-        ) : null}
-        {clinica.descripcion ? (
-          <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={2}>
-            {clinica.descripcion}
-          </Texto>
-        ) : null}
-      </View>
-      <View style={estilos.pie}>
-        <Texto variante="cuerpo" color={colores.tinta2} style={{ flex: 1, fontFamily: 'Urbanist_600SemiBold' }}>
-          {resumenClinica(clinica)}
-        </Texto>
-        <Boton titulo="Ver clínica" compacto soloVisual onPress={() => abrirClinica(clinica.slug)} />
-      </View>
+          <View style={estilos.pie}>
+            <Texto variante="cuerpo" color={colores.tinta2} style={{ flex: 1, fontFamily: 'Urbanist_600SemiBold' }}>
+              {resumenClinica(clinica)}
+            </Texto>
+            <BotonTarjeta texto="Ver clínica" icono={Building2} activo={Boolean(hovered || focused)} />
+          </View>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -141,15 +146,9 @@ export function TarjetaLugar({ lugar, compacta, ancho }: { lugar: Establecimient
           </View>
         ) : null}
       </View>
-      <View style={estilos.pie}>
-        <Boton
-          titulo="Cómo llegar"
-          variante="secundario"
-          compacto
-          style={{ flex: 1, paddingHorizontal: 8 }}
-          onPress={() => abrirRuta(lugar.lat, lugar.lng)}
-        />
-        <Boton titulo="Ver ficha" compacto style={{ flex: 1, paddingHorizontal: 8 }} onPress={() => abrirLugar(lugar.slug)} />
+      <View style={[estilos.pie, { flexWrap: 'wrap' }]}>
+        <BotonTarjeta texto="Cómo llegar" claro lleno icono={Navigation} onPress={() => abrirRuta(lugar.lat, lugar.lng)} />
+        <BotonTarjeta texto="Ver ficha" lleno icono={lugar.tipo === 'farmacia' ? Pill : FlaskConical} onPress={() => abrirLugar(lugar.slug)} />
       </View>
     </View>
   );

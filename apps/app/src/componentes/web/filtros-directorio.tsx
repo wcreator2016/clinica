@@ -22,6 +22,7 @@ export function FiltrosDirectorio({
   ciudad,
   onCiudad,
   estrecho,
+  etiquetaBusqueda = 'Buscar en el directorio',
 }: {
   q: string;
   onQ: (q: string) => void;
@@ -34,10 +35,12 @@ export function FiltrosDirectorio({
   ciudad: string | null;
   onCiudad: (v: string | null) => void;
   estrecho: boolean;
+  /** Nombre del buscador para el lector de pantalla. */
+  etiquetaBusqueda?: string;
 }) {
   const azul = colorDe(0);
   return (
-    <div className={`fd${estrecho ? ' fd-estrecho' : ''}`} role="search">
+    <div className={`fd${estrecho ? ' fd-estrecho' : ''}${especialidades ? '' : ' fd-dos'}`} role="search">
       <style>{CSS_FILTROS}</style>
       <label className={`fd-segmento fd-buscar${q ? ' fd-lleno' : ''}`} style={vars(azul)}>
         <span className="fd-icono" aria-hidden>
@@ -50,7 +53,7 @@ export function FiltrosDirectorio({
             value={q}
             onChange={(e) => onQ(e.target.value)}
             placeholder={placeholder}
-            aria-label="Buscar en el directorio"
+            aria-label={etiquetaBusqueda}
             maxLength={100}
           />
         </span>
@@ -283,6 +286,8 @@ const CSS_FILTROS = `
   transition: background-color 220ms ease, box-shadow 260ms ease;
 }
 .fd-buscar { flex-grow: 1.5; cursor: text; }
+/* Solo buscador y ciudad: la ciudad toma el ancho de su texto y el buscador el resto. */
+.fd-dos:not(.fd-estrecho) .fd-segmento:not(.fd-buscar) { flex: 0 0 auto; max-width: 45%; }
 /* Línea fina entre segmentos, que se esconde junto al segmento activo. */
 .fd-segmento + .fd-segmento::before {
   content: ''; position: absolute; left: -3px; top: 16px; bottom: 16px; width: 1px; background: ${colores.linea};

@@ -1,12 +1,15 @@
 import { router } from 'expo-router';
-import { Building2, FlaskConical, MapPin, Navigation, Pill, Search, Stethoscope, WifiOff, X } from 'lucide-react-native';
+import { Building2, FlaskConical, MapPin, Navigation, Pill, Stethoscope, WifiOff } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Aviso, Boton, Cargando, Texto } from '@/componentes/base';
+import { BotonTarjeta } from '@/componentes/boton-tarjeta';
+import { ChipsTipo } from '@/componentes/web/chips-tipo';
+import { FiltrosDirectorio } from '@/componentes/web/filtros-directorio';
 import { COLOR_TIPO, MapaLugares } from '@/componentes/web/mapa-lugares';
 import { type Lugar, lugaresDeMapa, type PuntosMapa, type TipoLugar } from '@/datos/lugares';
 import { useDatos } from '@/datos/usar-datos';
-import { colores, espacios, fuentes, radios, tipografia } from '@/tema/tokens';
+import { colores, espacios, radios } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 
 const TIPOS: { tipo: TipoLugar | null; texto: string; icono: typeof Stethoscope }[] = [
@@ -84,67 +87,31 @@ export default function LugaresWeb() {
 
   const filtros = (
     <View style={{ gap: 12 }}>
-      <View style={estilos.filaFiltros}>
-        <View style={estilos.buscador}>
-          <Search size={18} color={colores.tenue} strokeWidth={1.9} />
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            placeholder="Nombre, dirección o médico"
-            placeholderTextColor={colores.tenue}
-            accessibilityLabel="Buscar lugares"
-            style={estilos.entrada}
-          />
-          {q ? (
-            <Pressable onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Borrar búsqueda" hitSlop={8}>
-              <X size={18} color={colores.tenue} strokeWidth={1.9} />
-            </Pressable>
-          ) : null}
-        </View>
-        <select
-          aria-label="Ciudad"
-          value={ciudad ?? ''}
-          onChange={(e) => setCiudad(e.target.value || null)}
-          style={estiloDesplegable}>
-          <option value="">Todas las ciudades</option>
-          {ciudades.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </View>
-      <View style={estilos.tipos} accessibilityRole="radiogroup" accessibilityLabel="Tipo de lugar">
-        {TIPOS.map((t) => {
-          const activo = tipo === t.tipo;
-          const Icono = t.icono;
-          return (
-            <Pressable
-              key={t.texto}
-              onPress={() => setTipo(t.tipo)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: activo }}
-              style={({ hovered }) => [
-                estilos.tipo,
-                activo
-                  ? { backgroundColor: colores.tinta, borderColor: colores.tinta }
-                  : hovered && { borderColor: colores.lineaFuerte },
-              ]}>
-              <Icono
-                size={15}
-                color={activo ? colores.sobreTinta : t.tipo ? COLOR_TIPO[t.tipo] : colores.tinta2}
-                strokeWidth={2.1}
-              />
-              <Texto variante="etiqueta" color={activo ? colores.sobreTinta : colores.tinta}>
-                {t.texto}
-              </Texto>
-              <Texto variante="etiqueta" color={activo ? colores.sobreTintaSuave : colores.tenue}>
-                {todos ? cuantos(t.tipo) : ''}
-              </Texto>
-            </Pressable>
-          );
-        })}
-      </View>
+      <FiltrosDirectorio
+        q={q}
+        onQ={setQ}
+        placeholder="Nombre, dirección o médico"
+        etiquetaBusqueda="Buscar lugares"
+        especialidades={null}
+        especialidad={null}
+        onEspecialidad={() => {}}
+        ciudades={ciudades}
+        ciudad={ciudad}
+        onCiudad={setCiudad}
+        estrecho={estrecho || dividido}
+      />
+      <ChipsTipo
+        etiqueta="Tipo de lugar"
+        valor={tipo}
+        onCambiar={setTipo}
+        opciones={TIPOS.map((t) => ({
+          valor: t.tipo,
+          texto: t.texto,
+          icono: t.icono,
+          color: t.tipo ? COLOR_TIPO[t.tipo] : colores.tinta2,
+          cuantos: todos ? cuantos(t.tipo) : null,
+        }))}
+      />
     </View>
   );
 
@@ -295,75 +262,23 @@ function TarjetaLugarMapa({
         </View>
       </Pressable>
       <View style={estilos.acciones}>
-        <Pressable
+        <BotonTarjeta
+          texto="Cómo llegar"
+          claro={Boolean(lugar.enlace)}
+          icono={Navigation}
           onPress={() => abrirRuta(lugar.lat, lugar.lng)}
-          accessibilityRole="link"
-          accessibilityLabel={`Cómo llegar a ${lugar.titulo}`}
-          style={({ hovered }) => [estilos.accion, estilos.accionPrincipal, hovered && { backgroundColor: colores.tintaHover }]}>
-          <Navigation size={15} color={colores.sobreTinta} strokeWidth={2.1} />
-          <Texto variante="etiqueta" color={colores.sobreTinta}>
-            Cómo llegar
-          </Texto>
-        </Pressable>
+        />
         {lugar.enlace ? (
-          <Pressable
-            onPress={() => router.push(lugar.enlace as never)}
-            accessibilityRole="link"
-            style={({ hovered }) => [estilos.accion, hovered && { backgroundColor: colores.superficie2 }]}>
-            <Texto variante="etiqueta" color={colores.tinta}>
-              Ver ficha
-            </Texto>
-          </Pressable>
+          <BotonTarjeta texto="Ver ficha" icono={Icono} onPress={() => router.push(lugar.enlace as never)} />
         ) : null}
       </View>
     </View>
   );
 }
 
-const estiloDesplegable = {
-  minHeight: 46,
-  flex: '1 1 170px',
-  maxWidth: '100%',
-  borderRadius: radios.completo,
-  border: `1px solid ${colores.linea}`,
-  backgroundColor: colores.superficie,
-  color: colores.tinta,
-  padding: '0 16px',
-  fontFamily: fuentes.media,
-  fontSize: 15,
-  cursor: 'pointer',
-} as const;
-
 const estilos = StyleSheet.create({
   pagina: { flex: 1, flexDirection: 'row', gap: espacios.lg, paddingBottom: espacios.lg, minHeight: 0 },
   columnaLista: { width: 440, gap: espacios.md, minHeight: 0 },
-  filaFiltros: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  buscador: {
-    flexGrow: 2,
-    flexBasis: 220,
-    minHeight: 46,
-    borderRadius: radios.completo,
-    borderWidth: 1,
-    borderColor: colores.linea,
-    backgroundColor: colores.superficie,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-  },
-  entrada: { flex: 1, minHeight: 42, ...tipografia.cuerpoSm, fontSize: 15, color: colores.tinta, outlineStyle: 'none' as never },
-  tipos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tipo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 36,
-    paddingHorizontal: 12,
-    borderRadius: radios.completo,
-    borderWidth: 1,
-    borderColor: colores.linea,
-    backgroundColor: colores.superficie,
-  },
   tarjeta: {
     borderRadius: radios.lg,
     borderWidth: 1.5,
@@ -378,16 +293,5 @@ const estilos = StyleSheet.create({
   },
   tarjetaCuerpo: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   miniatura: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  acciones: { flexDirection: 'row', gap: 8, paddingLeft: 66 },
-  accion: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 36,
-    paddingHorizontal: 14,
-    borderRadius: radios.completo,
-    borderWidth: 1,
-    borderColor: colores.linea,
-  },
-  accionPrincipal: { backgroundColor: colores.tinta, borderColor: colores.tinta },
+  acciones: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingLeft: 66 },
 });
