@@ -5,8 +5,9 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 're
 import { rutaActual } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, radios } from '@/tema/tokens';
-import { Boton, Texto } from '../base';
+import { Texto } from '../base';
 import { BarraLateral, type Destino } from './barra-lateral';
+import { BotonCta, BotonEntrar, CSS_BOTONES_MENU } from './menu-portada';
 
 const todos: (Destino & { solo?: 'medico' | 'noMedico' })[] = [
   {
@@ -102,10 +103,9 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
               </Texto>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacios.sm }}>
-              {!token ? <Boton titulo="Iniciar sesión" variante="secundario" compacto onPress={entrar} /> : null}
-              {esMedico ? null : (
-                <Boton titulo="Reservar cita" icono={CalendarPlus} compacto onPress={() => router.push('/buscar')} />
-              )}
+              <style>{CSS_BOTONES_MENU}</style>
+              {!token ? <BotonEntrar onClick={entrar} /> : null}
+              {esMedico ? null : <BotonCta texto="Reservar cita" icono={CalendarPlus} onClick={() => router.push('/buscar')} />}
             </View>
           </View>
         </View>

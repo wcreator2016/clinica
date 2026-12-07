@@ -1,15 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Building2, FlaskConical, Pill, Search, Stethoscope, WifiOff, X } from 'lucide-react-native';
+import { Building2, FlaskConical, Pill, Stethoscope, WifiOff } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Aviso, Boton, Cargando } from '@/componentes/base';
 import { TarjetaClinica, TarjetaLugar } from '@/componentes/directorio/tarjetas';
 import { TarjetaMedico } from '@/componentes/tarjeta-medico';
 import { CabeceraDirectorio } from '@/componentes/web/cabecera-directorio';
+import { FiltrosDirectorio } from '@/componentes/web/filtros-directorio';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { esVista, resumenDirectorio, useDirectorio, type Vista } from '@/datos/directorio';
 import { useTasa } from '@/datos/tasa';
-import { colores, fuentes, radios, tipografia } from '@/tema/tokens';
 
 const ANCHO_MINIMO_TARJETA = 300;
 const SEPARACION = 24;
@@ -76,46 +76,18 @@ export default function DirectorioWeb() {
         onVista={(v) => router.setParams({ ver: v === 'medicos' ? undefined : v })}
       />
 
-      <View style={estilos.filtros}>
-        <View style={estilos.buscador}>
-          <Search size={18} color={colores.tenue} strokeWidth={1.9} />
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            placeholder={vista === 'medicos' ? 'Busca un médico o especialidad' : `Busca por nombre`}
-            placeholderTextColor={colores.tenue}
-            accessibilityLabel="Buscar en el directorio"
-            style={estilos.entrada}
-          />
-          {q ? (
-            <Pressable onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Borrar búsqueda" hitSlop={8}>
-              <X size={18} color={colores.tenue} strokeWidth={1.9} />
-            </Pressable>
-          ) : null}
-        </View>
-        {vista === 'medicos' ? (
-          <select
-            aria-label="Especialidad"
-            value={especialidad ?? ''}
-            onChange={(e) => setEspecialidad(e.target.value || null)}
-            style={estiloDesplegable}>
-            <option value="">Todas las especialidades</option>
-            {d.especialidades.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.nombre}
-              </option>
-            ))}
-          </select>
-        ) : null}
-        <select aria-label="Ciudad" value={ciudad ?? ''} onChange={(e) => setCiudad(e.target.value || null)} style={estiloDesplegable}>
-          <option value="">Todas las ciudades</option>
-          {d.ciudades.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </View>
+      <FiltrosDirectorio
+        q={q}
+        onQ={setQ}
+        placeholder={vista === 'medicos' ? 'Un médico o una especialidad' : 'Busca por nombre'}
+        especialidades={vista === 'medicos' ? d.especialidades.map((e) => ({ valor: e.id, nombre: e.nombre })) : null}
+        especialidad={especialidad}
+        onEspecialidad={setEspecialidad}
+        ciudades={d.ciudades}
+        ciudad={ciudad}
+        onCiudad={setCiudad}
+        estrecho={estrecho}
+      />
 
       <View onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
         {d.error ? (
@@ -147,38 +119,6 @@ export default function DirectorioWeb() {
   );
 }
 
-/** Desplegables de especialidad y ciudad: nativos del navegador, accesibles con teclado y lector de pantalla. */
-const estiloDesplegable = {
-  minHeight: 48,
-  // En el teléfono ocupan todo el ancho; en pantallas anchas se reparten el espacio junto al buscador.
-  flex: '1 1 200px',
-  maxWidth: '100%',
-  borderRadius: radios.completo,
-  border: `1px solid ${colores.linea}`,
-  backgroundColor: colores.superficie,
-  color: colores.tinta,
-  padding: '0 16px',
-  fontFamily: fuentes.media,
-  fontSize: 15,
-  cursor: 'pointer',
-} as const;
-
 const estilos = StyleSheet.create({
-  filtros: { flexDirection: 'row', gap: 12, alignItems: 'center', flexWrap: 'wrap' },
-  buscador: {
-    flexGrow: 1,
-    flexBasis: 280,
-    maxWidth: 460,
-    minHeight: 48,
-    borderRadius: radios.completo,
-    borderWidth: 1,
-    borderColor: colores.linea,
-    backgroundColor: colores.superficie,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 18,
-  },
-  entrada: { flex: 1, minHeight: 44, ...tipografia.cuerpoSm, fontSize: 15, color: colores.tinta, outlineStyle: 'none' as never },
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch' },
 });
