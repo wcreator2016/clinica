@@ -1,5 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Plus } from 'lucide-react-native';
+import { ArrowLeft } from 'lucide-react-native';
 import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { FormularioAcceso } from '@/componentes/acceso';
 import { IlustracionAcceso } from '@/componentes/web/ilustracion-acceso';
@@ -7,6 +7,7 @@ import { Cargando, Pantalla, Texto } from '@/componentes/base';
 import { destinoSeguro } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, radios } from '@/tema/tokens';
+import { MarcaSanu } from '@/componentes/marca-sanu';
 
 const ES_WEB = Platform.OS === 'web';
 
@@ -38,10 +39,8 @@ export default function Entrar() {
     return (
       <Pantalla>
         <View style={estilos.marcaMovil}>
-          <View style={estilos.logo}>
-            <Plus size={22} color={colores.agua} strokeWidth={3} />
-          </View>
-          <Texto variante="titulo">Clinic</Texto>
+          <MarcaSanu tamano={38} />
+          <Texto variante="titulo">sanu</Texto>
         </View>
         {formulario}
       </Pantalla>
@@ -54,11 +53,9 @@ export default function Entrar() {
       {ancho ? (
         <View style={estilos.panel}>
           <Pressable onPress={() => router.replace('/')} accessibilityRole="link" style={estilos.marca}>
-            <View style={[estilos.logo, { backgroundColor: colores.agua }]}>
-              <Plus size={22} color={colores.tinta} strokeWidth={3} />
-            </View>
+            <MarcaSanu tamano={38} variante="oscura" />
             <Texto variante="titulo" color={colores.sobreTinta}>
-              Clinic
+              sanu
             </Texto>
           </Pressable>
           <IlustracionAcceso />
@@ -79,10 +76,8 @@ export default function Entrar() {
         <View style={{ width: '100%', maxWidth: 440, gap: espacios.lg }}>
           {!ancho ? (
             <View style={estilos.marcaMovil}>
-              <View style={estilos.logo}>
-                <Plus size={22} color={colores.agua} strokeWidth={3} />
-              </View>
-              <Texto variante="titulo">Clinic</Texto>
+              <MarcaSanu tamano={38} />
+              <Texto variante="titulo">sanu</Texto>
             </View>
           ) : null}
           <Pressable
@@ -116,14 +111,6 @@ const estilos = StyleSheet.create({
   },
   marca: { flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'flex-start' },
   marcaMovil: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: espacios.sm },
-  logo: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colores.tinta,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   lado: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: espacios.lg },
   volver: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44 },
 });

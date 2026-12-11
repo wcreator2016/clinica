@@ -11,7 +11,7 @@ export const ORDEN_PLANES: IdPlan[] = ['esencial', 'profesional', 'destacado'];
 
 export const PLANES: Record<IdPlan, { nombre: string; para: string }> = {
   esencial: { nombre: 'Esencial', para: 'Para empezar a aparecer en el directorio y el mapa.' },
-  profesional: { nombre: 'Profesional', para: 'Para trabajar cada día con Clinic.' },
+  profesional: { nombre: 'Profesional', para: 'Para trabajar cada día con Sanu.' },
   destacado: { nombre: 'Destacado', para: 'Para crecer y que te encuentren primero.' },
 };
 

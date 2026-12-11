@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { LogIn, LogOut, type LucideIcon, Plus } from 'lucide-react-native';
+import { LogIn, LogOut, type LucideIcon } from 'lucide-react-native';
 import {
   type CSSProperties,
   type FocusEvent,
@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { colores, fuentes, lavadoDe } from '@/tema/tokens';
 import { iniciales } from '../directorio/portada';
+import { MarcaSanu } from '@/componentes/marca-sanu';
 
 export interface Destino {
   ruta: string;
@@ -274,8 +275,8 @@ export function BarraLateral({
   return (
     <aside className="bl" aria-label="Barra lateral" style={{ '--bl-w': `${ancho}px` } as CSSProperties}>
       <style>{CSS_BARRA}</style>
-      <a className="bl-logo" href="/buscar" aria-label="Clinic, ir al directorio" onClick={ir('/buscar')}>
-        <Plus size={angosta ? 30 : 34} color={colores.agua} strokeWidth={3} />
+      <a className="bl-logo" href="/buscar" aria-label="Sanu, ir al directorio" onClick={ir('/buscar')}>
+        <MarcaSanu tamano={angosta ? 38 : 42} variante="oscura" />
       </a>
       <div className="bl-cuerpo" ref={cuerpo}>
         <svg className="bl-silueta" ref={lienzo} aria-hidden preserveAspectRatio="none">

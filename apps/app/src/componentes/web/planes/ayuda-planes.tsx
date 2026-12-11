@@ -51,7 +51,7 @@ export function AyudaPlanes({ area, estrecho }: { area: TipoProfesional; estrech
       <div className="ay-texto">
         <span className="ay-chip">
           <span className="ay-latido" />
-          Asistente de Clinic
+          Asistente de Sanu
         </span>
         <h2 id="pl-ayuda" className="ay-titulo">
           ¿No sabes cuál elegir?

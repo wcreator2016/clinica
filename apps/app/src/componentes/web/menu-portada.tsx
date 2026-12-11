@@ -6,7 +6,6 @@ import {
   LocateFixed,
   type LucideIcon,
   Menu,
-  Plus,
   Route,
   Search,
   Smartphone,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react-native';
 import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
+import { MarcaSanu } from '@/componentes/marca-sanu';
 import { colores, fuentes } from '@/tema/tokens';
 
 export type SeccionPortada = 'como' | 'profesionales' | 'app';
@@ -69,22 +69,10 @@ export function MenuPortada({
           padding: estrecho ? '8px 8px 8px 10px' : '10px 10px 10px 14px',
           borderRadius: 999,
         }}>
-        <button type="button" className="mp-marca" onClick={() => router.push('/')} aria-label="Clinic, inicio">
-          <span
-            style={{
-              width: estrecho ? 38 : 42,
-              height: estrecho ? 38 : 42,
-              borderRadius: '50%',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: `linear-gradient(140deg, ${colores.tinta}, ${colores.tintaHover})`,
-              boxShadow: `0 6px 16px -8px ${colores.tinta}`,
-            }}>
-            <Plus size={estrecho ? 19 : 21} color={colores.agua} strokeWidth={3} />
-          </span>
-          <span style={{ fontFamily: fuentes.negrita, fontSize: estrecho ? 21 : 23, color: colores.tinta, letterSpacing: -0.5 }}>
-            Clinic
+        <button type="button" className="mp-marca" onClick={() => router.push('/')} aria-label="Sanu, inicio">
+          <MarcaSanu tamano={estrecho ? 36 : 40} />
+          <span style={{ fontFamily: fuentes.negrita, fontSize: estrecho ? 21 : 23, color: colores.tinta, letterSpacing: -0.8 }}>
+            sanu
           </span>
         </button>
 

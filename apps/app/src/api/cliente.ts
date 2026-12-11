@@ -1,5 +1,5 @@
 /**
- * Cliente de la API de Clinic. La dirección se fija con EXPO_PUBLIC_API_URL
+ * Cliente de la API de Sanu. La dirección se fija con EXPO_PUBLIC_API_URL
  * (ver apps/app/.env.example). En un teléfono físico, `localhost` no sirve:
  * hay que usar la IP del ordenador en la red local.
  */

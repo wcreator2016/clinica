@@ -3,7 +3,7 @@ import { colores, fuentes } from '@/tema/tokens';
 
 /**
  * Ilustración del panel de acceso (solo web): un plano de calles con la ruta desde tu casa hasta el
- * consultorio, los tres pasos de Clinic y un pulso cardiaco. Todo dibujado, sin fotos de archivo.
+ * consultorio, los tres pasos de Sanu y un pulso cardiaco. Todo dibujado, sin fotos de archivo.
  * Es decorativa: los lectores de pantalla la saltan.
  */
 

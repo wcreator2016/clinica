@@ -19,5 +19,5 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     plugins.push(['@react-native-google-signin/google-signin', { iosUrlScheme: esquemaInverso }]);
   }
 
-  return { ...config, name: config.name ?? 'Clinic', slug: config.slug ?? 'clinic', scheme: esquemas, plugins };
+  return { ...config, name: config.name ?? 'Sanu', slug: config.slug ?? 'clinic', scheme: esquemas, plugins };
 };

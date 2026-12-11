@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Sanu">
+  <ellipse cx="32" cy="58" rx="13" ry="4" fill="#8EC5FF"/>
+  <path d="M32 2C20.4 2 11.5 10.8 11.5 22 11.5 36.5 32 54.5 32 54.5S52.5 36.5 52.5 22C52.5 10.8 43.6 2 32 2z" fill="#0E2A47"/>
+  <rect x="28.5" y="11.5" width="7" height="21" rx="2.5" fill="#FFFFFF"/>
+  <rect x="21.5" y="18.5" width="21" height="7" rx="2.5" fill="#FFFFFF"/>
+</svg>

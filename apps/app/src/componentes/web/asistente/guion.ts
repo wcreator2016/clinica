@@ -35,7 +35,7 @@ const escribir: Opcion = { tipo: 'contacto', etiqueta: 'Escribir al equipo', mot
 
 export const pasos: Record<IdPaso, Respuesta> = {
   inicio: {
-    textos: ['¡Hola! Soy el asistente de Clinic. Te ayudo a encontrar médicos, ver cómo llegar o reservar tu cita.', '¿Qué necesitas?'],
+    textos: ['¡Hola! Soy el asistente de Sanu. Te ayudo a encontrar médicos, ver cómo llegar o reservar tu cita.', '¿Qué necesitas?'],
     opciones: [
       { tipo: 'paso', etiqueta: 'Buscar un médico', paso: 'buscar' },
       { tipo: 'paso', etiqueta: 'Ver qué hay cerca', paso: 'mapa' },

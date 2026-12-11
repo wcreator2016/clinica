@@ -19,7 +19,7 @@ const lugares: { id: IdDestino; icono: LucideIcon; titulo: string; texto: string
 ];
 
 /**
- * Banner principal de la presentación (solo web). La promesa central de Clinic es encontrar el consultorio:
+ * Banner principal de la presentación (solo web). La promesa central de Sanu es encontrar el consultorio:
  * a la izquierda el mensaje (titular con Mask Rise) y a la derecha un mapa ilustrado con tu ubicación,
  * consultorios y la ruta hasta tu médico. Usa la paleta vigente, así cambia con ella.
  */
@@ -142,7 +142,7 @@ export function BannerPortada({
               lineHeight: 1.55,
               color: colores.sobreTintaSuave,
             }}>
-            Ubicar un consultorio no debería ser una aventura. Clinic te muestra en el mapa dónde atiende cada médico y te
+            Ubicar un consultorio no debería ser una aventura. Sanu te muestra en el mapa dónde atiende cada médico y te
             guía con la ruta desde donde estés, en tu teléfono.
           </p>
 
@@ -169,7 +169,7 @@ export function BannerPortada({
         <MapaIlustrado estrecho={estrecho} elegido={elegido} tocado={tocado} anunciar={!automatico} onElegir={elegir} />
       </div>
 
-      {/* Lo que se encuentra en Clinic */}
+      {/* Lo que se encuentra en Sanu */}
       <div
         style={{
           position: 'relative',

@@ -304,7 +304,7 @@ function PantallaConfirmada() {
           <CircleCheck size={14} color={colores.agua} strokeWidth={2.4} />
         </span>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <span style={{ fontFamily: fuentes.semi, fontSize: 11, color: colores.tinta }}>Clinic</span>
+          <span style={{ fontFamily: fuentes.semi, fontSize: 11, color: colores.tinta }}>Sanu</span>
           <span style={{ fontFamily: fuentes.media, fontSize: 11, color: colores.tinta2 }}>Tu cita está confirmada</span>
         </span>
       </div>

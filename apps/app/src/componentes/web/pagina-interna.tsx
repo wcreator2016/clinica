@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react-native';
+import { MarcaSanu } from '@/componentes/marca-sanu';
 import { colores, fuentes } from '@/tema/tokens';
 
 /**
@@ -10,15 +10,13 @@ export function PiePagina() {
   return (
     <footer className="ap-columna ap-pie">
       <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span className="ap-logo">
-          <Plus size={16} color={colores.agua} strokeWidth={3} />
-        </span>
+        <MarcaSanu tamano={30} />
         <span className="ap-h3" style={{ fontSize: 17 }}>
-          Clinic
+          sanu
         </span>
       </span>
       <span className="ap-texto" style={{ fontSize: 14, color: colores.tenue }}>
-        © {new Date().getFullYear()} Clinic · Venezuela
+        © {new Date().getFullYear()} Sanu · Venezuela
       </span>
     </footer>
   );

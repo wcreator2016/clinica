@@ -183,7 +183,7 @@ export function Asistente() {
           type="button"
           className={estrecho ? 'as-burbuja as-burbuja-redonda' : 'as-burbuja'}
           style={{ bottom: abajo }}
-          aria-label="Abrir el asistente de Clinic"
+          aria-label="Abrir el asistente de Sanu"
           aria-haspopup="dialog"
           onClick={() => abrir()}>
           <span className="as-burbuja-icono">
@@ -203,7 +203,7 @@ export function Asistente() {
             </span>
             <span style={{ display: 'flex', flexDirection: 'column', gap: 1, flex: 1, minWidth: 0 }}>
               <span id="as-titulo" style={{ fontFamily: fuentes.negrita, fontSize: 16, color: colores.sobreTinta }}>
-                Asistente de Clinic
+                Asistente de Sanu
               </span>
               <span style={{ fontFamily: fuentes.media, fontSize: 12, color: colores.sobreTintaSuave }}>
                 {ia ? 'Escribe tu pregunta o elige una opción' : 'Te guío por la web'}

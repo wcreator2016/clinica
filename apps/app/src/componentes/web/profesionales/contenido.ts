@@ -113,7 +113,7 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
       {
         icono: LockKeyhole,
         titulo: 'Historial clínico privado',
-        texto: 'Tus notas de cada consulta se guardan cifradas. Solo tú las lees: ni el equipo de Clinic tiene acceso.',
+        texto: 'Tus notas de cada consulta se guardan cifradas. Solo tú las lees: ni el equipo de Sanu tiene acceso.',
       },
     ],
     pasos: [
@@ -266,8 +266,8 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
     preguntas: [
       PRECIOS,
       {
-        pregunta: '¿Se venden medicamentos por Clinic?',
-        respuesta: 'No. Clinic no vende medicamentos: el paciente te contacta o va a tu farmacia.',
+        pregunta: '¿Se venden medicamentos por Sanu?',
+        respuesta: 'No. Sanu no vende medicamentos: el paciente te contacta o va a tu farmacia.',
       },
       {
         pregunta: '¿Y si tengo varias sucursales?',
@@ -333,8 +333,8 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
     preguntas: [
       PRECIOS,
       {
-        pregunta: '¿Puedo entregar resultados por Clinic?',
-        respuesta: 'Todavía no. Por ahora Clinic publica tu ficha para que los pacientes te encuentren y te contacten.',
+        pregunta: '¿Puedo entregar resultados por Sanu?',
+        respuesta: 'Todavía no. Por ahora Sanu publica tu ficha para que los pacientes te encuentren y te contacten.',
       },
       {
         pregunta: '¿El paciente reserva la toma de muestras?',

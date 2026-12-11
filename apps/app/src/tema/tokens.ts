@@ -1,5 +1,5 @@
 /**
- * Tokens de diseño de Clinic. La fuente de verdad es DESIGN.md (raíz del
+ * Tokens de diseño de Sanu. La fuente de verdad es DESIGN.md (raíz del
  * proyecto); si cambia un valor allí, se cambia aquí.
  */
 import { paletaGuardada, paletas } from './paletas';

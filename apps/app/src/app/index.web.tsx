@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Plus, Search, UserPlus } from 'lucide-react-native';
+import { Search, UserPlus } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Texto } from '@/componentes/base';
@@ -12,6 +12,7 @@ import { MenuPortada, type SeccionPortada } from '@/componentes/web/menu-portada
 import { MuestraReserva } from '@/componentes/web/muestra-reserva';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, radios, sombras } from '@/tema/tokens';
+import { MarcaSanu } from '@/componentes/marca-sanu';
 
 const SECCIONES: SeccionPortada[] = ['como', 'profesionales', 'app'];
 
@@ -128,13 +129,11 @@ export default function Presentacion() {
       <View style={{ paddingHorizontal: margen, paddingVertical: espacios.xxl, marginTop: 64 }}>
         <View style={[estilos.columna, estilos.pie]}>
           <View style={estilos.marca}>
-            <View style={[estilos.logo, { width: 32, height: 32 }]}>
-              <Plus size={16} color={colores.agua} strokeWidth={3} />
-            </View>
-            <Texto variante="encabezado">Clinic</Texto>
+            <MarcaSanu tamano={30} />
+            <Texto variante="encabezado">sanu</Texto>
           </View>
           <Texto variante="cuerpoSm" color={colores.tenue}>
-            © {new Date().getFullYear()} Clinic · Venezuela
+            © {new Date().getFullYear()} Sanu · Venezuela
           </Texto>
         </View>
       </View>
@@ -158,14 +157,6 @@ function Encabezado({ titulo, texto, oscuro }: { titulo: string; texto: string; 
 const estilos = StyleSheet.create({
   columna: { width: '100%', maxWidth: 1200, alignSelf: 'center' },
   marca: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  logo: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colores.tinta,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   etiqueta: {
     flexDirection: 'row',
     alignItems: 'center',
