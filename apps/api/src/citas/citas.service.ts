@@ -356,13 +356,13 @@ export class CitasService {
                 $3::int as dias, clock_timestamp() as ahora
        ),
        bloques as (
-         select mc.id as mc_id, (p.desde + g)::date as dia, h.inicio as h_inicio, h.fin as h_fin, h.duracion_minutos, h.tipo, mc.medico_id
+         select mc.id as mc_id, d.dia, h.inicio as h_inicio, h.fin as h_fin, h.duracion_minutos, h.tipo, mc.medico_id
            from params p
-           cross join generate_series(0, p.dias - 1) g
-           join horario h on h.dia_semana = extract(dow from (p.desde + g))
-           join medico_consultorio mc on mc.id = h.medico_consultorio_id
+           cross join lateral (select (p.desde + g)::date as dia from generate_series(0, p.dias - 1) g) d
+           join medico_consultorio mc on mc.id = any($1::uuid[]) and mc.activo
            join medico m on m.usuario_id = mc.medico_id and m.estado = 'aprobado'
-          where mc.id = any($1::uuid[]) and mc.activo
+           cross join lateral ${sqlBloquesDelDia('mc', 'd.dia')} h
+          where true
             and ($5::boolean or exists (select 1 from pago pa
                          where pa.medico_id = mc.medico_id and pa.concepto = 'suscripcion' and pa.anulado_en is null
                            and (p.ahora at time zone '${ZONA_HORARIA}')::date between pa.periodo_desde and pa.periodo_hasta))
@@ -391,6 +391,21 @@ export class CitasService {
     );
     return rows;
   }
+}
+
+/**
+ * Bloques de consulta que valen un día para el consultorio `mc` (alias de `medico_consultorio`):
+ * si el médico ajustó ese día en su calendario, los del ajuste (ninguno = día cerrado);
+ * si no, los de su plantilla semanal.
+ */
+export function sqlBloquesDelDia(mc: string, dia: string): string {
+  return `(
+    select h.inicio, h.fin, h.duracion_minutos, h.tipo from horario h
+     where h.medico_consultorio_id = ${mc}.id and h.dia_semana = extract(dow from ${dia})
+       and not exists (select 1 from dia_ajustado da where da.medico_id = ${mc}.medico_id and da.fecha = ${dia})
+    union all
+    select hf.inicio, hf.fin, hf.duracion_minutos, hf.tipo from horario_fecha hf
+     where hf.medico_consultorio_id = ${mc}.id and hf.fecha = ${dia})`;
 }
 
 export async function reloj(c: PoolClient): Promise<Date> {
@@ -430,9 +445,8 @@ export async function buscarTurno(c: PoolClient, medicoConsultorioId: string, in
        join medico_consultorio mc on mc.id = $1 and mc.activo
        join medico m on m.usuario_id = mc.medico_id and m.estado = 'aprobado'
        join usuario u on u.id = mc.medico_id
-       join horario h on h.medico_consultorio_id = mc.id
-      where h.dia_semana = extract(dow from p.local)
-        and p.local::time >= h.inicio
+       cross join lateral ${sqlBloquesDelDia('mc', 'p.local::date')} h
+      where p.local::time >= h.inicio
         and (p.local::time - h.inicio) + make_interval(mins => h.duracion_minutos) <= (h.fin - h.inicio)
         and (extract(epoch from (p.local::time - h.inicio))::bigint % (h.duracion_minutos * 60)) = 0
         and (not $3::boolean or exists (select 1 from pago pa

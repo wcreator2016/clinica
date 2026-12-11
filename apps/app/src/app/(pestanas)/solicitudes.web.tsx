@@ -515,12 +515,5 @@ const CSS = `
 .sl-chip[aria-pressed="true"] { background: ${colores.tinta}; border-color: ${colores.tinta}; color: ${colores.sobreTinta}; }
 .sl-chip[aria-pressed="true"] span { color: ${colores.sobreTintaSuave}; }
 .sl-chip:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
-.mc-boton-oscuro {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 18px; border-radius: 999px; cursor: pointer;
-  background: linear-gradient(145deg, ${colores.tintaHover}, ${colores.tinta}); color: ${colores.sobreTinta}; border: 0;
-  font-family: ${fuentes.semi}; font-size: 15px;
-}
-.mc-boton-oscuro:disabled { opacity: 0.5; cursor: default; }
-.mc-boton-oscuro:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .sl-chip { transition: none; } }
 `;

@@ -139,6 +139,13 @@ export const CSS_CITAS = `
 .mc-boton-suave:hover { background: ${colores.superficie2}; transform: translateY(-1px); }
 .mc-cancelar { color: ${colores.error}; }
 .mc-cancelar:hover { border-color: color-mix(in srgb, ${colores.error} 40%, transparent); background: color-mix(in srgb, ${colores.error} 7%, white); }
+.mc-boton-oscuro {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 20px; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(145deg, ${colores.tintaHover}, ${colores.tinta}); color: ${colores.sobreTinta}; border: 0;
+  font-family: ${fuentes.semi}; font-size: 15px;
+}
+.mc-boton-oscuro:disabled { opacity: 0.5; cursor: default; }
+.mc-boton-oscuro:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
 .mc-boton-peligro { background: ${colores.error}; color: #FFFFFF; border: 1px solid ${colores.error}; }
 .mc-boton-peligro:hover { transform: translateY(-1px); filter: brightness(1.06); }
 .mc-boton-peligro:disabled { opacity: 0.7; cursor: progress; }

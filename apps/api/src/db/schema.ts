@@ -301,6 +301,45 @@ export const horario = pgTable(
   ],
 );
 
+/**
+ * Día del calendario que el médico ajustó a mano: ese día no se usa la plantilla semanal (`horario`)
+ * sino sus propios bloques (`horario_fecha`). Sin bloques, el día queda cerrado.
+ */
+export const diaAjustado = pgTable(
+  'dia_ajustado',
+  {
+    medicoId: uuid()
+      .notNull()
+      .references(() => medico.usuarioId, { onDelete: 'cascade' }),
+    fecha: date().notNull(),
+    creadoEn: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.medicoId, t.fecha] })],
+);
+
+/** Bloques de consulta de un día ajustado (ver `diaAjustado`). */
+export const horarioFecha = pgTable(
+  'horario_fecha',
+  {
+    id: id(),
+    medicoId: uuid().notNull(),
+    fecha: date().notNull(),
+    medicoConsultorioId: uuid()
+      .notNull()
+      .references(() => medicoConsultorio.id, { onDelete: 'cascade' }),
+    inicio: time().notNull(),
+    fin: time().notNull(),
+    duracionMinutos: integer().notNull(),
+    tipo: tipoHora().notNull(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.medicoId, t.fecha], foreignColumns: [diaAjustado.medicoId, diaAjustado.fecha] }).onDelete('cascade'),
+    check('horario_fecha_fin_tras_inicio', sql`${t.fin} > ${t.inicio}`),
+    check('horario_fecha_duracion_valida', sql`${t.duracionMinutos} between 5 and 480`),
+    index('horario_fecha_por_consultorio').on(t.medicoConsultorioId, t.fecha),
+  ],
+);
+
 export const bloqueo = pgTable(
   'bloqueo',
   {

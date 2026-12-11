@@ -57,6 +57,13 @@
       "when": 1796970670889,
       "tag": "0007_mensajes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796973294397,
+      "tag": "0008_calendario",
+      "breakpoints": true
     }
   ]
 }

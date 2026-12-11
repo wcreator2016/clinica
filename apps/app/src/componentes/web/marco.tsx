@@ -1,5 +1,5 @@
 import { router, usePathname } from 'expo-router';
-import { CalendarDays, CalendarPlus, CalendarRange, Inbox, LocateFixed, MessagesSquare, Stethoscope, UserRound } from 'lucide-react-native';
+import { CalendarClock, CalendarDays, CalendarPlus, CalendarRange, Inbox, LocateFixed, MessagesSquare, Stethoscope, UserRound } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useNoLeidos } from '@/datos/mensajes';
@@ -27,6 +27,7 @@ const todos: (Destino & { solo?: 'medico' | 'noMedico' })[] = [
     activoSi: (p) => p.startsWith('/solicitudes'),
     solo: 'medico',
   },
+  { ruta: '/horarios', etiqueta: 'Horarios', icono: CalendarClock, activoSi: (p) => p.startsWith('/horarios'), solo: 'medico' },
   { ruta: '/avisos', etiqueta: 'Bandeja', icono: MessagesSquare, activoSi: (p) => p.startsWith('/avisos') },
   { ruta: '/perfil', etiqueta: 'Perfil', icono: UserRound, activoSi: (p) => p.startsWith('/perfil') },
 ];

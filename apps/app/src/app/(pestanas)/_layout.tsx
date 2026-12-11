@@ -57,6 +57,7 @@ export default function Pestanas() {
           tabBarIcon: ({ color }) => <Inbox size={22} color={color} strokeWidth={1.9} />,
         }}
       />
+      <Tabs.Screen name="horarios" options={{ href: null, title: 'Horarios' }} />
       <Tabs.Screen
         name="avisos"
         options={{ title: 'Avisos', tabBarIcon: ({ color }) => <Bell size={22} color={color} strokeWidth={1.9} /> }}
