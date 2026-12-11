@@ -6,6 +6,7 @@ import {
   CalendarCheck2,
   CalendarClock,
   CalendarPlus,
+  Inbox,
   Lock,
   LockOpen,
   MessagesSquare,
@@ -21,6 +22,7 @@ import { Aviso, Boton, Cargando } from '@/componentes/base';
 import { BotonTarjeta } from '@/componentes/boton-tarjeta';
 import { fotoValida, iniciales } from '@/componentes/directorio/portada';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
+import { Cifra, CSS_CITAS } from '@/componentes/web/citas-web';
 import { PaginaWeb } from '@/componentes/web/marco';
 import {
   type Conversacion,
@@ -65,6 +67,8 @@ function Bandeja({ token }: { token: string }) {
   const esMedico = useSesion().usuario?.rol === 'medico';
   const noLeidos = useNoLeidos(token);
   const estrecho = useWindowDimensions().width < 760;
+  // En el móvil, con un chat abierto, la cabecera se reduce para dejarle sitio.
+  const compacta = estrecho && !enAvisos && Boolean(con);
 
   const pestanas = [
     { id: 'mensajes', texto: 'Mensajes', icono: MessagesSquare, cuenta: noLeidos.mensajes },
@@ -73,35 +77,52 @@ function Bandeja({ token }: { token: string }) {
 
   return (
     <PaginaWeb ancho={1200}>
-      <style>{CSS}</style>
-      <header className="bj-cabeza">
-        <h1 className="bj-titulo" style={{ fontSize: estrecho ? 32 : 42 }}>
-          Bandeja
-        </h1>
-        <p className="bj-sub">
-          {esMedico
-            ? 'Conversa con tus pacientes y revisa los avisos de tu agenda.'
-            : 'Escribe a tus médicos desde tu primera cita confirmada y revisa los avisos de tus citas.'}
-        </p>
-        <div className="bj-pestanas" role="tablist" aria-label="Secciones de la bandeja">
-          {pestanas.map((p) => {
-            const activa = (p.id === 'avisos') === enAvisos;
-            const Icono = p.icono;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                role="tab"
-                aria-selected={activa}
-                className="bj-pestana"
-                onClick={() => router.setParams({ pestana: p.id === 'avisos' ? 'avisos' : undefined, con: undefined })}>
-                <Icono size={17} color="currentColor" strokeWidth={2.1} />
-                {p.texto}
-                {p.cuenta > 0 ? <span className="bj-cuenta">{p.cuenta > 99 ? '99+' : p.cuenta}</span> : null}
-              </button>
-            );
-          })}
+      <style>{CSS_CITAS + CSS}</style>
+      <header
+        className="mc-cabeza bj-cabeza"
+        data-compacta={compacta || undefined}
+        style={{ padding: compacta ? '14px 16px' : estrecho ? '24px 20px 20px' : '30px 36px 26px', borderRadius: estrecho ? 24 : 32 }}>
+        <div className="mc-cabeza-texto">
+          <span className="mc-etiqueta">
+            <Inbox size={14} color={colores.agua} strokeWidth={2.4} />
+            {esMedico ? 'Tus pacientes' : 'Tus médicos'}
+          </span>
+          <h1 className="mc-titulo" style={{ fontSize: compacta ? 24 : estrecho ? 34 : 46 }}>
+            Bandeja
+          </h1>
+          <p className="bj-sub">
+            {esMedico
+              ? 'Conversa con tus pacientes y revisa los avisos de tu agenda.'
+              : 'Escribe a tus médicos desde tu primera cita confirmada y revisa los avisos de tus citas.'}
+          </p>
+          <div className="bj-pestanas" role="tablist" aria-label="Secciones de la bandeja">
+            {pestanas.map((p) => {
+              const activa = (p.id === 'avisos') === enAvisos;
+              const Icono = p.icono;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activa}
+                  className="bj-pestana"
+                  onClick={() => router.setParams({ pestana: p.id === 'avisos' ? 'avisos' : undefined, con: undefined })}>
+                  <Icono size={17} color="currentColor" strokeWidth={2.1} />
+                  {p.texto}
+                  {p.cuenta > 0 ? <span className="bj-cuenta">{p.cuenta > 99 ? '99+' : p.cuenta}</span> : null}
+                </button>
+              );
+            })}
+          </div>
         </div>
+        {!estrecho ? (
+          <div className="mc-cabeza-lado">
+            <div className="mc-cifras">
+              <Cifra icono={MessagesSquare} valor={noLeidos.mensajes} texto="Mensajes sin leer" resaltar={noLeidos.mensajes > 0} />
+              <Cifra icono={Bell} valor={noLeidos.avisos} texto="Avisos nuevos" resaltar={noLeidos.avisos > 0} />
+            </div>
+          </div>
+        ) : null}
       </header>
       {enAvisos ? (
         <ListaAvisos token={token} esMedico={esMedico} />
@@ -517,25 +538,33 @@ function ListaAvisos({ token, esMedico }: { token: string; esMedico: boolean }) 
 }
 
 const CSS = `
-.bj-cabeza { display: flex; flex-direction: column; gap: 6px; }
-.bj-titulo { margin: 0; font-family: ${fuentes.negrita}; font-weight: normal; letter-spacing: -1px; line-height: 1.05; color: ${colores.tinta}; }
-.bj-sub { margin: 0; font-family: ${fuentes.media}; font-size: 15px; color: ${colores.tenue}; }
-.bj-pestanas { display: flex; gap: 6px; margin-top: 14px; border-bottom: 1px solid ${colores.linea}; }
-.bj-pestana {
-  position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px 12px; margin-bottom: -1px;
-  background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer;
-  font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.tenue}; transition: color 160ms ease, border-color 160ms ease;
+.bj-cabeza { align-items: flex-end; }
+.bj-cabeza[data-compacta] .mc-cabeza-texto { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; gap: 10px; }
+.bj-cabeza[data-compacta] .mc-etiqueta, .bj-cabeza[data-compacta] .bj-sub { display: none; }
+.bj-cabeza[data-compacta] .bj-pestanas { margin-top: 0; align-self: center; }
+.bj-cabeza[data-compacta] .bj-pestana { min-height: 34px; padding: 0 10px; font-size: 13px; }
+/* Sin la cabecera grande, el chat aprovecha la pantalla (deja libres los botones flotantes de abajo). */
+:root:has(.bj-cabeza[data-compacta]) .bj-panel { height: max(380px, calc(100dvh - 285px)); }
+.bj-sub { margin: 0; max-width: 520px; font-family: ${fuentes.media}; font-size: 15px; line-height: 1.5; color: ${colores.sobreTintaSuave}; }
+.bj-pestanas {
+  align-self: flex-start; display: inline-flex; gap: 4px; margin-top: 6px; padding: 4px; border-radius: 16px;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
 }
-.bj-pestana:hover { color: ${colores.tinta}; }
-.bj-pestana[aria-selected="true"] { color: ${colores.tinta}; border-bottom-color: ${colores.tinta}; }
-.bj-cuenta { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: ${colores.aguaSuave}; color: ${colores.tinta}; font-size: 12px; line-height: 20px; text-align: center; }
+.bj-pestana {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 12px;
+  background: none; border: 0; cursor: pointer;
+  font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.sobreTintaSuave}; transition: background-color 160ms ease, color 160ms ease;
+}
+.bj-pestana:hover { color: ${colores.sobreTinta}; background: rgba(255,255,255,0.06); }
+.bj-pestana[aria-selected="true"] { background: #fff; color: ${colores.tinta}; }
+.bj-cuenta { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #FFB86B; color: ${colores.tinta}; font-size: 12px; line-height: 20px; text-align: center; }
 .bj-pestana[aria-selected="true"] .bj-cuenta { background: ${colores.tinta}; color: ${colores.sobreTinta}; }
 .bj-pestana:focus-visible, .bj-item:focus-visible, .bj-pildora:focus-visible, .bj-enviar:focus-visible, .bj-redondo:focus-visible, .bj-aviso:focus-visible, .bj-reintentar:focus-visible {
   outline: 3px solid ${colores.agua}; outline-offset: 2px;
 }
 
 .bj-panel {
-  display: grid; height: clamp(420px, calc(100vh - 322px), 820px); overflow: hidden; border-radius: 28px;
+  display: grid; height: clamp(420px, calc(100vh - 360px), 820px); overflow: hidden; border-radius: 28px;
   background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 24px 50px -36px rgba(14, 42, 71, 0.45);
 }
 .bj-lista { list-style: none; margin: 0; padding: 10px; overflow-y: auto; border-right: 1px solid ${colores.linea}; display: flex; flex-direction: column; gap: 4px; }
