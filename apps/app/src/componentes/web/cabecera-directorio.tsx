@@ -8,7 +8,8 @@ const opciones: {
   titulo: string;
   texto: string;
   icono: LucideIcon;
-  lavado: number;
+  /** Color del tipo de lugar (el mismo de las tarjetas de la portada). */
+  brillo: string;
   encabezado: string;
 }[] = [
   {
@@ -16,7 +17,7 @@ const opciones: {
     titulo: 'Médicos',
     texto: 'Especialistas y consultas',
     icono: Stethoscope,
-    lavado: 0,
+    brillo: '#8EC5FF',
     encabezado: 'Encuentra a tu médico',
   },
   {
@@ -24,7 +25,7 @@ const opciones: {
     titulo: 'Clínicas',
     texto: 'Centros y sus sedes',
     icono: Hospital,
-    lavado: 3,
+    brillo: '#B9A2FF',
     encabezado: 'Clínicas y centros médicos',
   },
   {
@@ -32,7 +33,7 @@ const opciones: {
     titulo: 'Farmacias',
     texto: 'Horarios y cómo llegar',
     icono: Pill,
-    lavado: 1,
+    brillo: '#6FD3A0',
     encabezado: 'Farmacias cerca de ti',
   },
   {
@@ -40,7 +41,7 @@ const opciones: {
     titulo: 'Laboratorios',
     texto: 'Análisis y pruebas',
     icono: FlaskConical,
-    lavado: 2,
+    brillo: '#FFB86B',
     encabezado: 'Laboratorios clínicos',
   },
 ];
@@ -171,8 +172,9 @@ export function CabeceraDirectorio({
               tabIndex={activo ? 0 : -1}
               className={activo ? 'cd-opcion cd-activa' : 'cd-opcion'}
               onClick={() => onVista(o.id)}
-              onKeyDown={(e) => teclas(e, i)}>
-              <span className="cd-icono" style={{ background: lavados[o.lavado] }}>
+              onKeyDown={(e) => teclas(e, i)}
+              style={{ ['--brillo' as string]: o.brillo }}>
+              <span className="cd-icono">
                 <Icono size={estrecho ? 20 : 24} color={colores.tinta} strokeWidth={2} />
               </span>
               <span
@@ -230,17 +232,20 @@ const CSS_CABECERA = `
 .cd-opcion:hover { transform: translateY(-3px); background: rgba(255,255,255,0.13); border-color: rgba(255,255,255,0.26); }
 .cd-opcion:active { transform: scale(0.98); }
 .cd-opcion:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 3px; }
-.cd-activa, .cd-activa:hover { background: ${colores.superficie}; border-color: ${colores.superficie}; box-shadow: 0 18px 36px -18px rgba(0,0,0,0.55); }
+.cd-activa, .cd-activa:hover {
+  background: rgba(255,255,255,0.15); border-color: var(--brillo);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brillo) 25%, transparent), 0 24px 40px -22px var(--brillo);
+}
 .cd-activa::after {
-  content: ''; position: absolute; left: 18px; right: 18px; bottom: -1px; height: 4px; border-radius: 4px 4px 0 0; background: ${colores.agua};
+  content: ''; position: absolute; left: 18px; right: 18px; bottom: -1px; height: 4px; border-radius: 4px 4px 0 0; background: var(--brillo);
 }
 .cd-icono { width: 48px; height: 48px; flex-shrink: 0; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #FFFFFF, var(--brillo));
+  box-shadow: 0 12px 26px -10px var(--brillo), inset 0 -3px 0 rgba(14, 42, 71, 0.12);
   transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 .cd-opcion:hover .cd-icono { transform: rotate(-6deg) scale(1.06); }
 .cd-nombre { font-family: ${fuentes.negrita}; color: ${colores.sobreTinta}; }
 .cd-texto { font-family: ${fuentes.media}; font-size: 13px; color: ${colores.sobreTintaSuave}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cd-activa .cd-nombre { color: ${colores.tinta}; }
-.cd-activa .cd-texto { color: ${colores.tenue}; }
 @media (max-width: 640px) { .cd-opcion { min-height: 64px; padding: 10px; gap: 10px; border-radius: 16px; } .cd-icono { width: 40px; height: 40px; border-radius: 12px; } }
 @media (prefers-reduced-motion: reduce) {
   .cd *, .cd { animation: none !important; transition: none !important; }

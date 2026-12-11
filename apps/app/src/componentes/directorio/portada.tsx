@@ -19,7 +19,7 @@ const tipos: Record<TipoFicha, { icono: LucideIcon; etiqueta: string; lavado: st
 };
 
 /** Solo https o las fotos que sirve nuestra API: la foto la sube el propio profesional o establecimiento. */
-const fotoValida = (url: string | null | undefined): url is string =>
+export const fotoValida = (url: string | null | undefined): url is string =>
   !!url && (/^https:\/\/\S+$/i.test(url) || url.startsWith(`${URL_API}/archivos/`));
 
 export function iniciales(nombre: string) {
