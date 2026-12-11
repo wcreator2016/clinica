@@ -156,11 +156,20 @@ function TarjetaProxima({ cita: c, datos, estrecho }: { cita: MiCita; datos: Ret
           </div>
           <div className="mc-lugar">
             <MapPin size={16} color={colores.tenue} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} />
-            <span>
-              <b>{c.consultorioNombre}</b>
-              <br />
-              {c.consultorioDireccion}
-            </span>
+            {c.modalidad === 'domicilio' ? (
+              <span>
+                <b>A domicilio</b>
+                <br />
+                {c.domicilioDireccion ?? 'En tu casa'}
+                {c.domicilioReferencia ? ` · ${c.domicilioReferencia}` : ''}
+              </span>
+            ) : (
+              <span>
+                <b>{c.consultorioNombre}</b>
+                <br />
+                {c.consultorioDireccion}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -251,7 +260,10 @@ function TarjetaProxima({ cita: c, datos, estrecho }: { cita: MiCita; datos: Ret
         </div>
       ) : (
         <div className="mc-acciones mc-pie">
-          <BotonTarjeta texto="Cómo llegar" icono={Navigation} lleno onPress={() => abrirRuta(c.lat, c.lng)} />
+          {/* A domicilio, el que va es el profesional. */}
+          {c.modalidad === 'domicilio' ? null : (
+            <BotonTarjeta texto="Cómo llegar" icono={Navigation} lleno onPress={() => abrirRuta(c.lat, c.lng)} />
+          )}
           {cancelable ? (
             <button type="button" className="mc-boton-suave mc-cancelar" onClick={() => setConfirmando(true)}>
               Cancelar cita

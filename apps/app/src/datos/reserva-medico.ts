@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { type ConsultorioPerfil, ErrorApi, nuevaClave, type PerfilMedico, pedir, type Turno } from '@/api/cliente';
+import { type ConsultorioPerfil, type Direccion, ErrorApi, nuevaClave, type PerfilMedico, pedir, type Turno } from '@/api/cliente';
 import { useTasa } from '@/datos/tasa';
 import { useDatos } from '@/datos/usar-datos';
 import { useSesion } from '@/sesion/sesion';
@@ -109,9 +109,48 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
   const delDia = dias.find(([k]) => k === dia)?.[1] ?? [];
 
   const consultorio = perfil.datos?.consultorios.find((c) => c.medicoConsultorioId === mcId) ?? null;
+  const aDomicilio = consultorio?.modalidad === 'domicilio';
+
+  // A domicilio: las direcciones guardadas del paciente (solo con sesión) y la elegida.
+  const [direcciones, setDirecciones] = useState<Direccion[] | null>(null);
+  const [direccionElegida, setDireccionId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!token || !aDomicilio || direcciones !== null) return;
+    let vigente = true;
+    pedir<Direccion[]>('/direcciones', { token }).then(
+      (lista) => {
+        if (vigente) setDirecciones(lista);
+      },
+      () => {
+        if (vigente) setDirecciones([]);
+      },
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [token, aDomicilio, direcciones]);
+  const direccionId =
+    direccionElegida && direcciones?.some((d) => d.id === direccionElegida) ? direccionElegida : (direcciones?.[0]?.id ?? null);
+  /** Guarda una dirección nueva y la deja elegida. Devuelve el mensaje de error, si lo hay. */
+  const agregarDireccion = async (datos: Omit<Direccion, 'id'>): Promise<string | null> => {
+    if (!token) return 'Inicia sesión para guardar tu dirección.';
+    try {
+      const nueva = await pedir<Direccion>('/direcciones', { metodo: 'POST', token, cuerpo: datos });
+      setDirecciones((previas) => [...(previas ?? []), nueva]);
+      setDireccionId(nueva.id);
+      setError(null);
+      return null;
+    } catch (e) {
+      return e instanceof ErrorApi ? e.message : 'No pudimos guardar la dirección. Inténtalo de nuevo.';
+    }
+  };
 
   const reservar = async () => {
     if (!elegido || !mcId) return;
+    if (token && aDomicilio && !direccionId) {
+      setError('Añade la dirección donde te atenderán.');
+      return;
+    }
     if (!token) {
       // Se pide la cuenta al reservar y se vuelve a esta misma hora. El motivo no viaja en la
       // dirección: se guarda aparte y se recupera al volver.
@@ -127,7 +166,12 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
         metodo: 'POST',
         token,
         clave,
-        cuerpo: { medicoConsultorioId: mcId, inicio: elegido.inicio, motivoConsulta: motivo.trim() || undefined },
+        cuerpo: {
+          medicoConsultorioId: mcId,
+          inicio: elegido.inicio,
+          motivoConsulta: motivo.trim() || undefined,
+          direccionId: aDomicilio ? (direccionId ?? undefined) : undefined,
+        },
       });
       setHecha(cita);
     } catch (e) {
@@ -150,6 +194,15 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
     token,
     mcId,
     consultorio,
+    aDomicilio,
+    direcciones,
+    direccionId,
+    elegirDireccion: (nueva: string) => {
+      setDireccionId(nueva);
+      setError(null);
+      setClave(nuevaClave());
+    },
+    agregarDireccion,
     turnos,
     errorHoras: consultaHoras.error,
     cargarHoras,

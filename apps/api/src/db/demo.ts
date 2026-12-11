@@ -315,10 +315,12 @@ async function crear(c: Client) {
       [id, vencido ? 120 : 10],
     );
 
-    // Uno o dos consultorios: a veces en una sede de clínica, a veces propio.
+    // Uno o dos consultorios: a veces en una sede de clínica, a veces propio. La mayoría de los
+    // enfermeros atienden solo a domicilio (propuesta v3, sección 5): sin consultorio.
     const lugares: string[] = [];
     const ciudad = uno(ciudadesPonderadas);
-    const nLugares = azar() < 0.3 ? 2 : 1;
+    const soloDomicilio = grupo?.slug === 'enfermeria' && azar() < 0.8;
+    const nLugares = soloDomicilio ? 0 : azar() < 0.3 ? 2 : 1;
     for (let l = 0; l < nLugares; l++) {
       const enClinica = sedes.length > 0 && azar() < 0.55;
       if (enClinica) {
@@ -348,6 +350,31 @@ async function crear(c: Client) {
           `insert into horario (medico_consultorio_id, dia_semana, inicio, fin, duracion_minutos, tipo) values ($1, $2, $3, $4, $5, 'automatica')`,
           [mc.rows[0].id, dia, inicio, fin, duracion],
         );
+      }
+    }
+
+    // A domicilio: todos los enfermeros sin consultorio y algunos de los demás profesionales nuevos,
+    // estos al final de la tarde, cuando ya cerraron el consultorio. 30 minutos de traslado.
+    if (grupo && (soloDomicilio || azar() < 0.6)) {
+      const radio = uno([5, 10, 15]);
+      const centro = punto(ciudad);
+      const zona = await c.query<{ id: string }>(
+        `insert into consultorio (nombre, direccion, estado_region, ciudad, ubicacion, modalidad, radio_km)
+         values ('A domicilio', $1, $2, $3, st_makepoint($4, $5)::geography, 'domicilio', $6) returning id`,
+        [`A domicilio en ${ciudad.ciudad}, hasta ${radio} km`, ciudad.estado, ciudad.ciudad, centro.lng, centro.lat, radio],
+      );
+      const mc = await c.query<{ id: string }>(
+        `insert into medico_consultorio (medico_id, consultorio_id, precio_consulta_usd, margen_minutos) values ($1, $2, $3, 30) returning id`,
+        [id, zona.rows[0].id, entero(4, 10) * 5],
+      );
+      const bloques = soloDomicilio ? [['08:00', '12:00'], ['14:00', '18:00']] : [['18:00', '20:00']];
+      for (const dia of soloDomicilio ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5]) {
+        for (const [inicio, fin] of bloques) {
+          await c.query(
+            `insert into horario (medico_consultorio_id, dia_semana, inicio, fin, duracion_minutos, tipo) values ($1, $2, $3, $4, 60, 'automatica')`,
+            [mc.rows[0].id, dia, inicio, fin],
+          );
+        }
       }
     }
   }

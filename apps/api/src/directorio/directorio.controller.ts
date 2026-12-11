@@ -13,6 +13,8 @@ const esquemaBusqueda = z.object({
   especialidad: z.uuid().optional(),
   /** Slug de la profesión: `fisioterapia`, `enfermeria`… */
   profesion: z.string().regex(/^[a-z-]{1,40}$/).optional(),
+  /** `domicilio`: solo quienes atienden en casa (y, con lat/lng, solo si la zona llega hasta ese punto). */
+  modalidad: z.enum(['consultorio', 'domicilio']).optional(),
   ciudad: z.string().trim().max(80).optional(),
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
@@ -52,9 +54,15 @@ const sqlColumnasTarjeta = (conUbicacion: boolean) => `
   pf.slug as "profesionSlug", pf.nombre as "disciplina", pf.area,
   co.id as "consultorioId", co.nombre as "consultorioNombre", co.direccion, co.ciudad, co.estado_region as "estadoRegion",
   st_y(co.ubicacion::geometry) as lat, st_x(co.ubicacion::geometry) as lng,
+  co.modalidad, co.radio_km as "radioKm",
   mc.precio_consulta_usd::float8 as "precioUsd",
   cl.slug as "clinicaSlug", cl.nombre as "clinicaNombre",
-  ${conUbicacion ? `round(st_distance(co.ubicacion, st_makepoint($LNG, $LAT)::geography))::int` : 'null::int'} as "distanciaMetros",
+  ${
+    conUbicacion
+      ? // A domicilio, la distancia es la que falta hasta el borde de la zona (0 si ya llega).
+        `round(greatest(0, st_distance(co.ubicacion, st_makepoint($LNG, $LAT)::geography) - coalesce(co.radio_km, 0) * 1000))::int`
+      : 'null::int'
+  } as "distanciaMetros",
   coalesce((select array_agg(e.nombre order by e.nombre)
               from medico_especialidad me join especialidad e on e.id = me.especialidad_id
              where me.medico_id = u.id), '{}') as especialidades`;
@@ -75,6 +83,8 @@ interface FilaTarjeta {
   estadoRegion: string | null;
   lat: number;
   lng: number;
+  modalidad: 'consultorio' | 'domicilio';
+  radioKm: number | null;
   precioUsd: number | null;
   clinicaSlug: string | null;
   clinicaNombre: string | null;
@@ -144,9 +154,9 @@ export class DirectorioController {
   @Publica()
   @Get('medicos')
   async medicos(@Query() consulta: unknown) {
-    const { q, especialidad, profesion, ciudad, lat, lng } = esquemaBusqueda.parse(consulta);
+    const { q, especialidad, profesion, modalidad, ciudad, lat, lng } = esquemaBusqueda.parse(consulta);
     const conUbicacion = lat !== undefined && lng !== undefined;
-    const columnas = sqlColumnasTarjeta(conUbicacion).replace('$LNG', '$5').replace('$LAT', '$6');
+    const columnas = sqlColumnasTarjeta(conUbicacion).replace('$LNG', '$6').replace('$LAT', '$7');
     const { rows } = await this.base.pool.query<FilaTarjeta>(
       `select ${columnas}
          from medico m
@@ -164,11 +174,17 @@ export class DirectorioController {
                                             where me.medico_id = u.id and me.especialidad_id = $2))
           and ($3::text is null or co.ciudad = $3)
           and ($4::text is null or pf.slug = $4)
+          and ($5::modalidad is null or co.modalidad = $5)
+          ${
+            conUbicacion && modalidad === 'domicilio'
+              ? `and st_dwithin(co.ubicacion, st_makepoint($6, $7)::geography, co.radio_km * 1000)`
+              : ''
+          }
         order by u.nombre
         limit 300`,
       conUbicacion
-        ? [q ?? null, especialidad ?? null, ciudad ?? null, profesion ?? null, lng, lat]
-        : [q ?? null, especialidad ?? null, ciudad ?? null, profesion ?? null],
+        ? [q ?? null, especialidad ?? null, ciudad ?? null, profesion ?? null, modalidad ?? null, lng, lat]
+        : [q ?? null, especialidad ?? null, ciudad ?? null, profesion ?? null, modalidad ?? null],
     );
     return this.agruparPorMedico(rows, conUbicacion);
   }
@@ -225,6 +241,8 @@ export class DirectorioController {
         estadoRegion: r.estadoRegion,
         lat: r.lat,
         lng: r.lng,
+        modalidad: r.modalidad,
+        radioKm: r.radioKm,
         precioUsd: r.precioUsd,
         clinicaSlug: r.clinicaSlug,
         clinicaNombre: r.clinicaNombre,
@@ -343,6 +361,7 @@ export class DirectorioController {
          join usuario u on u.id = m.usuario_id
          left join clinica cl on cl.id = co.clinica_id and cl.estado = 'aprobado'
         where ${sqlMedicoVisible('m')}
+          and co.modalidad = 'consultorio' -- una zona a domicilio no es un lugar al que ir
         group by co.id, cl.slug, cl.nombre, cl.foto_url`,
     );
     const establecimientos = await this.establecimientos({});
@@ -394,7 +413,7 @@ export class DirectorioController {
   /** Agrupa las filas por médico y añade la próxima hora libre. */
   private async agruparPorMedico(filas: FilaTarjeta[], conUbicacion: boolean) {
     const proximas = await this.citas.proximasHoras(filas.map((f) => f.medicoConsultorioId));
-    const porMedico = new Map<string, { fila: FilaTarjeta; consultorios: number }>();
+    const porMedico = new Map<string, { fila: FilaTarjeta; consultorios: number; aDomicilio: boolean }>();
     const mejor = (a: FilaTarjeta, b: FilaTarjeta) => {
       if (conUbicacion) return (a.distanciaMetros ?? Infinity) <= (b.distanciaMetros ?? Infinity);
       const ha = proximas.get(a.medicoConsultorioId)?.inicio ?? '9999';
@@ -403,16 +422,19 @@ export class DirectorioController {
     };
     for (const f of filas) {
       const actual = porMedico.get(f.medicoId);
-      if (!actual) porMedico.set(f.medicoId, { fila: f, consultorios: 1 });
+      if (!actual) porMedico.set(f.medicoId, { fila: f, consultorios: 1, aDomicilio: f.modalidad === 'domicilio' });
       else {
         actual.consultorios += 1;
+        if (f.modalidad === 'domicilio') actual.aDomicilio = true;
         if (!mejor(actual.fila, f)) actual.fila = f;
       }
     }
-    const lista = [...porMedico.values()].map(({ fila: { foto, ...fila }, consultorios }) => ({
+    const lista = [...porMedico.values()].map(({ fila: { foto, ...fila }, consultorios, aDomicilio }) => ({
       ...fila,
       fotoUrl: foto ? this.almacen.url(foto) : null,
       consultorios,
+      /** Atiende también a domicilio (aunque la tarjeta muestre un consultorio). */
+      aDomicilio,
       proximaHora: proximas.get(fila.medicoConsultorioId) ?? null,
     }));
     if (conUbicacion) lista.sort((a, b) => (a.distanciaMetros ?? Infinity) - (b.distanciaMetros ?? Infinity));

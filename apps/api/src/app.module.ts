@@ -14,6 +14,7 @@ import { Almacen } from './comun/almacen';
 import { FiltroErrores } from './comun/errores';
 import { DbModule } from './db/db.module';
 import { DirectorioController } from './directorio/directorio.controller';
+import { DomicilioController } from './domicilio/domicilio.controller';
 import { HorariosController } from './horarios/horarios.controller';
 import { HorariosService } from './horarios/horarios.service';
 import { MensajesController } from './mensajes/mensajes.controller';
@@ -28,7 +29,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DbModule.con(databaseUrl)],
-      controllers: [SaludController, AuthController, CitasController, DirectorioController, AsistenteController, ContactoController, PerfilController, MensajesController, HorariosController, ResumenMedicoController],
+      controllers: [SaludController, AuthController, CitasController, DirectorioController, AsistenteController, ContactoController, PerfilController, MensajesController, HorariosController, ResumenMedicoController, DomicilioController],
       providers: [
         AuthService,
         Almacen,

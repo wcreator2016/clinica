@@ -39,7 +39,12 @@ const SELECT_CITA_MEDICO = `
          ci.motivo_final as "motivoFinal",
          ci.paciente_id as "pacienteId",
          coalesce(f.nombre, u.nombre) as "pacienteNombre", f.parentesco as "parentesco",
-         co.nombre as "consultorioNombre",
+         co.nombre as "consultorioNombre", co.modalidad,
+         -- A domicilio, la dirección exacta solo en citas confirmadas o ya atendidas: no en solicitudes ni canceladas.
+         case when (ci.estado in ('confirmada', 'atendida', 'no_asistio') or (ci.estado = 'cambio_propuesto' and cc.conserva_original)) then ci.domicilio_direccion end as "domicilioDireccion",
+         case when (ci.estado in ('confirmada', 'atendida', 'no_asistio') or (ci.estado = 'cambio_propuesto' and cc.conserva_original)) then ci.domicilio_referencia end as "domicilioReferencia",
+         case when (ci.estado in ('confirmada', 'atendida', 'no_asistio') or (ci.estado = 'cambio_propuesto' and cc.conserva_original)) then st_y(ci.domicilio_ubicacion::geometry) end as "domicilioLat",
+         case when (ci.estado in ('confirmada', 'atendida', 'no_asistio') or (ci.estado = 'cambio_propuesto' and cc.conserva_original)) then st_x(ci.domicilio_ubicacion::geometry) end as "domicilioLng",
          cc.inicio_propuesto as "inicioPropuesto", cc.vence_en as "propuestaVenceEn", cc.motivo as "motivoPropuesta",
          cc.conserva_original as "conservaHora", cop.nombre as "consultorioPropuesto"
     from cita ci
@@ -205,6 +210,21 @@ export class RespuestasService {
 
         const turno = await buscarTurno(c, datos.medicoConsultorioId, datos.inicio, false);
         if (turno.medicoId !== medicoId) throw noEncontrada();
+        // Una cita a domicilio solo se mueve a otra hora a domicilio, y una en consultorio a otro consultorio:
+        // la dirección del paciente no se puede inventar ni perder por el camino.
+        const { rows: actual } = await c.query<{ modalidad: string }>(
+          `select co.modalidad from medico_consultorio mc join consultorio co on co.id = mc.consultorio_id where mc.id = $1`,
+          [cita.medico_consultorio_id],
+        );
+        if (actual[0]?.modalidad !== turno.modalidad) {
+          throw new ErrorNegocio(
+            'otra_modalidad',
+            turno.modalidad === 'domicilio'
+              ? 'Esta cita es en consultorio: propón una hora de consultorio.'
+              : 'Esta cita es a domicilio: propón otra hora a domicilio.',
+            HttpStatus.UNPROCESSABLE_ENTITY,
+          );
+        }
         const inicio = new Date(datos.inicio);
         if (inicio.getTime() === cita.inicio.getTime() && datos.medicoConsultorioId === cita.medico_consultorio_id) {
           throw new ErrorNegocio('misma_hora', 'Elige una hora distinta de la actual.', HttpStatus.UNPROCESSABLE_ENTITY);
@@ -225,7 +245,7 @@ export class RespuestasService {
         }
 
         // Vencimiento perezoso de lo que bloquee la hora nueva.
-        await liberarCaducadasQueSolapan(c, medicoId, inicio, turno.fin);
+        await liberarCaducadasQueSolapan(c, medicoId, inicio, turno.ocupaHasta);
         const { rows } = await c.query<{ id: string }>(
           `insert into cambio_cita (cita_id, medico_id, inicio_anterior, fin_anterior, medico_consultorio_anterior_id,
                                     inicio_propuesto, fin_propuesto, medico_consultorio_propuesto_id, motivo, vence_en,
@@ -251,14 +271,14 @@ export class RespuestasService {
             await c.query(`insert into ocupacion_agenda (medico_id, intervalo, cambio_id) values ($1, tstzrange($2, $3, '[)'), $4)`, [
               medicoId,
               inicio,
-              turno.fin,
+              turno.ocupaHasta,
               rows[0].id,
             ]);
           } else {
             await c.query(`update ocupacion_agenda set intervalo = tstzrange($2, $3, '[)') where cita_id = $1`, [
               citaId,
               inicio,
-              turno.fin,
+              turno.ocupaHasta,
             ]);
           }
         } catch (error) {
@@ -301,11 +321,13 @@ export class RespuestasService {
         if (cambio.conserva_original) {
           // La cita pasa a la hora que estaba apartada: primero se suelta el apartado, después se mueve.
           await c.query(`delete from ocupacion_agenda where cambio_id = $1`, [cambio.id]);
-          await c.query(`update ocupacion_agenda set intervalo = tstzrange($2, $3, '[)') where cita_id = $1`, [
-            citaId,
-            cambio.inicio_propuesto,
-            cambio.fin_propuesto,
-          ]);
+          // A domicilio, con el margen de traslado del consultorio propuesto.
+          await c.query(
+            `update ocupacion_agenda
+                set intervalo = tstzrange($2::timestamptz, $3::timestamptz + make_interval(mins => (select margen_minutos from medico_consultorio where id = $4)), '[)')
+              where cita_id = $1`,
+            [citaId, cambio.inicio_propuesto, cambio.fin_propuesto, cambio.medico_consultorio_propuesto_id],
+          );
         }
         const { rows } = await c.query<{ version: number }>(
           `update cita set estado = 'confirmada', inicio = $2, fin = $3, medico_consultorio_id = $4,

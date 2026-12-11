@@ -122,15 +122,38 @@ export interface MedicoListado {
   clinicaSlug: string | null;
   clinicaNombre: string | null;
   distanciaMetros: number | null;
+  /** `domicilio`: la tarjeta muestra su zona de cobertura en vez de un consultorio. */
+  modalidad: Modalidad;
+  /** A domicilio: hasta cuántos km llega desde el centro de su zona. */
+  radioKm: number | null;
+  /** Atiende también a domicilio (aunque la tarjeta muestre un consultorio). */
+  aDomicilio: boolean;
   especialidades: string[];
   /** Cuántos consultorios tiene en total. */
   consultorios: number;
   proximaHora: ProximaHora | null;
 }
 
+/** Dónde se atiende: en un consultorio o en casa del paciente. */
+export type Modalidad = 'consultorio' | 'domicilio';
+
+/** Dirección guardada del paciente, para la atención a domicilio. */
+export interface Direccion {
+  id: string;
+  nombre: string;
+  direccion: string;
+  referencia: string;
+  ciudad: string | null;
+  lat: number;
+  lng: number;
+}
+
 export interface ConsultorioPerfil {
   medicoConsultorioId: string;
   consultorioId: string;
+  /** `domicilio`: es su zona de cobertura; `lat`/`lng` son el centro y `radioKm` hasta dónde llega. */
+  modalidad: Modalidad;
+  radioKm: number | null;
   nombre: string;
   direccion: string;
   ciudad: string | null;
@@ -293,6 +316,10 @@ export interface MiCita {
   medicoNombre: string;
   consultorioNombre: string;
   consultorioDireccion: string;
+  /** `domicilio`: el profesional va a la dirección guardada en la cita. */
+  modalidad: Modalidad;
+  domicilioDireccion: string | null;
+  domicilioReferencia: string | null;
   lat: number;
   lng: number;
   inicioPropuesto: string | null;
@@ -322,6 +349,12 @@ export interface CitaMedico {
   parentesco: string | null;
   motivoConsulta: string | null;
   consultorioNombre: string;
+  modalidad: Modalidad;
+  /** A domicilio: la dirección del paciente, solo en citas confirmadas o ya atendidas. */
+  domicilioDireccion: string | null;
+  domicilioReferencia: string | null;
+  domicilioLat: number | null;
+  domicilioLng: number | null;
   inicioPropuesto: string | null;
   propuestaVenceEn: string | null;
   motivoPropuesta: string | null;
@@ -335,6 +368,8 @@ export interface CitaMedico {
 export interface HoraLibre {
   medicoConsultorioId: string;
   consultorioNombre: string;
+  /** Solo se proponen horas de la misma modalidad que la cita. */
+  modalidad: Modalidad;
   inicio: string;
   fin: string;
   tipo: 'automatica' | 'flexible';

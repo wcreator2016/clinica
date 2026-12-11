@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Building2, FlaskConical, Pill, Stethoscope, WifiOff } from 'lucide-react-native';
+import { Building2, FlaskConical, Home, Pill, Stethoscope, WifiOff } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Aviso, Boton, Cargando } from '@/componentes/base';
@@ -10,6 +10,7 @@ import { FiltrosDirectorio } from '@/componentes/web/filtros-directorio';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { esVista, resumenDirectorio, useDirectorio, type Vista } from '@/datos/directorio';
 import { useTasa } from '@/datos/tasa';
+import { colores, fuentes } from '@/tema/tokens';
 
 const ANCHO_MINIMO_TARJETA = 300;
 const SEPARACION = 24;
@@ -36,7 +37,9 @@ const vacios: Record<Vista, { icono: typeof Stethoscope; titulo: string; texto: 
 
 /** Directorio de la web, al estilo Curava (DESIGN.md): cabecera con botones grandes, buscador, desplegables y rejilla. */
 export default function DirectorioWeb() {
-  const params = useLocalSearchParams<{ ver?: string; q?: string; profesion?: string }>();
+  const params = useLocalSearchParams<{ ver?: string; q?: string; profesion?: string; casa?: string }>();
+  // «A domicilio» también va en la dirección (?casa=1).
+  const aDomicilio = params.casa === '1';
   const vista: Vista = esVista(params.ver) ? params.ver : 'medicos';
   // La profesión va en la dirección (?profesion=fisioterapia) para poder enlazarla desde la portada.
   const profesion = typeof params.profesion === 'string' && /^[a-z-]{1,40}$/.test(params.profesion) ? params.profesion : null;
@@ -51,7 +54,7 @@ export default function DirectorioWeb() {
   const [especialidad, setEspecialidad] = useState<string | null>(null);
   const [ciudad, setCiudad] = useState<string | null>(null);
   const [ancho, setAncho] = useState(0);
-  const d = useDirectorio(vista, { q, profesion, especialidad, ciudad });
+  const d = useDirectorio(vista, { q, profesion, especialidad, ciudad, aDomicilio });
   const profesionElegida = d.profesiones.find((p) => p.slug === profesion) ?? null;
   const elegirProfesion = (p: string | null) => {
     setEspecialidad(null);
@@ -101,6 +104,20 @@ export default function DirectorioWeb() {
         estrecho={vista === 'medicos' ? anchoVentana < 1000 : estrecho}
       />
 
+      {vista === 'medicos' ? (
+        <div style={{ display: 'flex', justifyContent: 'flex-start', margin: '-4px 0 4px' }}>
+          <button
+            type="button"
+            className="bw-casa"
+            aria-pressed={aDomicilio}
+            onClick={() => router.setParams({ casa: aDomicilio ? undefined : '1' })}>
+            <Home size={16} color="currentColor" strokeWidth={2.2} />
+            Solo a domicilio
+          </button>
+          <style>{CSS_CASA}</style>
+        </div>
+      ) : null}
+
       <View onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
         {d.error ? (
           <Aviso
@@ -114,9 +131,9 @@ export default function DirectorioWeb() {
         ) : lista.length === 0 ? (
           <Aviso
             icono={vacio.icono}
-            titulo={d.busquedaAplicada || ciudad || especialidad || profesion ? 'Sin resultados' : vacio.titulo}
+            titulo={d.busquedaAplicada || ciudad || especialidad || profesion || aDomicilio ? 'Sin resultados' : vacio.titulo}
             texto={
-              d.busquedaAplicada || ciudad || especialidad || profesion
+              d.busquedaAplicada || ciudad || especialidad || profesion || aDomicilio
                 ? 'Prueba con otro nombre, profesión, ciudad o especialidad.'
                 : vacio.texto
             }
@@ -134,6 +151,18 @@ export default function DirectorioWeb() {
     </PaginaWeb>
   );
 }
+
+const CSS_CASA = `
+.bw-casa {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid ${colores.linea}; background: ${colores.superficie}; color: ${colores.tinta};
+  font-family: ${fuentes.semi}; font-size: 14px; transition: background-color 150ms ease, border-color 150ms ease;
+}
+.bw-casa:hover { border-color: ${colores.lineaFuerte}; }
+.bw-casa[aria-pressed="true"] { background: ${colores.tinta}; border-color: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.bw-casa:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .bw-casa { transition: none; } }
+`;
 
 const estilos = StyleSheet.create({
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch' },

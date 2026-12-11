@@ -46,8 +46,13 @@ export function permisosCita(c: CitaMedico, ahora: number) {
 }
 
 /** Horas libres propias de los próximos 14 días, agrupadas por día, para proponer un cambio. */
-export function useHorasLibres(token: string) {
-  const [horas, setHoras] = useState<HoraLibre[] | null>(null);
+export function useHorasLibres(token: string, modalidad?: HoraLibre['modalidad']) {
+  const [todas, setHoras] = useState<HoraLibre[] | null>(null);
+  // Una cita a domicilio solo se mueve a otra hora a domicilio, y una de consultorio a un consultorio.
+  const horas = useMemo(
+    () => (todas && modalidad ? todas.filter((h) => (h.modalidad ?? 'consultorio') === modalidad) : todas),
+    [todas, modalidad],
+  );
   const [error, setError] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {

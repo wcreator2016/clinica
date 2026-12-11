@@ -11,6 +11,7 @@ import {
   CircleCheck,
   Clock,
   GraduationCap,
+  Home,
   Languages,
   MapPin,
   Navigation,
@@ -26,6 +27,7 @@ import { useWindowDimensions } from 'react-native';
 import type { ConsultorioPerfil, PerfilMedico, Turno } from '@/api/cliente';
 import { Aviso, Boton, Cargando } from '@/componentes/base';
 import { fotoValida, iniciales } from '@/componentes/directorio/portada';
+import { DireccionDomicilio } from '@/componentes/web/direccion-domicilio';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { useReservaMedico } from '@/datos/reserva-medico';
 import { colores, fuentes, lavadoDe } from '@/tema/tokens';
@@ -96,7 +98,7 @@ export default function FichaMedicoWeb() {
           <h1>{confirmada ? 'Tu cita está confirmada' : 'Solicitud enviada'}</h1>
           <p>
             {confirmada
-              ? `${formatoFechaHora(r.hecha.inicio)} con ${medico.nombre} en ${r.consultorio?.nombre ?? 'su consultorio'}.`
+              ? `${formatoFechaHora(r.hecha.inicio)} con ${medico.nombre} ${r.aDomicilio ? 'en tu casa' : `en ${r.consultorio?.nombre ?? 'su consultorio'}`}.`
               : `${medico.nombre} confirmará antes del ${formatoFechaHora(r.hecha.venceEn as string)}. Te avisaremos en la bandeja.`}
           </p>
           <div className="fm-hecha-acciones">
@@ -222,7 +224,7 @@ function Cabecera({
         {experiencia ? <Dato icono={Award} valor={experiencia} texto="de experiencia" /> : null}
         <Dato
           icono={MapPin}
-          valor={medico.consultorios.length === 1 ? '1 consultorio' : `${medico.consultorios.length} consultorios`}
+          valor={resumenLugares(medico)}
           texto={[...new Set(medico.consultorios.map((c) => c.ciudad).filter(Boolean))].slice(0, 2).join(' · ') || 'donde atiende'}
         />
         {medico.idiomas.length ? <Dato icono={Languages} valor={medico.idiomas.join(', ')} texto="idiomas" /> : null}
@@ -253,6 +255,15 @@ function Cabecera({
       </div>
     </header>
   );
+}
+
+/** «2 consultorios», «A domicilio» o «1 consultorio y a domicilio». */
+function resumenLugares(medico: PerfilMedico): string {
+  const fijos = medico.consultorios.filter((c) => c.modalidad === 'consultorio').length;
+  const casa = medico.consultorios.some((c) => c.modalidad === 'domicilio');
+  const texto = fijos === 0 ? '' : fijos === 1 ? '1 consultorio' : `${fijos} consultorios`;
+  if (!casa) return texto;
+  return texto ? `${texto} y a domicilio` : 'A domicilio';
 }
 
 function Dato({ icono: Icono, valor, texto }: { icono: typeof Award; valor: string; texto: string }) {
@@ -401,6 +412,7 @@ function Lugar({
   onElegir: (id: string) => void;
 }) {
   const precio = formatoPrecio(c.precioUsd, tasa);
+  const casa = c.modalidad === 'domicilio';
   return (
     <div
       className="fm-lugar"
@@ -417,7 +429,7 @@ function Lugar({
       }}
     >
       <span className="fm-lugar-mapa" aria-hidden>
-        <MapPin size={22} color={colores.tinta} strokeWidth={2} />
+        {casa ? <Home size={22} color={colores.tinta} strokeWidth={2} /> : <MapPin size={22} color={colores.tinta} strokeWidth={2} />}
       </span>
       <span className="fm-lugar-texto">
         <b>{c.nombre}</b>
@@ -455,17 +467,20 @@ function Lugar({
           )}
         </span>
       </span>
-      <button
-        type="button"
-        className="fm-boton-suave fm-llegar"
-        onClick={(e) => {
-          e.stopPropagation();
-          abrirRuta(c.lat, c.lng);
-        }}
-      >
-        <Navigation size={16} color="currentColor" strokeWidth={2.2} />
-        Cómo llegar
-      </button>
+      {/* A domicilio no hay a dónde ir: es el profesional quien llega. */}
+      {casa ? null : (
+        <button
+          type="button"
+          className="fm-boton-suave fm-llegar"
+          onClick={(e) => {
+            e.stopPropagation();
+            abrirRuta(c.lat, c.lng);
+          }}
+        >
+          <Navigation size={16} color="currentColor" strokeWidth={2.2} />
+          Cómo llegar
+        </button>
+      )}
     </div>
   );
 }
@@ -510,7 +525,10 @@ function TarjetaReserva({ r, medico }: { r: ReturnType<typeof useReservaMedico>;
           <div className="fm-sin-horas">
             <CalendarX size={28} color={colores.tenue} strokeWidth={1.8} />
             <b>Sin horas libres</b>
-            <span>No hay horas libres en este consultorio en las próximas dos semanas.</span>
+            <span>
+              {r.aDomicilio ? 'No hay horas libres a domicilio' : 'No hay horas libres en este consultorio'} en las próximas dos
+              semanas.
+            </span>
           </div>
         ) : (
           <>
@@ -556,6 +574,25 @@ function TarjetaReserva({ r, medico }: { r: ReturnType<typeof useReservaMedico>;
               Elige la hora
             </div>
             <Horas key={r.dia ?? ''} turnos={r.delDia} elegido={r.elegido} onHora={r.elegirHora} />
+
+            {r.aDomicilio ? (
+              <>
+                <div className="fm-paso">
+                  <span className="fm-paso-num">3</span>
+                  ¿Dónde te atienden?
+                </div>
+                <DireccionDomicilio
+                  conSesion={!!r.token}
+                  direcciones={r.direcciones}
+                  elegida={r.direccionId}
+                  onElegir={r.elegirDireccion}
+                  onAgregar={r.agregarDireccion}
+                  radioKm={r.consultorio?.radioKm ?? null}
+                  ciudad={r.consultorio?.ciudad ?? null}
+                  centro={r.consultorio ? { lat: r.consultorio.lat, lng: r.consultorio.lng } : null}
+                />
+              </>
+            ) : null}
 
             <label className="fm-motivo">
               <span>

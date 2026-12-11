@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Building2, CalendarPlus, ChevronRight, Clock, MapPin, Stethoscope, UserRound, Wallet, Zap } from 'lucide-react-native';
+import { Building2, CalendarPlus, ChevronRight, Clock, Home, MapPin, Stethoscope, UserRound, Wallet, Zap } from 'lucide-react-native';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import type { MedicoListado, ProximaHora, TasaBcv } from '@/api/cliente';
@@ -138,6 +138,14 @@ function Casilla({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   );
 }
 
+/** Dónde atiende, en una línea: la zona si la tarjeta es a domicilio; si no, la clínica o el consultorio. */
+function lugarDe(medico: MedicoListado): string {
+  if (medico.modalidad === 'domicilio') {
+    return `A domicilio${medico.ciudad ? ` en ${medico.ciudad}` : ''}${medico.radioKm ? ` · hasta ${medico.radioKm} km` : ''}`;
+  }
+  return medico.clinicaNombre ?? medico.consultorioNombre;
+}
+
 /**
  * Tarjeta de médico de la web: arriba un bloque de su color con la foto o las iniciales, el nombre y la
  * especialidad; debajo dónde atiende y cuánto cuesta, la próxima hora libre en dos casillas (día y hora)
@@ -147,9 +155,14 @@ export function TarjetaMedico({ medico, tasa, ancho }: { medico: MedicoListado; 
   const precio = formatoPrecio(medico.precioUsd, tasa);
   const lejos = distancia(medico.distanciaMetros);
   const [principal, ...otras] = medico.especialidades.length > 0 ? medico.especialidades : [medico.profesion];
-  const lugar = medico.clinicaNombre ?? medico.consultorioNombre;
-  const extra = lejos ?? (medico.ciudad && !lugar.includes(medico.ciudad) ? medico.ciudad : null);
-  const IconoLugar = medico.clinicaNombre ? Building2 : MapPin;
+  const casa = medico.modalidad === 'domicilio';
+  const lugar = lugarDe(medico);
+  const extra = casa
+    ? null
+    : medico.aDomicilio
+      ? 'también a domicilio'
+      : (lejos ?? (medico.ciudad && !lugar.includes(medico.ciudad) ? medico.ciudad : null));
+  const IconoLugar = casa ? Home : medico.clinicaNombre ? Building2 : MapPin;
   const [dia, hora] = medico.proximaHora ? cuandoAmigable(medico.proximaHora.inicio).split(' · ') : [];
   return (
     <Pressable
@@ -246,7 +259,7 @@ export function FilaMedico({ medico, tasa }: { medico: MedicoListado; tasa: Tasa
     <Pressable
       onPress={() => abrirPerfil(medico.medicoId)}
       accessibilityRole="button"
-      accessibilityLabel={`${medico.nombre}, ${lineaEspecialidad(medico)}, ${medico.consultorioNombre}. Ver horas`}
+      accessibilityLabel={`${medico.nombre}, ${lineaEspecialidad(medico)}, ${lugarDe(medico)}. Ver horas`}
       style={({ pressed }) => [estilos.fila, pressed && { backgroundColor: colores.superficie2 }]}>
       <Iniciales nombre={medico.nombre} id={medico.medicoId} tamano={52} />
       <View style={{ flex: 1, gap: 2 }}>
@@ -257,8 +270,8 @@ export function FilaMedico({ medico, tasa }: { medico: MedicoListado; tasa: Tasa
           {lineaEspecialidad(medico)}
         </Texto>
         <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={1}>
-          {medico.consultorioNombre}
-          {lejos ? ` · ${lejos}` : ''} · {precio ? precio.usd : 'Consultar precio'}
+          {lugarDe(medico)}
+          {lejos && medico.modalidad !== 'domicilio' ? ` · ${lejos}` : ''} · {precio ? precio.usd : 'Consultar precio'}
         </Texto>
         <TextoProximaHora proxima={medico.proximaHora} />
       </View>

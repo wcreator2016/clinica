@@ -16,6 +16,8 @@ export const esquemaReserva = z.object({
   medicoConsultorioId: z.uuid('Consultorio no válido.'),
   inicio: z.iso.datetime({ offset: true, message: 'Hora no válida.' }),
   motivoConsulta: z.string().trim().max(500).optional(),
+  /** A domicilio: una de las direcciones guardadas del paciente. */
+  direccionId: z.uuid('Dirección no válida.').optional(),
 });
 
 export const esquemaCancelacion = z.object({
@@ -82,6 +84,7 @@ export class CitasService {
 
         // 2. La hora pedida debe ser un turno del horario de un médico disponible.
         const turno = await buscarTurno(c, datos.medicoConsultorioId, datos.inicio);
+        const domicilio = turno.modalidad === 'domicilio' ? await direccionEnZona(c, pacienteId, datos) : null;
         if (turno.tipo === 'flexible' && !flexiblesActivas()) {
           throw new ErrorNegocio(
             'flexible_no_disponible',
@@ -123,13 +126,15 @@ export class CitasService {
         }
 
         // 5. Vencimiento perezoso de lo que bloquea este intervalo (10.1).
-        await liberarCaducadasQueSolapan(c, turno.medicoId, inicio, turno.fin);
+        await liberarCaducadasQueSolapan(c, turno.medicoId, inicio, turno.ocupaHasta);
 
         // 6. Crear la cita y ocupar la agenda. La restricción de exclusión decide quién gana.
+        //    A domicilio, la ocupación incluye el margen de traslado tras la visita.
         const estado = turno.tipo === 'automatica' ? 'confirmada' : 'pendiente';
         const { rows } = await c.query<{ id: string; version: number }>(
-          `insert into cita (paciente_id, medico_id, medico_consultorio_id, inicio, fin, tipo, estado, vence_en, motivo_consulta)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id, version`,
+          `insert into cita (paciente_id, medico_id, medico_consultorio_id, inicio, fin, tipo, estado, vence_en, motivo_consulta,
+                             domicilio_direccion, domicilio_referencia, domicilio_ubicacion)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::geography) returning id, version`,
           [
             pacienteId,
             turno.medicoId,
@@ -140,13 +145,16 @@ export class CitasService {
             estado,
             venceEn,
             datos.motivoConsulta || null,
+            domicilio?.direccion ?? null,
+            domicilio?.referencia ?? null,
+            domicilio?.ubicacion ?? null,
           ],
         );
         const cita = rows[0];
         try {
           await c.query(
             `insert into ocupacion_agenda (medico_id, intervalo, cita_id) values ($1, tstzrange($2, $3, '[)'), $4)`,
-            [turno.medicoId, inicio, turno.fin, cita.id],
+            [turno.medicoId, inicio, turno.ocupaHasta, cita.id],
           );
         } catch (error) {
           if (codigoPg(error) === PG_EXCLUSION) {
@@ -282,6 +290,7 @@ export class CitasService {
       `select ci.id, ci.estado, ci.tipo, ci.inicio, ci.fin, ci.vence_en as "venceEn", ci.version,
               ci.motivo_consulta as "motivoConsulta", ci.motivo_final as "motivoFinal",
               u.nombre as "medicoNombre", co.nombre as "consultorioNombre", co.direccion as "consultorioDireccion",
+              co.modalidad, ci.domicilio_direccion as "domicilioDireccion", ci.domicilio_referencia as "domicilioReferencia",
               st_y(co.ubicacion::geometry) as lat, st_x(co.ubicacion::geometry) as lng,
               cc.inicio_propuesto as "inicioPropuesto", cc.fin_propuesto as "finPropuesto",
               cc.vence_en as "propuestaVenceEn", cc.motivo as "motivoPropuesta", cc.conserva_original as "conservaHora",
@@ -328,16 +337,19 @@ export class CitasService {
    * de sus consultorios, automáticos o flexibles, con al menos 2 horas de antelación.
    */
   async horasParaProponer(medicoId: string, consulta: z.infer<typeof esquemaDisponibilidad>) {
-    const { rows: consultorios } = await this.base.pool.query<{ id: string; nombre: string }>(
-      `select mc.id, co.nombre from medico_consultorio mc join consultorio co on co.id = mc.consultorio_id
+    const { rows: consultorios } = await this.base.pool.query<{ id: string; nombre: string; modalidad: 'consultorio' | 'domicilio' }>(
+      `select mc.id, co.nombre, co.modalidad from medico_consultorio mc join consultorio co on co.id = mc.consultorio_id
         where mc.medico_id = $1 and mc.activo`,
       [medicoId],
     );
     const nombres = new Map(consultorios.map((c) => [c.id, c.nombre]));
+    const modalidades = new Map(consultorios.map((c) => [c.id, c.modalidad]));
     const filas = await this.turnosLibres([...nombres.keys()], consulta.desde ?? null, consulta.dias, false, true);
     return filas.map((r) => ({
       medicoConsultorioId: r.medicoConsultorioId,
       consultorioNombre: nombres.get(r.medicoConsultorioId) ?? '',
+      /** La app solo ofrece horas de la misma modalidad que la cita (el servidor también lo exige). */
+      modalidad: modalidades.get(r.medicoConsultorioId) ?? 'consultorio',
       inicio: r.inicio.toISOString(),
       fin: r.fin.toISOString(),
       tipo: r.tipo,
@@ -363,7 +375,8 @@ export class CitasService {
                 $3::int as dias, clock_timestamp() as ahora
        ),
        bloques as (
-         select mc.id as mc_id, d.dia, h.inicio as h_inicio, h.fin as h_fin, h.duracion_minutos, h.tipo, mc.medico_id
+         select mc.id as mc_id, d.dia, h.inicio as h_inicio, h.fin as h_fin, h.duracion_minutos, h.tipo, mc.medico_id,
+                mc.margen_minutos
            from params p
            cross join lateral (select (p.desde + g)::date as dia from generate_series(0, p.dias - 1) g) d
            join medico_consultorio mc on mc.id = any($1::uuid[]) and mc.activo
@@ -376,7 +389,7 @@ export class CitasService {
        ),
        turnos as (
          select b.mc_id, ((b.dia + b.h_inicio + make_interval(mins => n * b.duracion_minutos)) at time zone '${ZONA_HORARIA}') as inicio,
-                b.duracion_minutos, b.tipo, b.medico_id
+                b.duracion_minutos, b.tipo, b.medico_id, b.margen_minutos
            from bloques b
            cross join lateral generate_series(
              0, floor(extract(epoch from (b.h_fin - b.h_inicio)) / 60 / b.duracion_minutos)::int - 1) n
@@ -392,7 +405,7 @@ export class CitasService {
                   left join cita ci on ci.id = o.cita_id
                   left join cambio_cita cx on cx.id = o.cambio_id
                  where o.medico_id = t.medico_id
-                   and o.intervalo && tstzrange(t.inicio, t.inicio + make_interval(mins => t.duracion_minutos), '[)')
+                   and o.intervalo && tstzrange(t.inicio, t.inicio + make_interval(mins => t.duracion_minutos + t.margen_minutos), '[)')
                    and (o.bloqueo_id is not null
                         or (o.cita_id is not null and ${sqlCitaVigente('ci', 'p.ahora')})
                         or (o.cambio_id is not null and ${sqlApartadoVigente('cx', 'p.ahora')})))
@@ -447,12 +460,17 @@ export async function buscarTurno(c: PoolClient, medicoConsultorioId: string, in
     medico_id: string;
     tipo: 'automatica' | 'flexible';
     fin: Date;
+    ocupa_hasta: Date;
     nombre_medico: string;
+    modalidad: 'consultorio' | 'domicilio';
   }>(
     `with pedido as (select $2::timestamptz as t, ($2::timestamptz at time zone '${ZONA_HORARIA}') as local)
-     select mc.medico_id, h.tipo, p.t + make_interval(mins => h.duracion_minutos) as fin, u.nombre as nombre_medico
+     select mc.medico_id, h.tipo, p.t + make_interval(mins => h.duracion_minutos) as fin,
+            p.t + make_interval(mins => h.duracion_minutos + mc.margen_minutos) as ocupa_hasta,
+            u.nombre as nombre_medico, co.modalidad
        from pedido p
        join medico_consultorio mc on mc.id = $1 and mc.activo
+       join consultorio co on co.id = mc.consultorio_id
        join medico m on m.usuario_id = mc.medico_id and m.estado = 'aprobado'
        join usuario u on u.id = mc.medico_id
        cross join lateral ${sqlBloquesDelDia('mc', 'p.local::date')} h
@@ -473,5 +491,42 @@ export async function buscarTurno(c: PoolClient, medicoConsultorioId: string, in
       HttpStatus.UNPROCESSABLE_ENTITY,
     );
   }
-  return { medicoId: turno.medico_id, tipo: turno.tipo, fin: turno.fin, nombreMedico: turno.nombre_medico };
+  return {
+    medicoId: turno.medico_id,
+    tipo: turno.tipo,
+    fin: turno.fin,
+    /** Hasta dónde ocupa la agenda: el fin más el margen de traslado (solo a domicilio). */
+    ocupaHasta: turno.ocupa_hasta,
+    nombreMedico: turno.nombre_medico,
+    modalidad: turno.modalidad,
+  };
+}
+
+/**
+ * A domicilio: la dirección elegida debe ser del paciente y estar dentro de la zona de cobertura
+ * del profesional. Devuelve la copia que se guarda en la cita.
+ */
+async function direccionEnZona(c: PoolClient, pacienteId: string, datos: z.infer<typeof esquemaReserva>) {
+  if (!datos.direccionId) {
+    throw new ErrorNegocio('falta_direccion', 'Elige la dirección donde te atenderán.', HttpStatus.UNPROCESSABLE_ENTITY);
+  }
+  const { rows } = await c.query<{ direccion: string; referencia: string; ubicacion: string; dentro: boolean }>(
+    `select d.direccion, d.referencia, d.ubicacion::text as ubicacion,
+            st_dwithin(d.ubicacion, co.ubicacion, co.radio_km * 1000) as dentro
+       from direccion_paciente d
+       join medico_consultorio mc on mc.id = $3
+       join consultorio co on co.id = mc.consultorio_id
+      where d.id = $1 and d.paciente_id = $2`,
+    [datos.direccionId, pacienteId, datos.medicoConsultorioId],
+  );
+  const d = rows[0];
+  if (!d) throw new ErrorNegocio('direccion_no_encontrada', 'No encontramos esa dirección.', HttpStatus.NOT_FOUND);
+  if (!d.dentro) {
+    throw new ErrorNegocio(
+      'fuera_de_zona',
+      'Esa dirección queda fuera de la zona donde atiende este profesional. Elige otra dirección u otro profesional.',
+      HttpStatus.UNPROCESSABLE_ENTITY,
+    );
+  }
+  return d;
 }

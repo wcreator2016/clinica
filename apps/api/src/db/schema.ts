@@ -81,6 +81,8 @@ export const origenPago = pgEnum('origen_pago', ['manual', 'pasarela']);
 export const estadoAlta = pgEnum('estado_alta', ['pendiente', 'aprobado', 'rechazado', 'suspendido']);
 export const tipoEstablecimiento = pgEnum('tipo_establecimiento', ['farmacia', 'laboratorio']);
 /** Áreas en que se agrupan las profesiones (docs/propuesta-v3-servicios.md, sección 3). */
+/** Dónde se atiende: en un consultorio o en casa del paciente (propuesta v3, sección 5). */
+export const modalidad = pgEnum('modalidad', ['consultorio', 'domicilio']);
 export const areaSalud = pgEnum('area_salud', ['consulta', 'terapias', 'enfermeria', 'diagnostico', 'traslados', 'biomedica']);
 
 // ---------------------------------------------------------------------------
@@ -166,6 +168,26 @@ export const familiar = pgTable(
     creadoEn: ahora(),
   },
   (t) => [unique('familiar_id_paciente').on(t.id, t.pacienteId), index('familiar_por_paciente').on(t.pacienteId)],
+);
+
+/** Direcciones del paciente para la atención a domicilio (la suya, la de un familiar…). */
+export const direccionPaciente = pgTable(
+  'direccion_paciente',
+  {
+    id: id(),
+    pacienteId: uuid()
+      .notNull()
+      .references(() => paciente.usuarioId, { onDelete: 'cascade' }),
+    /** Cómo la llama el paciente: «Casa», «Casa de mamá». */
+    nombre: text().notNull(),
+    direccion: text().notNull(),
+    /** Punto de referencia: imprescindible en Venezuela para encontrar la casa. */
+    referencia: text().notNull(),
+    ciudad: text(),
+    ubicacion: geographyPoint().notNull(),
+    creadaEn: ahora(),
+  },
+  (t) => [index('direccion_por_paciente').on(t.pacienteId)],
 );
 
 /** Id fijo de Medicina: la profesión por defecto de los profesionales y especialidades de la versión 1. */
@@ -270,9 +292,22 @@ export const consultorio = pgTable(
     ubicacion: geographyPoint().notNull(),
     /** Si el consultorio es una sede de una clínica. */
     clinicaId: uuid().references(() => clinica.id),
+    /**
+     * `domicilio`: no es un lugar sino la zona de cobertura de un profesional que atiende en casa del
+     * paciente. `ubicacion` es el centro de la zona y `radioKm` hasta dónde llega.
+     */
+    modalidad: modalidad().notNull().default('consultorio'),
+    radioKm: smallint(),
     creadoEn: ahora(),
   },
-  (t) => [index('consultorio_por_clinica').on(t.clinicaId)],
+  (t) => [
+    index('consultorio_por_clinica').on(t.clinicaId),
+    check(
+      'consultorio_domicilio_con_radio',
+      sql`(${t.modalidad} = 'domicilio') = (${t.radioKm} is not null) and (${t.modalidad} = 'consultorio' or ${t.clinicaId} is null)`,
+    ),
+    check('consultorio_radio_valido', sql`${t.radioKm} is null or ${t.radioKm} between 1 and 100`),
+  ],
 );
 
 /** Farmacias y laboratorios del directorio (fase 1: solo directorio y mapa). */
@@ -313,9 +348,12 @@ export const medicoConsultorio = pgTable(
     activo: boolean().notNull().default(true),
     /** Precio de la consulta en USD en este consultorio; vacío = «Consultar precio». */
     precioConsultaUsd: numeric({ precision: 10, scale: 2 }),
+    /** A domicilio: minutos de traslado que se reservan después de cada visita. */
+    margenMinutos: smallint().notNull().default(0),
   },
   (t) => [
     check('medico_consultorio_precio_positivo', sql`${t.precioConsultaUsd} is null or ${t.precioConsultaUsd} > 0`),
+    check('medico_consultorio_margen_valido', sql`${t.margenMinutos} between 0 and 180`),
     unique('medico_consultorio_par_unico').on(t.medicoId, t.consultorioId),
     // Destino de las FK compuestas que obligan a que el médico coincida (10.5).
     unique('medico_consultorio_id_medico').on(t.id, t.medicoId),
@@ -424,6 +462,13 @@ export const cita = pgTable(
     motivoConsulta: text(),
     /** Si la cita es para un familiar del paciente; vacío = para el propio paciente. */
     familiarId: uuid(),
+    /**
+     * A domicilio: copia de la dirección del paciente al reservar (si luego la edita o la borra,
+     * la cita conserva la de ese día). Solo la ve el profesional cuando la cita está confirmada.
+     */
+    domicilioDireccion: text(),
+    domicilioReferencia: text(),
+    domicilioUbicacion: geographyPoint(),
     actorFinal: actor(),
     motivoFinal: text(),
     creadaEn: ahora(),
@@ -443,6 +488,10 @@ export const cita = pgTable(
     unique('cita_id_medico').on(t.id, t.medicoId),
     unique('cita_id_medico_paciente').on(t.id, t.medicoId, t.pacienteId),
     check('cita_fin_tras_inicio', sql`${t.fin} > ${t.inicio}`),
+    check(
+      'cita_domicilio_completo',
+      sql`num_nonnulls(${t.domicilioDireccion}, ${t.domicilioReferencia}, ${t.domicilioUbicacion}) in (0, 3)`,
+    ),
     check('cita_pendiente_con_plazo', sql`${t.estado} <> 'pendiente' or ${t.venceEn} is not null`),
     index('cita_por_paciente').on(t.pacienteId, t.estado),
     index('cita_por_medico').on(t.medicoId, t.inicio),

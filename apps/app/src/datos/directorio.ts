@@ -26,13 +26,19 @@ export function useRetrasado<T>(valor: T, ms = 350): T {
 /** Los datos del directorio según la pestaña y los filtros. */
 export function useDirectorio(
   vista: Vista,
-  filtros: { q: string; profesion?: string | null; especialidad: string | null; ciudad: string | null },
+  filtros: { q: string; profesion?: string | null; especialidad: string | null; ciudad: string | null; aDomicilio?: boolean },
 ) {
   const q = useRetrasado(filtros.q.trim());
   const profesion = filtros.profesion ?? null;
   const medicos = useDatos<MedicoListado[]>(
     vista === 'medicos'
-      ? conParametros('/medicos', { q, profesion, especialidad: filtros.especialidad, ciudad: filtros.ciudad })
+      ? conParametros('/medicos', {
+          q,
+          profesion,
+          especialidad: filtros.especialidad,
+          ciudad: filtros.ciudad,
+          modalidad: filtros.aDomicilio ? 'domicilio' : null,
+        })
       : null,
     'No pudimos cargar los profesionales.',
   );

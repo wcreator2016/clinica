@@ -69,7 +69,9 @@ function ListaCitas({ token }: { token: string }) {
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
                   <MapPin size={16} color={colores.tenue} strokeWidth={1.9} />
                   <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1 }}>
-                    {c.consultorioNombre} · {c.consultorioDireccion}
+                    {c.modalidad === 'domicilio'
+                      ? `A domicilio · ${c.domicilioDireccion ?? 'en tu casa'}`
+                      : `${c.consultorioNombre} · ${c.consultorioDireccion}`}
                   </Texto>
                 </View>
                 {c.estado === 'pendiente' && c.venceEn ? (
@@ -164,14 +166,16 @@ function ListaCitas({ token }: { token: string }) {
                   </View>
                 ) : (
                   <View style={{ flexDirection: 'row', gap: espacios.sm, marginTop: 6 }}>
-                    <Boton
-                      titulo="Cómo llegar"
-                      icono={Navigation}
-                      variante="acento"
-                      compacto
-                      style={{ flex: 1 }}
-                      onPress={() => abrirRuta(c.lat, c.lng)}
-                    />
+                    {c.modalidad === 'domicilio' ? null : (
+                      <Boton
+                        titulo="Cómo llegar"
+                        icono={Navigation}
+                        variante="acento"
+                        compacto
+                        style={{ flex: 1 }}
+                        onPress={() => abrirRuta(c.lat, c.lng)}
+                      />
+                    )}
                     {cancelable ? (
                       <Boton
                         titulo="Cancelar"

@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { CalendarCheck, Clock, MapPin, Stethoscope, UserCheck, UserX } from 'lucide-react-native';
+import { CalendarCheck, Clock, Home, MapPin, Navigation, Stethoscope, UserCheck, UserX } from 'lucide-react-native';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { useAccionCita } from '@/api/acciones';
@@ -9,6 +9,7 @@ import { permisosCita } from '@/datos/solicitudes';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, radios, TOQUE_MINIMO } from '@/tema/tokens';
 import { claveDia, formatoDiaMes, formatoDiaSemana, formatoFechaHora, formatoHora } from '@/util/fechas';
+import { abrirRuta } from '@/util/ruta';
 
 type Accion = ReturnType<typeof useAccionCita>;
 type Panel = 'declinar' | 'proponer' | 'cancelar' | null;
@@ -75,12 +76,34 @@ export function TarjetaCitaMedico({
         {c.pacienteNombre}
         {c.parentesco ? <Texto variante="cuerpoSm" color={colores.tenue}>{` · ${c.parentesco}`}</Texto> : null}
       </Texto>
-      <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-        <MapPin size={16} color={colores.tenue} strokeWidth={1.9} />
-        <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1 }}>
-          {c.estado === 'cambio_propuesto' && soloHora && c.consultorioPropuesto ? c.consultorioPropuesto : c.consultorioNombre}
-        </Texto>
-      </View>
+      {c.modalidad === 'domicilio' ? (
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+            <Home size={16} color={colores.tenue} strokeWidth={1.9} />
+            <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1 }}>
+              {c.domicilioDireccion
+                ? `A domicilio · ${c.domicilioDireccion}${c.domicilioReferencia ? ` (${c.domicilioReferencia})` : ''}`
+                : 'A domicilio · verás la dirección cuando la cita esté confirmada'}
+            </Texto>
+          </View>
+          {c.domicilioLat !== null && c.domicilioLng !== null ? (
+            <Boton
+              titulo="Cómo llegar"
+              icono={Navigation}
+              variante="secundario"
+              compacto
+              onPress={() => abrirRuta(c.domicilioLat as number, c.domicilioLng as number)}
+            />
+          ) : null}
+        </View>
+      ) : (
+        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+          <MapPin size={16} color={colores.tenue} strokeWidth={1.9} />
+          <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1 }}>
+            {c.estado === 'cambio_propuesto' && soloHora && c.consultorioPropuesto ? c.consultorioPropuesto : c.consultorioNombre}
+          </Texto>
+        </View>
+      )}
       {c.motivoConsulta ? (
         <Texto variante="cuerpoSm" color={colores.tinta2}>
           Motivo: {c.motivoConsulta}
@@ -246,13 +269,16 @@ function ProponerHora({
   const cargar = useCallback(async () => {
     setError(null);
     try {
-      const lista = await pedir<HoraLibre[]>('/medico/horas-libres?dias=14', { token });
+      // Solo horas de la misma modalidad que la cita (a domicilio o en consultorio).
+      const lista = (await pedir<HoraLibre[]>('/medico/horas-libres?dias=14', { token })).filter(
+        (h) => (h.modalidad ?? 'consultorio') === (cita.modalidad ?? 'consultorio'),
+      );
       setHoras(lista);
       setDia((d) => d ?? (lista[0] ? claveDia(lista[0].inicio) : null));
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar tus horas libres.');
     }
-  }, [token]);
+  }, [token, cita.modalidad]);
 
   useFocusEffect(
     useCallback(() => {

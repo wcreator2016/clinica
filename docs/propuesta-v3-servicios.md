@@ -52,11 +52,11 @@ El cliente de la ingeniería biomédica es el médico, la clínica o el laborato
 La mayoría de los enfermeros y fisioterapeutas trabajan a domicilio; algunos fisioterapeutas tienen además consultorio, igual que un médico.
 
 - Cada profesional elige sus **modalidades**: *a domicilio*, *en consultorio* o ambas. «A domicilio» es un filtro y una modalidad, no un área.
-- **Zona de cobertura** en lugar de consultorio: municipios o ciudades, o un radio desde un punto. El buscador pasa de «quién está cerca de mí» a **«quién llega hasta mi casa»**.
+- **Zona de cobertura** en lugar de consultorio: un punto en el mapa y un radio (3, 5, 10, 15, 20, 30 o 50 km). El buscador pasa de «quién está cerca de mí» a **«quién llega hasta mi casa»**. *(Hecho en la fase 2: se eligió el radio por ser exacto y no depender de una lista de municipios.)*
 - **Direcciones del paciente**: con chincheta en el mapa y un campo obligatorio de **punto de referencia**. Puede guardar varias (la suya, la de un familiar).
 - **Privacidad**: el profesional solo ve la dirección exacta cuando la cita está confirmada.
-- **Margen entre visitas**: cada profesional fija el tiempo de traslado entre citas (por ejemplo, 30 minutos) y la agenda lo respeta.
-- **Precio**: precio base más un recargo opcional por zona.
+- **Margen entre visitas**: cada profesional fija el tiempo de traslado (0 a 90 minutos) y la agenda lo bloquea **después de cada visita a domicilio**. Limitación conocida: no se reserva tiempo de traslado antes de una visita que sigue a una cita en consultorio.
+- **Precio**: un precio por visita a domicilio (el recargo por zona queda para más adelante).
 - **Confirmación**: automática, como el resto de las citas, si la dirección está dentro de la zona y hay hueco con su margen. Fuera de la zona no se puede reservar.
 - «Cómo llegar» se invierte: el botón lo usa el profesional para ir a casa del paciente.
 
@@ -83,7 +83,7 @@ La clínica ya es una organización con sedes y profesionales. Se generaliza con
 | Fase | Qué | Por qué en este orden |
 |---|---|---|
 | 1 | **Profesiones y áreas**: profesional con profesión, catálogo área → profesión → servicio; buscador y registro por profesión | Casi todo se reutiliza; desbloquea fisioterapia, terapia ocupacional y enfermería en consultorio |
-| 2 | **A domicilio**: modalidades, zona de cobertura, direcciones del paciente, margen entre visitas | Es lo que más piden los clientes |
+| 2 | **A domicilio** *(hecha)*: modalidades, zona de cobertura, direcciones del paciente, margen entre visitas | Es lo que más piden los clientes |
 | 3 | **Imagenología** en el directorio | Barato: funciona como un laboratorio |
 | 4 | **Solicitud con presupuesto**, estrenada por los traslados (titular independiente y unidades) | Es la pieza realmente nueva |
 | 5 | **Organizaciones generalizadas**: empresas de ambulancias e ingeniería biomédica | Cuando aparezcan las primeras empresas |
@@ -96,4 +96,4 @@ Para más adelante: paquetes de sesiones de fisioterapia y turnos de enfermería
 |---|---|---|
 | 1 | Precio de suscripción por profesión | El mismo plan que el médico hasta tener datos |
 | 2 | Comisión o suscripción en traslados y biomédica | Suscripción, como el resto; sin comisión por servicio |
-| 3 | Zona de cobertura | Municipios de una lista (más fácil de entender que un radio) |
+| 3 | Zona de cobertura | ~~Municipios de una lista~~ **Decidido**: radio en km desde un punto del mapa |

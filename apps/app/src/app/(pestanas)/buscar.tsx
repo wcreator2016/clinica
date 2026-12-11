@@ -14,7 +14,8 @@ export default function Inicio() {
   const [q, setQ] = useState('');
   const [profesion, setProfesion] = useState<string | null>(null);
   const [especialidad, setEspecialidad] = useState<string | null>(null);
-  const d = useDirectorio(vista, { q, profesion, especialidad, ciudad: null });
+  const [aDomicilio, setADomicilio] = useState(false);
+  const d = useDirectorio(vista, { q, profesion, especialidad, ciudad: null, aDomicilio });
   const profesionElegida = d.profesiones.find((p) => p.slug === profesion) ?? null;
   const elegirProfesion = (p: string | null) => {
     setProfesion(p);
@@ -73,6 +74,15 @@ export default function Inicio() {
 
       {vista === 'medicos' && d.profesiones.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <Pressable
+            onPress={() => setADomicilio((v) => !v)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: aDomicilio }}
+            style={[estilos.chipSuave, aDomicilio && { backgroundColor: colores.tinta, borderColor: colores.tinta }]}>
+            <Texto variante="cuerpoSm" color={aDomicilio ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
+              A domicilio
+            </Texto>
+          </Pressable>
           {[{ slug: null, plural: 'Todos' }, ...d.profesiones].map((p) => {
             const activo = profesion === p.slug;
             return (
@@ -122,9 +132,9 @@ export default function Inicio() {
       ) : lista.length === 0 ? (
         <Aviso
           icono={Stethoscope}
-          titulo={d.busquedaAplicada || especialidad || profesion ? 'Sin resultados' : 'Todavía no hay resultados aquí'}
+          titulo={d.busquedaAplicada || especialidad || profesion || aDomicilio ? 'Sin resultados' : 'Todavía no hay resultados aquí'}
           texto={
-            d.busquedaAplicada || especialidad || profesion
+            d.busquedaAplicada || especialidad || profesion || aDomicilio
               ? 'Prueba con otro nombre, profesión o especialidad.'
               : 'Aquí aparecerán los perfiles aprobados del directorio.'
           }

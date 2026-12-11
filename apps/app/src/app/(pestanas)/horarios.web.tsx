@@ -8,6 +8,7 @@ import { Cifra, CSS_CITAS } from '@/componentes/web/citas-web';
 import { CalendarioMedico, CSS_CALENDARIO } from '@/componentes/web/calendario-medico';
 import { conPunto } from '@/datos/mis-citas';
 import { PaginaWeb } from '@/componentes/web/marco';
+import { ZonaDomicilio } from '@/componentes/web/zona-domicilio';
 import {
   CORTO_DIA,
   type ConsultorioHorario,
@@ -65,6 +66,8 @@ function PaginaHorarios({ token }: { token: string }) {
         </div>
       </header>
 
+      <ZonaDomicilio token={token} onGuardada={() => void cargar()} />
+
       {error && !consultorios ? (
         <Aviso
           icono={WifiOff}
@@ -78,7 +81,7 @@ function PaginaHorarios({ token }: { token: string }) {
         <Aviso
           icono={Stethoscope}
           titulo="Aún no tienes consultorios"
-          texto="Cuando el equipo de Sanu apruebe tus consultorios, aquí podrás publicar tus horarios."
+          texto="Cuando el equipo de Sanu apruebe tus consultorios, aquí podrás publicar tus horarios. Si atiendes a domicilio, configura tu zona arriba."
         />
       ) : (
         <section className="mc-seccion" aria-label="Horarios">

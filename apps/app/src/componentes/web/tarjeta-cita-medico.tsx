@@ -1,5 +1,18 @@
 import { router } from 'expo-router';
-import { ArrowRight, CalendarCheck, Clock, Hourglass, MapPin, MessageSquare, Repeat2, UserCheck, UserX, X } from 'lucide-react-native';
+import {
+  ArrowRight,
+  CalendarCheck,
+  Clock,
+  Home,
+  Hourglass,
+  MapPin,
+  MessageSquare,
+  Navigation,
+  Repeat2,
+  UserCheck,
+  UserX,
+  X,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import type { useAccionCita } from '@/api/acciones';
 import type { CitaMedico, HoraLibre } from '@/api/cliente';
@@ -11,6 +24,7 @@ import { conPunto } from '@/datos/mis-citas';
 import { permisosCita, useHorasLibres } from '@/datos/solicitudes';
 import { colores, fuentes, lavadoDe } from '@/tema/tokens';
 import { cuandoAmigable, formatoDiaMes, formatoDiaSemana, formatoFechaHora, formatoHora } from '@/util/fechas';
+import { abrirRuta } from '@/util/ruta';
 
 type Panel = 'declinar' | 'proponer' | 'cancelar' | null;
 
@@ -66,12 +80,47 @@ export function TarjetaCitaMedicoWeb({
               {c.parentesco ? <span className="sl-parentesco"> · {c.parentesco}</span> : null}
             </span>
           </div>
-          <div className="mc-lugar">
-            <MapPin size={16} color={colores.tenue} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} />
-            <span>
-              <b>{c.consultorioNombre}</b>
-            </span>
-          </div>
+          {c.modalidad === 'domicilio' ? (
+            <div className="mc-lugar">
+              <Home size={16} color={colores.tenue} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>
+                <b>A domicilio</b>
+                <br />
+                {c.domicilioDireccion ? (
+                  <>
+                    {c.domicilioDireccion}
+                    {c.domicilioReferencia ? (
+                      <>
+                        <br />
+                        Referencia: {c.domicilioReferencia}
+                      </>
+                    ) : null}
+                    {c.domicilioLat !== null && c.domicilioLng !== null ? (
+                      <>
+                        <br />
+                        <button
+                          type="button"
+                          className="mc-boton-suave sl-ruta"
+                          onClick={() => abrirRuta(c.domicilioLat as number, c.domicilioLng as number)}>
+                          <Navigation size={14} color="currentColor" strokeWidth={2.2} />
+                          Cómo llegar
+                        </button>
+                      </>
+                    ) : null}
+                  </>
+                ) : (
+                  'Verás la dirección cuando la cita esté confirmada.'
+                )}
+              </span>
+            </div>
+          ) : (
+            <div className="mc-lugar">
+              <MapPin size={16} color={colores.tenue} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>
+                <b>{c.consultorioNombre}</b>
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -254,7 +303,7 @@ function ProponerHora({
   onEnviar: (hora: HoraLibre) => void;
   onCerrar: () => void;
 }) {
-  const { horas, error, dias, variosConsultorios } = useHorasLibres(token);
+  const { horas, error, dias, variosConsultorios } = useHorasLibres(token, cita.modalidad);
   const [dia, setDia] = useState<string | null>(null);
   const [elegida, setElegida] = useState<HoraLibre | null>(null);
   const diaActivo = dia ?? dias[0]?.[0] ?? null;
@@ -358,6 +407,7 @@ export const CSS_TARJETA_MEDICO = `
   font-family: ${fuentes.media}; font-size: 15px; color: ${colores.tinta}; outline: none;
 }
 .sl-campo textarea:focus { border-color: ${colores.aguaBorde}; box-shadow: 0 0 0 3px ${colores.aguaSuave}; }
+.sl-ruta { margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; }
 .sl-proponer-titulo { font-family: ${fuentes.semi}; font-weight: normal; font-size: 16px; color: ${colores.tinta}; }
 .sl-dias { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; scrollbar-color: ${colores.linea} transparent; }
 .sl-horas { display: flex; flex-wrap: wrap; gap: 8px; }
