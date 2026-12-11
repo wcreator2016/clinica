@@ -1,4 +1,4 @@
-import { Check, ChevronDown, MapPin, Search, Stethoscope, X, type LucideIcon } from 'lucide-react-native';
+import { Check, ChevronDown, HeartPulse, MapPin, Search, Stethoscope, X, type LucideIcon } from 'lucide-react-native';
 import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
 import { colores, fuentes } from '@/tema/tokens';
@@ -7,7 +7,7 @@ type Opcion = { valor: string; nombre: string };
 
 /**
  * Barra de filtros del directorio (solo web): una cápsula flotante con el buscador y los desplegables
- * de especialidad y ciudad como segmentos. Al escribir o elegir, la cápsula se enciende con un borde
+ * de profesión, especialidad y ciudad como segmentos. Al escribir o elegir, la cápsula se enciende con un borde
  * de luz que gira; un filtro elegido pinta su icono. Los desplegables abren una lista propia, accesible
  * con teclado y lector de pantalla.
  */
@@ -15,6 +15,10 @@ export function FiltrosDirectorio({
   q,
   onQ,
   placeholder,
+  profesiones = null,
+  profesion = null,
+  onProfesion,
+  etiquetaEspecialidad = 'Especialidad',
   especialidades,
   especialidad,
   onEspecialidad,
@@ -27,6 +31,12 @@ export function FiltrosDirectorio({
   q: string;
   onQ: (q: string) => void;
   placeholder: string;
+  /** Sin lista no se muestra el desplegable de profesión (por ejemplo, en clínicas o en el mapa). */
+  profesiones?: Opcion[] | null;
+  profesion?: string | null;
+  onProfesion?: (v: string | null) => void;
+  /** «Especialidad» para los médicos; «Servicio» para el resto de profesiones. */
+  etiquetaEspecialidad?: string;
   /** Sin lista no se muestra el desplegable de especialidad (por ejemplo, en clínicas). */
   especialidades: Opcion[] | null;
   especialidad: string | null;
@@ -64,10 +74,22 @@ export function FiltrosDirectorio({
         ) : null}
       </label>
 
+      {profesiones && onProfesion ? (
+        <Desplegable
+          etiqueta="Profesión"
+          todas="Todas las profesiones"
+          icono={HeartPulse}
+          color={2}
+          opciones={profesiones}
+          valor={profesion}
+          onCambiar={onProfesion}
+        />
+      ) : null}
+
       {especialidades ? (
         <Desplegable
-          etiqueta="Especialidad"
-          todas="Todas las especialidades"
+          etiqueta={etiquetaEspecialidad}
+          todas={etiquetaEspecialidad === 'Especialidad' ? 'Todas las especialidades' : 'Todos los servicios'}
           icono={Stethoscope}
           color={1}
           opciones={especialidades}

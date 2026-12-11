@@ -12,8 +12,14 @@ import { colores, espacios, fuentes, radios, sombras, tipografia } from '@/tema/
 export default function Inicio() {
   const [vista, setVista] = useState<Vista>('medicos');
   const [q, setQ] = useState('');
+  const [profesion, setProfesion] = useState<string | null>(null);
   const [especialidad, setEspecialidad] = useState<string | null>(null);
-  const d = useDirectorio(vista, { q, especialidad, ciudad: null });
+  const d = useDirectorio(vista, { q, profesion, especialidad, ciudad: null });
+  const profesionElegida = d.profesiones.find((p) => p.slug === profesion) ?? null;
+  const elegirProfesion = (p: string | null) => {
+    setProfesion(p);
+    setEspecialidad(null);
+  };
   const tasa = useTasa();
   const lista = vista === 'medicos' ? d.medicos : vista === 'clinicas' ? d.clinicas : d.lugares;
 
@@ -36,7 +42,8 @@ export default function Inicio() {
           Buscar
         </Texto>
         <Texto variante="cuerpoSm" color={colores.tenue}>
-          {resumenDirectorio(vista, lista?.length ?? null, 0) || 'Médicos, clínicas, farmacias y laboratorios'}
+          {resumenDirectorio(vista, lista?.length ?? null, 0, profesionElegida) ||
+            'Profesionales de salud, clínicas, farmacias y laboratorios'}
         </Texto>
       </View>
 
@@ -45,7 +52,7 @@ export default function Inicio() {
         <TextInput
           value={q}
           onChangeText={setQ}
-          placeholder={vista === 'medicos' ? 'Médico o especialidad' : 'Nombre'}
+          placeholder={vista === 'medicos' ? 'Nombre, profesión o servicio' : 'Nombre'}
           placeholderTextColor={colores.tenue}
           accessibilityLabel="Buscar en el directorio"
           returnKeyType="search"
@@ -64,7 +71,28 @@ export default function Inicio() {
         ))}
       </ScrollView>
 
-      {vista === 'medicos' && d.especialidades.length > 0 ? (
+      {vista === 'medicos' && d.profesiones.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {[{ slug: null, plural: 'Todos' }, ...d.profesiones].map((p) => {
+            const activo = profesion === p.slug;
+            return (
+              <Pressable
+                key={p.slug ?? 'todos'}
+                onPress={() => elegirProfesion(p.slug)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: activo }}
+                style={[estilos.chipSuave, activo && { backgroundColor: colores.agua, borderColor: colores.agua }]}>
+                <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
+                  {p.plural}
+                </Texto>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+
+      {/* Los servicios, solo con una profesión elegida: sin ella serían demasiados chips. */}
+      {vista === 'medicos' && profesion && d.especialidades.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {[{ id: null, nombre: 'Todas' }, ...d.especialidades].map((e) => {
             const activo = especialidad === e.id;
@@ -94,10 +122,10 @@ export default function Inicio() {
       ) : lista.length === 0 ? (
         <Aviso
           icono={Stethoscope}
-          titulo={d.busquedaAplicada || especialidad ? 'Sin resultados' : 'Todavía no hay resultados aquí'}
+          titulo={d.busquedaAplicada || especialidad || profesion ? 'Sin resultados' : 'Todavía no hay resultados aquí'}
           texto={
-            d.busquedaAplicada || especialidad
-              ? 'Prueba con otro nombre o especialidad.'
+            d.busquedaAplicada || especialidad || profesion
+              ? 'Prueba con otro nombre, profesión o especialidad.'
               : 'Aquí aparecerán los perfiles aprobados del directorio.'
           }
         />

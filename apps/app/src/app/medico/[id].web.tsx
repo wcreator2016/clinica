@@ -584,7 +584,7 @@ function TarjetaReserva({ r, medico }: { r: ReturnType<typeof useReservaMedico>;
             </span>
             <span className="fm-resumen-texto">
               <b>{formatoFechaHora(r.elegido.inicio)}</b>
-              <span>{r.elegido.tipo === 'automatica' ? 'Se confirma al instante' : 'La confirma el médico'}</span>
+              <span>{r.elegido.tipo === 'automatica' ? 'Se confirma al instante' : 'La confirma el profesional'}</span>
             </span>
           </div>
         ) : null}
@@ -634,7 +634,7 @@ function Horas({ turnos, elegido, onHora }: { turnos: Turno[]; elegido: Turno | 
                     className="fm-hora"
                     aria-pressed={activo}
                     style={{ animationDelay: `${retraso}ms` }}
-                    aria-label={`${formatoHora(t.inicio)}, ${t.tipo === 'automatica' ? 'se confirma al instante' : 'la confirma el médico'}`}
+                    aria-label={`${formatoHora(t.inicio)}, ${t.tipo === 'automatica' ? 'se confirma al instante' : 'la confirma el profesional'}`}
                     onClick={() => onHora(t)}
                   >
                     {hayFlexibles ? (

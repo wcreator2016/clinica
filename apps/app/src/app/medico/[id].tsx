@@ -115,7 +115,7 @@ export default function PerfilMedicoPantalla() {
           texto={
             hecha.estado === "confirmada"
               ? `${formatoFechaHora(hecha.inicio)} con ${medico.nombre} en ${consultorio?.nombre ?? "su consultorio"}.`
-              : `El médico confirmará antes del ${formatoFechaHora(hecha.venceEn as string)}. Te avisaremos en la bandeja.`
+              : `El profesional confirmará antes del ${formatoFechaHora(hecha.venceEn as string)}. Te avisaremos en la bandeja.`
           }
           accion={
             <View
@@ -160,7 +160,7 @@ export default function PerfilMedicoPantalla() {
             {formatoFechaHora(elegido.inicio)} ·{" "}
             {elegido.tipo === "automatica"
               ? "se confirma al instante"
-              : "la confirma el médico"}
+              : "la confirma el profesional"}
           </Texto>
         </View>
       ) : null}
@@ -230,7 +230,7 @@ export default function PerfilMedicoPantalla() {
     turnos && turnos.length > 0 ? (
       <Campo
         etiqueta="Motivo de la consulta (opcional)"
-        placeholder="Cuéntale brevemente al médico"
+        placeholder="Cuéntale brevemente al profesional"
         ayuda="Si la cita es para otra persona, indica aquí su nombre."
         value={motivo}
         onChangeText={setMotivo}
@@ -565,7 +565,7 @@ function SelectorHoras(props: {
           <View style={estilos.linea}>
             <Clock size={15} color={colores.tenue} strokeWidth={1.9} />
             <Texto variante="cuerpoSm" color={colores.tenue}>
-              La confirma el médico
+              La confirma el profesional
             </Texto>
           </View>
         </View>
@@ -580,7 +580,7 @@ function SelectorHoras(props: {
               onPress={() => props.onHora(t)}
               accessibilityRole="button"
               accessibilityState={{ selected: activo }}
-              accessibilityLabel={`${formatoHora(t.inicio)}, ${t.tipo === "automatica" ? "se confirma al instante" : "la confirma el médico"}`}
+              accessibilityLabel={`${formatoHora(t.inicio)}, ${t.tipo === "automatica" ? "se confirma al instante" : "la confirma el profesional"}`}
               style={[estilos.hora, activo && estilos.horaActiva]}
             >
               {hayFlexibles ? (

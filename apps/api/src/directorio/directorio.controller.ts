@@ -11,6 +11,8 @@ import { BaseDatos } from '../db/db.module';
 const esquemaBusqueda = z.object({
   q: z.string().trim().max(100).optional(),
   especialidad: z.uuid().optional(),
+  /** Slug de la profesión: `fisioterapia`, `enfermeria`… */
+  profesion: z.string().regex(/^[a-z-]{1,40}$/).optional(),
   ciudad: z.string().trim().max(80).optional(),
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
@@ -29,12 +31,17 @@ const esquemaTasa = z.object({
   fecha: z.iso.date('Fecha no válida.'),
 });
 
+const esquemaEspecialidades = z.object({
+  profesion: z.string().regex(/^[a-z-]{1,40}$/).optional(),
+});
+
 /**
- * Condición SQL: el médico `m` aparece en el directorio (aprobado y con la
- * suscripción vigente hoy en Caracas; 4.2).
+ * Condición SQL: el profesional `m` aparece en el directorio (aprobado, de una
+ * profesión ya abierta y con la suscripción vigente hoy en Caracas; 4.2).
  */
 const sqlMedicoVisible = (m: string) => `
   ${m}.estado = 'aprobado'
+  and exists (select 1 from profesion pf where pf.id = ${m}.profesion_id and pf.activa)
   and exists (select 1 from pago pa
                where pa.medico_id = ${m}.usuario_id and pa.concepto = 'suscripcion' and pa.anulado_en is null
                  and (now() at time zone '${ZONA_HORARIA}')::date between pa.periodo_desde and pa.periodo_hasta)`;
@@ -42,6 +49,7 @@ const sqlMedicoVisible = (m: string) => `
 /** Columnas de una fila «médico en un consultorio» para las tarjetas. */
 const sqlColumnasTarjeta = (conUbicacion: boolean) => `
   mc.id as "medicoConsultorioId", u.id as "medicoId", u.nombre, m.profesion, u.foto,
+  pf.slug as "profesionSlug", pf.nombre as "disciplina", pf.area,
   co.id as "consultorioId", co.nombre as "consultorioNombre", co.direccion, co.ciudad, co.estado_region as "estadoRegion",
   st_y(co.ubicacion::geometry) as lat, st_x(co.ubicacion::geometry) as lng,
   mc.precio_consulta_usd::float8 as "precioUsd",
@@ -56,6 +64,9 @@ interface FilaTarjeta {
   medicoId: string;
   nombre: string;
   profesion: string;
+  profesionSlug: string;
+  disciplina: string;
+  area: string;
   foto: string | null;
   consultorioId: string;
   consultorioNombre: string;
@@ -84,10 +95,28 @@ export class DirectorioController {
     private readonly almacen: Almacen,
   ) {}
 
+  /** Profesiones abiertas en el directorio, en el orden en que se muestran. */
+  @Publica()
+  @Get('profesiones')
+  async profesiones() {
+    const { rows } = await this.base.pool.query(
+      `select slug, nombre, plural, area from profesion where activa order by orden`,
+    );
+    return rows;
+  }
+
+  /** Especialidades o servicios de las profesiones abiertas; con `profesion`, solo los de esa. */
   @Publica()
   @Get('especialidades')
-  async especialidades() {
-    const { rows } = await this.base.pool.query(`select id, nombre from especialidad order by nombre`);
+  async especialidades(@Query() consulta: unknown) {
+    const { profesion } = esquemaEspecialidades.parse(consulta);
+    const { rows } = await this.base.pool.query(
+      `select e.id, e.nombre, p.slug as profesion
+         from especialidad e join profesion p on p.id = e.profesion_id
+        where p.activa and ($1::text is null or p.slug = $1)
+        order by e.nombre`,
+      [profesion ?? null],
+    );
     return rows;
   }
 
@@ -115,26 +144,31 @@ export class DirectorioController {
   @Publica()
   @Get('medicos')
   async medicos(@Query() consulta: unknown) {
-    const { q, especialidad, ciudad, lat, lng } = esquemaBusqueda.parse(consulta);
+    const { q, especialidad, profesion, ciudad, lat, lng } = esquemaBusqueda.parse(consulta);
     const conUbicacion = lat !== undefined && lng !== undefined;
-    const columnas = sqlColumnasTarjeta(conUbicacion).replace('$LNG', '$4').replace('$LAT', '$5');
+    const columnas = sqlColumnasTarjeta(conUbicacion).replace('$LNG', '$5').replace('$LAT', '$6');
     const { rows } = await this.base.pool.query<FilaTarjeta>(
       `select ${columnas}
          from medico m
+         join profesion pf on pf.id = m.profesion_id
          join usuario u on u.id = m.usuario_id
          join medico_consultorio mc on mc.medico_id = m.usuario_id and mc.activo
          join consultorio co on co.id = mc.consultorio_id
          left join clinica cl on cl.id = co.clinica_id and cl.estado = 'aprobado'
         where ${sqlMedicoVisible('m')}
           and ($1::text is null or u.nombre ilike '%' || $1 || '%' or m.profesion ilike '%' || $1 || '%'
+               or pf.nombre ilike '%' || $1 || '%' or pf.plural ilike '%' || $1 || '%'
                or exists (select 1 from medico_especialidad me join especialidad e on e.id = me.especialidad_id
                            where me.medico_id = u.id and e.nombre ilike '%' || $1 || '%'))
           and ($2::uuid is null or exists (select 1 from medico_especialidad me
                                             where me.medico_id = u.id and me.especialidad_id = $2))
           and ($3::text is null or co.ciudad = $3)
+          and ($4::text is null or pf.slug = $4)
         order by u.nombre
         limit 300`,
-      conUbicacion ? [q ?? null, especialidad ?? null, ciudad ?? null, lng, lat] : [q ?? null, especialidad ?? null, ciudad ?? null],
+      conUbicacion
+        ? [q ?? null, especialidad ?? null, ciudad ?? null, profesion ?? null, lng, lat]
+        : [q ?? null, especialidad ?? null, ciudad ?? null, profesion ?? null],
     );
     return this.agruparPorMedico(rows, conUbicacion);
   }
@@ -154,6 +188,7 @@ export class DirectorioController {
     >(
       `select ${sqlColumnasTarjeta(false)}, m.presentacion, m.habilidades, m.idiomas, m.formacion, m.ejerce_desde as "ejerceDesde"
          from medico m
+         join profesion pf on pf.id = m.profesion_id
          join usuario u on u.id = m.usuario_id
          join medico_consultorio mc on mc.medico_id = m.usuario_id and mc.activo
          join consultorio co on co.id = mc.consultorio_id
@@ -163,7 +198,7 @@ export class DirectorioController {
       [id],
     );
     if (rows.length === 0) {
-      throw new ErrorNegocio('medico_no_encontrado', 'Este médico no está disponible en el directorio.', HttpStatus.NOT_FOUND);
+      throw new ErrorNegocio('medico_no_encontrado', 'Este profesional no está disponible en el directorio.', HttpStatus.NOT_FOUND);
     }
     const proximas = await this.citas.proximasHoras(rows.map((r) => r.medicoConsultorioId));
     const primero = rows[0];
@@ -171,6 +206,9 @@ export class DirectorioController {
       medicoId: primero.medicoId,
       nombre: primero.nombre,
       profesion: primero.profesion,
+      profesionSlug: primero.profesionSlug,
+      disciplina: primero.disciplina,
+      area: primero.area,
       fotoUrl: primero.foto ? this.almacen.url(primero.foto) : null,
       presentacion: primero.presentacion,
       habilidades: primero.habilidades,
@@ -238,6 +276,7 @@ export class DirectorioController {
     const medicos = await this.base.pool.query<FilaTarjeta>(
       `select ${sqlColumnasTarjeta(false)}
          from medico m
+         join profesion pf on pf.id = m.profesion_id
          join usuario u on u.id = m.usuario_id
          join medico_consultorio mc on mc.medico_id = m.usuario_id and mc.activo
          join consultorio co on co.id = mc.consultorio_id and co.clinica_id = $1
@@ -293,6 +332,7 @@ export class DirectorioController {
               cl.slug as "clinicaSlug", cl.nombre as "clinicaNombre", cl.foto_url as "clinicaFotoUrl",
               json_agg(json_build_object(
                 'medicoId', u.id, 'nombre', u.nombre, 'profesion', m.profesion,
+                'profesionSlug', (select slug from profesion where id = m.profesion_id),
                 'especialidades', coalesce((select array_agg(e.nombre order by e.nombre)
                                               from medico_especialidad me join especialidad e on e.id = me.especialidad_id
                                              where me.medico_id = u.id), '{}')

@@ -80,6 +80,8 @@ export const origenPago = pgEnum('origen_pago', ['manual', 'pasarela']);
 /** Alta de clínicas, farmacias y laboratorios: igual que la de médicos. */
 export const estadoAlta = pgEnum('estado_alta', ['pendiente', 'aprobado', 'rechazado', 'suspendido']);
 export const tipoEstablecimiento = pgEnum('tipo_establecimiento', ['farmacia', 'laboratorio']);
+/** Áreas en que se agrupan las profesiones (docs/propuesta-v3-servicios.md, sección 3). */
+export const areaSalud = pgEnum('area_salud', ['consulta', 'terapias', 'enfermeria', 'diagnostico', 'traslados', 'biomedica']);
 
 // ---------------------------------------------------------------------------
 // Cuentas
@@ -166,12 +168,41 @@ export const familiar = pgTable(
   (t) => [unique('familiar_id_paciente').on(t.id, t.pacienteId), index('familiar_por_paciente').on(t.pacienteId)],
 );
 
+/** Id fijo de Medicina: la profesión por defecto de los profesionales y especialidades de la versión 1. */
+export const PROFESION_MEDICINA = '00000000-0000-4000-8000-000000000001';
+
+/**
+ * Profesión de quien atiende: medicina, fisioterapia, enfermería… (propuesta v3, sección 4).
+ * Solo las activas aparecen en el buscador; las demás esperan a su fase.
+ */
+export const profesion = pgTable('profesion', {
+  id: id(),
+  /** Identificador estable para la app y las direcciones: `fisioterapia`. */
+  slug: text().notNull().unique(),
+  /** Nombre de la disciplina: «Fisioterapia». */
+  nombre: text().notNull().unique(),
+  /** Cómo se llama a quien la ejerce, en plural: «Fisioterapeutas». */
+  plural: text().notNull(),
+  area: areaSalud().notNull(),
+  orden: smallint().notNull().default(0),
+  activa: boolean().notNull().default(false),
+});
+
+/**
+ * Profesional de salud con agenda. La tabla conserva el nombre `medico` de la
+ * versión 1; desde la propuesta v3 incluye todas las profesiones.
+ */
 export const medico = pgTable('medico', {
   usuarioId: uuid()
     .primaryKey()
     .references(() => usuario.id, { onDelete: 'cascade' }),
   estado: estadoMedico().notNull().default('pendiente'),
+  /** Título que se muestra en la ficha: «Médica», «Fisioterapeuta»… */
   profesion: text().notNull().default('Médico'),
+  profesionId: uuid()
+    .notNull()
+    .default(PROFESION_MEDICINA)
+    .references(() => profesion.id),
   cedula: text(),
   /** Número de matrícula o de colegio médico. */
   matricula: text(),
@@ -186,10 +217,19 @@ export const medico = pgTable('medico', {
   creadoEn: ahora(),
 });
 
-export const especialidad = pgTable('especialidad', {
-  id: id(),
-  nombre: text().notNull().unique(),
-});
+/** Especialidad o servicio dentro de una profesión: Cardiología, Fisioterapia deportiva, Curas y heridas… */
+export const especialidad = pgTable(
+  'especialidad',
+  {
+    id: id(),
+    nombre: text().notNull().unique(),
+    profesionId: uuid()
+      .notNull()
+      .default(PROFESION_MEDICINA)
+      .references(() => profesion.id),
+  },
+  (t) => [index('especialidad_por_profesion').on(t.profesionId)],
+);
 
 export const medicoEspecialidad = pgTable(
   'medico_especialidad',

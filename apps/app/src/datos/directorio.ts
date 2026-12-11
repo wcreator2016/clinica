@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import type { ClinicaListada, Especialidad, Establecimiento, MedicoListado } from '@/api/cliente';
+import type { ClinicaListada, Especialidad, Establecimiento, MedicoListado, Profesion } from '@/api/cliente';
 import { conParametros, useDatos } from './usar-datos';
 
 export type Vista = 'medicos' | 'clinicas' | 'farmacias' | 'laboratorios';
 
 export const vistas: { id: Vista; titulo: string }[] = [
-  { id: 'medicos', titulo: 'Médicos' },
+  { id: 'medicos', titulo: 'Profesionales' },
   { id: 'clinicas', titulo: 'Clínicas' },
   { id: 'farmacias', titulo: 'Farmacias' },
   { id: 'laboratorios', titulo: 'Laboratorios' },
@@ -24,11 +24,17 @@ export function useRetrasado<T>(valor: T, ms = 350): T {
 }
 
 /** Los datos del directorio según la pestaña y los filtros. */
-export function useDirectorio(vista: Vista, filtros: { q: string; especialidad: string | null; ciudad: string | null }) {
+export function useDirectorio(
+  vista: Vista,
+  filtros: { q: string; profesion?: string | null; especialidad: string | null; ciudad: string | null },
+) {
   const q = useRetrasado(filtros.q.trim());
+  const profesion = filtros.profesion ?? null;
   const medicos = useDatos<MedicoListado[]>(
-    vista === 'medicos' ? conParametros('/medicos', { q, especialidad: filtros.especialidad, ciudad: filtros.ciudad }) : null,
-    'No pudimos cargar los médicos.',
+    vista === 'medicos'
+      ? conParametros('/medicos', { q, profesion, especialidad: filtros.especialidad, ciudad: filtros.ciudad })
+      : null,
+    'No pudimos cargar los profesionales.',
   );
   const clinicas = useDatos<ClinicaListada[]>(
     vista === 'clinicas' ? conParametros('/clinicas', { q, ciudad: filtros.ciudad }) : null,
@@ -39,13 +45,15 @@ export function useDirectorio(vista: Vista, filtros: { q: string; especialidad: 
     tipo ? conParametros('/establecimientos', { tipo, q, ciudad: filtros.ciudad }) : null,
     'No pudimos cargar el directorio.',
   );
-  const especialidades = useDatos<Especialidad[]>('/especialidades').datos ?? [];
+  const profesiones = useDatos<Profesion[]>('/profesiones').datos ?? [];
+  const especialidades = useDatos<Especialidad[]>(conParametros('/especialidades', { profesion })).datos ?? [];
   const ciudades = useDatos<string[]>('/ciudades').datos ?? [];
   const activa = vista === 'medicos' ? medicos : vista === 'clinicas' ? clinicas : lugares;
   return {
     medicos: medicos.datos,
     clinicas: clinicas.datos,
     lugares: lugares.datos,
+    profesiones,
     especialidades,
     ciudades,
     error: activa.error,
@@ -55,15 +63,22 @@ export function useDirectorio(vista: Vista, filtros: { q: string; especialidad: 
   };
 }
 
-/** Texto bajo el título con cifras reales, nunca redondeadas hacia arriba. */
-export function resumenDirectorio(vista: Vista, n: number | null, especialidades: number) {
+/**
+ * Texto bajo el título con cifras reales, nunca redondeadas hacia arriba. Con una profesión elegida
+ * se cuenta por su nombre («12 fisioterapeutas»); sin ella, «profesionales».
+ */
+export function resumenDirectorio(vista: Vista, n: number | null, especialidades: number, profesion?: Profesion | null) {
   if (n === null) return '';
   const plural = (k: number, uno: string, varios: string) => `${k} ${k === 1 ? uno : varios}`;
   switch (vista) {
-    case 'medicos':
-      return especialidades > 0
-        ? `${plural(n, 'médico', 'médicos')} en ${plural(especialidades, 'especialidad', 'especialidades')}`
-        : plural(n, 'médico', 'médicos');
+    case 'medicos': {
+      const cuantos = profesion ? `${n} ${profesion.plural.toLowerCase()}` : plural(n, 'profesional', 'profesionales');
+      const servicios =
+        profesion && profesion.slug !== 'medicina'
+          ? plural(especialidades, 'servicio', 'servicios')
+          : plural(especialidades, 'especialidad', 'especialidades');
+      return especialidades > 0 ? `${cuantos} en ${servicios}` : cuantos;
+    }
     case 'clinicas':
       return plural(n, 'clínica', 'clínicas');
     case 'farmacias':

@@ -102,7 +102,13 @@ export interface MedicoListado {
   medicoConsultorioId: string;
   medicoId: string;
   nombre: string;
+  /** Título que se muestra: «Médica», «Fisioterapeuta»… */
   profesion: string;
+  /** Profesión del catálogo: `medicina`, `fisioterapia`… */
+  profesionSlug: string;
+  /** Nombre de la disciplina: «Fisioterapia». */
+  disciplina: string;
+  area: AreaSalud;
   /** Foto o logo que sube el propio profesional o establecimiento (https). */
   fotoUrl: string | null;
   consultorioId: string;
@@ -157,15 +163,34 @@ export interface PerfilMedico extends ResumenMedico {
   medicoId: string;
   nombre: string;
   profesion: string;
+  profesionSlug: string;
+  disciplina: string;
+  area: AreaSalud;
   /** Foto o logo que sube el propio profesional o establecimiento (https). */
   fotoUrl: string | null;
   especialidades: string[];
   consultorios: ConsultorioPerfil[];
 }
 
+/** Especialidad o servicio de una profesión. */
 export interface Especialidad {
   id: string;
   nombre: string;
+  /** Slug de su profesión. */
+  profesion: string;
+}
+
+/** Áreas en que se agrupan las profesiones (docs/propuesta-v3-servicios.md). */
+export type AreaSalud = 'consulta' | 'terapias' | 'enfermeria' | 'diagnostico' | 'traslados' | 'biomedica';
+
+/** Profesión abierta en el directorio. */
+export interface Profesion {
+  slug: string;
+  /** «Fisioterapia». */
+  nombre: string;
+  /** «Fisioterapeutas». */
+  plural: string;
+  area: AreaSalud;
 }
 
 export interface ClinicaListada {

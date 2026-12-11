@@ -18,8 +18,8 @@ const MAXIMO_COLUMNAS = 3;
 const vacios: Record<Vista, { icono: typeof Stethoscope; titulo: string; texto: string }> = {
   medicos: {
     icono: Stethoscope,
-    titulo: 'Todavía no hay médicos con estos filtros',
-    texto: 'Aquí aparecen los médicos aprobados con su suscripción al día.',
+    titulo: 'Todavía no hay profesionales con estos filtros',
+    texto: 'Aquí aparecen los profesionales aprobados con su suscripción al día.',
   },
   clinicas: {
     icono: Building2,
@@ -36,8 +36,10 @@ const vacios: Record<Vista, { icono: typeof Stethoscope; titulo: string; texto: 
 
 /** Directorio de la web, al estilo Curava (DESIGN.md): cabecera con botones grandes, buscador, desplegables y rejilla. */
 export default function DirectorioWeb() {
-  const params = useLocalSearchParams<{ ver?: string; q?: string }>();
+  const params = useLocalSearchParams<{ ver?: string; q?: string; profesion?: string }>();
   const vista: Vista = esVista(params.ver) ? params.ver : 'medicos';
+  // La profesión va en la dirección (?profesion=fisioterapia) para poder enlazarla desde la portada.
+  const profesion = typeof params.profesion === 'string' && /^[a-z-]{1,40}$/.test(params.profesion) ? params.profesion : null;
   const qPedida = typeof params.q === 'string' ? params.q.slice(0, 100) : '';
   const [q, setQ] = useState(qPedida);
   // Una búsqueda nueva desde fuera (p. ej. el asistente) reemplaza la del campo.
@@ -49,7 +51,12 @@ export default function DirectorioWeb() {
   const [especialidad, setEspecialidad] = useState<string | null>(null);
   const [ciudad, setCiudad] = useState<string | null>(null);
   const [ancho, setAncho] = useState(0);
-  const d = useDirectorio(vista, { q, especialidad, ciudad });
+  const d = useDirectorio(vista, { q, profesion, especialidad, ciudad });
+  const profesionElegida = d.profesiones.find((p) => p.slug === profesion) ?? null;
+  const elegirProfesion = (p: string | null) => {
+    setEspecialidad(null);
+    router.setParams({ profesion: p ?? undefined });
+  };
   const tasa = useTasa();
   const anchoVentana = useWindowDimensions().width;
   const estrecho = anchoVentana < 720;
@@ -71,22 +78,27 @@ export default function DirectorioWeb() {
         resumen={
           lista === null
             ? ''
-            : `${resumenDirectorio(vista, lista.length, vista === 'medicos' ? especialidadesEnLista : 0)}${ciudad ? ` en ${ciudad}` : ''}`
+            : `${resumenDirectorio(vista, lista.length, vista === 'medicos' ? especialidadesEnLista : 0, profesionElegida)}${ciudad ? ` en ${ciudad}` : ''}`
         }
-        onVista={(v) => router.setParams({ ver: v === 'medicos' ? undefined : v })}
+        onVista={(v) => router.setParams({ ver: v === 'medicos' ? undefined : v, profesion: undefined })}
       />
 
       <FiltrosDirectorio
         q={q}
         onQ={setQ}
-        placeholder={vista === 'medicos' ? 'Un médico o una especialidad' : 'Busca por nombre'}
+        placeholder={vista === 'medicos' ? 'Un nombre, una profesión o un servicio' : 'Busca por nombre'}
+        profesiones={vista === 'medicos' ? d.profesiones.map((p) => ({ valor: p.slug, nombre: p.plural })) : null}
+        profesion={profesion}
+        onProfesion={elegirProfesion}
+        etiquetaEspecialidad={!profesion || profesion === 'medicina' ? 'Especialidad' : 'Servicio'}
         especialidades={vista === 'medicos' ? d.especialidades.map((e) => ({ valor: e.id, nombre: e.nombre })) : null}
         especialidad={especialidad}
         onEspecialidad={setEspecialidad}
         ciudades={d.ciudades}
         ciudad={ciudad}
         onCiudad={setCiudad}
-        estrecho={estrecho}
+        // Con cuatro segmentos (profesionales) la cápsula se apila antes para no cortar los textos.
+        estrecho={vista === 'medicos' ? anchoVentana < 1000 : estrecho}
       />
 
       <View onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
@@ -102,8 +114,12 @@ export default function DirectorioWeb() {
         ) : lista.length === 0 ? (
           <Aviso
             icono={vacio.icono}
-            titulo={d.busquedaAplicada || ciudad || especialidad ? 'Sin resultados' : vacio.titulo}
-            texto={d.busquedaAplicada || ciudad || especialidad ? 'Prueba con otro nombre, ciudad o especialidad.' : vacio.texto}
+            titulo={d.busquedaAplicada || ciudad || especialidad || profesion ? 'Sin resultados' : vacio.titulo}
+            texto={
+              d.busquedaAplicada || ciudad || especialidad || profesion
+                ? 'Prueba con otro nombre, profesión, ciudad o especialidad.'
+                : vacio.texto
+            }
           />
         ) : (
           <View style={[estilos.rejilla, { gap: SEPARACION }]}>

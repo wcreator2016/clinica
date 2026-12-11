@@ -14,11 +14,11 @@ const opciones: {
 }[] = [
   {
     id: 'medicos',
-    titulo: 'Médicos',
-    texto: 'Especialistas y consultas',
+    titulo: 'Profesionales',
+    texto: 'Consultas y terapias',
     icono: Stethoscope,
     brillo: '#8EC5FF',
-    encabezado: 'Encuentra a tu médico',
+    encabezado: 'Encuentra a tu profesional de salud',
   },
   {
     id: 'clinicas',
@@ -48,7 +48,7 @@ const opciones: {
 
 /**
  * Cabecera del directorio (solo web): título según lo que se busca, el resumen con cifras reales y
- * cuatro botones grandes para cambiar entre médicos, clínicas, farmacias y laboratorios.
+ * cuatro botones grandes para cambiar entre profesionales, clínicas, farmacias y laboratorios.
  */
 export function CabeceraDirectorio({
   vista,

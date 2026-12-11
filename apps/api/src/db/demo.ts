@@ -88,6 +88,31 @@ const especialidades = [
   'Odontología',
 ];
 
+/**
+ * Profesionales de las profesiones nuevas (propuesta v3). Sus especialidades las crea la migración
+ * 0011; aquí solo se buscan por nombre.
+ */
+const otrasProfesiones = [
+  {
+    slug: 'fisioterapia',
+    cuantos: 14,
+    titulo: ['Fisioterapeuta', 'Fisioterapeuta'],
+    servicios: ['Fisioterapia traumatológica', 'Fisioterapia deportiva', 'Fisioterapia neurológica', 'Fisioterapia respiratoria', 'Rehabilitación geriátrica'],
+  },
+  {
+    slug: 'terapia-ocupacional',
+    cuantos: 6,
+    titulo: ['Terapeuta ocupacional', 'Terapeuta ocupacional'],
+    servicios: ['Terapia ocupacional pediátrica', 'Integración sensorial', 'Rehabilitación de la mano', 'Terapia ocupacional geriátrica'],
+  },
+  {
+    slug: 'enfermeria',
+    cuantos: 10,
+    titulo: ['Enfermero', 'Enfermera'],
+    servicios: ['Curas y heridas', 'Inyecciones y vacunas', 'Cuidado del adulto mayor', 'Cuidados postoperatorios', 'Control de tensión y glucosa'],
+  },
+] as const;
+
 const nombresHombre = ['José', 'Luis', 'Carlos', 'Juan', 'Miguel', 'Andrés', 'Rafael', 'Pedro', 'Jesús', 'Alejandro', 'Daniel', 'Ricardo', 'Fernando', 'Gabriel', 'Manuel', 'Eduardo', 'Héctor', 'Óscar'];
 const nombresMujer = ['María', 'Ana', 'Carmen', 'Gabriela', 'Daniela', 'Andrea', 'Valentina', 'Mariana', 'Patricia', 'Carolina', 'Isabel', 'Laura', 'Rosa', 'Adriana', 'Fabiola', 'Yolanda', 'Elena', 'Verónica'];
 const apellidos = ['González', 'Rodríguez', 'Pérez', 'Hernández', 'García', 'Martínez', 'López', 'Ramírez', 'Sánchez', 'Díaz', 'Torres', 'Rojas', 'Romero', 'Morales', 'Castillo', 'Medina', 'Vargas', 'Rivas', 'Suárez', 'Mendoza', 'Gutiérrez', 'Silva', 'Contreras', 'Briceño', 'Salazar', 'Paredes', 'Colmenares', 'Urdaneta'];
@@ -219,17 +244,46 @@ async function crear(c: Client) {
     }
   }
 
-  // Médicos.
+  // Profesiones (las crea la migración 0011) y servicios de las profesiones nuevas.
+  const idsProfesion: Record<string, string> = {};
+  for (const r of (await c.query<{ id: string; slug: string }>(`select id, slug from profesion`)).rows) idsProfesion[r.slug] = r.id;
+  for (const r of (
+    await c.query<{ id: string; nombre: string }>(
+      `select id, nombre from especialidad where nombre = any($1)`,
+      [otrasProfesiones.flatMap((o) => [...o.servicios])],
+    )
+  ).rows) {
+    idsEspecialidad[r.nombre] = r.id;
+  }
+  const otroProfesional = (i: number) => {
+    let n = i - TOTAL_MEDICOS;
+    for (const o of otrasProfesiones) {
+      if (n <= o.cuantos) return o;
+      n -= o.cuantos;
+    }
+    return null;
+  };
+
+  // Médicos y, detrás, el resto de profesionales.
   const TOTAL_MEDICOS = 150;
+  const TOTAL_PROFESIONALES = TOTAL_MEDICOS + otrasProfesiones.reduce((t, o) => t + o.cuantos, 0);
   let consultoriosPropios = 0;
-  for (let i = 1; i <= TOTAL_MEDICOS; i++) {
+  for (let i = 1; i <= TOTAL_PROFESIONALES; i++) {
     const { mujer, nombre } = persona();
-    const especialidad = i <= 30 ? 'Medicina general' : uno(especialidades);
-    const otra = azar() < 0.2 ? uno(especialidades.filter((e) => e !== especialidad)) : null;
-    const estado = i % 25 === 0 ? 'pendiente' : 'aprobado'; // 6 en revisión
-    const vencido = i % 30 === 7; // 5 con la suscripción vencida: tampoco deben verse
-    const profesion =
-      especialidad === 'Psicología' ? (mujer ? 'Psicóloga' : 'Psicólogo') : especialidad === 'Odontología' ? (mujer ? 'Odontóloga' : 'Odontólogo') : mujer ? 'Médica' : 'Médico';
+    const grupo = i > TOTAL_MEDICOS ? otroProfesional(i) : null;
+    const catalogo: readonly string[] = grupo ? grupo.servicios : especialidades;
+    const especialidad = grupo ? uno(catalogo) : i <= 30 ? 'Medicina general' : uno(especialidades);
+    const otra = azar() < 0.2 ? uno(catalogo.filter((e) => e !== especialidad)) : null;
+    const estado = i % 25 === 0 ? 'pendiente' : 'aprobado'; // en revisión
+    const vencido = i % 30 === 7; // con la suscripción vencida: tampoco deben verse
+    const profesion = grupo
+      ? grupo.titulo[mujer ? 1 : 0]
+      : especialidad === 'Psicología'
+        ? mujer ? 'Psicóloga' : 'Psicólogo'
+        : especialidad === 'Odontología'
+          ? mujer ? 'Odontóloga' : 'Odontólogo'
+          : mujer ? 'Médica' : 'Médico';
+    const profesionSlug = grupo ? grupo.slug : especialidad === 'Psicología' ? 'psicologia' : especialidad === 'Odontología' ? 'odontologia' : 'medicina';
 
     const { rows } = await c.query<{ id: string }>(
       `insert into usuario (rol, nombre, correo, clave_hash) values ('medico', $1, $2, $3) returning id`,
@@ -238,13 +292,14 @@ async function crear(c: Client) {
     const id = rows[0].id;
     const resumen = resumenDemo(especialidad, i, profesion);
     await c.query(
-      `insert into medico (usuario_id, estado, profesion, presentacion, habilidades, idiomas, formacion, ejerce_desde)
-       values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      `insert into medico (usuario_id, estado, profesion, profesion_id, presentacion, habilidades, idiomas, formacion, ejerce_desde)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
       [
         id,
         estado,
         profesion,
-        `Consulta de ${especialidad.toLowerCase()} para pacientes de todas las edades. Perfil de prueba: no es una persona real.`,
+        idsProfesion[profesionSlug],
+        `${grupo ? 'Atención' : 'Consulta'} de ${especialidad.toLowerCase()} para pacientes de todas las edades. Perfil de prueba: no es una persona real.`,
         resumen.habilidades,
         resumen.idiomas,
         JSON.stringify(resumen.formacion),
@@ -272,7 +327,8 @@ async function crear(c: Client) {
         if (!lugares.includes(sede.id)) lugares.push(sede.id);
       } else {
         consultoriosPropios++;
-        lugares.push(await nuevoConsultorio(`Consultorio ${mujer ? 'Dra.' : 'Dr.'} ${nombre.split(' ')[1]}`, ciudad, null));
+        const tratamiento = profesionSlug === 'medicina' || profesionSlug === 'odontologia' ? (mujer ? 'Dra.' : 'Dr.') : 'Lic.';
+        lugares.push(await nuevoConsultorio(`Consultorio ${tratamiento} ${nombre.split(' ')[1]}`, ciudad, null));
       }
     }
 
@@ -334,7 +390,7 @@ async function crear(c: Client) {
   await establecimientos('farmacia', 60);
   await establecimientos('laboratorio', 30);
 
-  return { medicos: TOTAL_MEDICOS, clinicas, sedes: sedes.length, consultoriosPropios };
+  return { medicos: TOTAL_PROFESIONALES, clinicas, sedes: sedes.length, consultoriosPropios };
 }
 
 async function principal() {
@@ -368,7 +424,7 @@ async function principal() {
       const r = await crear(c);
       await asegurarPacientes(c);
       console.log(
-        `Datos de prueba cargados: ${r.medicos} médicos (6 en revisión y 5 con la suscripción vencida), ${r.clinicas} clínicas con ${r.sedes} sedes visibles, ` +
+        `Datos de prueba cargados: ${r.medicos} profesionales de salud (algunos en revisión o con la suscripción vencida), ${r.clinicas} clínicas con ${r.sedes} sedes visibles, ` +
           `${r.consultoriosPropios} consultorios propios, 60 farmacias y 30 laboratorios (algunos sin aprobar), en ${ciudades.length} ciudades, ` +
           `y ${TOTAL_PACIENTES} cuentas de paciente (paciente.demo1${DOMINIO} … paciente.demo${TOTAL_PACIENTES}${DOMINIO}).`,
       );

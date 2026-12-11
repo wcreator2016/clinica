@@ -142,8 +142,13 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
         pregunta: '¿Puedo atender en una clínica y en mi consultorio?',
         respuesta: 'Sí. Añades cada consultorio con su horario y la agenda evita que se crucen.',
       },
+      {
+        pregunta: '¿Sirve si soy fisioterapeuta, terapeuta ocupacional o enfermero?',
+        respuesta:
+          'Sí. Publicas tu perfil con tu profesión y tus servicios, con la misma agenda y las mismas reservas. Por ahora, las citas son en tu consultorio.',
+      },
     ],
-    campo: { etiqueta: 'Especialidad', ejemplo: 'Por ejemplo: Pediatría' },
+    campo: { etiqueta: 'Profesión y especialidad', ejemplo: 'Por ejemplo: Fisioterapia deportiva o Pediatría' },
   },
 
   clinica: {

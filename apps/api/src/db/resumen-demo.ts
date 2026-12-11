@@ -15,6 +15,21 @@ const HABILIDADES: Record<string, string[]> = {
   Psiquiatría: ['Depresión', 'Trastornos del sueño', 'Ansiedad', 'TDAH en adultos', 'Trastorno bipolar'],
   Odontología: ['Limpieza dental', 'Ortodoncia', 'Blanqueamiento', 'Endodoncia', 'Odontopediatría', 'Prótesis'],
 };
+/** Habilidades de las profesiones de la propuesta v3: sustituyen a las generales, que son de médico. */
+const POR_PROFESION: Record<string, { grado: string; habilidades: string[] }> = {
+  Fisio: {
+    grado: 'Licenciatura en Fisioterapia',
+    habilidades: ['Dolor de espalda', 'Lesiones deportivas', 'Rehabilitación postoperatoria', 'Electroterapia', 'Ejercicio terapéutico', 'Masoterapia'],
+  },
+  Terapeuta: {
+    grado: 'Licenciatura en Terapia Ocupacional',
+    habilidades: ['Autonomía en casa', 'Integración sensorial', 'Motricidad fina', 'Adaptación del hogar', 'Estimulación cognitiva', 'Férulas de mano'],
+  },
+  Enfermer: {
+    grado: 'Licenciatura en Enfermería',
+    habilidades: ['Curas de heridas', 'Inyecciones', 'Colocación de vías', 'Control de tensión y glucosa', 'Cuidado de sondas', 'Acompañamiento de adultos mayores'],
+  },
+};
 const GENERALES = ['Diagnóstico y tratamiento', 'Seguimiento de casos crónicos', 'Segunda opinión', 'Interpretación de exámenes'];
 
 const UNIVERSIDADES = [
@@ -33,13 +48,15 @@ export interface ResumenDemo {
 }
 
 export function resumenDemo(especialidad: string, n: number, profesion: string): ResumenDemo {
+  const otra = Object.entries(POR_PROFESION).find(([prefijo]) => profesion.startsWith(prefijo))?.[1];
   const propias = HABILIDADES[especialidad] ?? [];
-  const lista = [...propias, ...GENERALES];
+  const lista = otra ? [especialidad, ...otra.habilidades] : [...propias, ...GENERALES];
   const cuantas = 4 + (n % 3);
   const habilidades = Array.from({ length: cuantas }, (_, i) => lista[(n + i) % lista.length]).filter((h, i, a) => a.indexOf(h) === i);
   const ejerceDesde = 1994 + (n % 26);
-  const grado =
-    profesion.startsWith('Psic') ? 'Licenciatura en Psicología' : profesion.startsWith('Odont') ? 'Odontología' : 'Médico cirujano';
+  const grado = otra
+    ? otra.grado
+    : profesion.startsWith('Psic') ? 'Licenciatura en Psicología' : profesion.startsWith('Odont') ? 'Odontología' : 'Médico cirujano';
   const formacion = [
     { titulo: grado, institucion: UNIVERSIDADES[n % UNIVERSIDADES.length], anio: ejerceDesde - 1 },
     ...(especialidad !== 'Medicina general' && grado === 'Médico cirujano'
