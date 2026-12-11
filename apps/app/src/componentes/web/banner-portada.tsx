@@ -11,11 +11,12 @@ const INTERVALO_MS = 3800;
 const movimientoReducido = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
-const lugares: { id: IdDestino; icono: LucideIcon; titulo: string; texto: string; lavado: number }[] = [
-  { id: 'medico', icono: Stethoscope, titulo: 'Médicos', texto: 'Dónde atiende cada uno', lavado: 0 },
-  { id: 'clinica', icono: Hospital, titulo: 'Clínicas', texto: 'Todas sus sedes en el mapa', lavado: 3 },
-  { id: 'farmacia', icono: Pill, titulo: 'Farmacias', texto: 'Dirección, horario y ruta', lavado: 1 },
-  { id: 'laboratorio', icono: FlaskConical, titulo: 'Laboratorios', texto: 'Ubicación y cómo llegar', lavado: 2 },
+/** `brillo`: el color de cada tipo de lugar en las tarjetas (claro, para que luzca sobre el fondo oscuro). */
+const lugares: { id: IdDestino; icono: LucideIcon; titulo: string; texto: string; brillo: string }[] = [
+  { id: 'medico', icono: Stethoscope, titulo: 'Médicos', texto: 'Dónde atiende cada uno', brillo: '#8EC5FF' },
+  { id: 'clinica', icono: Hospital, titulo: 'Clínicas', texto: 'Todas sus sedes en el mapa', brillo: '#B9A2FF' },
+  { id: 'farmacia', icono: Pill, titulo: 'Farmacias', texto: 'Dirección, horario y ruta', brillo: '#6FD3A0' },
+  { id: 'laboratorio', icono: FlaskConical, titulo: 'Laboratorios', texto: 'Ubicación y cómo llegar', brillo: '#FFB86B' },
 ];
 
 /**
@@ -178,7 +179,7 @@ export function BannerPortada({
           gridTemplateColumns: estrecho ? '1fr 1fr' : 'repeat(4, 1fr)',
           gap: estrecho ? 10 : 16,
         }}>
-        {lugares.map(({ id, icono: Icono, titulo, texto, lavado }) => (
+        {lugares.map(({ id, icono: Icono, titulo, texto, brillo }) => (
           <button
             key={id}
             type="button"
@@ -186,9 +187,9 @@ export function BannerPortada({
             aria-pressed={id === elegido}
             aria-label={`${titulo}: ${texto}. Ver la ruta en el mapa`}
             onClick={() => elegir(id)}
-            style={tarjetaLugar(estrecho, id === elegido)}>
-            <span style={{ ...iconoLugar, background: lavados[lavado] }}>
-              <Icono size={20} color={colores.tinta} strokeWidth={2} />
+            style={{ ...tarjetaLugar(estrecho, id === elegido), ['--brillo' as string]: brillo }}>
+            <span className="bp-icono-lugar" style={{ ...iconoLugar, ...(estrecho ? { width: 44, height: 44, borderRadius: 14 } : null) }}>
+              <Icono size={estrecho ? 21 : 24} color={colores.tinta} strokeWidth={2} />
             </span>
             <span style={{ fontFamily: fuentes.semi, fontSize: 17, color: colores.sobreTinta }}>{titulo}</span>
             <span style={{ fontFamily: fuentes.media, fontSize: 14, lineHeight: 1.4, color: colores.sobreTintaSuave }}>
@@ -437,14 +438,24 @@ const CSS_BANNER = `
 .bp-cabeza { transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease; }
 .bp-marcador:hover .bp-cabeza { transform: translateY(-2px) scale(1.06); }
 .bp-marcador:focus-visible { outline: none; }
-.bp-lugar { transition: background-color 200ms ease, border-color 200ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.bp-lugar { transition: background-color 200ms ease, border-color 200ms ease, box-shadow 250ms ease, transform 250ms cubic-bezier(0.22, 1, 0.36, 1); }
+.bp-lugar[aria-pressed="true"] {
+  border-color: var(--brillo) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brillo) 25%, transparent), 0 24px 40px -22px var(--brillo);
+}
+.bp-icono-lugar {
+  background: linear-gradient(145deg, #FFFFFF, var(--brillo));
+  box-shadow: 0 12px 26px -10px var(--brillo), inset 0 -3px 0 rgba(14, 42, 71, 0.12);
+  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.bp-lugar:hover .bp-icono-lugar { transform: scale(1.06); }
 .bp-progreso {
   position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
-  background: ${colores.agua}; transform-origin: left center;
+  background: var(--brillo); transform-origin: left center;
   animation: bp-progreso ${INTERVALO_MS}ms linear both;
 }
 @keyframes bp-progreso { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.bp-lugar:hover { background-color: rgba(255,255,255,0.11) !important; transform: translateY(-2px); }
+.bp-lugar:hover { background-color: rgba(255,255,255,0.11) !important; transform: translateY(-4px); }
 .bp-lugar:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
 .bp-marcador:focus-visible .bp-cabeza { outline: 3px solid ${colores.aguaTexto}; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
@@ -452,7 +463,7 @@ const CSS_BANNER = `
   .bp-ruta { animation: none; stroke-dashoffset: 0; }
   .bp-cabeza, .bp-lugar { transition: none; }
   .bp-progreso { display: none; }
-  .bp-lugar:hover { transform: none; }
+  .bp-lugar:hover, .bp-lugar:hover .bp-icono-lugar { transform: none; }
 }
 `;
 
@@ -503,11 +514,10 @@ const etiqueta: React.CSSProperties = {
 };
 
 const iconoLugar: React.CSSProperties = {
-  width: 40,
-  height: 40,
+  width: 52,
+  height: 52,
   flexShrink: 0,
-  borderRadius: 12,
-  background: colores.agua,
+  borderRadius: 16,
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -522,9 +532,9 @@ const tarjetaLugar = (estrecho: boolean, activo: boolean): React.CSSProperties =
   gap: 10,
   margin: 0,
   padding: estrecho ? 14 : 20,
-  borderRadius: 20,
+  borderRadius: 22,
   background: activo ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.06)',
-  border: `1px solid ${activo ? colores.agua : 'rgba(255,255,255,0.12)'}`,
+  border: '1px solid rgba(255,255,255,0.14)',
   textAlign: 'left',
   cursor: 'pointer',
   font: 'inherit',
