@@ -87,18 +87,21 @@ function ListaCitas({ token }: { token: string }) {
                     ) : null}
                     {c.propuestaVenceEn ? (
                       <Texto variante="cuerpoSm" color="#1F4F99">
-                        {conPunto(`Responde antes del ${formatoFechaHora(c.propuestaVenceEn)}`)} Si no respondes, la cita vence.
+                        {conPunto(`Responde antes del ${formatoFechaHora(c.propuestaVenceEn)}`)}{' '}
+                        {c.conservaHora ? 'Si no respondes, conservas tu hora.' : 'Si no respondes, la cita vence.'}
                       </Texto>
                     ) : null}
                     {rechazando === c.id ? (
                       <View style={{ gap: espacios.sm, marginTop: 4 }}>
                         <Texto variante="cuerpo">
-                          ¿Rechazar la nueva hora? La cita se cancelará y podrás pedir otra con este médico.
+                          {c.conservaHora
+                            ? `¿Mantener tu hora? Seguirás con tu cita del ${formatoFechaHora(c.inicio)}.`
+                            : '¿Rechazar la nueva hora? La cita se cancelará y podrás pedir otra con este médico.'}
                         </Texto>
                         <View style={{ flexDirection: 'row', gap: espacios.sm }}>
                           <Boton
-                            titulo="Sí, rechazar"
-                            variante="peligro"
+                            titulo={c.conservaHora ? 'Sí, mantenerla' : 'Sí, rechazar'}
+                            variante={c.conservaHora ? 'primario' : 'peligro'}
                             compacto
                             style={{ flex: 1 }}
                             cargando={cambio.cargando(c.id, 'rechazar-cambio')}
@@ -119,8 +122,8 @@ function ListaCitas({ token }: { token: string }) {
                           onPress={() => void cambio.ejecutar(c.id, 'aceptar-cambio')}
                         />
                         <Boton
-                          titulo="Rechazar"
-                          variante="peligro"
+                          titulo={c.conservaHora ? 'Mantener mi hora' : 'Rechazar'}
+                          variante={c.conservaHora ? 'secundario' : 'peligro'}
                           compacto
                           style={{ flex: 1 }}
                           onPress={() => setRechazando(c.id)}

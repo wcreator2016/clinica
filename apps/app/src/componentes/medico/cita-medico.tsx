@@ -32,7 +32,7 @@ export function SoloMedicos({ titulo, children }: { titulo: string; children: Re
 /**
  * Una cita vista por el médico, con las acciones que permite su estado (4.1):
  * - pendiente: aceptar, proponer otra hora o declinar;
- * - confirmada: proponer otra hora (solo flexibles) o cancelar con motivo; llegada la hora, atendida o no asistió;
+ * - confirmada: proponer otra hora (con al menos 2 horas por delante) o cancelar con motivo; llegada la hora, atendida o no asistió;
  * - cambio propuesto: cancelar con motivo.
  */
 export function TarjetaCitaMedico({
@@ -67,7 +67,7 @@ export function TarjetaCitaMedico({
     <Tarjeta style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start' }}>
         <Texto variante="subtitulo" style={{ flex: 1 }}>
-          {cuando(c.estado === 'cambio_propuesto' && c.inicioPropuesto && soloHora ? c.inicioPropuesto : c.inicio)}
+          {cuando(c.estado === 'cambio_propuesto' && c.inicioPropuesto && soloHora && !c.conservaHora ? c.inicioPropuesto : c.inicio)}
         </Texto>
         <InsigniaEstado estado={c.estado} />
       </View>
@@ -97,10 +97,10 @@ export function TarjetaCitaMedico({
       {c.estado === 'cambio_propuesto' && c.inicioPropuesto ? (
         <View style={{ backgroundColor: '#D7E4F8', borderRadius: 14, padding: 12, gap: 2 }}>
           <Texto variante="etiqueta" color="#1F4F99">
-            {soloHora ? `Propuesta en lugar del ${formatoFechaHora(c.inicio)}` : 'Propusiste otra hora'}
+            {soloHora && !c.conservaHora ? `Propuesta en lugar del ${formatoFechaHora(c.inicio)}` : 'Propusiste otra hora'}
           </Texto>
-          {soloHora ? null : <Texto variante="encabezado">{formatoFechaHora(c.inicioPropuesto)}</Texto>}
-          {!soloHora && c.consultorioPropuesto && c.consultorioPropuesto !== c.consultorioNombre ? (
+          {soloHora && !c.conservaHora ? null : <Texto variante="encabezado">{formatoFechaHora(c.inicioPropuesto)}</Texto>}
+          {(!soloHora || c.conservaHora) && c.consultorioPropuesto && c.consultorioPropuesto !== c.consultorioNombre ? (
             <Texto variante="cuerpoSm" color="#1F4F99">
               En {c.consultorioPropuesto}
             </Texto>
@@ -108,6 +108,7 @@ export function TarjetaCitaMedico({
           {c.propuestaVenceEn ? (
             <Texto variante="cuerpoSm" color="#1F4F99">
               El paciente tiene hasta el {formatoFechaHora(c.propuestaVenceEn)} para responder.
+              {c.conservaHora ? ' Si no acepta, la cita sigue en su hora.' : ''}
             </Texto>
           ) : null}
         </View>

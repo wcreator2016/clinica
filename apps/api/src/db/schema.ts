@@ -421,6 +421,8 @@ export const ocupacionAgenda = pgTable(
     intervalo: tstzrange().notNull(),
     citaId: uuid(),
     bloqueoId: uuid(),
+    /** La hora que el médico propone mientras el paciente decide: la cita conserva la suya. */
+    cambioId: uuid(),
   },
   (t) => [
     foreignKey({
@@ -433,9 +435,15 @@ export const ocupacionAgenda = pgTable(
       columns: [t.bloqueoId, t.medicoId],
       foreignColumns: [bloqueo.id, bloqueo.medicoId],
     }).onDelete('cascade'),
-    check('ocupacion_un_origen', sql`num_nonnulls(${t.citaId}, ${t.bloqueoId}) = 1`),
+    foreignKey({
+      name: 'ocupacion_cambio_coherente',
+      columns: [t.cambioId, t.medicoId],
+      foreignColumns: [cambioCita.id, cambioCita.medicoId],
+    }).onDelete('cascade'),
+    check('ocupacion_un_origen', sql`num_nonnulls(${t.citaId}, ${t.bloqueoId}, ${t.cambioId}) = 1`),
     unique('ocupacion_una_por_cita').on(t.citaId),
     unique('ocupacion_una_por_bloqueo').on(t.bloqueoId),
+    unique('ocupacion_una_por_cambio').on(t.cambioId),
   ],
 );
 
@@ -453,6 +461,11 @@ export const cambioCita = pgTable(
     medicoConsultorioPropuestoId: uuid().notNull(),
     motivo: text(),
     estado: estadoCambio().notNull().default('pendiente'),
+    /**
+     * La cita conserva su hora mientras el paciente decide (citas ya confirmadas): si rechaza
+     * o no responde, sigue en pie. Si es falso (solicitudes pendientes), la hora se movió al proponer.
+     */
+    conservaOriginal: boolean().notNull().default(false),
     venceEn: timestamp({ withTimezone: true }).notNull(),
     creadoEn: ahora(),
     respondidoEn: timestamp({ withTimezone: true }),
@@ -473,6 +486,8 @@ export const cambioCita = pgTable(
       columns: [t.medicoConsultorioAnteriorId, t.medicoId],
       foreignColumns: [medicoConsultorio.id, medicoConsultorio.medicoId],
     }),
+    // Para que la ocupación de la hora propuesta sea siempre del mismo médico.
+    unique('cambio_id_medico').on(t.id, t.medicoId),
     // Como mucho una propuesta pendiente por cita (10.2).
     uniqueIndex('cambio_una_pendiente_por_cita').on(t.citaId).where(sql`${t.estado} = 'pendiente'`),
   ],

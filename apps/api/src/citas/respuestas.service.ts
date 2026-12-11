@@ -41,7 +41,7 @@ const SELECT_CITA_MEDICO = `
          coalesce(f.nombre, u.nombre) as "pacienteNombre", f.parentesco as "parentesco",
          co.nombre as "consultorioNombre",
          cc.inicio_propuesto as "inicioPropuesto", cc.vence_en as "propuestaVenceEn", cc.motivo as "motivoPropuesta",
-         cop.nombre as "consultorioPropuesto"
+         cc.conserva_original as "conservaHora", cop.nombre as "consultorioPropuesto"
     from cita ci
     join usuario u on u.id = ci.paciente_id
     left join familiar f on f.id = ci.familiar_id
@@ -51,10 +51,13 @@ const SELECT_CITA_MEDICO = `
     left join medico_consultorio mcp on mcp.id = cc.medico_consultorio_propuesto_id
     left join consultorio cop on cop.id = mcp.consultorio_id`;
 
+/** La hora en que la cita ocupa la agenda: la propuesta solo si la cita no conserva la suya. */
+const HORA_QUE_OCUPA = `coalesce(case when not cc.conserva_original then cc.inicio_propuesto end, ci.inicio)`;
+
 /** Solicitudes y propuestas cuyo plazo ya terminó: ya no cuentan, aunque la tarea no haya pasado. */
 const SIN_CADUCADAS = `
   not (ci.estado = 'pendiente' and ci.vence_en <= clock_timestamp())
-  and not (ci.estado = 'cambio_propuesto' and cc.vence_en <= clock_timestamp())`;
+  and not (ci.estado = 'cambio_propuesto' and cc.vence_en <= clock_timestamp() and not cc.conserva_original)`;
 
 export const esquemaProponer = z.object({
   medicoConsultorioId: z.uuid('Consultorio no válido.'),
@@ -81,6 +84,7 @@ interface CambioBloqueado {
   fin_propuesto: Date;
   medico_consultorio_propuesto_id: string;
   vence_en: Date;
+  conserva_original: boolean;
 }
 
 /** Resultado de una respuesta: la cita en su nuevo estado, o el error de plazo terminado. */
@@ -97,8 +101,9 @@ const PLAZO_TERMINADO: { estadoHttp: number; cuerpo: CitaResuelta } = {
 const noEncontrada = () => new ErrorNegocio('cita_no_encontrada', 'No encontramos esa cita.', HttpStatus.NOT_FOUND);
 
 /**
- * Respuestas a una cita de hora flexible (4.1 y 10.2):
- * - el médico acepta, declina o propone otra hora;
+ * Respuestas del médico y del paciente sobre una cita (4.1 y 10.2):
+ * - el médico propone otra hora para una cita confirmada (la cita conserva la suya mientras
+ *   el paciente decide) o la cancela; las solicitudes pendientes de antes también las acepta o declina;
  * - el paciente acepta o rechaza el cambio propuesto.
  *
  * Todas siguen el orden de bloqueo único: primero la cita, después su propuesta
@@ -174,10 +179,11 @@ export class RespuestasService {
   }
 
   /**
-   * El médico propone otra hora (10.2), sobre una solicitud pendiente o una cita confirmada
-   * de hora flexible. En una sola transacción: la ocupación se mueve a la hora propuesta,
-   * se crea la propuesta y la cita pasa a «cambio propuesto». Si la hora ya no está libre,
-   * no cambia nada.
+   * El médico propone otra hora (10.2) para una cita confirmada o una solicitud pendiente.
+   * - Cita confirmada: conserva su hora mientras el paciente decide; la hora propuesta queda
+   *   apartada aparte. Si el paciente la rechaza o no responde, la cita sigue como estaba.
+   * - Solicitud pendiente (de cuando había horas flexibles): la ocupación se mueve a la hora propuesta.
+   * Todo en una sola transacción: si la hora ya no está libre, no cambia nada.
    */
   proponerHora(
     medicoId: string,
@@ -188,15 +194,10 @@ export class RespuestasService {
     return this.base.transaccion((c) =>
       conIdempotencia(c, medicoId, clave, `proponer:${citaId}`, datos, async (): Promise<{ estadoHttp: number; cuerpo: CitaResuelta }> => {
         const { cita, ahora } = await bloquear(c, citaId, (ci) => ci.medico_id === medicoId);
-        const puede = cita.estado === 'pendiente' || (cita.estado === 'confirmada' && cita.tipo === 'flexible');
-        if (!puede) {
-          throw new ErrorNegocio(
-            'estado_no_permite',
-            cita.estado === 'confirmada'
-              ? 'En las horas que se confirman al instante solo se puede cancelar, no proponer otra hora.'
-              : 'Esta cita ya no admite cambios de hora.',
-          );
+        if (cita.estado !== 'pendiente' && cita.estado !== 'confirmada') {
+          throw new ErrorNegocio('estado_no_permite', 'Esta cita ya no admite cambios de hora.');
         }
+        const conserva = cita.estado === 'confirmada';
         if (cita.estado === 'pendiente' && cita.vence_en && cita.vence_en <= ahora) {
           await vencerSiCaducada(c, citaId);
           return PLAZO_TERMINADO;
@@ -209,34 +210,27 @@ export class RespuestasService {
           throw new ErrorNegocio('misma_hora', 'Elige una hora distinta de la actual.', HttpStatus.UNPROCESSABLE_ENTITY);
         }
         // Plazo del paciente: el menor entre 12 h y 1 h antes de la nueva hora, con al menos 1 h para responder.
-        const venceEn = new Date(Math.min(ahora.getTime() + 12 * HORA, inicio.getTime() - HORA));
+        // Si la cita conserva su hora, el paciente también debe responder 1 h antes de ella.
+        const limites = [ahora.getTime() + 12 * HORA, inicio.getTime() - HORA];
+        if (conserva) limites.push(cita.inicio.getTime() - HORA);
+        const venceEn = new Date(Math.min(...limites));
         if (venceEn.getTime() < ahora.getTime() + HORA) {
           throw new ErrorNegocio(
             'antelacion_insuficiente',
-            'Propón una hora con al menos 2 horas de antelación, para que el paciente tenga tiempo de responder.',
+            conserva && cita.inicio.getTime() - ahora.getTime() < 2 * HORA
+              ? 'La cita es en menos de 2 horas: ya no da tiempo a que el paciente responda. Si no puedes atenderla, cancélala.'
+              : 'Propón una hora con al menos 2 horas de antelación, para que el paciente tenga tiempo de responder.',
             HttpStatus.UNPROCESSABLE_ENTITY,
           );
         }
 
-        // Vencimiento perezoso de lo que bloquee la hora nueva; después, mover la ocupación.
+        // Vencimiento perezoso de lo que bloquee la hora nueva.
         await liberarCaducadasQueSolapan(c, medicoId, inicio, turno.fin);
-        try {
-          await c.query(`update ocupacion_agenda set intervalo = tstzrange($2, $3, '[)') where cita_id = $1`, [
-            citaId,
-            inicio,
-            turno.fin,
-          ]);
-        } catch (error) {
-          if (codigoPg(error) === PG_EXCLUSION) {
-            throw new ErrorNegocio('hora_no_libre', 'Esa hora ya no está libre. Elige otra, por favor.');
-          }
-          throw error;
-        }
-
         const { rows } = await c.query<{ id: string }>(
           `insert into cambio_cita (cita_id, medico_id, inicio_anterior, fin_anterior, medico_consultorio_anterior_id,
-                                    inicio_propuesto, fin_propuesto, medico_consultorio_propuesto_id, motivo, vence_en)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning id`,
+                                    inicio_propuesto, fin_propuesto, medico_consultorio_propuesto_id, motivo, vence_en,
+                                    conserva_original)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id`,
           [
             citaId,
             medicoId,
@@ -248,8 +242,31 @@ export class RespuestasService {
             datos.medicoConsultorioId,
             datos.motivo || null,
             venceEn,
+            conserva,
           ],
         );
+        // Apartar la hora propuesta: aparte (la cita conserva la suya) o moviendo la de la solicitud.
+        try {
+          if (conserva) {
+            await c.query(`insert into ocupacion_agenda (medico_id, intervalo, cambio_id) values ($1, tstzrange($2, $3, '[)'), $4)`, [
+              medicoId,
+              inicio,
+              turno.fin,
+              rows[0].id,
+            ]);
+          } else {
+            await c.query(`update ocupacion_agenda set intervalo = tstzrange($2, $3, '[)') where cita_id = $1`, [
+              citaId,
+              inicio,
+              turno.fin,
+            ]);
+          }
+        } catch (error) {
+          if (codigoPg(error) === PG_EXCLUSION) {
+            throw new ErrorNegocio('hora_no_libre', 'Esa hora ya no está libre. Elige otra, por favor.');
+          }
+          throw error;
+        }
         await c.query(`update cita set estado = 'cambio_propuesto', actualizada_en = $2 where id = $1`, [citaId, ahora]);
         await crearAviso(c, {
           usuarioId: cita.paciente_id,
@@ -258,7 +275,9 @@ export class RespuestasService {
           destino: 'cita',
           citaId,
           titulo: 'El médico propone otra hora',
-          cuerpo: `Propone el ${fechaHora(inicio)} en lugar del ${fechaHora(cita.inicio)}. Responde antes del ${fechaHora(venceEn)}.`,
+          cuerpo: conserva
+            ? `Propone el ${fechaHora(inicio)} en lugar del ${fechaHora(cita.inicio)}. Responde antes del ${fechaHora(venceEn)}; si no te viene bien, conservas tu hora.`
+            : `Propone el ${fechaHora(inicio)} en lugar del ${fechaHora(cita.inicio)}. Responde antes del ${fechaHora(venceEn)}.`,
         });
         return {
           estadoHttp: HttpStatus.OK,
@@ -279,6 +298,15 @@ export class RespuestasService {
           return PLAZO_TERMINADO;
         }
         await c.query(`update cambio_cita set estado = 'aceptado', respondido_en = $2 where id = $1`, [cambio.id, ahora]);
+        if (cambio.conserva_original) {
+          // La cita pasa a la hora que estaba apartada: primero se suelta el apartado, después se mueve.
+          await c.query(`delete from ocupacion_agenda where cambio_id = $1`, [cambio.id]);
+          await c.query(`update ocupacion_agenda set intervalo = tstzrange($2, $3, '[)') where cita_id = $1`, [
+            citaId,
+            cambio.inicio_propuesto,
+            cambio.fin_propuesto,
+          ]);
+        }
         const { rows } = await c.query<{ version: number }>(
           `update cita set estado = 'confirmada', inicio = $2, fin = $3, medico_consultorio_id = $4,
                   version = version + 1, vence_en = null, actualizada_en = $5
@@ -314,7 +342,10 @@ export class RespuestasService {
     );
   }
 
-  /** El paciente rechaza el cambio: la cita queda cancelada y la hora se libera. Se permite siempre dentro del plazo. */
+  /**
+   * El paciente rechaza el cambio, siempre dentro del plazo. Si la cita conservaba su hora, sigue
+   * confirmada como estaba y se suelta la hora propuesta; si no (solicitud de antes), queda cancelada.
+   */
   rechazarCambio(pacienteId: string, citaId: string, clave: string): Promise<Resultado<CitaResuelta>> {
     return this.base.transaccion((c) =>
       conIdempotencia(c, pacienteId, clave, `rechazar-cambio:${citaId}`, {}, async (): Promise<{ estadoHttp: number; cuerpo: CitaResuelta }> => {
@@ -325,6 +356,20 @@ export class RespuestasService {
           return PLAZO_TERMINADO;
         }
         await c.query(`update cambio_cita set estado = 'rechazado', respondido_en = $2 where id = $1`, [cambio.id, ahora]);
+        if (cambio.conserva_original) {
+          await c.query(`delete from ocupacion_agenda where cambio_id = $1`, [cambio.id]);
+          await c.query(`update cita set estado = 'confirmada', actualizada_en = $2 where id = $1`, [citaId, ahora]);
+          await crearAviso(c, {
+            usuarioId: cita.medico_id,
+            claveEvento: `cambio:${cambio.id}:rechazado`,
+            tipo: 'cita',
+            destino: 'cita',
+            citaId,
+            titulo: 'El paciente mantiene su hora',
+            cuerpo: `No aceptó el cambio: la cita sigue el ${fechaHora(cita.inicio)} y la hora del ${fechaHora(cambio.inicio_propuesto)} vuelve a estar libre.`,
+          });
+          return { estadoHttp: HttpStatus.OK, cuerpo: { id: citaId, estado: 'confirmada' } };
+        }
         await c.query(
           `update cita set estado = 'cancelada', actor_final = 'paciente', motivo_final = 'Cambio de hora no aceptado',
                   actualizada_en = $2
@@ -362,17 +407,21 @@ export class RespuestasService {
         if (!['pendiente', 'confirmada', 'cambio_propuesto'].includes(cita.estado)) {
           throw new ErrorNegocio('estado_no_permite', 'Esta cita ya no se puede cancelar.');
         }
-        // Una solicitud o propuesta cuyo plazo ya terminó se vence en lugar de cancelarse.
+        // Una solicitud o propuesta cuyo plazo ya terminó se vence en lugar de cancelarse; si la cita
+        // conservaba su hora, al vencer la propuesta sigue confirmada y se cancela igual.
+        let propuesta = cambio;
         if ((cita.estado === 'pendiente' && cita.vence_en && cita.vence_en <= ahora) || (cambio && cambio.vence_en <= ahora)) {
           await vencerSiCaducada(c, citaId);
-          return PLAZO_TERMINADO;
+          if (!cambio?.conserva_original) return PLAZO_TERMINADO;
+          propuesta = undefined;
         }
         const { rows } = await c.query<{ desde: Date }>(`select lower(intervalo) as desde from ocupacion_agenda where cita_id = $1`, [
           citaId,
         ]);
         const cuando = rows[0]?.desde ?? cita.inicio;
-        if (cambio) {
-          await c.query(`update cambio_cita set estado = 'retirado', respondido_en = $2 where id = $1`, [cambio.id, ahora]);
+        if (propuesta) {
+          await c.query(`update cambio_cita set estado = 'retirado', respondido_en = $2 where id = $1`, [propuesta.id, ahora]);
+          await c.query(`delete from ocupacion_agenda where cambio_id = $1`, [propuesta.id]);
         }
         await c.query(
           `update cita set estado = 'cancelada', actor_final = 'medico', motivo_final = $2, actualizada_en = $3 where id = $1`,
@@ -432,7 +481,7 @@ export class RespuestasService {
           and ci.estado in ('pendiente', 'confirmada', 'cambio_propuesto')
           and upper(o.intervalo) > clock_timestamp()
           and ${SIN_CADUCADAS}
-        order by (ci.estado = 'pendiente') desc, coalesce(cc.inicio_propuesto, ci.inicio)
+        order by (ci.estado = 'pendiente') desc, ${HORA_QUE_OCUPA}
         limit 200`,
       [medicoId],
     );
@@ -441,8 +490,9 @@ export class RespuestasService {
 
   /**
    * Agenda del médico (8.3): sus citas de uno o varios días (hora de Caracas), con las ya
-   * atendidas o no asistidas. Una cita en cambio propuesto aparece en la hora propuesta,
-   * que es la que ocupa. Las canceladas, rechazadas y vencidas no se muestran.
+   * atendidas o no asistidas. Una cita en cambio propuesto aparece en la hora que ocupa: la suya
+   * si la conserva mientras el paciente decide, o la propuesta (solicitudes de antes). Las canceladas,
+   * rechazadas y vencidas no se muestran.
    */
   async agenda(medicoId: string, consulta: z.infer<typeof esquemaAgenda>) {
     const { rows } = await this.base.pool.query(
@@ -455,10 +505,10 @@ export class RespuestasService {
          cross join rango r
         where ci.medico_id = $1
           and ci.estado in ('pendiente', 'confirmada', 'cambio_propuesto', 'atendida', 'no_asistio')
-          and coalesce(cc.inicio_propuesto, ci.inicio) >= r.desde
-          and coalesce(cc.inicio_propuesto, ci.inicio) < r.hasta
+          and ${HORA_QUE_OCUPA} >= r.desde
+          and ${HORA_QUE_OCUPA} < r.hasta
           and ${SIN_CADUCADAS}
-        order by coalesce(cc.inicio_propuesto, ci.inicio)
+        order by ${HORA_QUE_OCUPA}
         limit 500`,
       [medicoId, consulta.desde ?? null, consulta.dias],
     );
@@ -480,7 +530,7 @@ async function bloquear(c: PoolClient, citaId: string, esSuya: (cita: CitaBloque
   const cita = rows[0];
   if (!cita || !esSuya(cita)) throw noEncontrada();
   const { rows: cambios } = await c.query<CambioBloqueado>(
-    `select id, inicio_propuesto, fin_propuesto, medico_consultorio_propuesto_id, vence_en
+    `select id, inicio_propuesto, fin_propuesto, medico_consultorio_propuesto_id, vence_en, conserva_original
        from cambio_cita where cita_id = $1 and estado = 'pendiente' for update`,
     [citaId],
   );

@@ -1,6 +1,8 @@
 /**
- * Horas flexibles de punta a punta (4.1 y 10.2): el médico acepta, declina o propone otra hora,
- * y el paciente acepta o rechaza el cambio. Contra PostgreSQL real, a través de la API.
+ * Respuestas de punta a punta (4.1 y 10.2): el médico propone otra hora para una cita confirmada
+ * (que conserva la suya mientras el paciente decide), o la cancela; el paciente acepta o rechaza el
+ * cambio. También las solicitudes pendientes de cuando había horas flexibles, que siguen funcionando
+ * hasta vencer. Contra PostgreSQL real, a través de la API.
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -240,18 +242,6 @@ describe('El médico propone otra hora y el paciente responde', () => {
     expect(rowCount).toBe(0);
   });
 
-  it('en una hora automática el médico no puede proponer otra hora', async () => {
-    const paciente = await crearPaciente(entorno.pool);
-    const r = await reservar(entorno.url, paciente, { medicoConsultorioId: medico.consultorioA, inicio: horaCaracas(3, '10:00') });
-    expect(r.cuerpo.estado).toBe('confirmada');
-    const p = await post(`/citas/${r.cuerpo.id}/proponer`, tokenMedico, {
-      medicoConsultorioId: medico.consultorioA,
-      inicio: horaCaracas(3, '10:30'),
-    });
-    expect(p.estado).toBe(409);
-    expect(p.cuerpo.error).toBe('estado_no_permite');
-  });
-
   it('una hora fuera del horario del médico se rechaza', async () => {
     const { id } = await solicitud(3, '16:00');
     const fuera = await post(`/citas/${id}/proponer`, tokenMedico, {
@@ -318,6 +308,129 @@ describe('El médico propone otra hora y el paciente responde', () => {
     expect((await estadoCita(id)).version).toBe(2);
   });
 });
+
+/** Un paciente nuevo con una cita confirmada en una hora del consultorio A. */
+async function confirmada(dias: number, hora: string): Promise<{ paciente: Paciente; id: string; inicio: string }> {
+  const paciente = await crearPaciente(entorno.pool);
+  const inicio = horaCaracas(dias, hora);
+  const r = await reservar(entorno.url, paciente, { medicoConsultorioId: medico.consultorioA, inicio });
+  expect(r.estado).toBe(201);
+  expect(r.cuerpo.estado).toBe('confirmada');
+  return { paciente, id: r.cuerpo.id, inicio };
+}
+
+async function apartado(citaId: string): Promise<string | null> {
+  const { rows } = await entorno.pool.query<{ desde: Date }>(
+    `select lower(o.intervalo) as desde from ocupacion_agenda o join cambio_cita cc on cc.id = o.cambio_id where cc.cita_id = $1`,
+    [citaId],
+  );
+  return rows[0]?.desde.toISOString() ?? null;
+}
+
+async function libre(dias: number, inicio: string): Promise<boolean> {
+  const lista: { inicio: string }[] = await get(
+    `/consultorios-medico/${medico.consultorioA}/disponibilidad?desde=${fechaCaracas(dias)}&dias=1`,
+  );
+  return lista.some((h) => h.inicio === inicio);
+}
+
+describe('Cambio de hora en una cita confirmada: conserva la suya hasta que el paciente acepte', () => {
+  it('proponer aparta la hora nueva sin soltar la original; aceptar mueve la cita y suelta la vieja', async () => {
+    const { paciente, id, inicio } = await confirmada(10, '08:00');
+    const nueva = horaCaracas(10, '11:00');
+    const p = await post(`/citas/${id}/proponer`, tokenMedico, { medicoConsultorioId: medico.consultorioA, inicio: nueva });
+    expect(p.estado).toBe(200);
+    expect(p.cuerpo.estado).toBe('cambio_propuesto');
+    expect(await ocupacion(id)).toBe(inicio);
+    expect(await apartado(id)).toBe(nueva);
+    expect(await libre(10, inicio)).toBe(false);
+    expect(await libre(10, nueva)).toBe(false);
+    // En la agenda del médico sigue en su hora hasta que el paciente acepte.
+    const agenda: { id: string; inicio: string; conservaHora: boolean }[] = await get(`/medico/agenda?desde=${fechaCaracas(10)}`, tokenMedico);
+    expect(agenda.find((x) => x.id === id)).toMatchObject({ inicio, conservaHora: true });
+
+    const a = await post(`/citas/${id}/aceptar-cambio`, paciente.token);
+    expect(a.estado).toBe(200);
+    const cita = await estadoCita(id);
+    expect(cita.estado).toBe('confirmada');
+    expect(cita.inicio.toISOString()).toBe(nueva);
+    expect(await ocupacion(id)).toBe(nueva);
+    expect(await apartado(id)).toBeNull();
+    expect(await libre(10, inicio)).toBe(true);
+  });
+
+  it('rechazar mantiene la cita confirmada en su hora y libera la propuesta', async () => {
+    const { paciente, id, inicio } = await confirmada(10, '08:30');
+    const nueva = horaCaracas(10, '10:30');
+    expect((await post(`/citas/${id}/proponer`, tokenMedico, { medicoConsultorioId: medico.consultorioA, inicio: nueva })).estado).toBe(200);
+
+    const r = await post(`/citas/${id}/rechazar-cambio`, paciente.token);
+    expect(r.estado).toBe(200);
+    expect(r.cuerpo.estado).toBe('confirmada');
+    const cita = await estadoCita(id);
+    expect(cita.estado).toBe('confirmada');
+    expect(cita.inicio.toISOString()).toBe(inicio);
+    expect(await ocupacion(id)).toBe(inicio);
+    expect(await apartado(id)).toBeNull();
+    expect(await libre(10, nueva)).toBe(true);
+    expect(await avisos(medico.id, `cambio:${(await cambioDe(id)).id}:rechazado`)).toBe(1);
+  });
+
+  it('si el paciente no responde a tiempo, la cita sigue confirmada en su hora y se avisa a los dos', async () => {
+    const { paciente, id, inicio } = await confirmada(10, '09:00');
+    const nueva = horaCaracas(10, '10:00');
+    expect((await post(`/citas/${id}/proponer`, tokenMedico, { medicoConsultorioId: medico.consultorioA, inicio: nueva })).estado).toBe(200);
+    await entorno.pool.query(`update cambio_cita set vence_en = now() - interval '1 second' where cita_id = $1`, [id]);
+
+    expect(await libre(10, nueva)).toBe(true);
+    expect(await libre(10, inicio)).toBe(false);
+    const r = await post(`/citas/${id}/aceptar-cambio`, paciente.token);
+    expect(r.estado).toBe(409);
+    expect(r.cuerpo.error).toBe('plazo_terminado');
+    const cita = await estadoCita(id);
+    expect(cita.estado).toBe('confirmada');
+    expect(cita.inicio.toISOString()).toBe(inicio);
+    expect(await ocupacion(id)).toBe(inicio);
+    expect(await apartado(id)).toBeNull();
+    const { id: cambioId } = await cambioDe(id);
+    expect(await avisos(paciente.id, `cambio:${cambioId}:vencido`)).toBe(1);
+    expect(await avisos(medico.id, `cambio:${cambioId}:vencido`)).toBe(1);
+  });
+
+  it('cancelar con un cambio pendiente suelta las dos horas', async () => {
+    const { id, inicio } = await confirmada(11, '08:00');
+    const nueva = horaCaracas(11, '11:00');
+    expect((await post(`/citas/${id}/proponer`, tokenMedico, { medicoConsultorioId: medico.consultorioA, inicio: nueva })).estado).toBe(200);
+    const c = await post(`/citas/${id}/cancelar-medico`, tokenMedico, { motivo: 'Tengo un congreso ese día.' });
+    expect(c.estado).toBe(200);
+    expect(await ocupacion(id)).toBeNull();
+    expect(await apartado(id)).toBeNull();
+    expect(await libre(11, inicio)).toBe(true);
+    expect(await libre(11, nueva)).toBe(true);
+  });
+
+  it('no se puede proponer sobre una hora ya ocupada por otra cita', async () => {
+    const { id } = await confirmada(11, '08:30');
+    const otra = await confirmada(11, '09:30');
+    const p = await post(`/citas/${id}/proponer`, tokenMedico, { medicoConsultorioId: medico.consultorioA, inicio: otra.inicio });
+    expect(p.estado).toBe(409);
+    expect(p.cuerpo.error).toBe('hora_no_libre');
+    expect((await estadoCita(id)).estado).toBe('confirmada');
+  });
+
+  it('con la cita a menos de 2 horas ya no se puede proponer: solo cancelar', async () => {
+    const { id } = await confirmada(10, '09:30');
+    await entorno.pool.query(`update cita set inicio = now() + interval '90 minutes', fin = now() + interval '120 minutes' where id = $1`, [id]);
+    const p = await post(`/citas/${id}/proponer`, tokenMedico, { medicoConsultorioId: medico.consultorioA, inicio: horaCaracas(11, '10:30') });
+    expect(p.estado).toBe(422);
+    expect(p.cuerpo.error).toBe('antelacion_insuficiente');
+  });
+});
+
+async function cambioDe(citaId: string) {
+  const { rows } = await entorno.pool.query<{ id: string }>(`select id from cambio_cita where cita_id = $1 order by creado_en desc limit 1`, [citaId]);
+  return rows[0];
+}
 
 describe('Cancelar con motivo, marcar resultado y agenda del médico', () => {
   it('el médico cancela con motivo: se libera la hora, se retira la propuesta y se avisa al paciente', async () => {

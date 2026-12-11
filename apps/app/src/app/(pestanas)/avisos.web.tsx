@@ -479,7 +479,7 @@ function ListaAvisos({ token, esMedico }: { token: string; esMedico: boolean }) 
         .then(refrescarInsignia)
         .catch(() => undefined);
     }
-    if (a.destino === 'cita') router.push(esMedico ? '/solicitudes' : '/citas');
+    if (a.destino === 'cita') router.push(esMedico ? '/agenda' : '/citas');
   };
 
   if (error) {

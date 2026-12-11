@@ -273,6 +273,8 @@ export interface MiCita {
   inicioPropuesto: string | null;
   propuestaVenceEn: string | null;
   motivoPropuesta: string | null;
+  /** Mientras el paciente decide el cambio, la cita conserva su hora: si lo rechaza o no responde, sigue en pie. */
+  conservaHora: boolean | null;
   /** Consultorio de la hora propuesta (puede ser otro del mismo médico). */
   consultorioPropuesto: string | null;
   direccionPropuesta: string | null;
@@ -298,6 +300,8 @@ export interface CitaMedico {
   inicioPropuesto: string | null;
   propuestaVenceEn: string | null;
   motivoPropuesta: string | null;
+  /** Mientras el paciente decide el cambio, la cita conserva su hora: si lo rechaza o no responde, sigue en pie. */
+  conservaHora: boolean | null;
   consultorioPropuesto: string | null;
   motivoFinal: string | null;
 }

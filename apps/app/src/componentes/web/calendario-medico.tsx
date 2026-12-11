@@ -126,16 +126,31 @@ export function CalendarioMedico({
   const ef = efectivo(elegido);
 
   return (
-    <div className={`cal-envoltura${estrecho ? ' cal-estrecho' : ''}`} style={{ gridTemplateColumns: estrecho ? '1fr' : 'minmax(0, 1.55fr) minmax(320px, 1fr)' }}>
+    <div
+      className={`cal-envoltura${estrecho ? ' cal-estrecho' : ''}`}
+      style={{ gridTemplateColumns: estrecho ? '1fr' : 'minmax(0, 1.55fr) minmax(320px, 1fr)' }}
+    >
       <div className="cal-tarjeta">
         <div className="cal-barra">
-          <button type="button" className="cal-flecha" aria-label="Mes anterior" disabled={mes <= mesDe(hoy)} onClick={() => irAMes(moverMes(mes, -1))}>
+          <button
+            type="button"
+            className="cal-flecha"
+            aria-label="Mes anterior"
+            disabled={mes <= mesDe(hoy)}
+            onClick={() => irAMes(moverMes(mes, -1))}
+          >
             <ChevronLeft size={18} color={colores.tinta} strokeWidth={2.2} />
           </button>
           <strong className="cal-mes" aria-live="polite">
             {nombreMes(mes)}
           </strong>
-          <button type="button" className="cal-flecha" aria-label="Mes siguiente" disabled={mes >= moverMes(mesDe(hoy), 12)} onClick={() => irAMes(moverMes(mes, 1))}>
+          <button
+            type="button"
+            className="cal-flecha"
+            aria-label="Mes siguiente"
+            disabled={mes >= moverMes(mesDe(hoy), 12)}
+            onClick={() => irAMes(moverMes(mes, 1))}
+          >
             <ChevronRight size={18} color={colores.tinta} strokeWidth={2.2} />
           </button>
           {mes !== mesDe(hoy) ? (
@@ -175,8 +190,12 @@ export function CalendarioMedico({
                   setElegido(fecha);
                   setAviso(null);
                   // En el móvil el editor queda debajo del calendario.
-                  if (estrecho) requestAnimationFrame(() => document.getElementById('cal-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-                }}>
+                  if (estrecho)
+                    requestAnimationFrame(() =>
+                      document.getElementById('cal-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                    );
+                }}
+              >
                 <span className="cal-num">
                   {Number(fecha.slice(8))}
                   {ajustado ? <i className="cal-ajustado" title="Ajustado solo este día" /> : null}
@@ -207,8 +226,6 @@ export function CalendarioMedico({
 
         <div className="cal-pie">
           <span className="cal-leyenda">
-            <i className="cal-punto cal-automatica" /> Automática
-            <i className="cal-punto cal-flexible" /> Flexible
             <i className="cal-ajustado cal-ajustado-leyenda" /> Ajustado solo ese día
           </span>
           <button type="button" className="mc-boton-suave cal-copiar" disabled={!cal.datos} onClick={() => void copiarSemana()}>
@@ -288,7 +305,13 @@ function EditorDia({
     const fin = `${String(Math.min(23, Number(inicio.slice(0, 2)) + 4)).padStart(2, '0')}:${inicio.slice(3)}`;
     setBloques((bs) => [
       ...bs,
-      { medicoConsultorioId: ultimo?.medicoConsultorioId ?? consultorios[0].medicoConsultorioId, inicio, fin, duracionMinutos: ultimo?.duracionMinutos ?? 30, tipo: ultimo?.tipo ?? 'automatica' },
+      {
+        medicoConsultorioId: ultimo?.medicoConsultorioId ?? consultorios[0].medicoConsultorioId,
+        inicio,
+        fin,
+        duracionMinutos: ultimo?.duracionMinutos ?? 30,
+        tipo: 'automatica',
+      },
     ]);
   };
 
@@ -308,7 +331,11 @@ function EditorDia({
       <div className="cal-editor-cabeza">
         <strong>{fechaLarga(fecha)}</strong>
         <span className={`cal-estado ${ajustado ? 'cal-estado-ajustado' : ''}`}>
-          {ajustado ? (inicial.length === 0 ? 'Cerrado solo este día' : 'Ajustado solo este día') : `Según tu plantilla de los ${PLURAL_DIA[dow]}`}
+          {ajustado
+            ? inicial.length === 0
+              ? 'Cerrado solo este día'
+              : 'Ajustado solo este día'
+            : `Según tu plantilla de los ${PLURAL_DIA[dow]}`}
         </span>
       </div>
 
@@ -319,31 +346,43 @@ function EditorDia({
           {bloques.map((b, i) => (
             <li key={i} className={`cal-bloque cal-bloque-${b.tipo}`}>
               <div className="cal-bloque-fila">
-                <input type="time" step={300} aria-label="Desde" value={b.inicio} onChange={(e) => cambiar(i, { inicio: e.target.value })} />
+                <input
+                  type="time"
+                  step={300}
+                  aria-label="Desde"
+                  value={b.inicio}
+                  onChange={(e) => cambiar(i, { inicio: e.target.value })}
+                />
                 <span aria-hidden>–</span>
                 <input type="time" step={300} aria-label="Hasta" value={b.fin} onChange={(e) => cambiar(i, { fin: e.target.value })} />
-                <button type="button" className="cal-quitar" aria-label={`Quitar el bloque de ${b.inicio} a ${b.fin}`} onClick={() => setBloques((bs) => bs.filter((_, j) => j !== i))}>
+                <button
+                  type="button"
+                  className="cal-quitar"
+                  aria-label={`Quitar el bloque de ${b.inicio} a ${b.fin}`}
+                  onClick={() => setBloques((bs) => bs.filter((_, j) => j !== i))}
+                >
                   <X size={16} color={colores.tenue} strokeWidth={2.2} />
                 </button>
               </div>
               <div className="cal-bloque-fila">
-                <select aria-label="Duración de cada cita" value={b.duracionMinutos} onChange={(e) => cambiar(i, { duracionMinutos: Number(e.target.value) })}>
+                <select
+                  aria-label="Duración de cada cita"
+                  value={b.duracionMinutos}
+                  onChange={(e) => cambiar(i, { duracionMinutos: Number(e.target.value) })}
+                >
                   {DURACIONES.map((d) => (
                     <option key={d} value={d}>
                       Citas de {d} min
                     </option>
                   ))}
                 </select>
-                <div className="cal-tipo" role="group" aria-label="Cómo se confirman">
-                  {(['automatica', 'flexible'] as const).map((t) => (
-                    <button key={t} type="button" aria-pressed={b.tipo === t} onClick={() => cambiar(i, { tipo: t })}>
-                      {t === 'automatica' ? 'Automática' : 'Flexible'}
-                    </button>
-                  ))}
-                </div>
               </div>
               {consultorios.length > 1 ? (
-                <select aria-label="Consultorio" value={b.medicoConsultorioId} onChange={(e) => cambiar(i, { medicoConsultorioId: e.target.value })}>
+                <select
+                  aria-label="Consultorio"
+                  value={b.medicoConsultorioId}
+                  onChange={(e) => cambiar(i, { medicoConsultorioId: e.target.value })}
+                >
                   {consultorios.map((c) => (
                     <option key={c.medicoConsultorioId} value={c.medicoConsultorioId}>
                       {c.nombre}
@@ -363,7 +402,8 @@ function EditorDia({
 
       {bloques.length > 0 && !invalido ? (
         <p className="cal-resumen">
-          {totalCitas} {totalCitas === 1 ? 'cita posible' : 'citas posibles'} · {bloques.map((b) => `${horaLegible(b.inicio)} a ${horaLegible(b.fin)}`).join(', ')}
+          {totalCitas} {totalCitas === 1 ? 'cita posible' : 'citas posibles'} ·{' '}
+          {bloques.map((b) => `${horaLegible(b.inicio)} a ${horaLegible(b.fin)}`).join(', ')}
         </p>
       ) : null}
 
@@ -382,10 +422,12 @@ function EditorDia({
           </ul>
           {fuera.length > 0 ? (
             <div className="cal-fuera">
-              {fuera.length === 1 ? 'Una cita queda fuera de estas horas.' : `${fuera.length} citas quedan fuera de estas horas.`} Se mantiene
-              {fuera.length === 1 ? '' : 'n'}: muéve{fuera.length === 1 ? 'la' : 'las'} o cancéla{fuera.length === 1 ? 'la' : 'las'} en Solicitudes.
-              <button type="button" className="mc-boton-suave" onClick={() => router.push('/solicitudes')}>
-                Ir a Solicitudes
+              {fuera.length === 1 ? 'Una cita queda fuera de estas horas.' : `${fuera.length} citas quedan fuera de estas horas.`} Se
+              mantiene
+              {fuera.length === 1 ? '' : 'n'}: muéve{fuera.length === 1 ? 'la' : 'las'} o cancéla{fuera.length === 1 ? 'la' : 'las'} en la
+              Agenda.
+              <button type="button" className="mc-boton-suave" onClick={() => router.push('/agenda')}>
+                Ir a la Agenda
               </button>
             </div>
           ) : null}
@@ -407,7 +449,13 @@ function EditorDia({
           type="button"
           className="mc-boton-oscuro"
           disabled={ocupado || invalido || !cambiado}
-          onClick={() => void hacer(() => cal.ajustarDia(fecha, ordenados()), bloques.length ? 'Guardado solo para este día.' : 'Listo: este día no atiendes.')}>
+          onClick={() =>
+            void hacer(
+              () => cal.ajustarDia(fecha, ordenados()),
+              bloques.length ? 'Guardado solo para este día.' : 'Listo: este día no atiendes.',
+            )
+          }
+        >
           <CalendarCheck size={16} color={colores.sobreTinta} strokeWidth={2.2} />
           {bloques.length ? 'Guardar solo este día' : 'Cerrar solo este día'}
         </button>
@@ -422,16 +470,27 @@ function EditorDia({
               await recargarPlantilla();
               return ajustado ? cal.restaurarDia(fecha) : null;
             }, `Guardado para todos los ${PLURAL_DIA[dow]}. Los días que ajustaste a mano no cambian.`)
-          }>
+          }
+        >
           Guardar para todos los {PLURAL_DIA[dow]}
         </button>
         {bloques.length > 0 && !(ajustado && inicial.length === 0) ? (
-          <button type="button" className="mc-boton-suave mc-cancelar" disabled={ocupado} onClick={() => void hacer(() => cal.ajustarDia(fecha, []), 'Listo: este día no atiendes.')}>
+          <button
+            type="button"
+            className="mc-boton-suave mc-cancelar"
+            disabled={ocupado}
+            onClick={() => void hacer(() => cal.ajustarDia(fecha, []), 'Listo: este día no atiendes.')}
+          >
             No atiendo este día
           </button>
         ) : null}
         {ajustado ? (
-          <button type="button" className="mc-boton-suave" disabled={ocupado} onClick={() => void hacer(() => cal.restaurarDia(fecha), 'Este día vuelve a seguir tu plantilla.')}>
+          <button
+            type="button"
+            className="mc-boton-suave"
+            disabled={ocupado}
+            onClick={() => void hacer(() => cal.restaurarDia(fecha), 'Este día vuelve a seguir tu plantilla.')}
+          >
             <RotateCcw size={15} color={colores.tinta} strokeWidth={2.2} />
             Volver a la plantilla
           </button>
@@ -494,8 +553,6 @@ export const CSS_CALENDARIO = `
 .cal-punto.cal-flexible { background: #B9A2FF; }
 .cal-pie { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 .cal-leyenda { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-family: ${fuentes.media}; font-size: 12.5px; color: ${colores.tinta2}; }
-.cal-leyenda .cal-punto { margin-left: 8px; }
-.cal-leyenda .cal-punto:first-child { margin-left: 0; }
 .cal-copiar { gap: 8px; }
 .cal-aviso, .cal-hecho { margin: 0; padding: 10px 14px; border-radius: 14px; background: #D4EEDB; color: #1D6B3A; font-family: ${fuentes.semi}; font-size: 14px; }
 
@@ -519,12 +576,6 @@ export const CSS_CALENDARIO = `
 .cal-bloque input:focus, .cal-bloque select:focus { border-color: ${colores.aguaBorde}; box-shadow: 0 0 0 3px ${colores.aguaSuave}; }
 .cal-quitar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: none; border: 0; }
 .cal-quitar:hover { background: ${colores.superficie}; }
-.cal-tipo { display: inline-flex; padding: 3px; border-radius: 12px; background: ${colores.superficie}; border: 1px solid ${colores.linea}; }
-.cal-tipo button {
-  min-height: 32px; padding: 0 10px; border-radius: 9px; border: 0; background: none; cursor: pointer;
-  font-family: ${fuentes.semi}; font-size: 12.5px; color: ${colores.tenue};
-}
-.cal-tipo button[aria-pressed="true"] { background: ${colores.tinta}; color: ${colores.sobreTinta}; }
 .cal-anadir {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border-radius: 14px; cursor: pointer;
   background: none; border: 1px dashed ${colores.aguaBorde}; color: ${colores.tinta2}; font-family: ${fuentes.semi}; font-size: 14px;
@@ -542,7 +593,7 @@ export const CSS_CALENDARIO = `
 .cal-acciones .mc-boton-oscuro, .cal-acciones .mc-boton-suave { gap: 8px; }
 .cal-acciones .mc-boton-oscuro { flex: 1 1 100%; }
 .cal-acciones .mc-boton-suave:disabled { opacity: 0.5; cursor: default; }
-.cal-tipo button:focus-visible, .cal-anadir:focus-visible, .cal-quitar:focus-visible, .cal-flecha:focus-visible, .cal-hoy:focus-visible {
+.cal-anadir:focus-visible, .cal-quitar:focus-visible, .cal-flecha:focus-visible, .cal-hoy:focus-visible {
   outline: 3px solid ${colores.agua}; outline-offset: 2px;
 }
 .cal-estrecho .cal-tarjeta { padding: 14px 10px; }

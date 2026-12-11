@@ -1,5 +1,16 @@
-import { router, useFocusEffect } from 'expo-router';
-import { CalendarClock, CalendarDays, CalendarX, ChevronLeft, ChevronRight, Hourglass, Stethoscope, WifiOff } from 'lucide-react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import {
+  CalendarCheck2,
+  CalendarClock,
+  CalendarDays,
+  CalendarX,
+  ChevronLeft,
+  ChevronRight,
+  Hourglass,
+  Repeat2,
+  Stethoscope,
+  WifiOff,
+} from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useAccionCita } from '@/api/acciones';
@@ -12,6 +23,7 @@ import { Cifra, CSS_CITAS } from '@/componentes/web/citas-web';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { CSS_TARJETA_MEDICO, TarjetaCitaMedicoWeb } from '@/componentes/web/tarjeta-cita-medico';
 import { CORTO_DIA, diaSemanaDe, hoyCaracas, NOMBRE_DIA, sumarDias } from '@/datos/horarios';
+import { useCitasEnEspera } from '@/datos/solicitudes';
 import { colores, fuentes } from '@/tema/tokens';
 import { claveDia } from '@/util/fechas';
 
@@ -32,15 +44,20 @@ const rangoSemana = (lunes: string) => {
 };
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-/** Hora y consultorio en los que la cita ocupa la agenda (la propuesta, si hay un cambio pendiente). */
-const ocupa = (c: CitaMedico) => ({
-  inicio: c.estado === 'cambio_propuesto' && c.inicioPropuesto ? c.inicioPropuesto : c.inicio,
-  consultorio: c.estado === 'cambio_propuesto' && c.consultorioPropuesto ? c.consultorioPropuesto : c.consultorioNombre,
-});
+/** Hora y consultorio en los que la cita ocupa la agenda: la propuesta solo si la cita no conserva la suya. */
+const ocupa = (c: CitaMedico) => {
+  const movida = c.estado === 'cambio_propuesto' && !c.conservaHora;
+  return {
+    inicio: movida && c.inicioPropuesto ? c.inicioPropuesto : c.inicio,
+    consultorio: movida && c.consultorioPropuesto ? c.consultorioPropuesto : c.consultorioNombre,
+  };
+};
 
 /**
  * Agenda del médico en la web (8.3): la semana en una tira de días y, debajo, las citas del día
- * elegido o de toda la semana. La app del teléfono usa `agenda.tsx`.
+ * elegido o de toda la semana. En «En espera», lo que aguarda una respuesta, sea del día que sea:
+ * los cambios de hora que esperan al paciente (y las solicitudes de antes, mientras queden).
+ * Con `?ver=espera` se abre en esa vista. La app del teléfono usa `agenda.tsx`.
  */
 export default function AgendaWeb() {
   return (
@@ -57,7 +74,8 @@ export default function AgendaWeb() {
 function PaginaAgenda({ token }: { token: string }) {
   const estrecho = useWindowDimensions().width < 760;
   const hoy = hoyCaracas();
-  const [modo, setModo] = useState<'dia' | 'semana'>('dia');
+  const { ver } = useLocalSearchParams<{ ver?: string }>();
+  const [modo, setModo] = useState<'dia' | 'semana' | 'espera'>(ver === 'espera' ? 'espera' : 'dia');
   const [dia, setDia] = useState(hoy);
   const [consultorio, setConsultorio] = useState<string | null>(null);
   const [datos, setDatos] = useState<{ lunes: string; citas: CitaMedico[] } | null>(null);
@@ -81,7 +99,13 @@ function PaginaAgenda({ token }: { token: string }) {
       void cargar();
     }, [cargar]),
   );
-  const accion = useAccionCita(token, cargar);
+  const espera = useCitasEnEspera(token);
+  const recargarEspera = espera.cargar;
+  // Tras responder o cambiar una cita, se ponen al día la agenda y la lista de espera.
+  const recargar = useCallback(async () => {
+    await Promise.all([cargar(), recargarEspera()]);
+  }, [cargar, recargarEspera]);
+  const accion = useAccionCita(token, recargar);
 
   const citas = datos?.lunes === lunes ? datos.citas : null;
   const consultorios = [...new Set((citas ?? []).map((c) => ocupa(c).consultorio))].sort();
@@ -92,7 +116,6 @@ function PaginaAgenda({ token }: { token: string }) {
     .sort((a, b) => ocupa(a).inicio.localeCompare(ocupa(b).inicio));
   const semana = Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));
   const delDia = (f: string) => visibles.filter((c) => claveDia(ocupa(c).inicio) === f);
-  const pendientes = visibles.filter((c) => c.estado === 'pendiente').length;
 
   const mover = (n: number) => setDia((d) => sumarDias(d, modo === 'dia' ? n : n * 7));
   const enHoy = modo === 'dia' ? dia === hoy : lunes === lunesDe(hoy);
@@ -108,9 +131,7 @@ function PaginaAgenda({ token }: { token: string }) {
   return (
     <PaginaWeb ancho={1080}>
       <style>{CSS_CITAS + CSS_TARJETA_MEDICO + CSS}</style>
-      <header
-        className="mc-cabeza"
-        style={{ padding: estrecho ? '26px 20px 22px' : '36px 36px 30px', borderRadius: estrecho ? 24 : 32 }}>
+      <header className="mc-cabeza" style={{ padding: estrecho ? '26px 20px 22px' : '36px 36px 30px', borderRadius: estrecho ? 24 : 32 }}>
         <div className="mc-cabeza-texto">
           <span className="mc-etiqueta">
             <Stethoscope size={14} color={colores.agua} strokeWidth={2.4} />
@@ -119,7 +140,11 @@ function PaginaAgenda({ token }: { token: string }) {
           <h1 className="mc-titulo" style={{ fontSize: estrecho ? 34 : 46 }}>
             Agenda
           </h1>
-          {citas ? (
+          {modo === 'espera' ? (
+            <p className="ag-resumen">
+              {espera.total === 0 ? 'Nada espera respuesta.' : `${plural(espera.total, 'cita espera', 'citas esperan')} respuesta.`}
+            </p>
+          ) : citas ? (
             <p className="ag-resumen">
               {modo === 'dia'
                 ? `${dia === hoy ? 'Hoy' : fechaLarga(dia)}: ${delDia(dia).length === 0 ? 'sin citas' : plural(delDia(dia).length, 'cita', 'citas')}.`
@@ -132,7 +157,22 @@ function PaginaAgenda({ token }: { token: string }) {
             <div className="mc-cifras">
               <Cifra icono={CalendarDays} valor={delDia(dia).length} texto={dia === hoy ? 'Hoy' : 'Este día'} />
               <Cifra icono={CalendarClock} valor={visibles.length} texto="Esta semana" />
-              <Cifra icono={Hourglass} valor={pendientes} texto="Por responder" resaltar={pendientes > 0} />
+              {espera.pendientes.length > 0 ? (
+                <Cifra
+                  icono={Hourglass}
+                  valor={espera.pendientes.length}
+                  texto="Por responder"
+                  resaltar
+                  onPress={() => setModo('espera')}
+                />
+              ) : null}
+              <Cifra
+                icono={Repeat2}
+                valor={espera.enEspera.length}
+                texto="Esperando al paciente"
+                onPress={() => setModo('espera')}
+                pulsada={modo === 'espera'}
+              />
             </div>
           ) : null}
           <BotonTarjeta texto="Mis horarios" icono={CalendarClock} claro onPress={() => router.push('/horarios')} />
@@ -142,58 +182,82 @@ function PaginaAgenda({ token }: { token: string }) {
       <div className="ag-barra">
         <div className="ag-fila">
           <div className="ag-modos" role="tablist" aria-label="Vista">
-            {(['dia', 'semana'] as const).map((m) => (
+            {(['dia', 'semana', 'espera'] as const).map((m) => (
               <button key={m} type="button" role="tab" aria-selected={modo === m} className="ag-modo" onClick={() => setModo(m)}>
-                {m === 'dia' ? 'Día' : 'Semana'}
+                {m === 'dia' ? 'Día' : m === 'semana' ? 'Semana' : 'En espera'}
+                {m === 'espera' && espera.total > 0 ? <span className="ag-modo-n">{espera.total}</span> : null}
               </button>
             ))}
           </div>
-          <div className="ag-nav">
-            <button type="button" className="ag-flecha" aria-label={modo === 'dia' ? 'Día anterior' : 'Semana anterior'} onClick={() => mover(-1)}>
-              <ChevronLeft size={18} color={colores.tinta} strokeWidth={2.2} />
-            </button>
-            <strong className="ag-titulo" aria-live="polite">
-              {modo === 'dia' ? fechaLarga(dia) : rangoSemana(lunes)}
-            </strong>
-            <button type="button" className="ag-flecha" aria-label={modo === 'dia' ? 'Día siguiente' : 'Semana siguiente'} onClick={() => mover(1)}>
-              <ChevronRight size={18} color={colores.tinta} strokeWidth={2.2} />
-            </button>
-          </div>
-          <button type="button" className="ag-hoy" disabled={enHoy} onClick={() => setDia(hoy)}>
-            Hoy
-          </button>
-        </div>
-
-        <div className="ag-tira" role="group" aria-label="Días de la semana">
-          {semana.map((f) => {
-            const n = citas ? delDia(f).length : 0;
-            return (
-              <button
-                key={f}
-                type="button"
-                className="ag-dia"
-                aria-pressed={modo === 'dia' && f === dia}
-                data-hoy={f === hoy || undefined}
-                data-pasado={f < hoy || undefined}
-                aria-label={`${fechaLarga(f)}${citas ? `: ${n === 0 ? 'sin citas' : plural(n, 'cita', 'citas')}` : ''}`}
-                onClick={() => {
-                  setDia(f);
-                  setModo('dia');
-                }}>
-                <span className="ag-dia-nombre">{CORTO_DIA[diaSemanaDe(f)]}</span>
-                <b className="ag-dia-num">{numero(f)}</b>
-                <span className="ag-dia-citas" data-vacio={n === 0 || undefined}>
-                  {citas ? (n === 0 ? '—' : estrecho ? n : plural(n, 'cita', 'citas')) : '·'}
-                </span>
+          {modo === 'espera' ? null : (
+            <>
+              <div className="ag-nav">
+                <button
+                  type="button"
+                  className="ag-flecha"
+                  aria-label={modo === 'dia' ? 'Día anterior' : 'Semana anterior'}
+                  onClick={() => mover(-1)}
+                >
+                  <ChevronLeft size={18} color={colores.tinta} strokeWidth={2.2} />
+                </button>
+                <strong className="ag-titulo" aria-live="polite">
+                  {modo === 'dia' ? fechaLarga(dia) : rangoSemana(lunes)}
+                </strong>
+                <button
+                  type="button"
+                  className="ag-flecha"
+                  aria-label={modo === 'dia' ? 'Día siguiente' : 'Semana siguiente'}
+                  onClick={() => mover(1)}
+                >
+                  <ChevronRight size={18} color={colores.tinta} strokeWidth={2.2} />
+                </button>
+              </div>
+              <button type="button" className="ag-hoy" disabled={enHoy} onClick={() => setDia(hoy)}>
+                Hoy
               </button>
-            );
-          })}
+            </>
+          )}
         </div>
 
-        {consultorios.length > 1 ? (
+        {modo === 'espera' ? null : (
+          <div className="ag-tira" role="group" aria-label="Días de la semana">
+            {semana.map((f) => {
+              const n = citas ? delDia(f).length : 0;
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  className="ag-dia"
+                  aria-pressed={modo === 'dia' && f === dia}
+                  data-hoy={f === hoy || undefined}
+                  data-pasado={f < hoy || undefined}
+                  aria-label={`${fechaLarga(f)}${citas ? `: ${n === 0 ? 'sin citas' : plural(n, 'cita', 'citas')}` : ''}`}
+                  onClick={() => {
+                    setDia(f);
+                    setModo('dia');
+                  }}
+                >
+                  <span className="ag-dia-nombre">{CORTO_DIA[diaSemanaDe(f)]}</span>
+                  <b className="ag-dia-num">{numero(f)}</b>
+                  <span className="ag-dia-citas" data-vacio={n === 0 || undefined}>
+                    {citas ? (n === 0 ? '—' : estrecho ? n : plural(n, 'cita', 'citas')) : '·'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {modo !== 'espera' && consultorios.length > 1 ? (
           <div className="ag-consultorios" role="group" aria-label="Consultorio">
             {[null, ...consultorios].map((co) => (
-              <button key={co ?? 'todos'} type="button" className="ag-consultorio" aria-pressed={filtro === co} onClick={() => setConsultorio(co)}>
+              <button
+                key={co ?? 'todos'}
+                type="button"
+                className="ag-consultorio"
+                aria-pressed={filtro === co}
+                onClick={() => setConsultorio(co)}
+              >
                 {co ?? 'Todos los consultorios'}
               </button>
             ))}
@@ -201,7 +265,9 @@ function PaginaAgenda({ token }: { token: string }) {
         ) : null}
       </div>
 
-      {error && !citas ? (
+      {modo === 'espera' ? (
+        <EnEspera cargado={espera.cargado} pendientes={espera.pendientes} enEspera={espera.enEspera} tarjetas={tarjetas} />
+      ) : error && !citas ? (
         <Aviso
           icono={WifiOff}
           titulo="No pudimos cargar tu agenda"
@@ -235,6 +301,60 @@ function PaginaAgenda({ token }: { token: string }) {
         })
       )}
     </PaginaWeb>
+  );
+}
+
+/** Lo que espera respuesta: primero lo que le toca al médico, luego lo que le toca al paciente. */
+function EnEspera({
+  cargado,
+  pendientes,
+  enEspera,
+  tarjetas,
+}: {
+  cargado: boolean;
+  pendientes: CitaMedico[];
+  enEspera: CitaMedico[];
+  tarjetas: (lista: CitaMedico[]) => React.ReactNode;
+}) {
+  if (!cargado) return <Cargando />;
+  if (pendientes.length + enEspera.length === 0) {
+    return (
+      <div className="ag-libre">
+        <span className="ag-libre-icono">
+          <CalendarCheck2 size={22} color={colores.tinta} strokeWidth={2} />
+        </span>
+        <span className="ag-libre-texto">
+          <b>Todo al día</b>
+          Cuando propongas otra hora a un paciente, verás aquí la cita hasta que responda.
+        </span>
+      </div>
+    );
+  }
+  return (
+    <>
+      {pendientes.length > 0 ? (
+        <section className="mc-seccion ag-seccion" aria-labelledby="ag-por-responder">
+          <div className="ag-seccion-cabeza">
+            <h2 id="ag-por-responder" className="mc-subtitulo">
+              Por responder
+            </h2>
+            <span className="ag-seccion-nota">Solicitudes de antes: acéptalas, declínalas o propón otra hora.</span>
+          </div>
+          {tarjetas(pendientes)}
+        </section>
+      ) : null}
+      {enEspera.length > 0 ? (
+        <section className="mc-seccion ag-seccion" aria-labelledby="ag-esperando">
+          <div className="ag-seccion-cabeza">
+            <h2 id="ag-esperando" className="mc-subtitulo">
+              Esperando al paciente
+            </h2>
+            <span className="ag-seccion-nota">Si no acepta, la cita sigue en su hora.</span>
+          </div>
+          {tarjetas(enEspera)}
+        </section>
+      ) : null}
+    </>
   );
 }
 
@@ -274,6 +394,11 @@ const CSS = `
   font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta2};
 }
 .ag-modo[aria-selected="true"] { background: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.ag-modo { display: inline-flex; align-items: center; gap: 7px; }
+.ag-modo-n {
+  min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center;
+  background: #FFB86B; color: ${colores.tinta}; font-family: ${fuentes.negrita}; font-size: 11.5px;
+}
 .ag-nav { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 8px; }
 .ag-titulo { flex: 1; text-align: center; font-family: ${fuentes.negrita}; font-weight: normal; font-size: 18px; color: ${colores.tinta}; }
 .ag-flecha, .ag-hoy {

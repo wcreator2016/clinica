@@ -85,14 +85,14 @@ async function sembrar() {
           `insert into medico_consultorio (medico_id, consultorio_id) values ($1, $2) returning id`,
           [id, idsConsultorio[indice]],
         );
-        // Lunes a sábado. En el primer consultorio, mañanas automáticas y tardes flexibles;
-        // en el segundo, solo tardes automáticas para no solapar al mismo médico.
+        // Lunes a sábado. En el primer consultorio, mañanas y tardes;
+        // en el segundo, solo tardes para no solapar al mismo médico.
         for (let dia = 1; dia <= 6; dia++) {
           if (j === 0) {
             await c.query(
               `insert into horario (medico_consultorio_id, dia_semana, inicio, fin, duracion_minutos, tipo) values
                  ($1, $2, '08:00', '12:00', 30, 'automatica'),
-                 ($1, $2, '14:00', '16:00', 30, 'flexible')`,
+                 ($1, $2, '14:00', '16:00', 30, 'automatica')`,
               [mc.rows[0].id, dia],
             );
           } else {

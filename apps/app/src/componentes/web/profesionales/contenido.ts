@@ -82,7 +82,7 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
     titular: 'Tu consulta, ordenada y a la vista de tus pacientes.',
     destacado: 'a la vista de tus pacientes.',
     entradilla:
-      'Publica tu perfil con tus consultorios y horarios. Tus pacientes ven tus horas libres y reservan; tú decides qué horas se confirman solas y cuáles revisas antes.',
+      'Publica tu perfil con tus consultorios y horarios. Tus pacientes ven tus horas libres y reservan al instante; si te surge algo, propones otra hora o cancelas.',
     resumen: 'Tu agenda, tus horarios y las solicitudes de tus pacientes en un solo lugar.',
     beneficios: [
       {
@@ -92,8 +92,8 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
       },
       {
         icono: CalendarClock,
-        titulo: 'Horas automáticas o flexibles',
-        texto: 'Las automáticas se confirman al instante. En las flexibles tú decides: aceptas, declinas o propones otra hora.',
+        titulo: 'Reservas al instante, cambios cuando los necesites',
+        texto: 'Tus horas libres se reservan y quedan confirmadas al momento. Si te surge algo, propones otra hora y el paciente conserva la suya hasta aceptarla.',
       },
       {
         icono: Building2,
@@ -119,7 +119,7 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
     pasos: [
       { icono: Send, titulo: 'Envía tu solicitud', texto: 'Con tus datos y tu especialidad. Te respondemos por correo.' },
       { icono: ShieldCheck, titulo: 'Verificamos tu registro', texto: 'Comprobamos tu registro profesional antes de publicar tu perfil.' },
-      { icono: CalendarClock, titulo: 'Configura tus horarios', texto: 'Tus consultorios y bloques de horas automáticas o flexibles.' },
+      { icono: CalendarClock, titulo: 'Configura tus horarios', texto: 'Tus consultorios y los bloques de horas en que atiendes.' },
       { icono: UserRoundCheck, titulo: 'Recibe a tus pacientes', texto: 'Reservan desde la web o la app y llegan con la ruta.' },
     ],
     preguntas: [

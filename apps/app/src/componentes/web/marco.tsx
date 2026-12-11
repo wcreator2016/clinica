@@ -1,5 +1,14 @@
 import { router, usePathname } from 'expo-router';
-import { CalendarClock, CalendarDays, CalendarPlus, CalendarRange, Inbox, LocateFixed, MessagesSquare, Stethoscope, UserRound } from 'lucide-react-native';
+import {
+  CalendarClock,
+  CalendarDays,
+  CalendarPlus,
+  CalendarRange,
+  LocateFixed,
+  MessagesSquare,
+  Stethoscope,
+  UserRound,
+} from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useNoLeidos } from '@/datos/mensajes';
@@ -20,13 +29,6 @@ const todos: (Destino & { solo?: 'medico' | 'noMedico' })[] = [
   { ruta: '/mapa', etiqueta: 'Cerca de mí', icono: LocateFixed, activoSi: (p) => p.startsWith('/mapa'), solo: 'noMedico' },
   { ruta: '/agenda', etiqueta: 'Agenda', icono: CalendarRange, activoSi: (p) => p.startsWith('/agenda'), solo: 'medico' },
   { ruta: '/citas', etiqueta: 'Mis citas', icono: CalendarDays, activoSi: (p) => p.startsWith('/citas'), solo: 'noMedico' },
-  {
-    ruta: '/solicitudes',
-    etiqueta: 'Solicitudes',
-    icono: Inbox,
-    activoSi: (p) => p.startsWith('/solicitudes'),
-    solo: 'medico',
-  },
   { ruta: '/horarios', etiqueta: 'Horarios', icono: CalendarClock, activoSi: (p) => p.startsWith('/horarios'), solo: 'medico' },
   { ruta: '/avisos', etiqueta: 'Bandeja', icono: MessagesSquare, activoSi: (p) => p.startsWith('/avisos') },
   { ruta: '/perfil', etiqueta: 'Perfil', icono: UserRound, activoSi: (p) => p.startsWith('/perfil') },
@@ -72,7 +74,8 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
                 onPress={() => router.push(d.ruta as never)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: activo }}
-                style={[estilos.botonInferior, activo && { backgroundColor: colores.aguaSuave }]}>
+                style={[estilos.botonInferior, activo && { backgroundColor: colores.aguaSuave }]}
+              >
                 <View>
                   <Icono size={21} color={activo ? colores.tinta : colores.tenue} strokeWidth={1.9} />
                   {d.insignia && !activo ? <View style={estilos.puntoInsignia} accessibilityLabel={`${d.insignia} sin leer`} /> : null}
@@ -133,7 +136,8 @@ export function PaginaWeb({ children, ancho = 1200 }: { children: ReactNode; anc
         paddingHorizontal: estrecho ? espacios.md : espacios.xl,
         paddingTop: estrecho ? espacios.md : 0,
         paddingBottom: espacios.xxl,
-      }}>
+      }}
+    >
       <View style={{ width: '100%', maxWidth: ancho, alignSelf: 'center', gap: espacios.lg }}>{children}</View>
     </ScrollView>
   );

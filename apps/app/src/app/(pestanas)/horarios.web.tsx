@@ -1,13 +1,4 @@
-import {
-  Clock,
-  Hospital,
-  Plus,
-  Sparkles,
-  Stethoscope,
-  Trash2,
-  WifiOff,
-  Zap,
-} from 'lucide-react-native';
+import { Clock, Hospital, Plus, Stethoscope, Trash2, WifiOff, Zap } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { Aviso, Boton, Cargando } from '@/componentes/base';
@@ -15,6 +6,7 @@ import { SoloMedicos } from '@/componentes/medico/cita-medico';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { Cifra, CSS_CITAS } from '@/componentes/web/citas-web';
 import { CalendarioMedico, CSS_CALENDARIO } from '@/componentes/web/calendario-medico';
+import { conPunto } from '@/datos/mis-citas';
 import { PaginaWeb } from '@/componentes/web/marco';
 import {
   CORTO_DIA,
@@ -25,7 +17,6 @@ import {
   minutosBloque,
   NOMBRE_DIA,
   SEMANA,
-  type TipoHora,
   useHorarios,
 } from '@/datos/horarios';
 import { colores, fuentes } from '@/tema/tokens';
@@ -53,9 +44,7 @@ function PaginaHorarios({ token }: { token: string }) {
   return (
     <PaginaWeb ancho={1180}>
       <style>{CSS_CITAS + CSS + CSS_CALENDARIO}</style>
-      <header
-        className="mc-cabeza"
-        style={{ padding: estrecho ? '26px 20px 22px' : '36px 36px 30px', borderRadius: estrecho ? 24 : 32 }}>
+      <header className="mc-cabeza" style={{ padding: estrecho ? '26px 20px 22px' : '36px 36px 30px', borderRadius: estrecho ? 24 : 32 }}>
         <div className="mc-cabeza-texto">
           <span className="mc-etiqueta">
             <Clock size={14} color={colores.agua} strokeWidth={2.4} />
@@ -154,13 +143,21 @@ function MiSemana({
     requestAnimationFrame(() => editor.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
   };
   const nuevo = (dia: number) =>
-    editar({ id: null, medicoConsultorioId: actual.medicoConsultorioId, diaSemana: dia, inicio: '08:00', fin: '12:00', duracionMinutos: 30, tipo: 'automatica' });
+    editar({
+      id: null,
+      medicoConsultorioId: actual.medicoConsultorioId,
+      diaSemana: dia,
+      inicio: '08:00',
+      fin: '12:00',
+      duracionMinutos: 30,
+      tipo: 'automatica',
+    });
 
   return (
     <div className="mc-seccion">
       <span className="hr-leyenda">
-        <i className="hr-punto hr-auto" /> Automática: se confirma sola
-        <i className="hr-punto hr-flex" /> Flexible: la confirmas tú
+        <Zap size={15} color={colores.tinta2} strokeWidth={2.2} /> Tus pacientes reservan y la cita queda confirmada al instante. Si te
+        surge algo, desde la Agenda propones otra hora o la cancelas.
       </span>
 
       {consultorios.length > 1 ? (
@@ -175,7 +172,8 @@ function MiSemana({
               onClick={() => {
                 setElegido(c.medicoConsultorioId);
                 setEdicion(null);
-              }}>
+              }}
+            >
               <Hospital size={16} color="currentColor" strokeWidth={2.1} />
               <span>
                 {c.nombre}
@@ -191,7 +189,11 @@ function MiSemana({
           const bloques = actual.bloques.filter((b) => b.diaSemana === dia);
           const ajenos = otros(dia);
           return (
-            <div key={dia} className="hr-dia" style={estrecho ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' } : undefined}>
+            <div
+              key={dia}
+              className="hr-dia"
+              style={estrecho ? { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' } : undefined}
+            >
               <span className="hr-dia-nombre" style={estrecho ? { width: 90 } : undefined}>
                 {estrecho ? NOMBRE_DIA[dia] : CORTO_DIA[dia]}
               </span>
@@ -199,16 +201,15 @@ function MiSemana({
                 <button
                   key={b.id}
                   type="button"
-                  className={`hr-bloque ${b.tipo === 'flexible' ? 'hr-bloque-flex' : 'hr-bloque-auto'}`}
+                  className="hr-bloque hr-bloque-auto"
                   aria-pressed={edicion?.id === b.id}
-                  aria-label={`${NOMBRE_DIA[dia]} de ${horaLegible(b.inicio)} a ${horaLegible(b.fin)}, citas de ${b.duracionMinutos} minutos, ${b.tipo === 'flexible' ? 'flexible' : 'automática'}. Editar`}
-                  onClick={() => editar({ ...b, medicoConsultorioId: actual.medicoConsultorioId })}>
+                  aria-label={`${NOMBRE_DIA[dia]} de ${horaLegible(b.inicio)} a ${horaLegible(b.fin)}, citas de ${b.duracionMinutos} minutos. Editar`}
+                  onClick={() => editar({ ...b, medicoConsultorioId: actual.medicoConsultorioId })}
+                >
                   <b>
                     {b.inicio}–{b.fin}
                   </b>
-                  <span>
-                    {b.tipo === 'flexible' ? 'Flexible' : 'Automática'} · {b.duracionMinutos}′
-                  </span>
+                  <span>Citas de {b.duracionMinutos}′</span>
                 </button>
               ))}
               {ajenos.map((b) => (
@@ -292,7 +293,13 @@ function EditorBloque({
         <span>Día</span>
         <div className="hr-fichas">
           {SEMANA.map((d) => (
-            <button key={d} type="button" className="hr-chip hr-ficha" aria-pressed={b.diaSemana === d} onClick={() => cambiar({ diaSemana: d })}>
+            <button
+              key={d}
+              type="button"
+              className="hr-chip hr-ficha"
+              aria-pressed={b.diaSemana === d}
+              onClick={() => cambiar({ diaSemana: d })}
+            >
               {CORTO_DIA[d]}
             </button>
           ))}
@@ -312,7 +319,13 @@ function EditorBloque({
           <span>Cada cita dura</span>
           <div className="hr-fichas">
             {DURACIONES.map((d) => (
-              <button key={d} type="button" className="hr-chip hr-ficha" aria-pressed={b.duracionMinutos === d} onClick={() => cambiar({ duracionMinutos: d })}>
+              <button
+                key={d}
+                type="button"
+                className="hr-chip hr-ficha"
+                aria-pressed={b.duracionMinutos === d}
+                onClick={() => cambiar({ duracionMinutos: d })}
+              >
                 {d} min
               </button>
             ))}
@@ -320,31 +333,11 @@ function EditorBloque({
         </div>
       </div>
 
-      <div className="hr-campo">
-        <span>¿Cómo se confirman?</span>
-        <div className="hr-tipos">
-          {(
-            [
-              ['automatica', Zap, 'Automática', 'El paciente reserva y la cita queda confirmada al instante.'],
-              ['flexible', Sparkles, 'Flexible', 'El paciente la pide y tú la aceptas, la declinas o propones otra hora. Ideal si a veces te toca quirófano.'],
-            ] as const
-          ).map(([tipo, Icono, titulo, texto]) => (
-            <button key={tipo} type="button" className={`hr-tipo hr-tipo-${tipo}`} aria-pressed={b.tipo === tipo} onClick={() => cambiar({ tipo: tipo as TipoHora })}>
-              <span className="hr-tipo-icono">
-                <Icono size={18} color={colores.tinta} strokeWidth={2.2} />
-              </span>
-              <span>
-                <b>{titulo}</b>
-                {texto}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-
       <p className="hr-calculo">
         {citas > 0
-          ? `${NOMBRE_DIA[b.diaSemana]}: ${citas} ${citas === 1 ? 'cita' : 'citas'} de ${b.duracionMinutos} minutos, de ${horaLegible(b.inicio)} a ${horaLegible(b.fin)}.`
+          ? conPunto(
+              `${NOMBRE_DIA[b.diaSemana]}: ${citas} ${citas === 1 ? 'cita' : 'citas'} de ${b.duracionMinutos} minutos, de ${horaLegible(b.inicio)} a ${horaLegible(b.fin)}`,
+            )
           : 'Revisa las horas: el final debe ser posterior al inicio.'}
       </p>
       {error ? (
@@ -390,10 +383,7 @@ const CSS = `
 .hr-seccion-cabeza { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; }
 .hr-pista { font-family: ${fuentes.media}; font-size: 13px; color: ${colores.tenue}; }
 .hr-pista { margin: 0; }
-.hr-leyenda { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-family: ${fuentes.media}; font-size: 13px; color: ${colores.tinta2}; }
-.hr-punto { display: inline-block; width: 10px; height: 10px; border-radius: 4px; margin-left: 8px; }
-.hr-auto { background: #8EC5FF; }
-.hr-flex { background: #B9A2FF; }
+.hr-leyenda { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; line-height: 1.45; font-family: ${fuentes.media}; font-size: 13px; color: ${colores.tinta2}; }
 
 .hr-vistas { display: inline-flex; padding: 4px; border-radius: 16px; background: ${colores.superficie}; border: 1px solid ${colores.linea}; }
 .hr-vista {
@@ -425,7 +415,6 @@ const CSS = `
 .hr-bloque b { font-family: ${fuentes.semi}; font-weight: normal; font-size: 13.5px; color: ${colores.tinta}; white-space: nowrap; }
 .hr-bloque span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hr-bloque-auto { background: linear-gradient(160deg, #FFFFFF -30%, #CFE6FF 120%); border-color: #B7D8FF; }
-.hr-bloque-flex { background: linear-gradient(160deg, #FFFFFF -30%, #E3DAFF 120%); border-color: #CDBFFF; }
 .hr-bloque:hover { transform: translateY(-1px); box-shadow: 0 10px 20px -16px rgba(14,42,71,0.6); }
 .hr-bloque[aria-pressed="true"] { outline: 2px solid ${colores.tinta}; outline-offset: 1px; }
 .hr-bloque-ajeno { cursor: default; background: repeating-linear-gradient(135deg, ${colores.superficie2}, ${colores.superficie2} 6px, ${colores.superficie} 6px, ${colores.superficie} 12px); border: 1px dashed ${colores.linea}; }
@@ -456,23 +445,11 @@ const CSS = `
 .hr-campo input:focus { border-color: ${colores.aguaBorde}; background: ${colores.superficie}; box-shadow: 0 0 0 3px ${colores.aguaSuave}; }
 .hr-fichas { display: flex; flex-wrap: wrap; gap: 6px; }
 .hr-ficha { flex-direction: row; min-height: 40px; min-width: 52px; font-size: 14px; color: ${colores.tinta}; }
-.hr-tipos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
-.hr-tipo {
-  display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 18px; cursor: pointer; text-align: left;
-  background: ${colores.superficie}; border: 1.5px solid ${colores.linea}; font-family: ${fuentes.media}; font-size: 13px; line-height: 1.45; color: ${colores.tenue};
-  transition: border-color 160ms ease, background-color 160ms ease;
-}
-.hr-tipo b { display: block; font-family: ${fuentes.semi}; font-weight: normal; font-size: 15px; color: ${colores.tinta}; margin-bottom: 2px; }
-.hr-tipo-icono { flex-shrink: 0; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; }
-.hr-tipo-automatica .hr-tipo-icono { background: linear-gradient(145deg, #FFFFFF, #8EC5FF); }
-.hr-tipo-flexible .hr-tipo-icono { background: linear-gradient(145deg, #FFFFFF, #B9A2FF); }
-.hr-tipo-automatica[aria-pressed="true"] { border-color: #6FAEF5; background: #F1F7FF; }
-.hr-tipo-flexible[aria-pressed="true"] { border-color: #9C82F5; background: #F6F2FF; }
 .hr-calculo { margin: 0; padding: 10px 14px; border-radius: 14px; background: ${colores.superficie2}; font-family: ${fuentes.media}; font-size: 14px; color: ${colores.tinta}; }
 .hr-acciones { flex-wrap: wrap; }
 .hr-quitar { margin-left: auto; }
 
-.hr-consultorio:focus-visible, .hr-bloque:focus-visible, .hr-anadir:focus-visible, .hr-tipo:focus-visible {
+.hr-consultorio:focus-visible, .hr-bloque:focus-visible, .hr-anadir:focus-visible {
   outline: 3px solid ${colores.agua}; outline-offset: 2px;
 }
 
@@ -487,7 +464,7 @@ const CSS = `
 .hr-chip:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hr-bloque, .hr-tipo, .hr-anadir, .hr-consultorio, .hr-chip { transition: none; }
+  .hr-bloque, .hr-anadir, .hr-consultorio, .hr-chip { transition: none; }
   .hr-bloque:hover { transform: none; }
 }
 `;

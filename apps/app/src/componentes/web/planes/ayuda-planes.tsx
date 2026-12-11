@@ -12,8 +12,8 @@ import { PLANES, RECOMENDADO } from './contenido';
 /** Una conversación de muestra por área: lo que cuenta el profesional y por qué le conviene el plan. */
 const CHARLA: Record<TipoProfesional, { pregunta: string; porque: string }> = {
   medico: {
-    pregunta: 'Atiendo en dos consultorios y quiero aceptar o proponer horas.',
-    porque: 'Hasta 3 consultorios y horas flexibles.',
+    pregunta: 'Atiendo en dos consultorios y quiero llevar el historial de mis pacientes.',
+    porque: 'Hasta 3 consultorios e historial clínico privado.',
   },
   clinica: { pregunta: 'Tenemos dos sedes y unos diez médicos.', porque: 'Hasta 3 sedes y 15 médicos en tu ficha.' },
   farmacia: { pregunta: 'Quiero que me escriban por WhatsApp.', porque: 'Teléfono y WhatsApp en tu ficha.' },

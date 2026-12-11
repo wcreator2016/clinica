@@ -39,7 +39,7 @@ function Bandeja({ token }: { token: string }) {
       setAvisos((lista) => lista?.map((x) => (x.id === a.id ? { ...x, leidoEn: new Date().toISOString() } : x)) ?? null);
       void pedir(`/avisos/${a.id}/leido`, { metodo: 'POST', token }).catch(() => undefined);
     }
-    if (a.destino === 'cita') router.push(esMedico ? '/solicitudes' : '/citas');
+    if (a.destino === 'cita') router.push(esMedico ? '/agenda' : '/citas');
   };
 
   const nuevos = (avisos ?? []).filter((a) => !a.leidoEn);

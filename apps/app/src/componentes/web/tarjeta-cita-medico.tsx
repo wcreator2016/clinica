@@ -70,7 +70,6 @@ export function TarjetaCitaMedicoWeb({
             <MapPin size={16} color={colores.tenue} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} />
             <span>
               <b>{c.consultorioNombre}</b>
-              {c.tipo === 'flexible' ? ' · hora flexible' : ''}
             </span>
           </div>
         </div>
@@ -94,7 +93,7 @@ export function TarjetaCitaMedicoWeb({
         <div className="mc-cambio">
           <span className="mc-cambio-titulo">Propusiste otra hora</span>
           <div className="mc-cambio-horas">
-            <span className="mc-hora-vieja">{formatoFechaHora(c.inicio)}</span>
+            <span className={c.conservaHora ? 'mc-hora-actual' : 'mc-hora-vieja'}>{formatoFechaHora(c.inicio)}</span>
             <ArrowRight size={18} color="#5B3FC4" strokeWidth={2.4} />
             <span className="mc-hora-nueva">{formatoFechaHora(c.inicioPropuesto)}</span>
           </div>
@@ -106,6 +105,7 @@ export function TarjetaCitaMedicoWeb({
             <span className="mc-plazo">
               <Clock size={14} color="#7A4F00" strokeWidth={2.3} />
               {conPunto(`El paciente tiene hasta el ${formatoFechaHora(c.propuestaVenceEn)} para responder`)}
+              {c.conservaHora ? ' Si no acepta, la cita sigue en su hora.' : ''}
             </span>
           ) : null}
         </div>

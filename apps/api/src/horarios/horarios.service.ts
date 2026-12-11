@@ -13,7 +13,14 @@ const campos = {
   inicio: hora,
   fin: hora,
   duracionMinutos: z.number().int().min(10, 'Cada cita dura al menos 10 minutos.').max(240, 'Cada cita dura como máximo 4 horas.'),
-  tipo: z.enum(['automatica', 'flexible']),
+  /**
+   * Todas las horas se confirman al instante: el médico ya dijo que tiene ese tiempo libre.
+   * Se acepta el campo por compatibilidad con versiones viejas de la app, pero se guarda siempre «automatica».
+   */
+  tipo: z
+    .enum(['automatica', 'flexible'])
+    .optional()
+    .transform(() => 'automatica' as const),
 };
 
 /** Las horas tienen sentido y cabe al menos una cita. */

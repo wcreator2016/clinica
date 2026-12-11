@@ -3,18 +3,14 @@
  * web a mano. Todo pasa por la API (reservas, respuestas del médico, cancelaciones), así que los avisos
  * salen igual que en la realidad; solo las citas ya pasadas se escriben directo en la base.
  *
- *   npm run db:paciente-prueba -w @clinic/api                  usa la API con citas flexibles en :3001
- *   npm run db:paciente-prueba -w @clinic/api -- --api=URL     otra API (necesita CITAS_FLEXIBLES=activas)
+ *   npm run db:paciente-prueba -w @clinic/api                  usa la API en :3000
+ *   npm run db:paciente-prueba -w @clinic/api -- --api=URL     otra API
  *
- * Necesita los datos de prueba (`npm run db:demo`) y una API levantada con las citas flexibles activas
- * (la configuración «api-flexibles» de .claude/launch.json). Si el paciente ya existe, lo borra y lo
+ * Necesita los datos de prueba (`npm run db:demo`) y una API levantada. Si el paciente ya existe, lo borra y lo
  * vuelve a crear. Queda marcado como los demás datos de prueba (@demo.clinic): `db:demo -- --borrar`
  * también lo quita.
  *
  * Cuenta: paciente.prueba@demo.clinic, contraseña ejemplo-1234 (la misma de los demás datos de prueba).
- *
- * Para tener solicitudes que el médico acepta, declina o cambia, añade a medico.demo1 un horario de
- * tarde (14:00–18:00, de lunes a sábado) con horas que confirma el médico.
  */
 import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
@@ -23,7 +19,7 @@ import { cargarEntorno } from '../config';
 const { databaseUrl } = cargarEntorno();
 const CORREO = 'paciente.prueba@demo.clinic';
 const CLAVE = 'ejemplo-1234';
-const API = (process.argv.find((a) => a.startsWith('--api='))?.slice(6) ?? 'http://localhost:3001').replace(/\/$/, '');
+const API = (process.argv.find((a) => a.startsWith('--api='))?.slice(6) ?? 'http://localhost:3000').replace(/\/$/, '');
 
 interface Hora {
   inicio: string;
@@ -74,20 +70,6 @@ async function main() {
     const m = Object.fromEntries(medicos.map((x) => [x.correo.split('@')[0], x]));
     if (!m['medico.demo1'] || !m['medico.demo5']) throw new Error('Faltan los datos de prueba: corre antes npm run db:demo.');
 
-    // Horario de tarde con horas flexibles para medico.demo1 (una sola vez).
-    const flex = await c.query(`select 1 from horario where medico_consultorio_id = $1 and tipo = 'flexible'`, [
-      m['medico.demo1'].mcId,
-    ]);
-    if (flex.rowCount === 0) {
-      for (let dia = 1; dia <= 6; dia++) {
-        await c.query(
-          `insert into horario (medico_consultorio_id, dia_semana, inicio, fin, duracion_minutos, tipo)
-           values ($1, $2, '14:00', '18:00', 30, 'flexible')`,
-          [m['medico.demo1'].mcId, dia],
-        );
-      }
-    }
-
     // El paciente, de cero.
     const citasPrevias = `select ci.id from cita ci join usuario u on u.id = ci.paciente_id where u.correo = $1`;
     await c.query(`delete from aviso where cita_id in (${citasPrevias})`, [CORREO]);
@@ -116,37 +98,32 @@ async function main() {
       motivo: 'Tengo una emergencia en la clínica ese día. Disculpa las molestias.',
     });
 
-    // 3. Pidió una hora flexible y el médico la declinó.
+    // 3. Reservó con medico.demo1 (confirmada).
     const medico1 = await entrar('medico.demo1@demo.clinic');
-    const flexibles = await horas(m['medico.demo1'].mcId, 'flexible');
-    if (flexibles.length < 3) throw new Error('No hay horas flexibles: ¿la API tiene CITAS_FLEXIBLES=activas?');
-    const c3 = await reservar(m['medico.demo1'].mcId, flexibles[0].inicio, 'Revisión de exámenes');
-    await llamar('POST', `/citas/${c3.id}/declinar`, medico1, { motivo: 'Ese día no tengo hueco.' });
+    const horas1 = await horas(m['medico.demo1'].mcId, 'automatica');
+    if (horas1.length < 2) throw new Error('medico.demo1 no tiene horas libres.');
+    await reservar(m['medico.demo1'].mcId, horas1[0].inicio, 'Seguimiento de tensión arterial');
 
-    // 4. Pidió otra flexible y el médico la aceptó (confirmada).
-    const c4 = await reservar(m['medico.demo1'].mcId, flexibles[1].inicio, 'Seguimiento de tensión arterial');
-    await llamar('POST', `/citas/${c4.id}/aceptar`, medico1);
-
-    // 5. Pidió otra y el médico propone otra hora (le toca responder a ella).
-    const c5 = await reservar(m['medico.demo1'].mcId, flexibles[2].inicio, 'Dolor de cabeza frecuente');
+    // 4. Reservó otra y el médico propone otra hora: conserva la suya mientras decide.
+    const c4 = await reservar(m['medico.demo1'].mcId, horas1[1].inicio, 'Dolor de cabeza frecuente');
     const libres = await llamar<{ medicoConsultorioId: string; inicio: string }[]>(
       'GET',
       `/medico/horas-libres?desde=${new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10)}&dias=7`,
       medico1,
     );
-    const propuesta = libres.find((l) => l.inicio !== flexibles[2].inicio && l.inicio !== flexibles[1].inicio);
+    const propuesta = libres.find((l) => l.inicio !== horas1[0].inicio && l.inicio !== horas1[1].inicio);
     if (!propuesta) throw new Error('El médico no tiene horas libres para proponer.');
-    await llamar('POST', `/citas/${c5.id}/proponer`, medico1, {
+    await llamar('POST', `/citas/${c4.id}/proponer`, medico1, {
       medicoConsultorioId: propuesta.medicoConsultorioId,
       inicio: propuesta.inicio,
       motivo: 'A esa hora estoy en quirófano; ¿te sirve esta?',
     });
 
-    // 6. Una reserva inmediata confirmada (tercera cita activa: el cupo es 3).
+    // 5. Una reserva inmediata confirmada (tercera cita activa: el cupo es 3).
     const [h6] = await horas(m['medico.demo4'].mcId, 'automatica');
     await reservar(m['medico.demo4'].mcId, h6.inicio, 'Chequeo anual');
 
-    // 7. Historial: dos citas pasadas, una atendida y otra a la que no fue.
+    // 6. Historial: dos citas pasadas, una atendida y otra a la que no fue.
     const pasadas: [string, number, string, string][] = [
       [m['medico.demo5'].medicoId, 20, 'atendida', 'Consulta por alergia'],
       [m['medico.demo3'].medicoId, 9, 'no_asistio', 'Control de colesterol'],
@@ -162,7 +139,7 @@ async function main() {
       );
     }
 
-    // 8. Mensajes: se envían por la API (quedan cifrados) y luego se les pone fecha en el pasado.
+    // 7. Mensajes: se envían por la API (quedan cifrados) y luego se les pone fecha en el pasado.
     const medico5 = await entrar('medico.demo5@demo.clinic');
     const charlas: { medicoId: string; tokenMedico: string; mensajes: [de: 'yo' | 'medico', horasAtras: number, texto: string][] }[] = [
       {

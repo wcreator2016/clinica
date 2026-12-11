@@ -18,13 +18,36 @@ export const tonoFecha: Record<string, { fondo: string; texto: string }> = {
   cambio_propuesto: { fondo: 'linear-gradient(160deg, #FFFFFF -20%, #B9A2FF 130%)', texto: colores.tinta },
 };
 
-export function Cifra({ icono: Icono, valor, texto, resaltar }: { icono: LucideIcon; valor: number; texto: string; resaltar?: boolean }) {
-  return (
-    <div className={resaltar ? 'mc-cifra mc-cifra-alerta' : 'mc-cifra'}>
+export function Cifra({
+  icono: Icono,
+  valor,
+  texto,
+  resaltar,
+  onPress,
+  pulsada,
+}: {
+  icono: LucideIcon;
+  valor: number;
+  texto: string;
+  resaltar?: boolean;
+  /** Si se da, la cifra es un botón (por ejemplo, para ver esas citas). */
+  onPress?: () => void;
+  pulsada?: boolean;
+}) {
+  const clase = `${resaltar ? 'mc-cifra mc-cifra-alerta' : 'mc-cifra'}${onPress ? ' mc-cifra-boton' : ''}`;
+  const contenido = (
+    <>
       <Icono size={16} color={resaltar ? '#FFB86B' : colores.agua} strokeWidth={2.2} />
       <strong>{valor}</strong>
       <span>{texto}</span>
-    </div>
+    </>
+  );
+  return onPress ? (
+    <button type="button" className={clase} aria-pressed={pulsada} onClick={onPress}>
+      {contenido}
+    </button>
+  ) : (
+    <div className={clase}>{contenido}</div>
   );
 }
 
@@ -72,6 +95,11 @@ export const CSS_CITAS = `
 }
 .mc-cifra strong { font-family: ${fuentes.negrita}; font-weight: normal; font-size: 20px; color: ${colores.sobreTinta}; }
 .mc-cifra-alerta { border-color: rgba(255,184,107,0.55); background: rgba(255,184,107,0.12); }
+.mc-cifra-boton { cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+.mc-cifra-boton:hover { border-color: rgba(255,255,255,0.45); }
+.mc-cifra-boton[aria-pressed="true"] { border-color: ${colores.agua}; background: rgba(255,255,255,0.14); }
+.mc-cifra-boton:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .mc-cifra-boton { transition: none; } }
 
 .mc-seccion { display: flex; flex-direction: column; gap: 14px; }
 .mc-subtitulo { margin: 4px 0 0; font-family: ${fuentes.negrita}; font-weight: normal; font-size: 24px; color: ${colores.tinta}; letter-spacing: -0.4px; }
@@ -123,6 +151,7 @@ export const CSS_CITAS = `
 .mc-cambio-titulo { font-family: ${fuentes.semi}; font-size: 13px; color: #5B3FC4; text-transform: uppercase; letter-spacing: 0.6px; }
 .mc-cambio-horas { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .mc-hora-vieja { font-family: ${fuentes.media}; font-size: 15px; color: ${colores.tenue}; text-decoration: line-through; }
+.mc-hora-actual { font-family: ${fuentes.media}; font-size: 15px; color: ${colores.tinta2}; }
 .mc-hora-nueva { font-family: ${fuentes.negrita}; font-size: 19px; color: ${colores.tinta}; padding: 4px 12px; border-radius: 12px; background: #FFFFFF; box-shadow: 0 8px 20px -14px #5B3FC4; }
 .mc-cambio-texto { font-family: ${fuentes.media}; font-size: 14px; color: ${colores.tinta2}; }
 .mc-cita-textual { font-family: ${fuentes.media}; font-size: 14px; font-style: italic; color: ${colores.tinta2}; quotes: '«' '»'; }

@@ -38,12 +38,18 @@ export interface CitaRespuesta {
   version: number;
 }
 
-/** Condición SQL: la ocupación de la cita `ci` sigue vigente en el instante `$ahora`. */
+/**
+ * Condición SQL: la ocupación de la cita `ci` sigue vigente en el instante `$ahora`. Una cita que
+ * conserva su hora mientras el paciente decide un cambio sigue vigente aunque la propuesta venza.
+ */
 const sqlCitaVigente = (ci: string, ahora: string) => `
   not (${ci}.estado = 'pendiente' and ${ci}.vence_en <= ${ahora})
   and not (${ci}.estado = 'cambio_propuesto' and exists (
     select 1 from cambio_cita cc
-     where cc.cita_id = ${ci}.id and cc.estado = 'pendiente' and cc.vence_en <= ${ahora}))`;
+     where cc.cita_id = ${ci}.id and cc.estado = 'pendiente' and cc.vence_en <= ${ahora} and not cc.conserva_original))`;
+
+/** Condición SQL: la hora apartada por la propuesta `cx` sigue vigente en el instante `$ahora`. */
+const sqlApartadoVigente = (cx: string, ahora: string) => `(${cx}.estado = 'pendiente' and ${cx}.vence_en > ${ahora})`;
 
 /**
  * Horas flexibles (las confirma el médico, que puede aceptarlas, declinarlas o proponer otra hora).
@@ -248,6 +254,7 @@ export class CitasService {
             cambios[0].id,
             ahora,
           ]);
+          await c.query(`delete from ocupacion_agenda where cambio_id = $1`, [cambios[0].id]);
         }
         await c.query(
           `update cita set estado = 'cancelada', actor_final = 'paciente', motivo_final = $2, actualizada_en = $3
@@ -277,7 +284,7 @@ export class CitasService {
               u.nombre as "medicoNombre", co.nombre as "consultorioNombre", co.direccion as "consultorioDireccion",
               st_y(co.ubicacion::geometry) as lat, st_x(co.ubicacion::geometry) as lng,
               cc.inicio_propuesto as "inicioPropuesto", cc.fin_propuesto as "finPropuesto",
-              cc.vence_en as "propuestaVenceEn", cc.motivo as "motivoPropuesta",
+              cc.vence_en as "propuestaVenceEn", cc.motivo as "motivoPropuesta", cc.conserva_original as "conservaHora",
               cop.nombre as "consultorioPropuesto", cop.direccion as "direccionPropuesta"
          from cita ci
          join usuario u on u.id = ci.medico_id
@@ -383,9 +390,12 @@ export class CitasService {
           and not exists (
                 select 1 from ocupacion_agenda o
                   left join cita ci on ci.id = o.cita_id
+                  left join cambio_cita cx on cx.id = o.cambio_id
                  where o.medico_id = t.medico_id
                    and o.intervalo && tstzrange(t.inicio, t.inicio + make_interval(mins => t.duracion_minutos), '[)')
-                   and (o.bloqueo_id is not null or (${sqlCitaVigente('ci', 'p.ahora')})))
+                   and (o.bloqueo_id is not null
+                        or (o.cita_id is not null and ${sqlCitaVigente('ci', 'p.ahora')})
+                        or (o.cambio_id is not null and ${sqlApartadoVigente('cx', 'p.ahora')})))
         order by ${soloPrimera ? 't.mc_id, ' : ''}t.inicio`,
       [ids, desde, dias, flexiblesActivas(), paraPropuesta],
     );

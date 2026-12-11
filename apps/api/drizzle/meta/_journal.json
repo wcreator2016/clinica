@@ -71,6 +71,13 @@
       "when": 1796975447628,
       "tag": "0009_resumen_medico",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796977471439,
+      "tag": "0010_citas_automaticas",
+      "breakpoints": true
     }
   ]
 }

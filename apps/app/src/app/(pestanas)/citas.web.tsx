@@ -97,9 +97,11 @@ function PaginaCitas({ token }: { token: string }) {
               </h2>
               <div className="mc-rejilla">
                 {/* Primero lo que espera respuesta del paciente. */}
-                {[...proximas].sort((a, b) => Number(b.estado === 'cambio_propuesto') - Number(a.estado === 'cambio_propuesto')).map((c) => (
-                  <TarjetaProxima key={c.id} cita={c} datos={datos} estrecho={estrecho} />
-                ))}
+                {[...proximas]
+                  .sort((a, b) => Number(b.estado === 'cambio_propuesto') - Number(a.estado === 'cambio_propuesto'))
+                  .map((c) => (
+                    <TarjetaProxima key={c.id} cita={c} datos={datos} estrecho={estrecho} />
+                  ))}
               </div>
             </section>
           ) : null}
@@ -122,15 +124,7 @@ function PaginaCitas({ token }: { token: string }) {
   );
 }
 
-function TarjetaProxima({
-  cita: c,
-  datos,
-  estrecho,
-}: {
-  cita: MiCita;
-  datos: ReturnType<typeof useMisCitas>;
-  estrecho: boolean;
-}) {
+function TarjetaProxima({ cita: c, datos, estrecho }: { cita: MiCita; datos: ReturnType<typeof useMisCitas>; estrecho: boolean }) {
   const [confirmando, setConfirmando] = useState(false);
   const [rechazando, setRechazando] = useState(false);
   const { cambio, cancelar, cancelando, errorCancelar } = datos;
@@ -173,7 +167,7 @@ function TarjetaProxima({
         <div className="mc-cambio">
           <span className="mc-cambio-titulo">El médico propone otra hora</span>
           <div className="mc-cambio-horas">
-            <span className="mc-hora-vieja">{formatoFechaHora(c.inicio)}</span>
+            <span className={c.conservaHora ? 'mc-hora-actual' : 'mc-hora-vieja'}>{formatoFechaHora(c.inicio)}</span>
             <ArrowRight size={18} color="#5B3FC4" strokeWidth={2.4} />
             <span className="mc-hora-nueva">{formatoFechaHora(c.inicioPropuesto)}</span>
           </div>
@@ -187,19 +181,25 @@ function TarjetaProxima({
           {c.propuestaVenceEn ? (
             <span className="mc-plazo">
               <Clock size={14} color="#7A4F00" strokeWidth={2.3} />
-              {conPunto(`Responde antes del ${formatoFechaHora(c.propuestaVenceEn)}`)} Si no respondes, la cita vence.
+              {conPunto(`Responde antes del ${formatoFechaHora(c.propuestaVenceEn)}`)}{' '}
+              {c.conservaHora ? 'Si no respondes, conservas tu hora.' : 'Si no respondes, la cita vence.'}
             </span>
           ) : null}
           {rechazando ? (
             <div className="mc-confirmar">
-              <span>¿Rechazar la nueva hora? La cita se cancelará y podrás pedir otra con este médico.</span>
+              <span>
+                {c.conservaHora
+                  ? `¿Mantener tu hora? Seguirás con tu cita del ${formatoFechaHora(c.inicio)}.`
+                  : '¿Rechazar la nueva hora? La cita se cancelará y podrás pedir otra con este médico.'}
+              </span>
               <div className="mc-acciones">
                 <button
                   type="button"
-                  className="mc-boton-peligro mc-lleno"
+                  className={c.conservaHora ? 'mc-boton-oscuro mc-lleno' : 'mc-boton-peligro mc-lleno'}
                   disabled={cambio.cargando(c.id, 'rechazar-cambio')}
-                  onClick={() => void cambio.ejecutar(c.id, 'rechazar-cambio').then((ok) => ok && setRechazando(false))}>
-                  {cambio.cargando(c.id, 'rechazar-cambio') ? 'Rechazando…' : 'Sí, rechazar'}
+                  onClick={() => void cambio.ejecutar(c.id, 'rechazar-cambio').then((ok) => ok && setRechazando(false))}
+                >
+                  {cambio.cargando(c.id, 'rechazar-cambio') ? 'Guardando…' : c.conservaHora ? 'Sí, mantenerla' : 'Sí, rechazar'}
                 </button>
                 <button type="button" className="mc-boton-suave" onClick={() => setRechazando(false)}>
                   No
@@ -211,7 +211,7 @@ function TarjetaProxima({
               <BotonTarjeta texto="Aceptar nueva hora" icono={Check} lleno onPress={() => void cambio.ejecutar(c.id, 'aceptar-cambio')} />
               <button type="button" className="mc-boton-suave" onClick={() => setRechazando(true)}>
                 <X size={16} color={colores.error} strokeWidth={2.4} />
-                Rechazar
+                {c.conservaHora ? 'Mantener mi hora' : 'Rechazar'}
               </button>
             </div>
           )}
@@ -231,7 +231,8 @@ function TarjetaProxima({
               type="button"
               className="mc-boton-peligro mc-lleno"
               disabled={cancelando === c.id}
-              onClick={() => void cancelar(c.id).then((ok) => ok && setConfirmando(false))}>
+              onClick={() => void cancelar(c.id).then((ok) => ok && setConfirmando(false))}
+            >
               {cancelando === c.id ? 'Cancelando…' : 'Sí, cancelar'}
             </button>
             <button type="button" className="mc-boton-suave" onClick={() => setConfirmando(false)}>
@@ -276,4 +277,3 @@ function FilaAnterior({ cita: c }: { cita: MiCita }) {
     </article>
   );
 }
-

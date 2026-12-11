@@ -1,11 +1,11 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { Bell, CalendarDays, CalendarRange, Inbox, Search, Map, UserRound } from 'lucide-react-native';
+import { Bell, CalendarDays, CalendarRange, Search, Map, UserRound } from 'lucide-react-native';
 import { useSesion } from '@/sesion/sesion';
 import { colores, fuentes } from '@/tema/tokens';
 
 /**
- * Barra inferior: 5 destinos como máximo (DESIGN.md, Layout). El médico ve Agenda y
- * Solicitudes en lugar de Mapa y Mis citas; el resto, al revés.
+ * Barra inferior: 5 destinos como máximo (DESIGN.md, Layout). El médico ve Agenda en lugar
+ * de Mapa y Mis citas; el resto, al revés. `solicitudes` solo queda para llevar a la Agenda.
  */
 export default function Pestanas() {
   const esMedico = useSesion().usuario?.rol === 'medico';
@@ -49,14 +49,7 @@ export default function Pestanas() {
           tabBarIcon: ({ color }) => <CalendarRange size={22} color={color} strokeWidth={1.9} />,
         }}
       />
-      <Tabs.Screen
-        name="solicitudes"
-        options={{
-          href: esMedico ? undefined : null,
-          title: 'Solicitudes',
-          tabBarIcon: ({ color }) => <Inbox size={22} color={color} strokeWidth={1.9} />,
-        }}
-      />
+      <Tabs.Screen name="solicitudes" options={{ href: null, title: 'Agenda' }} />
       <Tabs.Screen name="horarios" options={{ href: null, title: 'Horarios' }} />
       <Tabs.Screen
         name="avisos"
