@@ -12,7 +12,7 @@ export interface PuntosMapa {
     clinicaSlug: string | null;
     clinicaNombre: string | null;
     clinicaFotoUrl?: string | null;
-    medicos: { medicoId: string; nombre: string; profesion: string }[];
+    medicos: { medicoId: string; nombre: string; profesion: string; especialidades: string[] }[];
   }[];
   establecimientos: Establecimiento[];
 }
@@ -28,7 +28,7 @@ export interface Lugar {
   sede: string | null;
   direccion: string;
   ciudad: string | null;
-  medicos: { medicoId: string; nombre: string; profesion: string }[];
+  medicos: { medicoId: string; nombre: string; profesion: string; especialidades: string[] }[];
   fotoUrl: string | null;
   /** Ficha a la que lleva «Ver ficha», si la hay. */
   enlace: string | null;

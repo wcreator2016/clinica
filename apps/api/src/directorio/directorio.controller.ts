@@ -291,7 +291,12 @@ export class DirectorioController {
       `select co.id, co.nombre, co.direccion, co.ciudad,
               st_y(co.ubicacion::geometry) as lat, st_x(co.ubicacion::geometry) as lng,
               cl.slug as "clinicaSlug", cl.nombre as "clinicaNombre", cl.foto_url as "clinicaFotoUrl",
-              json_agg(json_build_object('medicoId', u.id, 'nombre', u.nombre, 'profesion', m.profesion) order by u.nombre) as medicos
+              json_agg(json_build_object(
+                'medicoId', u.id, 'nombre', u.nombre, 'profesion', m.profesion,
+                'especialidades', coalesce((select array_agg(e.nombre order by e.nombre)
+                                              from medico_especialidad me join especialidad e on e.id = me.especialidad_id
+                                             where me.medico_id = u.id), '{}')
+              ) order by u.nombre) as medicos
          from consultorio co
          join medico_consultorio mc on mc.consultorio_id = co.id and mc.activo
          join medico m on m.usuario_id = mc.medico_id

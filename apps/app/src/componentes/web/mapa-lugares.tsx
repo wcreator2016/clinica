@@ -36,26 +36,62 @@ export const TINTA_TIPO: Record<TipoLugar, string> = {
 
 const reducido = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Qué es cada tipo de lugar, para la leyenda y la pista al pasar el cursor. */
+const NOMBRE_TIPO: Record<TipoLugar, string> = {
+  consultorio: 'Médico',
+  clinica: 'Clínica',
+  farmacia: 'Farmacia',
+  laboratorio: 'Laboratorio',
+};
+
+/**
+ * Lo que dice la pista de un punto: el nombre (en un consultorio, el del médico, que es a quien se
+ * busca), debajo qué es (en un médico, su especialidad) y, en gris, el consultorio o la sede.
+ */
+function pista(l: Lugar): { nombre: string; detalle: string; lugar: string } {
+  if (l.tipo === 'consultorio' && l.medicos.length > 0) {
+    const [primero] = l.medicos;
+    const otros = l.medicos.length - 1;
+    const especialidades = primero.especialidades ?? [];
+    const especialidad =
+      especialidades.length === 0
+        ? primero.profesion || NOMBRE_TIPO.consultorio
+        : especialidades.length <= 2
+          ? especialidades.join(' · ')
+          : `${especialidades.slice(0, 2).join(' · ')} y más`;
+    return {
+      nombre: otros > 0 ? `${primero.nombre} y ${otros} más` : primero.nombre,
+      detalle: especialidad,
+      lugar: l.titulo,
+    };
+  }
+  return { nombre: l.titulo, detalle: NOMBRE_TIPO[l.tipo], lugar: l.sede ?? '' };
+}
+
 function geojson(lugares: Lugar[]): FeatureCollection<Point> {
   return {
     type: 'FeatureCollection',
     features: lugares.map((l) => ({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [l.lng, l.lat] },
-      properties: { clave: l.clave, tipo: l.tipo, titulo: l.titulo },
+      properties: { clave: l.clave, tipo: l.tipo, titulo: l.titulo, ...pista(l) },
     })),
   };
 }
 
 /**
- * Icono de cada tipo de lugar (viewBox 24×24): la cruz del logo de Sanu para los médicos y los
- * de Lucide (Hospital, Pill, FlaskConical) para los demás. La cruz va rellena; los otros, en trazo.
+ * Icono de cada tipo de lugar (viewBox 24×24), los mismos de Lucide que en el resto de la web:
+ * Stethoscope para los médicos, Hospital, Pill y FlaskConical para los demás. Todos en trazo.
  */
 const ICONO_TIPO: Record<TipoLugar, { trazos: string[]; relleno: boolean }> = {
   consultorio: {
-    relleno: true,
+    relleno: false,
     trazos: [
-      'M10.4 4.5h3.2a1.2 1.2 0 0 1 1.2 1.2v4.5h4.5a1.2 1.2 0 0 1 1.2 1.2v3.2a1.2 1.2 0 0 1-1.2 1.2h-4.5v4.5a1.2 1.2 0 0 1-1.2 1.2h-3.2a1.2 1.2 0 0 1-1.2-1.2v-4.5H4.7a1.2 1.2 0 0 1-1.2-1.2v-3.2a1.2 1.2 0 0 1 1.2-1.2h4.5V5.7a1.2 1.2 0 0 1 1.2-1.2z',
+      'M11 2v2',
+      'M5 2v2',
+      'M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1',
+      'M8 15a6 6 0 0 0 12 0v-3',
+      'M22 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
     ],
   },
   clinica: {
@@ -167,6 +203,8 @@ export function MapaLugares({
   const mapa = useRef<MapaMaplibre | null>(null);
   const alfiler = useRef<Marker | null>(null);
   const globo = useRef<Popup | null>(null);
+  const pistaGlobo = useRef<Popup | null>(null);
+  const elegido = useRef(seleccionado);
   const lib = useRef<typeof import('maplibre-gl') | null>(null);
   const alSeleccionar = useRef(onSeleccionar);
   const datos = useRef(lugares);
@@ -176,6 +214,7 @@ export function MapaLugares({
   useEffect(() => {
     alSeleccionar.current = onSeleccionar;
     datos.current = lugares;
+    elegido.current = seleccionado;
   });
 
   // Crear el mapa una sola vez; la librería se carga aparte para no pesar en el resto de la web.
@@ -271,6 +310,54 @@ export function MapaLugares({
           const clave = e.features?.[0]?.properties.clave as string | undefined;
           if (clave) alSeleccionar.current(clave);
         });
+        // Al pasar el cursor por un punto: su nombre y qué es (médico, clínica, farmacia o laboratorio).
+        const pistaFlotante = new maplibregl.Popup({
+          closeButton: false,
+          closeOnClick: false,
+          offset: 20,
+          className: 'ml-globo ml-pista',
+        });
+        pistaGlobo.current = pistaFlotante;
+        let pistaDe: string | null = null;
+        mapaNuevo.on('mousemove', 'puntos', (e) => {
+          const punto = e.features?.[0];
+          if (!punto) return;
+          const { clave, nombre, detalle, lugar, tipo } = punto.properties as {
+            clave: string;
+            nombre: string;
+            detalle: string;
+            lugar: string;
+            tipo: TipoLugar;
+          };
+          // El elegido ya muestra su nombre en el globo.
+          if (clave === elegido.current) {
+            pistaFlotante.remove();
+            pistaDe = null;
+            return;
+          }
+          if (clave === pistaDe && pistaFlotante.isOpen()) return;
+          pistaDe = clave;
+          const caja = document.createElement('div');
+          const titulo = document.createElement('b');
+          titulo.textContent = nombre;
+          const linea = document.createElement('span');
+          linea.textContent = detalle;
+          linea.style.color = TINTA_TIPO[tipo];
+          caja.append(titulo, linea);
+          if (lugar) {
+            const donde = document.createElement('em');
+            donde.textContent = lugar;
+            caja.append(donde);
+          }
+          pistaFlotante
+            .setLngLat((punto.geometry as Point).coordinates as [number, number])
+            .setDOMContent(caja)
+            .addTo(mapaNuevo);
+        });
+        mapaNuevo.on('mouseleave', 'puntos', () => {
+          pistaFlotante.remove();
+          pistaDe = null;
+        });
         for (const capa of ['grupos', 'puntos']) {
           mapaNuevo.on('mouseenter', capa, () => (mapaNuevo.getCanvas().style.cursor = 'pointer'));
           mapaNuevo.on('mouseleave', capa, () => (mapaNuevo.getCanvas().style.cursor = ''));
@@ -282,6 +369,8 @@ export function MapaLugares({
       cancelado = true;
       mapa.current?.remove();
       mapa.current = null;
+      // Si el mapa se vuelve a crear (recarga en caliente), espera a que cargue antes de usarlo.
+      setListo(false);
     };
   }, []);
 
@@ -305,13 +394,14 @@ export function MapaLugares({
     (m.getSource('foco') as GeoJSONSource).setData(geojson(lugar ? [lugar] : []));
   }, [listo, resaltado, lugares]);
 
-  // El elegido: alfiler con cruz, globo con el nombre y vuelo hasta él.
+  // El elegido: alfiler con su icono, globo con el nombre y vuelo hasta él.
   useEffect(() => {
     const m = mapa.current;
     const ml = lib.current;
     if (!listo || !m || !ml) return;
     alfiler.current?.remove();
     globo.current?.remove();
+    pistaGlobo.current?.remove();
     const lugar = lugares.find((l) => l.clave === seleccionado);
     if (!lugar) return;
     alfiler.current = new ml.Marker({ element: elementoAlfiler(lugar.tipo), anchor: 'bottom' })
@@ -344,10 +434,10 @@ export function MapaLugares({
       <div className="ml-leyenda" aria-hidden="true">
         {(
           [
-            ['consultorio', 'Consultorio'],
-            ['clinica', 'Clínica'],
-            ['farmacia', 'Farmacia'],
-            ['laboratorio', 'Laboratorio'],
+            ['consultorio', NOMBRE_TIPO.consultorio],
+            ['clinica', NOMBRE_TIPO.clinica],
+            ['farmacia', NOMBRE_TIPO.farmacia],
+            ['laboratorio', NOMBRE_TIPO.laboratorio],
           ] as const
         ).map(([tipo, texto]) => (
           <span key={tipo}>
@@ -371,6 +461,12 @@ const CSS = `
 .ml-alfiler svg { display: block; animation: ml-caer 520ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 .ml-globo .maplibregl-popup-content { border-radius: 999px; padding: 8px 14px; box-shadow: 0 10px 26px rgba(14,42,71,0.18); }
 .ml-globo .maplibregl-popup-tip { display: none; }
+.ml-pista { pointer-events: none; }
+.ml-pista .maplibregl-popup-content { border-radius: 16px; padding: 8px 13px; max-width: 280px; }
+.ml-pista b, .ml-pista span, .ml-pista em { display: block; }
+.ml-pista em { font-style: normal; font-family: ${fuentes.media}; font-size: 12px; color: ${colores.tenue}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ml-pista b { font-family: ${fuentes.semi}; font-weight: normal; font-size: 14px; color: ${colores.tinta}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ml-pista span { font-family: ${fuentes.media}; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ml-globo-texto { font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.tinta}; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
 .ml-leyenda { position: absolute; left: 14px; top: 14px; display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 14px; border-radius: 999px;
   background: rgba(255,255,255,0.92); box-shadow: 0 6px 18px rgba(14,42,71,0.12); font-family: ${fuentes.media}; font-size: 12px; color: ${colores.tinta2}; }
