@@ -18,12 +18,22 @@ export interface NuevoAviso {
  * hecho se procesa dos veces, no se duplica.
  */
 export async function crearAviso(c: PoolClient, a: NuevoAviso): Promise<void> {
+  const cuerpo = puntuar(a.cuerpo);
   await c.query(
     `insert into aviso (usuario_id, clave_evento, tipo, destino, cita_id, version_cita, titulo, cuerpo)
      values ($1, $2, $3, $4, $5, $6, $7, $8)
      on conflict (usuario_id, clave_evento) do nothing`,
-    [a.usuarioId, a.claveEvento, a.tipo, a.destino, a.citaId ?? null, a.versionCita ?? null, a.titulo, a.cuerpo],
+    [a.usuarioId, a.claveEvento, a.tipo, a.destino, a.citaId ?? null, a.versionCita ?? null, a.titulo, cuerpo],
   );
+}
+
+/**
+ * Quita la puntuación repetida que sale al juntar piezas: un motivo que ya termina en punto o una hora que
+ * termina en «p. m.» seguidos del punto de la frase («hueco..», «3:00 p. m..»), o «?.» y «!.». Respeta los
+ * puntos suspensivos («...»).
+ */
+export function puntuar(texto: string): string {
+  return texto.replace(/(?<!\.)\.\.(?!\.)/g, '.').replace(/([!?…])\./g, '$1');
 }
 
 const formato = new Intl.DateTimeFormat('es-VE', {
