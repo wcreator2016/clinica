@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { ErrorApi, pedir, type Usuario } from '@/api/cliente';
+import { ErrorApi, escucharSesionVencida, pedir, type Usuario } from '@/api/cliente';
 import { almacen } from './almacen';
 
 interface ContextoSesion {
@@ -39,6 +39,20 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
       }
     })();
   }, []);
+
+  // Si la API rechaza el token en cualquier pantalla, la sesión se olvida y cada pantalla privada invita a
+  // entrar de nuevo, en vez de mostrar «No pudimos cargar…» con un botón de reintentar que nunca funcionará.
+  useEffect(
+    () =>
+      escucharSesionVencida((rechazado) => {
+        void almacen.leer().then((guardado) => {
+          if (guardado === rechazado) void almacen.borrar();
+        });
+        setToken((actual) => (actual === rechazado ? null : actual));
+        setUsuario((actual) => (token === rechazado ? null : actual));
+      }),
+    [token],
+  );
 
   const guardar = useCallback(async (respuesta: { token: string; usuario: Usuario }) => {
     await almacen.guardar(respuesta.token);

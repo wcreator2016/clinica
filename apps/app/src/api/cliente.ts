@@ -20,6 +20,17 @@ export function nuevaClave(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** Quien guarda la sesión se apunta aquí para enterarse de que la API ya no acepta su token. */
+let alVencerSesion: ((token: string) => void) | null = null;
+
+/** La API respondió 401 a una petición con token: la sesión caducó, se cerró en otro sitio o la cuenta ya no existe. */
+export function escucharSesionVencida(oyente: (token: string) => void): () => void {
+  alVencerSesion = oyente;
+  return () => {
+    if (alVencerSesion === oyente) alVencerSesion = null;
+  };
+}
+
 export async function pedir<T>(
   ruta: string,
   opciones: { metodo?: string; token?: string | null; cuerpo?: unknown; clave?: string } = {},
@@ -41,6 +52,7 @@ export async function pedir<T>(
   if (respuesta.status === 204) return undefined as T;
   const datos = await respuesta.json().catch(() => null);
   if (!respuesta.ok) {
+    if (respuesta.status === 401 && opciones.token) alVencerSesion?.(opciones.token);
     // Si la API dice qué campo falla, se muestra eso en vez del aviso general «Revisa los datos enviados».
     const problemas = Array.isArray(datos?.detalle)
       ? datos.detalle.map((d: { problema?: unknown }) => d?.problema).filter((p: unknown): p is string => typeof p === 'string')
