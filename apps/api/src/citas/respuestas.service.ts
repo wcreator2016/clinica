@@ -37,6 +37,7 @@ const SELECT_CITA_MEDICO = `
   select ci.id, ci.estado, ci.tipo, ci.inicio, ci.fin, ci.vence_en as "venceEn", ci.version,
          ci.motivo_consulta as "motivoConsulta", ci.medico_consultorio_id as "medicoConsultorioId",
          ci.motivo_final as "motivoFinal",
+         ci.paciente_id as "pacienteId",
          coalesce(f.nombre, u.nombre) as "pacienteNombre", f.parentesco as "parentesco",
          co.nombre as "consultorioNombre",
          cc.inicio_propuesto as "inicioPropuesto", cc.vence_en as "propuestaVenceEn", cc.motivo as "motivoPropuesta",

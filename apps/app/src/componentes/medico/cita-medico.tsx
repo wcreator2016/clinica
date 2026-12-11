@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { useAccionCita } from '@/api/acciones';
 import { type CitaMedico, ErrorApi, type HoraLibre, pedir } from '@/api/cliente';
 import { Aviso, Boton, Campo, Cargando, InsigniaEstado, Pantalla, Tarjeta, Texto } from '@/componentes/base';
+import { permisosCita } from '@/datos/solicitudes';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, radios, TOQUE_MINIMO } from '@/tema/tokens';
 import { claveDia, formatoDiaMes, formatoDiaSemana, formatoFechaHora, formatoHora } from '@/util/fechas';
@@ -58,10 +59,8 @@ export function TarjetaCitaMedico({
   const enviar = (nombre: string, cuerpo: unknown = {}) =>
     void accion.ejecutar(c.id, nombre, cuerpo).then((ok) => ok && setPanel(null));
 
-  const yaEmpezo = new Date(c.inicio).getTime() <= ahora;
+  const { yaEmpezo, puedeProponer, puedeCancelar } = permisosCita(c, ahora);
   const activa = c.estado === 'pendiente' || c.estado === 'confirmada' || c.estado === 'cambio_propuesto';
-  const puedeProponer = c.estado === 'pendiente' || (c.estado === 'confirmada' && c.tipo === 'flexible' && !yaEmpezo);
-  const puedeCancelar = (c.estado === 'confirmada' && !yaEmpezo) || c.estado === 'cambio_propuesto';
   const cuando = (iso: string) => (soloHora ? formatoHora(iso) : formatoFechaHora(iso));
 
   return (

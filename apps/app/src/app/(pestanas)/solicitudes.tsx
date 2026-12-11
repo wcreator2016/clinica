@@ -1,11 +1,9 @@
-import { useFocusEffect } from 'expo-router';
 import { Inbox, WifiOff } from 'lucide-react-native';
-import { useCallback, useState } from 'react';
-import { useAccionCita } from '@/api/acciones';
-import { type CitaMedico, ErrorApi, pedir } from '@/api/cliente';
+import type { CitaMedico } from '@/api/cliente';
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { SoloMedicos, TarjetaCitaMedico } from '@/componentes/medico/cita-medico';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
+import { useSolicitudes } from '@/datos/solicitudes';
 import { espacios } from '@/tema/tokens';
 
 /**
@@ -25,30 +23,8 @@ export default function Solicitudes() {
 }
 
 function ListaSolicitudes({ token }: { token: string }) {
-  const [citas, setCitas] = useState<CitaMedico[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const cargar = useCallback(async () => {
-    setError(null);
-    try {
-      setCitas(await pedir<CitaMedico[]>('/medico/citas', { token }));
-    } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar tus citas.');
-    }
-  }, [token]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void cargar();
-    }, [cargar]),
-  );
-
-  const accion = useAccionCita(token, cargar);
+  const { citas, error, cargar, accion, pendientes, enEspera, proximas } = useSolicitudes(token);
   const tarjeta = (c: CitaMedico) => <TarjetaCitaMedico key={c.id} cita={c} token={token} accion={accion} />;
-
-  const pendientes = (citas ?? []).filter((c) => c.estado === 'pendiente');
-  const enEspera = (citas ?? []).filter((c) => c.estado === 'cambio_propuesto');
-  const proximas = (citas ?? []).filter((c) => c.estado === 'confirmada');
 
   return (
     <Pantalla>

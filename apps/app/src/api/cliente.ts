@@ -273,6 +273,8 @@ export interface CitaMedico {
   fin: string;
   venceEn: string | null;
   medicoConsultorioId: string;
+  /** Cuenta del paciente (también si la cita es para un familiar suyo): para escribirle. */
+  pacienteId: string;
   pacienteNombre: string;
   /** Si la cita es para un familiar del paciente. */
   parentesco: string | null;
