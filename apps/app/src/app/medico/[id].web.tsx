@@ -568,6 +568,7 @@ function TarjetaReserva({ r, medico }: { r: ReturnType<typeof useReservaMedico>;
                 placeholder={`Cuéntale brevemente a ${medico.nombre.split(' ')[0]} qué te pasa`}
                 onChange={(e) => r.setMotivo(e.target.value)}
               />
+              <small className="fm-motivo-ayuda">Si la cita es para otra persona, indica aquí su nombre.</small>
             </label>
           </>
         )}
@@ -876,6 +877,7 @@ const CSS = `
 
 .fm-motivo { display: flex; flex-direction: column; gap: 6px; font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta}; }
 .fm-motivo i { font-style: normal; font-family: ${fuentes.media}; color: ${colores.tenue}; }
+.fm-motivo-ayuda { font-family: ${fuentes.media}; font-size: 12.5px; color: ${colores.tenue}; }
 .fm-motivo textarea {
   width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 16px; resize: vertical; min-height: 64px;
   border: 1.5px solid transparent; background: ${colores.superficie2}; color: ${colores.tinta}; font-family: ${fuentes.media}; font-size: 15px; line-height: 1.5; outline: none;

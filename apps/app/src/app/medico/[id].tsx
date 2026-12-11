@@ -231,6 +231,7 @@ export default function PerfilMedicoPantalla() {
       <Campo
         etiqueta="Motivo de la consulta (opcional)"
         placeholder="Cuéntale brevemente al médico"
+        ayuda="Si la cita es para otra persona, indica aquí su nombre."
         value={motivo}
         onChangeText={setMotivo}
         maxLength={500}

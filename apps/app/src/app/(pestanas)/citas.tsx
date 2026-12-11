@@ -3,13 +3,22 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Aviso, Boton, Cargando, InsigniaEstado, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
+import { SoloPacientes } from '@/componentes/solo-pacientes';
 import { conPunto, useMisCitas } from '@/datos/mis-citas';
 import { colores, espacios } from '@/tema/tokens';
 import { formatoFechaHora } from '@/util/fechas';
 import { abrirRuta } from '@/util/ruta';
 
 export default function MisCitas() {
-  return <RequiereSesion titulo="Mis citas">{(token) => <ListaCitas token={token} />}</RequiereSesion>;
+  return (
+    <RequiereSesion titulo="Mis citas">
+      {(token) => (
+        <SoloPacientes titulo="Mis citas">
+          <ListaCitas token={token} />
+        </SoloPacientes>
+      )}
+    </RequiereSesion>
+  );
 }
 
 function ListaCitas({ token }: { token: string }) {

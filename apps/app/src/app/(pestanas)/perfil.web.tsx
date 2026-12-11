@@ -7,7 +7,6 @@ import {
   KeyRound,
   LogOut,
   Mail,
-  Pencil,
   Plus,
   ShieldCheck,
   Stethoscope,
@@ -19,10 +18,11 @@ import {
 } from 'lucide-react-native';
 import { type ChangeEvent, type InputHTMLAttributes, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { ErrorApi, type Familiar, pedir, type PerfilCuenta, type ResumenMedico, subirFoto } from '@/api/cliente';
+import { pedir, type PerfilCuenta, type ResumenMedico, subirFoto } from '@/api/cliente';
 import { Aviso, Boton, Cargando } from '@/componentes/base';
 import { iniciales } from '@/componentes/directorio/portada';
 import { PaginaWeb } from '@/componentes/web/marco';
+import { configSocial } from '@/sesion/social/config';
 import { useSesion } from '@/sesion/sesion';
 import { colores, fuentes, lavadoDe } from '@/tema/tokens';
 
@@ -53,7 +53,6 @@ const ESTADOS = [
   'Zulia',
 ];
 
-const PARENTESCOS = ['Hijo', 'Hija', 'Madre', 'Padre', 'Pareja', 'Hermano', 'Hermana', 'Abuela', 'Abuelo', 'Otro'];
 const ROLES = { paciente: 'Paciente', medico: 'Médico', admin: 'Administrador' } as const;
 const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'Algo salió mal. Inténtalo de nuevo.');
 
@@ -80,11 +79,13 @@ function pendientesDe(p: PerfilCuenta, resumen: ResumenMedico | null): { clave: 
   ];
 }
 
-/** Perfil de la cuenta en la web: foto, datos personales, familiares y seguridad. */
+/**
+ * Perfil de la cuenta en la web: foto, datos personales y seguridad. Los familiares quedan fuera de
+ * la beta: la API (/familiares) sigue, pero la reserva todavía no permite elegir para quién es la cita.
+ */
 export default function PerfilWeb() {
   const sesion = useSesion();
   const [perfil, setPerfil] = useState<PerfilCuenta | null>(null);
-  const [familiares, setFamiliares] = useState<Familiar[] | null>(null);
   const [resumen, setResumen] = useState<ResumenMedico | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { width } = useWindowDimensions();
@@ -99,13 +100,9 @@ export default function PerfilWeb() {
     let vigente = true;
     pedir<PerfilCuenta>('/perfil', { token })
       .then(async (p) => {
-        const [lista, r] = await Promise.all([
-          p.rol === 'paciente' ? pedir<Familiar[]>('/familiares', { token }) : Promise.resolve([]),
-          p.rol === 'medico' ? pedir<ResumenMedico>('/medico/resumen', { token }) : Promise.resolve(null),
-        ]);
+        const r = p.rol === 'medico' ? await pedir<ResumenMedico>('/medico/resumen', { token }) : null;
         if (!vigente) return;
         setPerfil(p);
-        setFamiliares(lista);
         setResumen(r);
         setError(null);
       })
@@ -139,7 +136,7 @@ export default function PerfilWeb() {
             />
           }
         />
-      ) : !perfil || !familiares ? (
+      ) : !perfil ? (
         <Cargando />
       ) : (
         <>
@@ -159,7 +156,6 @@ export default function PerfilWeb() {
               ) : null}
             </div>
             <div className="pf-columna">
-              {perfil.rol === 'paciente' ? <Familiares lista={familiares} token={token} onCambio={setFamiliares} /> : null}
               <Seguridad perfil={perfil} token={token} onClaveCreada={() => setPerfil({ ...perfil, tieneClave: true })} />
               <button type="button" className="pf-tarjeta pf-salir" onClick={() => void sesion.cerrar().then(() => router.replace('/'))}>
                 <LogOut size={18} color={colores.error} strokeWidth={2.2} />
@@ -838,169 +834,6 @@ function FichaProfesional({
 }
 
 // ---------------------------------------------------------------------------
-// Familiares
-// ---------------------------------------------------------------------------
-
-type BorradorFamiliar = { nombre: string; parentesco: string; cedula: string; fechaNacimiento: string };
-const vacio: BorradorFamiliar = { nombre: '', parentesco: 'Hijo', cedula: '', fechaNacimiento: '' };
-
-function edad(fecha: string | null) {
-  if (!fecha) return null;
-  const n = new Date(`${fecha}T12:00:00`);
-  const hoy = new Date();
-  let a = hoy.getFullYear() - n.getFullYear();
-  if (hoy.getMonth() < n.getMonth() || (hoy.getMonth() === n.getMonth() && hoy.getDate() < n.getDate())) a -= 1;
-  return a === 1 ? '1 año' : `${a} años`;
-}
-
-function Familiares({ lista, token, onCambio }: { lista: Familiar[]; token: string; onCambio: (l: Familiar[]) => void }) {
-  // null: cerrado; 'nuevo': agregando; id: editando ese familiar.
-  const [editando, setEditando] = useState<string | null>(null);
-  const [borrando, setBorrando] = useState<string | null>(null);
-  const [borrador, setBorrador] = useState<BorradorFamiliar>(vacio);
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const abrir = (f?: Familiar) => {
-    setError(null);
-    setBorrando(null);
-    setEditando(f ? f.id : 'nuevo');
-    setBorrador(
-      f ? { nombre: f.nombre, parentesco: f.parentesco, cedula: f.cedula ?? '', fechaNacimiento: f.fechaNacimiento ?? '' } : vacio,
-    );
-  };
-
-  const guardar = async () => {
-    setOcupado(true);
-    setError(null);
-    try {
-      if (editando === 'nuevo') {
-        const f = await pedir<Familiar>('/familiares', { metodo: 'POST', token, cuerpo: borrador });
-        onCambio([...lista, f]);
-      } else {
-        const f = await pedir<Familiar>(`/familiares/${editando}`, { metodo: 'PUT', token, cuerpo: borrador });
-        onCambio(lista.map((x) => (x.id === f.id ? f : x)));
-      }
-      setEditando(null);
-    } catch (e) {
-      setError(mensajeDe(e));
-    } finally {
-      setOcupado(false);
-    }
-  };
-
-  const quitar = async (f: Familiar) => {
-    setError(null);
-    setOcupado(true);
-    try {
-      await pedir(`/familiares/${f.id}`, { metodo: 'DELETE', token });
-      onCambio(lista.filter((x) => x.id !== f.id));
-      setBorrando(null);
-    } catch (e) {
-      setError(e instanceof ErrorApi && e.codigo === 'familiar_con_citas' ? e.message : mensajeDe(e));
-    } finally {
-      setOcupado(false);
-    }
-  };
-
-  const hoy = new Date().toISOString().slice(0, 10);
-  return (
-    <Seccion icono={Users} tono="#B9A2FF" titulo="Mis familiares" texto="Pide citas para tus hijos, padres u otros familiares desde tu cuenta.">
-      {lista.length === 0 && editando === null ? <p className="pf-vacio">Todavía no has agregado a nadie.</p> : null}
-      {lista.length > 0 ? (
-        <ul className="pf-familiares">
-          {lista.map((f) =>
-            editando === f.id ? null : (
-              <li key={f.id} className="pf-familiar">
-                <span className="pf-familiar-iniciales" style={{ background: lavadoDe(f.id) }} aria-hidden>
-                  {iniciales(f.nombre)}
-                </span>
-                <span className="pf-familiar-texto">
-                  <b>{f.nombre}</b>
-                  <span>{[f.parentesco, edad(f.fechaNacimiento), f.cedula].filter(Boolean).join(' · ')}</span>
-                </span>
-                {borrando === f.id ? (
-                  <span className="pf-confirmar">
-                    <button type="button" className="pf-mini pf-mini-peligro" disabled={ocupado} onClick={() => void quitar(f)}>
-                      Quitar
-                    </button>
-                    <button type="button" className="pf-mini" onClick={() => setBorrando(null)}>
-                      No
-                    </button>
-                  </span>
-                ) : (
-                  <>
-                    <button type="button" className="pf-redondo" aria-label={`Editar a ${f.nombre}`} onClick={() => abrir(f)}>
-                      <Pencil size={16} color={colores.tinta2} strokeWidth={2} />
-                    </button>
-                    <button type="button" className="pf-redondo" aria-label={`Quitar a ${f.nombre}`} onClick={() => setBorrando(f.id)}>
-                      <Trash2 size={16} color={colores.error} strokeWidth={2} />
-                    </button>
-                  </>
-                )}
-              </li>
-            ),
-          )}
-        </ul>
-      ) : null}
-      {editando !== null ? (
-        <form
-          className="pf-subform pf-despliega"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void guardar();
-          }}>
-          <strong>{editando === 'nuevo' ? 'Nuevo familiar' : 'Editar familiar'}</strong>
-          <CampoTexto etiqueta="Nombre completo" value={borrador.nombre} onChange={(e) => setBorrador({ ...borrador, nombre: e.target.value })} />
-          <div className="pf-rejilla">
-            <CampoLista etiqueta="Parentesco" valor={borrador.parentesco} onCambio={(v) => setBorrador({ ...borrador, parentesco: v })}>
-              {(PARENTESCOS.includes(borrador.parentesco) ? PARENTESCOS : [borrador.parentesco, ...PARENTESCOS]).map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </CampoLista>
-            <CampoTexto
-              etiqueta="Nacimiento (opcional)"
-              type="date"
-              value={borrador.fechaNacimiento}
-              min="1900-01-01"
-              max={hoy}
-              onChange={(e) => setBorrador({ ...borrador, fechaNacimiento: e.target.value })}
-            />
-          </div>
-          <CampoTexto
-            etiqueta="Cédula (opcional)"
-            value={borrador.cedula}
-            onChange={(e) => setBorrador({ ...borrador, cedula: e.target.value.toUpperCase() })}
-            placeholder="V-12345678"
-            ayuda="Los niños sin cédula pueden dejarla en blanco."
-          />
-          <div className="pf-fila-botones">
-            <button type="button" className="pf-boton-suave" onClick={() => setEditando(null)}>
-              Cancelar
-            </button>
-            <button type="submit" className="pf-boton-oscuro" disabled={ocupado || borrador.nombre.trim().length < 2}>
-              {ocupado ? 'Guardando…' : 'Guardar'}
-            </button>
-          </div>
-        </form>
-      ) : (
-        <button type="button" className="pf-anadir" onClick={() => abrir()}>
-          <Plus size={16} color="currentColor" strokeWidth={2.4} />
-          Agregar familiar
-        </button>
-      )}
-      {error ? (
-        <p className="pf-mal" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </Seccion>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Seguridad
 // ---------------------------------------------------------------------------
 
@@ -1033,12 +866,17 @@ function Seguridad({ perfil, token, onClaveCreada }: { perfil: PerfilCuenta; tok
     }
   };
 
+  // Solo los proveedores configurados en este entorno, o los que la cuenta ya tiene vinculados.
   const proveedores = [
-    { id: 'google', nombre: 'Google', letra: 'G' },
-    { id: 'facebook', nombre: 'Facebook', letra: 'f' },
-  ];
+    { id: 'google', nombre: 'Google', letra: 'G', configurado: configSocial.googleWeb !== '' },
+    { id: 'facebook', nombre: 'Facebook', letra: 'f', configurado: configSocial.facebook !== '' },
+  ].filter((p) => p.configurado || perfil.vinculadas.includes(p.id));
   return (
-    <Seccion icono={KeyRound} tono="#FFB86B" titulo="Seguridad" texto="Tu contraseña y las cuentas con las que entras.">
+    <Seccion
+      icono={KeyRound}
+      tono="#FFB86B"
+      titulo="Seguridad"
+      texto={proveedores.length > 0 ? 'Tu contraseña y las cuentas con las que entras.' : 'Tu contraseña.'}>
       <button
         type="button"
         className="pf-fila-accion"
@@ -1089,24 +927,28 @@ function Seguridad({ perfil, token, onClaveCreada }: { perfil: PerfilCuenta; tok
           {estado.texto}
         </p>
       ) : null}
-      <ul className="pf-proveedores">
-        {proveedores.map((p) => {
-          const vinculada = perfil.vinculadas.includes(p.id);
-          return (
-            <li key={p.id} className="pf-proveedor">
-              <span className="pf-proveedor-letra" aria-hidden>
-                {p.letra}
-              </span>
-              <b>{p.nombre}</b>
-              <span className={vinculada ? 'pf-insignia pf-insignia-si' : 'pf-insignia'}>
-                {vinculada ? <Check size={13} color="#1D6B3A" strokeWidth={2.8} /> : null}
-                {vinculada ? 'Vinculada' : 'No vinculada'}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="pf-nota">Se vincula sola la primera vez que entras con ese botón usando el mismo correo.</p>
+      {proveedores.length > 0 ? (
+        <ul className="pf-proveedores">
+          {proveedores.map((p) => {
+            const vinculada = perfil.vinculadas.includes(p.id);
+            return (
+              <li key={p.id} className="pf-proveedor">
+                <span className="pf-proveedor-letra" aria-hidden>
+                  {p.letra}
+                </span>
+                <b>{p.nombre}</b>
+                <span className={vinculada ? 'pf-insignia pf-insignia-si' : 'pf-insignia'}>
+                  {vinculada ? <Check size={13} color="#1D6B3A" strokeWidth={2.8} /> : null}
+                  {vinculada ? 'Vinculada' : 'No vinculada'}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {proveedores.length > 0 ? (
+        <p className="pf-nota">Se vincula sola la primera vez que entras con ese botón usando el mismo correo.</p>
+      ) : null}
     </Seccion>
   );
 }
@@ -1292,22 +1134,8 @@ const CSS = `
 .pf-boton-suave:hover { border-color: ${colores.aguaBorde}; }
 .pf-fila-botones { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 
-/* Familiares */
-.pf-vacio { margin: 0; padding: 14px; border-radius: 16px; background: ${colores.superficie2}; font-family: ${fuentes.media}; font-size: 14px; color: ${colores.tenue}; }
-.pf-familiares { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.pf-familiar {
-  display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 12px; border-radius: 18px; background: ${colores.superficie2};
-  transition: transform 160ms ease, box-shadow 160ms ease; animation: pf-desplegar 280ms ease both;
-}
-.pf-familiar:hover { transform: translateY(-1px); box-shadow: 0 12px 22px -18px rgba(14, 42, 71, 0.6); }
-.pf-familiar-iniciales { width: 42px; height: 42px; flex-shrink: 0; border-radius: 14px; display: grid; place-items: center; font-family: ${fuentes.negrita}; font-size: 14px; color: ${colores.tinta}; }
-.pf-familiar-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-family: ${fuentes.media}; font-size: 13px; color: ${colores.tenue}; }
-.pf-familiar-texto b { font-family: ${fuentes.semi}; font-weight: normal; font-size: 15px; color: ${colores.tinta}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pf-redondo { width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: ${colores.superficie}; border: 1px solid ${colores.linea}; }
 .pf-redondo:hover { border-color: ${colores.aguaBorde}; }
-.pf-confirmar { display: inline-flex; gap: 6px; animation: pf-desplegar 200ms ease both; }
-.pf-mini { min-height: 34px; padding: 0 12px; border-radius: 999px; cursor: pointer; background: ${colores.superficie}; border: 1px solid ${colores.linea}; font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.tinta}; }
-.pf-mini-peligro { background: ${colores.error}; border-color: ${colores.error}; color: #fff; }
 .pf-subform { padding: 16px; border-radius: 20px; background: ${colores.superficie2}; border: 1px solid ${colores.aguaBorde}; }
 .pf-subform strong { font-family: ${fuentes.semi}; font-weight: normal; font-size: 16px; color: ${colores.tinta}; }
 .pf-subform .pf-campo input, .pf-subform .pf-campo select { background: ${colores.superficie}; }
@@ -1351,14 +1179,11 @@ const CSS = `
 .pf-salir:hover { border-color: color-mix(in srgb, ${colores.error} 35%, transparent); background: color-mix(in srgb, ${colores.error} 5%, ${colores.superficie}); }
 
 .pf-boton-oscuro:focus-visible, .pf-boton-suave:focus-visible, .pf-boton-claro:focus-visible, .pf-boton-vidrio:focus-visible,
-.pf-redondo:focus-visible, .pf-mini:focus-visible, .pf-anadir:focus-visible, .pf-fila-accion:focus-visible, .pf-salir:focus-visible {
+.pf-redondo:focus-visible, .pf-anadir:focus-visible, .pf-fila-accion:focus-visible, .pf-salir:focus-visible {
   outline: 3px solid ${colores.agua}; outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pf-entra, .pf-tarjeta, .pf-avatar, .pf-barra span, .pf-familiar, .pf-confirmar, .pf-despliega, .pf-sin-guardar, .pf-ok, .pf-mal, .pf-chip, .pf-formacion-fila { animation: none; }
-  .pf-brillo, .pf-sin-guardar i { animation: none; }
-  .pf-plegable, .pf-chevron, .pf-avatar-velo, .pf-familiar, .pf-boton-oscuro, .pf-boton-claro, .pf-boton-vidrio, .pf-campo input, .pf-campo select, .pf-campo textarea, .pf-etiquetas { transition: none; }
-  .pf-familiar:hover, .pf-boton-oscuro:hover:not(:disabled), .pf-boton-claro:hover:not(:disabled), .pf-boton-vidrio:hover:not(:disabled) { transform: none; }
-}
+  .pf-entra, .pf-tarjeta, .pf-avatar, .pf-barra span,   .pf-brillo, .pf-sin-guardar i { animation: none; }
+  .pf-plegable, .pf-chevron, .pf-avatar-velo,   }
 `;

@@ -12,11 +12,26 @@ const RUTAS_CON_SESION = ['/citas', '/agenda', '/solicitudes', '/avisos', '/perf
 
 export const requiereSesion = (ruta: string) => RUTAS_CON_SESION.some((r) => ruta === r || ruta.startsWith(`${r}/`));
 
-/** Destino tras entrar: solo rutas internas de la app (nunca otra web, ni la presentación o el acceso). */
-export function destinoSeguro(volver: string | string[] | undefined): string {
+/** Las secciones propias de cada rol: un médico no tiene «Mis citas», un paciente no tiene Agenda. */
+const SOLO_PACIENTE = ['/citas'];
+const SOLO_MEDICO = ['/agenda', '/horarios', '/solicitudes'];
+const enAlguna = (ruta: string, lista: string[]) => lista.some((r) => ruta === r || ruta.startsWith(`${r}/`));
+
+/** Inicio de cada rol: el médico, su Agenda; los demás, el directorio. */
+export const inicioDe = (rol: string | undefined) => (rol === 'medico' ? '/agenda' : '/buscar');
+
+/**
+ * Destino tras entrar: solo rutas internas de la app (nunca otra web, ni la presentación o el acceso).
+ * Sin destino válido, el inicio del rol; si el destino es una sección del otro rol, también.
+ */
+export function destinoSeguro(volver: string | string[] | undefined, rol?: string): string {
   const v = Array.isArray(volver) ? volver[0] : volver;
   if (!v || !v.startsWith('/') || v.startsWith('//') || v.includes('\\') || esRutaSinMarco(v.split('?')[0])) {
-    return '/buscar';
+    return inicioDe(rol);
+  }
+  const ruta = v.split('?')[0];
+  if ((rol === 'medico' && enAlguna(ruta, SOLO_PACIENTE)) || (rol && rol !== 'medico' && enAlguna(ruta, SOLO_MEDICO))) {
+    return inicioDe(rol);
   }
   return v;
 }

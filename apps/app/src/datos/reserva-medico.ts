@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { type ConsultorioPerfil, ErrorApi, nuevaClave, type PerfilMedico, pedir, type Turno } from '@/api/cliente';
 import { useTasa } from '@/datos/tasa';
 import { useDatos } from '@/datos/usar-datos';
@@ -11,6 +11,44 @@ export interface CitaCreada {
   estado: 'confirmada' | 'pendiente';
   inicio: string;
   venceEn: string | null;
+}
+
+/**
+ * El motivo escrito antes de iniciar sesión, para recuperarlo al volver a la misma hora. Nunca va en
+ * la dirección: se guarda en memoria y, en la web, en `sessionStorage` (solo esa pestaña), por si el
+ * acceso recarga la página. Se borra una vez montada la ficha.
+ */
+const CLAVE_MOTIVO = 'sanu:motivo-pendiente';
+let motivoEnMemoria: { clave: string; texto: string } | null = null;
+
+const almacen = () => {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage : null;
+  } catch {
+    return null;
+  }
+};
+
+function guardarMotivo(clave: string, texto: string) {
+  motivoEnMemoria = { clave, texto };
+  almacen()?.setItem(CLAVE_MOTIVO, JSON.stringify(motivoEnMemoria));
+}
+
+function leerMotivo(clave: string): string {
+  let guardado = motivoEnMemoria;
+  if (!guardado) {
+    try {
+      guardado = JSON.parse(almacen()?.getItem(CLAVE_MOTIVO) ?? 'null');
+    } catch {
+      guardado = null;
+    }
+  }
+  return guardado?.clave === clave ? guardado.texto : '';
+}
+
+function borrarMotivo() {
+  motivoEnMemoria = null;
+  almacen()?.removeItem(CLAVE_MOTIVO);
 }
 
 /** El consultorio con la hora libre más cercana, para empezar por él. */
@@ -35,7 +73,10 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
   const [horaElegida, setElegido] = useState<Turno | null>(null);
   // Mientras la persona no toque nada, se respeta lo que eligió antes de iniciar sesión.
   const [usarPedido, setUsarPedido] = useState(true);
-  const [motivo, setMotivo] = useState('');
+  // Si se vuelve del acceso a la misma hora, el motivo que se había escrito.
+  const [motivo, setMotivo] = useState(() => (mc && hora ? leerMotivo(`${id}|${mc}|${hora}`) : ''));
+  // Ya está en el campo: no se vuelve a usar.
+  useEffect(() => borrarMotivo(), []);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hecha, setHecha] = useState<CitaCreada | null>(null);
@@ -72,7 +113,9 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
   const reservar = async () => {
     if (!elegido || !mcId) return;
     if (!token) {
-      // Se pide la cuenta al reservar y se vuelve a esta misma hora (el motivo no viaja en la dirección).
+      // Se pide la cuenta al reservar y se vuelve a esta misma hora. El motivo no viaja en la
+      // dirección: se guarda aparte y se recupera al volver.
+      if (motivo.trim()) guardarMotivo(`${id}|${mcId}|${elegido.inicio}`, motivo);
       const volver = `/medico/${id}?${new URLSearchParams({ mc: mcId, hora: elegido.inicio })}`;
       router.push({ pathname: '/entrar', params: { volver } });
       return;

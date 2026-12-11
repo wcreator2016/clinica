@@ -20,6 +20,7 @@ import type { MiCita } from '@/api/cliente';
 import { Aviso, Boton, Cargando, InsigniaEstado } from '@/componentes/base';
 import { BotonTarjeta } from '@/componentes/boton-tarjeta';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
+import { SoloPacientes } from '@/componentes/solo-pacientes';
 import { Cifra, CSS_CITAS, FichaFecha } from '@/componentes/web/citas-web';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { conPunto, MAXIMO_ACTIVAS, useMisCitas } from '@/datos/mis-citas';
@@ -28,7 +29,15 @@ import { cuandoAmigable, formatoFechaHora, formatoHora } from '@/util/fechas';
 import { abrirRuta } from '@/util/ruta';
 
 export default function MisCitasWeb() {
-  return <RequiereSesion titulo="Mis citas">{(token) => <PaginaCitas token={token} />}</RequiereSesion>;
+  return (
+    <RequiereSesion titulo="Mis citas">
+      {(token) => (
+        <SoloPacientes titulo="Mis citas">
+          <PaginaCitas token={token} />
+        </SoloPacientes>
+      )}
+    </RequiereSesion>
+  );
 }
 
 function PaginaCitas({ token }: { token: string }) {

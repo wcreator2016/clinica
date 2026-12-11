@@ -14,9 +14,10 @@ const ES_WEB = Platform.OS === 'web';
 /** Acceso: iniciar sesión o crear cuenta y volver a donde iba la persona. */
 export default function Entrar() {
   const { volver, modo } = useLocalSearchParams<{ volver?: string; modo?: string }>();
-  const { cargando, token } = useSesion();
+  const { cargando, token, usuario } = useSesion();
   const { width } = useWindowDimensions();
-  const destino = destinoSeguro(volver);
+  // Se calcula con el rol de quien entra: el médico va a su Agenda si no venía de otro sitio.
+  const destino = destinoSeguro(volver, usuario?.rol);
 
   if (cargando) {
     return ES_WEB ? (
@@ -32,7 +33,8 @@ export default function Entrar() {
   if (token) return <Redirect href={destino as never} />;
 
   const formulario = (
-    <FormularioAcceso modoInicial={modo === 'crear' ? 'crear' : 'iniciar'} onListo={() => router.replace(destino as never)} />
+    // Al entrar, la sesión ya tiene token y usuario: el `Redirect` de arriba lleva al destino de su rol.
+    <FormularioAcceso modoInicial={modo === 'crear' ? 'crear' : 'iniciar'} onListo={() => undefined} />
   );
 
   if (!ES_WEB) {

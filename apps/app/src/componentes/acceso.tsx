@@ -73,6 +73,13 @@ export function FormularioAcceso({
     }
   };
   const ocupado = enviando || conProveedor !== null;
+  // Enter en cualquier campo envía, igual que el botón (en la web y con «Ir» en el teclado del teléfono).
+  const alEnviar = () => {
+    if (!ocupado) void enviar();
+  };
+  const envio = { onSubmitEditing: alEnviar, returnKeyType: 'go' as const, submitBehavior: 'blurAndSubmit' as const };
+  // Solo se ofrecen los proveedores configurados en este entorno.
+  const proveedores = (['google', 'facebook'] as const).filter((p) => (p === 'google' ? google : facebook).disponible);
 
   return (
     <View style={{ gap: espacios.lg }}>
@@ -98,21 +105,18 @@ export function FormularioAcceso({
       </View>
 
       <Tarjeta style={{ gap: espacios.md }}>
-        <BotonProveedor
-          proveedor="google"
-          cargando={conProveedor === 'google'}
-          desactivado={ocupado}
-          onPress={() => void entrarCon('google')}
-        />
-        <BotonProveedor
-          proveedor="facebook"
-          cargando={conProveedor === 'facebook'}
-          desactivado={ocupado}
-          onPress={() => void entrarCon('facebook')}
-        />
-        <SeparadorCorreo />
+        {proveedores.map((p) => (
+          <BotonProveedor
+            key={p}
+            proveedor={p}
+            cargando={conProveedor === p}
+            desactivado={ocupado}
+            onPress={() => void entrarCon(p)}
+          />
+        ))}
+        {proveedores.length > 0 ? <SeparadorCorreo /> : null}
         {modo === 'crear' ? (
-          <Campo etiqueta="Nombre completo" value={nombre} onChangeText={setNombre} autoComplete="name" textContentType="name" />
+          <Campo etiqueta="Nombre completo" value={nombre} onChangeText={setNombre} autoComplete="name" textContentType="name" {...envio} />
         ) : null}
         <Campo
           etiqueta="Correo"
@@ -122,6 +126,7 @@ export function FormularioAcceso({
           autoCapitalize="none"
           autoComplete="email"
           textContentType="emailAddress"
+          {...envio}
         />
         {modo === 'crear' ? (
           <>
@@ -132,6 +137,7 @@ export function FormularioAcceso({
               keyboardType="phone-pad"
               autoComplete="tel"
               placeholder="0414 123 4567"
+              {...envio}
             />
             <Campo
               etiqueta="Cédula (opcional)"
@@ -139,6 +145,7 @@ export function FormularioAcceso({
               onChangeText={setCedula}
               autoCapitalize="characters"
               placeholder="V-12345678"
+              {...envio}
             />
           </>
         ) : null}
@@ -149,6 +156,7 @@ export function FormularioAcceso({
           secureTextEntry
           autoComplete={modo === 'crear' ? 'new-password' : 'current-password'}
           ayuda={modo === 'crear' ? 'Al menos 8 caracteres.' : undefined}
+          {...envio}
         />
         {error ? (
           <Texto variante="cuerpoSm" color={colores.error} accessibilityLiveRegion="polite">
