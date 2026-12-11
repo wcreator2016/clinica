@@ -143,8 +143,16 @@ export class DirectorioController {
   @Publica()
   @Get('medicos/:id')
   async perfilMedico(@Param('id', ParseUUIDPipe) id: string) {
-    const { rows } = await this.base.pool.query<FilaTarjeta & { presentacion: string | null }>(
-      `select ${sqlColumnasTarjeta(false)}, m.presentacion
+    const { rows } = await this.base.pool.query<
+      FilaTarjeta & {
+        presentacion: string | null;
+        habilidades: string[];
+        idiomas: string[];
+        formacion: { titulo: string; institucion: string; anio: number | null }[];
+        ejerceDesde: number | null;
+      }
+    >(
+      `select ${sqlColumnasTarjeta(false)}, m.presentacion, m.habilidades, m.idiomas, m.formacion, m.ejerce_desde as "ejerceDesde"
          from medico m
          join usuario u on u.id = m.usuario_id
          join medico_consultorio mc on mc.medico_id = m.usuario_id and mc.activo
@@ -165,6 +173,10 @@ export class DirectorioController {
       profesion: primero.profesion,
       fotoUrl: primero.foto ? this.almacen.url(primero.foto) : null,
       presentacion: primero.presentacion,
+      habilidades: primero.habilidades,
+      idiomas: primero.idiomas,
+      formacion: primero.formacion,
+      ejerceDesde: primero.ejerceDesde,
       especialidades: primero.especialidades,
       consultorios: rows.map((r) => ({
         medicoConsultorioId: r.medicoConsultorioId,

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, RefObject } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -40,15 +40,18 @@ export function Pantalla({
   children,
   desplazable = true,
   pie,
+  refDesplazable,
 }: {
   children: ReactNode;
   desplazable?: boolean;
   pie?: ReactNode;
+  /** Para llevar la vista a una parte de la pantalla (por ejemplo, desde el pie). */
+  refDesplazable?: RefObject<ComponentRef<typeof ScrollView> | null>;
 }) {
   return (
     <SafeAreaView style={estilos.pantalla} edges={['top', 'left', 'right']}>
       {desplazable ? (
-        <ScrollView contentContainerStyle={estilos.contenido} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={refDesplazable} contentContainerStyle={estilos.contenido} keyboardShouldPersistTaps="handled">
           <View style={estilos.columna}>{children}</View>
         </ScrollView>
       ) : (

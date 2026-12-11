@@ -39,7 +39,7 @@ export function Asistente() {
   const { token, usuario } = useSesion();
   const estrecho = width < 640;
   // En pantallas estrechas dentro del marco hay barra inferior: la burbuja sube para no taparla.
-  const abajo = estrecho && !esRutaSinMarco(ruta) ? 84 : 20;
+  const abajo = width < 768 && !esRutaSinMarco(ruta) ? 84 : 20;
 
   const [abierto, setAbierto] = useState(false);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);

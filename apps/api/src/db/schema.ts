@@ -176,6 +176,13 @@ export const medico = pgTable('medico', {
   /** Número de matrícula o de colegio médico. */
   matricula: text(),
   presentacion: text(),
+  /** Resumen profesional que el médico muestra en su ficha. */
+  habilidades: text().array().notNull().default(sql`'{}'::text[]`),
+  idiomas: text().array().notNull().default(sql`'{}'::text[]`),
+  /** Lista de { titulo, institucion, anio } en el orden que elige el médico. */
+  formacion: jsonb().notNull().default(sql`'[]'::jsonb`),
+  /** Año en que empezó a ejercer: de ahí salen los años de experiencia. */
+  ejerceDesde: smallint(),
   creadoEn: ahora(),
 });
 

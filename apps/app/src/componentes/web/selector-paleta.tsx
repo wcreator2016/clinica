@@ -12,8 +12,8 @@ export function SelectorPaleta() {
   const [abierto, setAbierto] = useState(false);
   const { width } = useWindowDimensions();
   const actual = paletaGuardada();
-  // En pantallas estrechas hay barra inferior: el botón sube para no taparla.
-  const abajo = width < 768 ? 84 : 20;
+  // A media altura, fuera del camino de los botones de abajo; el panel se abre hacia arriba.
+  const abajo = '50%' as never;
   // Con barra lateral, a su derecha (la barra ocupa 124 px, o 100 por debajo de 1000).
   const izquierda = width < 768 ? 20 : width < 1000 ? 108 : 132;
 

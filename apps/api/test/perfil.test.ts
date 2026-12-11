@@ -220,3 +220,54 @@ describe('Familiares', () => {
     expect(await (await pedir(p, '/familiares')).json()).toEqual([]);
   });
 });
+
+describe('Resumen profesional del médico', () => {
+  /** Médico de prueba con una sesión abierta, para llamar a sus rutas. */
+  const medicoConSesion = async (nombre: string) => {
+    const m = await crearMedico(e.pool, nombre);
+    const token = randomBytes(32).toString('base64url');
+    await e.pool.query(`insert into sesion (usuario_id, token_hash, expira_en) values ($1, $2, now() + interval '1 day')`, [
+      m.id,
+      createHash('sha256').update(token).digest('hex'),
+    ]);
+    return { ...m, token } as typeof m & Paciente;
+  };
+  const resumen = {
+    presentacion: '  Atiendo a niños y adolescentes.  ',
+    habilidades: ['Vacunación infantil', 'vacunación infantil', '', 'Asma infantil'],
+    idiomas: ['Español', 'Inglés'],
+    formacion: [{ titulo: 'Médico cirujano', institucion: 'Universidad de prueba', anio: 2010 }],
+    ejerceDesde: 2011,
+  };
+
+  it('se guarda limpio y sale en la ficha pública', async () => {
+    const m = await medicoConSesion('Dra. Resumen');
+    const r = await pedir(m, '/medico/resumen', 'PUT', resumen);
+    expect(r.status).toBe(200);
+    const guardado = await r.json();
+    expect(guardado.presentacion).toBe('Atiendo a niños y adolescentes.');
+    expect(guardado.habilidades).toEqual(['Vacunación infantil', 'Asma infantil']);
+    expect(await (await pedir(m, '/medico/resumen')).json()).toEqual(guardado);
+
+    const ficha = await (await fetch(`${e.url}/medicos/${m.id}`)).json();
+    expect(ficha.habilidades).toEqual(['Vacunación infantil', 'Asma infantil']);
+    expect(ficha.idiomas).toEqual(['Español', 'Inglés']);
+    expect(ficha.formacion).toEqual([{ titulo: 'Médico cirujano', institucion: 'Universidad de prueba', anio: 2010 }]);
+    expect(ficha.ejerceDesde).toBe(2011);
+  });
+
+  it('rechaza años imposibles, listas enormes y campos desconocidos', async () => {
+    const m = await medicoConSesion('Dr. Validaciones');
+    const prueba = async (cambio: object) => (await pedir(m, '/medico/resumen', 'PUT', { ...resumen, ...cambio })).status;
+    expect(await prueba({ ejerceDesde: new Date().getFullYear() + 1 })).toBe(400);
+    expect(await prueba({ habilidades: Array.from({ length: 16 }, (_, i) => `Habilidad ${i}`) })).toBe(400);
+    expect(await prueba({ formacion: [{ titulo: 'X' }] })).toBe(400);
+    expect(await prueba({ precio: 1 })).toBe(400);
+  });
+
+  it('solo lo usa un médico', async () => {
+    const p = await crearPaciente(e.pool);
+    expect((await pedir(p, '/medico/resumen')).status).toBe(403);
+    expect((await pedir(p, '/medico/resumen', 'PUT', resumen)).status).toBe(403);
+  });
+});

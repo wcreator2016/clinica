@@ -19,6 +19,7 @@
 import argon2 from 'argon2';
 import { Client } from 'pg';
 import { cargarEntorno } from '../config';
+import { resumenDemo } from './resumen-demo';
 
 const { databaseUrl } = cargarEntorno();
 const DOMINIO = '@demo.clinic';
@@ -235,12 +236,21 @@ async function crear(c: Client) {
       [nombre, `medico.demo${i}${DOMINIO}`, clave],
     );
     const id = rows[0].id;
-    await c.query(`insert into medico (usuario_id, estado, profesion, presentacion) values ($1, $2, $3, $4)`, [
-      id,
-      estado,
-      profesion,
-      `Consulta de ${especialidad.toLowerCase()} para pacientes de todas las edades. Perfil de prueba: no es una persona real.`,
-    ]);
+    const resumen = resumenDemo(especialidad, i, profesion);
+    await c.query(
+      `insert into medico (usuario_id, estado, profesion, presentacion, habilidades, idiomas, formacion, ejerce_desde)
+       values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        id,
+        estado,
+        profesion,
+        `Consulta de ${especialidad.toLowerCase()} para pacientes de todas las edades. Perfil de prueba: no es una persona real.`,
+        resumen.habilidades,
+        resumen.idiomas,
+        JSON.stringify(resumen.formacion),
+        resumen.ejerceDesde,
+      ],
+    );
     for (const e of otra ? [especialidad, otra] : [especialidad]) {
       await c.query(`insert into medico_especialidad (medico_id, especialidad_id) values ($1, $2)`, [id, idsEspecialidad[e]]);
     }

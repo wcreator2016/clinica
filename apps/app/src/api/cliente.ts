@@ -137,13 +137,28 @@ export interface ConsultorioPerfil {
   proximaHora: ProximaHora | null;
 }
 
-export interface PerfilMedico {
+export interface Formacion {
+  titulo: string;
+  institucion: string;
+  anio: number | null;
+}
+
+/** Resumen profesional que el médico escribe en su perfil y que sale en su ficha. */
+export interface ResumenMedico {
+  presentacion: string | null;
+  habilidades: string[];
+  idiomas: string[];
+  formacion: Formacion[];
+  /** Año en que empezó a ejercer. */
+  ejerceDesde: number | null;
+}
+
+export interface PerfilMedico extends ResumenMedico {
   medicoId: string;
   nombre: string;
   profesion: string;
   /** Foto o logo que sube el propio profesional o establecimiento (https). */
   fotoUrl: string | null;
-  presentacion: string | null;
   especialidades: string[];
   consultorios: ConsultorioPerfil[];
 }

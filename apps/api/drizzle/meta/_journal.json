@@ -64,6 +64,13 @@
       "when": 1796973294397,
       "tag": "0008_calendario",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796975447628,
+      "tag": "0009_resumen_medico",
+      "breakpoints": true
     }
   ]
 }

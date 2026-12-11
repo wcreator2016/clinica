@@ -19,6 +19,7 @@ import { HorariosService } from './horarios/horarios.service';
 import { MensajesController } from './mensajes/mensajes.controller';
 import { MensajesService } from './mensajes/mensajes.service';
 import { PerfilController } from './perfil/perfil.controller';
+import { ResumenMedicoController } from './perfil/resumen-medico.controller';
 import { SaludController } from './salud.controller';
 
 @Module({})
@@ -27,7 +28,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DbModule.con(databaseUrl)],
-      controllers: [SaludController, AuthController, CitasController, DirectorioController, AsistenteController, ContactoController, PerfilController, MensajesController, HorariosController],
+      controllers: [SaludController, AuthController, CitasController, DirectorioController, AsistenteController, ContactoController, PerfilController, MensajesController, HorariosController, ResumenMedicoController],
       providers: [
         AuthService,
         Almacen,

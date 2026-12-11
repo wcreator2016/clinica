@@ -1,5 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import {
+  ArrowUpRight,
   Camera,
   Check,
   CircleCheck,
@@ -9,14 +10,16 @@ import {
   Pencil,
   Plus,
   ShieldCheck,
+  Stethoscope,
   Trash2,
   UserRound,
   Users,
   WifiOff,
+  X,
 } from 'lucide-react-native';
 import { type ChangeEvent, type InputHTMLAttributes, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { ErrorApi, type Familiar, pedir, type PerfilCuenta, subirFoto } from '@/api/cliente';
+import { ErrorApi, type Familiar, pedir, type PerfilCuenta, type ResumenMedico, subirFoto } from '@/api/cliente';
 import { Aviso, Boton, Cargando } from '@/componentes/base';
 import { iniciales } from '@/componentes/directorio/portada';
 import { PaginaWeb } from '@/componentes/web/marco';
@@ -55,11 +58,19 @@ const ROLES = { paciente: 'Paciente', medico: 'Médico', admin: 'Administrador' 
 const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'Algo salió mal. Inténtalo de nuevo.');
 
 /** Lo que falta para tener el perfil completo, según el rol. */
-function pendientesDe(p: PerfilCuenta): { clave: string; texto: string; hecho: boolean }[] {
+function pendientesDe(p: PerfilCuenta, resumen: ResumenMedico | null): { clave: string; texto: string; hecho: boolean }[] {
   const base = [
     { clave: 'foto', texto: 'Tu foto', hecho: Boolean(p.fotoUrl) },
     { clave: 'telefono', texto: 'Tu teléfono', hecho: Boolean(p.telefono) },
   ];
+  if (p.rol === 'medico' && resumen) {
+    return [
+      ...base,
+      { clave: 'sobre', texto: 'Unas líneas sobre ti', hecho: Boolean(resumen.presentacion) },
+      { clave: 'habilidades', texto: 'Al menos 3 habilidades', hecho: resumen.habilidades.length >= 3 },
+      { clave: 'formacion', texto: 'Tu formación', hecho: resumen.formacion.length > 0 },
+    ];
+  }
   if (p.rol !== 'paciente') return base;
   return [
     ...base,
@@ -74,6 +85,7 @@ export default function PerfilWeb() {
   const sesion = useSesion();
   const [perfil, setPerfil] = useState<PerfilCuenta | null>(null);
   const [familiares, setFamiliares] = useState<Familiar[] | null>(null);
+  const [resumen, setResumen] = useState<ResumenMedico | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { width } = useWindowDimensions();
   const dosColumnas = width >= 1100;
@@ -87,10 +99,14 @@ export default function PerfilWeb() {
     let vigente = true;
     pedir<PerfilCuenta>('/perfil', { token })
       .then(async (p) => {
-        const lista = p.rol === 'paciente' ? await pedir<Familiar[]>('/familiares', { token }) : [];
+        const [lista, r] = await Promise.all([
+          p.rol === 'paciente' ? pedir<Familiar[]>('/familiares', { token }) : Promise.resolve([]),
+          p.rol === 'medico' ? pedir<ResumenMedico>('/medico/resumen', { token }) : Promise.resolve(null),
+        ]);
         if (!vigente) return;
         setPerfil(p);
         setFamiliares(lista);
+        setResumen(r);
         setError(null);
       })
       .catch((e: unknown) => {
@@ -127,7 +143,7 @@ export default function PerfilWeb() {
         <Cargando />
       ) : (
         <>
-          <CabeceraPerfil perfil={perfil} token={token} estrecho={estrecho} onFoto={(fotoUrl) => setPerfil({ ...perfil, fotoUrl })} />
+          <CabeceraPerfil perfil={perfil} resumen={resumen} token={token} estrecho={estrecho} onFoto={(fotoUrl) => setPerfil({ ...perfil, fotoUrl })} />
           <div className="pf-columnas" style={{ gridTemplateColumns: dosColumnas ? 'minmax(0, 3fr) minmax(0, 2fr)' : '1fr' }}>
             <div className="pf-columna">
               <DatosPersonales
@@ -138,6 +154,9 @@ export default function PerfilWeb() {
                   sesion.actualizarUsuario({ nombre: p.nombre });
                 }}
               />
+              {perfil.rol === 'medico' && resumen ? (
+                <FichaProfesional resumen={resumen} medicoId={sesion.usuario.id} token={token} onGuardado={setResumen} />
+              ) : null}
             </div>
             <div className="pf-columna">
               {perfil.rol === 'paciente' ? <Familiares lista={familiares} token={token} onCambio={setFamiliares} /> : null}
@@ -207,11 +226,13 @@ async function prepararFoto(archivo: File): Promise<Blob> {
 
 function CabeceraPerfil({
   perfil,
+  resumen,
   token,
   estrecho,
   onFoto,
 }: {
   perfil: PerfilCuenta;
+  resumen: ResumenMedico | null;
   token: string;
   estrecho: boolean;
   onFoto: (url: string | null) => void;
@@ -219,7 +240,7 @@ function CabeceraPerfil({
   const entrada = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
-  const lista = pendientesDe(perfil);
+  const lista = pendientesDe(perfil, resumen);
   const hechos = lista.filter((p) => p.hecho).length;
   const progreso = Math.round((hechos / lista.length) * 100);
 
@@ -506,6 +527,309 @@ function DatosPersonales({
           ) : null}
           <button type="submit" className="pf-boton-oscuro" disabled={!cambiado || guardando}>
             {guardando ? 'Guardando…' : 'Guardar cambios'}
+          </button>
+        </div>
+      </form>
+    </Seccion>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Ficha profesional (solo médicos)
+// ---------------------------------------------------------------------------
+
+const IDIOMAS_COMUNES = ['Español', 'Inglés', 'Portugués', 'Italiano', 'Francés'];
+const MAX_HABILIDADES = 15;
+const MAX_PRESENTACION = 1200;
+
+/** Lo que el médico escribe para su ficha, como texto editable. */
+interface BorradorResumen {
+  presentacion: string;
+  habilidades: string[];
+  idiomas: string[];
+  formacion: { titulo: string; institucion: string; anio: string }[];
+  ejerceDesde: string;
+}
+
+const aBorrador = (r: ResumenMedico): BorradorResumen => ({
+  presentacion: r.presentacion ?? '',
+  habilidades: r.habilidades,
+  idiomas: r.idiomas,
+  formacion: r.formacion.map((f) => ({ titulo: f.titulo, institucion: f.institucion, anio: f.anio ? String(f.anio) : '' })),
+  ejerceDesde: r.ejerceDesde ? String(r.ejerceDesde) : '',
+});
+
+/** Etiquetas que se escriben y se añaden con Enter o coma; se quitan con su ×. */
+function CampoEtiquetas({
+  etiqueta,
+  ayuda,
+  valores,
+  maximo,
+  sugerencias,
+  placeholder,
+  onCambio,
+}: {
+  etiqueta: string;
+  ayuda?: string;
+  valores: string[];
+  maximo: number;
+  sugerencias?: string[];
+  placeholder: string;
+  onCambio: (v: string[]) => void;
+}) {
+  const id = useId();
+  const [texto, setTexto] = useState('');
+  const lleno = valores.length >= maximo;
+  const agregar = (crudo: string) => {
+    const t = crudo.trim().replace(/\s+/g, ' ');
+    if (!t || lleno) return;
+    if (!valores.some((v) => v.toLocaleLowerCase('es') === t.toLocaleLowerCase('es'))) onCambio([...valores, t]);
+    setTexto('');
+  };
+  const libres = (sugerencias ?? []).filter((s) => !valores.includes(s));
+  return (
+    <div className="pf-campo">
+      <label className="pf-etiqueta" htmlFor={id}>
+        {etiqueta}
+      </label>
+      <div className="pf-etiquetas" onClick={() => document.getElementById(id)?.focus()}>
+        {valores.map((v) => (
+          <span key={v} className="pf-chip">
+            {v}
+            <button type="button" aria-label={`Quitar ${v}`} onClick={() => onCambio(valores.filter((x) => x !== v))}>
+              <X size={13} color="currentColor" strokeWidth={2.6} />
+            </button>
+          </span>
+        ))}
+        {!lleno ? (
+          <input
+            id={id}
+            value={texto}
+            maxLength={50}
+            placeholder={valores.length ? 'Añadir otra…' : placeholder}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v.endsWith(',')) agregar(v.slice(0, -1));
+              else setTexto(v);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                agregar(texto);
+              } else if (e.key === 'Backspace' && !texto && valores.length) {
+                onCambio(valores.slice(0, -1));
+              }
+            }}
+            onBlur={() => agregar(texto)}
+          />
+        ) : null}
+      </div>
+      {libres.length > 0 && !lleno ? (
+        <div className="pf-sugerencias">
+          {libres.map((s) => (
+            <button key={s} type="button" onClick={() => agregar(s)}>
+              <Plus size={13} color="currentColor" strokeWidth={2.4} />
+              {s}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <span className="pf-ayuda">{lleno ? `Llegaste al máximo de ${maximo}.` : ayuda}</span>
+    </div>
+  );
+}
+
+function FichaProfesional({
+  resumen,
+  medicoId,
+  token,
+  onGuardado,
+}: {
+  resumen: ResumenMedico;
+  medicoId: string;
+  token: string;
+  onGuardado: (r: ResumenMedico) => void;
+}) {
+  const original = aBorrador(resumen);
+  const [f, setF] = useState(original);
+  const [guardando, setGuardando] = useState(false);
+  const [estado, setEstado] = useState<{ ok: boolean; texto: string } | null>(null);
+  const cambiado = JSON.stringify(f) !== JSON.stringify(original);
+  const anioActual = new Date().getFullYear();
+  const cambiar = <K extends keyof BorradorResumen>(k: K, v: BorradorResumen[K]) => {
+    setF((a) => ({ ...a, [k]: v }));
+    setEstado(null);
+  };
+  const cambiarFormacion = (i: number, campo: 'titulo' | 'institucion' | 'anio', v: string) =>
+    cambiar(
+      'formacion',
+      f.formacion.map((x, j) => (j === i ? { ...x, [campo]: v } : x)),
+    );
+
+  const guardar = async () => {
+    setGuardando(true);
+    setEstado(null);
+    try {
+      const cuerpo: ResumenMedico = {
+        presentacion: f.presentacion.trim() || null,
+        habilidades: f.habilidades,
+        idiomas: f.idiomas,
+        // Las filas sin título se descartan: son las que se dejaron a medias.
+        formacion: f.formacion
+          .filter((x) => x.titulo.trim())
+          .map((x) => ({ titulo: x.titulo.trim(), institucion: x.institucion.trim(), anio: x.anio ? Number(x.anio) : null })),
+        ejerceDesde: f.ejerceDesde ? Number(f.ejerceDesde) : null,
+      };
+      const r = await pedir<ResumenMedico>('/medico/resumen', { metodo: 'PUT', token, cuerpo });
+      onGuardado(r);
+      setF(aBorrador(r));
+      setEstado({ ok: true, texto: 'Tu ficha está al día.' });
+    } catch (e) {
+      setEstado({ ok: false, texto: mensajeDe(e) });
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const anios = f.ejerceDesde ? anioActual - Number(f.ejerceDesde) : null;
+  return (
+    <Seccion
+      icono={Stethoscope}
+      tono="#9FE3C1"
+      titulo="Tu ficha profesional"
+      texto="Lo que ven los pacientes antes de reservar: quién eres, en qué te especializas y dónde te formaste.">
+      <form
+        className="pf-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (cambiado && !guardando) void guardar();
+        }}>
+        <label className="pf-campo">
+          <span className="pf-etiqueta">Sobre ti</span>
+          <textarea
+            value={f.presentacion}
+            maxLength={MAX_PRESENTACION}
+            rows={5}
+            placeholder="Cuéntales a tus pacientes cómo trabajas, a quién atiendes y qué pueden esperar de la consulta."
+            onChange={(e) => cambiar('presentacion', e.target.value)}
+          />
+          <span className="pf-ayuda pf-contador" data-cerca={f.presentacion.length > MAX_PRESENTACION - 100 || undefined}>
+            {f.presentacion.length} / {MAX_PRESENTACION}
+          </span>
+        </label>
+
+        <CampoEtiquetas
+          etiqueta="Habilidades y servicios"
+          ayuda="Escribe y pulsa Enter. Por ejemplo: Control prenatal, Ecografía, Vacunación."
+          placeholder="Añade lo que haces en consulta"
+          valores={f.habilidades}
+          maximo={MAX_HABILIDADES}
+          onCambio={(v) => cambiar('habilidades', v)}
+        />
+
+        <div className="pf-rejilla">
+          <CampoTexto
+            etiqueta="Ejerzo desde"
+            type="number"
+            inputMode="numeric"
+            min={1950}
+            max={anioActual}
+            placeholder={String(anioActual - 10)}
+            value={f.ejerceDesde}
+            onChange={(e) => cambiar('ejerceDesde', e.target.value.slice(0, 4))}
+            ayuda={anios !== null && anios >= 0 && anios < 80 ? `Tu ficha dirá: ${anios === 0 ? 'menos de 1 año' : anios === 1 ? '1 año' : `${anios} años`} de experiencia.` : 'El año en que empezaste a atender.'}
+          />
+          <CampoEtiquetas
+            etiqueta="Idiomas"
+            placeholder="Por ejemplo, Español"
+            valores={f.idiomas}
+            maximo={8}
+            sugerencias={IDIOMAS_COMUNES}
+            onCambio={(v) => cambiar('idiomas', v)}
+          />
+        </div>
+
+        <div className="pf-campo">
+          <span className="pf-etiqueta">Formación</span>
+          {f.formacion.length ? (
+            <ol className="pf-formacion">
+              {f.formacion.map((x, i) => (
+                <li key={i} className="pf-formacion-fila">
+                  <span className="pf-formacion-punto" aria-hidden />
+                  <input
+                    aria-label="Título o estudio"
+                    placeholder="Título, por ejemplo Médico cirujano"
+                    value={x.titulo}
+                    maxLength={120}
+                    onChange={(e) => cambiarFormacion(i, 'titulo', e.target.value)}
+                  />
+                  <input
+                    aria-label="Universidad o institución"
+                    placeholder="Universidad o institución"
+                    value={x.institucion}
+                    maxLength={120}
+                    onChange={(e) => cambiarFormacion(i, 'institucion', e.target.value)}
+                  />
+                  <input
+                    aria-label="Año"
+                    placeholder="Año"
+                    inputMode="numeric"
+                    value={x.anio}
+                    onChange={(e) => cambiarFormacion(i, 'anio', e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  />
+                  <button
+                    type="button"
+                    className="pf-redondo"
+                    aria-label="Quitar este estudio"
+                    onClick={() =>
+                      cambiar(
+                        'formacion',
+                        f.formacion.filter((_, j) => j !== i),
+                      )
+                    }>
+                    <Trash2 size={16} color="currentColor" strokeWidth={2} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          {f.formacion.length < 10 ? (
+            <button
+              type="button"
+              className="pf-anadir"
+              onClick={() => cambiar('formacion', [...f.formacion, { titulo: '', institucion: '', anio: '' }])}>
+              <Plus size={17} color="currentColor" strokeWidth={2.2} />
+              Agregar estudio
+            </button>
+          ) : null}
+        </div>
+
+        <div className="pf-pie" data-cambiado={cambiado || undefined}>
+          <span className="pf-pie-estado" aria-live="polite">
+            {estado ? (
+              <span className={estado.ok ? 'pf-ok' : 'pf-mal'}>
+                {estado.ok ? <CircleCheck size={18} color="#1D6B3A" strokeWidth={2.2} /> : null}
+                {estado.texto}
+              </span>
+            ) : cambiado ? (
+              <span className="pf-sin-guardar">
+                <i aria-hidden />
+                Tienes cambios sin guardar
+              </span>
+            ) : (
+              <a className="pf-enlace" href={`/medico/${medicoId}`}>
+                Ver mi ficha como la ven los pacientes
+                <ArrowUpRight size={15} color="currentColor" strokeWidth={2.2} />
+              </a>
+            )}
+          </span>
+          {cambiado ? (
+            <button type="button" className="pf-boton-suave" onClick={() => setF(original)}>
+              Deshacer
+            </button>
+          ) : null}
+          <button type="submit" className="pf-boton-oscuro" disabled={!cambiado || guardando}>
+            {guardando ? 'Guardando…' : 'Guardar ficha'}
           </button>
         </div>
       </form>
@@ -899,6 +1223,56 @@ const CSS = `
 .pf-ayuda, .pf-nota { font-family: ${fuentes.media}; font-size: 12.5px; line-height: 1.45; color: ${colores.tenue}; }
 .pf-nota { margin: 0; }
 
+.pf-campo textarea {
+  width: 100%; box-sizing: border-box; padding: 14px 16px; border-radius: 16px; resize: vertical; min-height: 120px;
+  border: 1.5px solid transparent; background: ${colores.superficie2}; color: ${colores.tinta};
+  font-family: ${fuentes.media}; font-size: 15px; line-height: 1.55; outline: none;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.pf-campo textarea:hover { border-color: ${colores.linea}; }
+.pf-campo textarea:focus { border-color: ${colores.aguaBorde}; background: ${colores.superficie}; box-shadow: 0 0 0 4px ${colores.aguaSuave}; }
+.pf-contador { align-self: flex-end; font-variant-numeric: tabular-nums; }
+.pf-contador[data-cerca] { color: #9A5B00; }
+
+.pf-etiquetas {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 50px; box-sizing: border-box; padding: 8px 10px; border-radius: 16px; cursor: text;
+  border: 1.5px solid transparent; background: ${colores.superficie2}; transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.pf-etiquetas:hover { border-color: ${colores.linea}; }
+.pf-etiquetas:focus-within { border-color: ${colores.aguaBorde}; background: ${colores.superficie}; box-shadow: 0 0 0 4px ${colores.aguaSuave}; }
+.pf-campo .pf-etiquetas input { flex: 1; min-width: 140px; min-height: 32px; padding: 0 6px; border: 0; background: none; box-shadow: none; }
+.pf-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; border-radius: 999px;
+  background: linear-gradient(135deg, ${colores.aguaSuave}, color-mix(in srgb, #9FE3C1 35%, ${colores.superficie}));
+  border: 1px solid ${colores.aguaBorde}; font-family: ${fuentes.semi}; font-size: 13.5px; color: ${colores.tinta};
+  animation: pf-chip 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.pf-chip button { width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer; background: rgba(255,255,255,0.7); color: ${colores.tinta2}; }
+.pf-chip button:hover { background: ${colores.tinta}; color: ${colores.sobreTinta}; }
+@keyframes pf-chip { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
+.pf-sugerencias { display: flex; flex-wrap: wrap; gap: 6px; }
+.pf-sugerencias button {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px dashed ${colores.linea}; background: none; font-family: ${fuentes.media}; font-size: 12.5px; color: ${colores.tinta2};
+}
+.pf-sugerencias button:hover { border-style: solid; border-color: ${colores.aguaBorde}; background: ${colores.aguaSuave}; }
+
+.pf-formacion { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pf-formacion-fila {
+  position: relative; display: grid; grid-template-columns: 14px minmax(0, 1.3fr) minmax(0, 1.2fr) 74px 38px; align-items: center; gap: 8px;
+  animation: pf-desplegar 260ms ease both;
+}
+.pf-formacion-punto { width: 10px; height: 10px; border-radius: 50%; background: #9FE3C1; box-shadow: 0 0 0 4px color-mix(in srgb, #9FE3C1 30%, transparent); }
+.pf-formacion-fila:not(:last-child)::after { content: ''; position: absolute; left: 4.5px; top: 34px; bottom: -14px; width: 1px; background: ${colores.linea}; }
+.pf-campo .pf-formacion-fila input { min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 14px; }
+.pf-enlace { display: inline-flex; align-items: center; gap: 5px; font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.aguaTexto}; text-decoration: none; }
+.pf-enlace:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .pf-formacion-fila { grid-template-columns: 14px minmax(0, 1fr) 70px 38px; }
+  .pf-formacion-fila input:nth-of-type(2) { grid-column: 2 / 4; grid-row: 2; }
+  .pf-formacion-fila:not(:last-child)::after { display: none; }
+}
+
 .pf-pie { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid ${colores.linea}; }
 .pf-pie-estado { flex: 1; min-width: 180px; font-family: ${fuentes.semi}; font-size: 14px; }
 .pf-sin-guardar { display: inline-flex; align-items: center; gap: 9px; color: #7A4F00; animation: pf-desplegar 260ms ease both; }
@@ -982,9 +1356,9 @@ const CSS = `
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pf-entra, .pf-tarjeta, .pf-avatar, .pf-barra span, .pf-familiar, .pf-confirmar, .pf-despliega, .pf-sin-guardar, .pf-ok, .pf-mal { animation: none; }
+  .pf-entra, .pf-tarjeta, .pf-avatar, .pf-barra span, .pf-familiar, .pf-confirmar, .pf-despliega, .pf-sin-guardar, .pf-ok, .pf-mal, .pf-chip, .pf-formacion-fila { animation: none; }
   .pf-brillo, .pf-sin-guardar i { animation: none; }
-  .pf-plegable, .pf-chevron, .pf-avatar-velo, .pf-familiar, .pf-boton-oscuro, .pf-boton-claro, .pf-boton-vidrio, .pf-campo input, .pf-campo select { transition: none; }
+  .pf-plegable, .pf-chevron, .pf-avatar-velo, .pf-familiar, .pf-boton-oscuro, .pf-boton-claro, .pf-boton-vidrio, .pf-campo input, .pf-campo select, .pf-campo textarea, .pf-etiquetas { transition: none; }
   .pf-familiar:hover, .pf-boton-oscuro:hover:not(:disabled), .pf-boton-claro:hover:not(:disabled), .pf-boton-vidrio:hover:not(:disabled) { transform: none; }
 }
 `;

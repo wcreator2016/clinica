@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import {
   Building2,
+  CalendarCheck2,
   CalendarX,
   ChevronLeft,
   CircleCheck,
@@ -11,7 +12,7 @@ import {
   WifiOff,
   Zap,
 } from "lucide-react-native";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ComponentRef, type ReactNode, type RefObject, useRef } from "react";
 import {
   Platform,
   Pressable,
@@ -22,10 +23,7 @@ import {
 } from "react-native";
 import {
   type ConsultorioPerfil,
-  ErrorApi,
-  nuevaClave,
   type PerfilMedico,
-  pedir,
   type Turno,
 } from "@/api/cliente";
 import {
@@ -39,12 +37,10 @@ import {
 } from "@/componentes/base";
 import { Iniciales } from "@/componentes/tarjeta-medico";
 import { PaginaWeb } from "@/componentes/web/marco";
-import { useDatos } from "@/datos/usar-datos";
+import { useReservaMedico } from "@/datos/reserva-medico";
 import { useTasa } from "@/datos/tasa";
-import { useSesion } from "@/sesion/sesion";
 import { colores, espacios, fuentes, lavadoDe, radios } from "@/tema/tokens";
 import {
-  claveDia,
   formatoDiaMes,
   formatoDiaSemana,
   formatoFechaHora,
@@ -53,23 +49,7 @@ import {
 import { formatoPrecio } from "@/util/precio";
 import { abrirRuta } from "@/util/ruta";
 
-interface CitaCreada {
-  id: string;
-  estado: "confirmada" | "pendiente";
-  inicio: string;
-  venceEn: string | null;
-}
-
 const ES_WEB = Platform.OS === "web";
-
-/** El consultorio con la hora libre más cercana, para empezar por él. */
-function consultorioInicial(consultorios: ConsultorioPerfil[]) {
-  const conHora = consultorios.filter((c) => c.proximaHora);
-  conHora.sort((a, b) =>
-    a.proximaHora!.inicio < b.proximaHora!.inicio ? -1 : 1,
-  );
-  return (conHora[0] ?? consultorios[0])?.medicoConsultorioId ?? null;
-}
 
 /** Perfil público del médico: datos, consultorios y horas libres, sin iniciar sesión. */
 export default function PerfilMedicoPantalla() {
@@ -79,112 +59,16 @@ export default function PerfilMedicoPantalla() {
     mc?: string;
     hora?: string;
   }>();
-  const perfil = useDatos<PerfilMedico>(
-    `/medicos/${id}`,
-    "No pudimos cargar el perfil.",
-  );
-  const tasa = useTasa();
-  const { token } = useSesion();
+  const r = useReservaMedico(id, mc, hora);
+  const { perfil, tasa, mcId, consultorio, turnos, dias, dia, delDia, elegido } = r;
+  const { horaPerdida, motivo, setMotivo, enviando, error, hecha, reservar, textoBoton } = r;
   const { width } = useWindowDimensions();
   const dosColumnas = ES_WEB && width >= 1100;
-
-  const [mcElegido, setMcId] = useState<string | null>(null);
-  const [diaElegido, setDia] = useState<string | null>(null);
-  const [horaElegida, setElegido] = useState<Turno | null>(null);
-  // Mientras la persona no toque nada, se respeta lo que eligió antes de iniciar sesión.
-  const [usarPedido, setUsarPedido] = useState(true);
-  const [motivo, setMotivo] = useState("");
-  const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [hecha, setHecha] = useState<CitaCreada | null>(null);
-  // Una clave por intento de reserva: si se reintenta por mala conexión, no se duplica.
-  const [clave, setClave] = useState(nuevaClave);
-  // Mientras el paciente no elija, se usa el consultorio con la hora más próxima.
-  const mcPedido =
-    usarPedido &&
-    mc &&
-    perfil.datos?.consultorios.some((c) => c.medicoConsultorioId === mc)
-      ? mc
-      : null;
-  const mcId =
-    mcElegido ??
-    mcPedido ??
-    (perfil.datos ? consultorioInicial(perfil.datos.consultorios) : null);
-
-  // Horas del consultorio vigente; mientras cambian de consultorio no se muestran las anteriores.
-  const consultaHoras = useDatos<Turno[]>(
-    mcId ? `/consultorios-medico/${mcId}/disponibilidad?dias=14` : null,
-    "No pudimos cargar las horas.",
-  );
-  const turnos = consultaHoras.cargando ? null : consultaHoras.datos;
-  const errorHoras = consultaHoras.error;
-  const cargarHoras = consultaHoras.recargar;
-  const horaPedida =
-    usarPedido && hora
-      ? (turnos?.find((t) => t.inicio === hora) ?? null)
-      : null;
-  const elegido = horaElegida ?? horaPedida;
-  // La hora elegida antes de entrar ya no está libre (otra persona la tomó mientras tanto).
-  const horaPerdida =
-    usarPedido && !!hora && !horaElegida && turnos !== null && !horaPedida;
-
-  const dias = useMemo(() => {
-    const mapa = new Map<string, Turno[]>();
-    for (const t of turnos ?? []) {
-      const k = claveDia(t.inicio);
-      mapa.set(k, [...(mapa.get(k) ?? []), t]);
-    }
-    return [...mapa.entries()];
-  }, [turnos]);
-  // Si el día elegido ya no tiene horas (u otro consultorio), se muestra el primero disponible.
-  const diaBuscado = diaElegido ?? (elegido ? claveDia(elegido.inicio) : null);
-  const dia =
-    diaBuscado && dias.some(([k]) => k === diaBuscado)
-      ? diaBuscado
-      : (dias[0]?.[0] ?? null);
-  const delDia = dias.find(([k]) => k === dia)?.[1] ?? [];
-
-  const consultorio =
-    perfil.datos?.consultorios.find((c) => c.medicoConsultorioId === mcId) ??
-    null;
-
-  const reservar = async () => {
-    if (!elegido || !mcId) return;
-    if (!token) {
-      // Se pide la cuenta al reservar y se vuelve a esta misma hora (el motivo no viaja en la dirección).
-      const volver = `/medico/${id}?${new URLSearchParams({ mc: mcId, hora: elegido.inicio })}`;
-      router.push({ pathname: "/entrar", params: { volver } });
-      return;
-    }
-    setEnviando(true);
-    setError(null);
-    try {
-      const cita = await pedir<CitaCreada>("/citas", {
-        metodo: "POST",
-        token,
-        clave,
-        cuerpo: {
-          medicoConsultorioId: mcId,
-          inicio: elegido.inicio,
-          motivoConsulta: motivo.trim() || undefined,
-        },
-      });
-      setHecha(cita);
-    } catch (e) {
-      setError(
-        e instanceof ErrorApi
-          ? e.message
-          : "No pudimos reservar. Inténtalo de nuevo.",
-      );
-      if (e instanceof ErrorApi && e.codigo === "turno_ocupado") {
-        setElegido(null);
-        setUsarPedido(false);
-        void cargarHoras();
-      }
-    } finally {
-      setEnviando(false);
-    }
-  };
+  // En el móvil el botón del pie, sin hora elegida, lleva hasta las horas.
+  const desplazable = useRef<ComponentRef<typeof ScrollView>>(null);
+  const yHoras = useRef(0);
+  const irAHoras = () =>
+    desplazable.current?.scrollTo({ y: Math.max(0, yHoras.current - 12), animated: true });
 
   if (perfil.error) {
     return (
@@ -259,12 +143,6 @@ export default function PerfilMedicoPantalla() {
     );
   }
 
-  const textoBoton = !token
-    ? "Inicia sesión para reservar"
-    : elegido?.tipo === "flexible"
-      ? "Solicitar cita"
-      : "Reservar cita";
-
   const resumen = (
     <View style={{ gap: espacios.sm }}>
       {elegido ? (
@@ -304,12 +182,25 @@ export default function PerfilMedicoPantalla() {
           {error}
         </Texto>
       ) : null}
-      <Boton
-        titulo={textoBoton}
-        onPress={reservar}
-        cargando={enviando}
-        desactivado={!elegido}
-      />
+      {ES_WEB ? (
+        <Boton
+          titulo={textoBoton}
+          onPress={reservar}
+          cargando={enviando}
+          desactivado={!elegido}
+        />
+      ) : (
+        <Boton
+          titulo={elegido ? textoBoton : "Reservar cita"}
+          icono={CalendarCheck2}
+          onPress={elegido ? reservar : irAHoras}
+          cargando={enviando}
+          style={{ minHeight: 58, borderRadius: radios.completo }}
+          etiquetaAccesible={
+            elegido ? undefined : "Reservar cita: ir a los días y horas libres"
+          }
+        />
+      )}
     </View>
   );
 
@@ -319,36 +210,20 @@ export default function PerfilMedicoPantalla() {
       consultorios={medico.consultorios}
       elegido={mcId}
       tasa={tasa}
-      onElegir={(nuevo) => {
-        if (nuevo !== mcId) {
-          setUsarPedido(false);
-          setMcId(nuevo);
-          setElegido(null);
-          setClave(nuevaClave());
-        }
-      }}
+      onElegir={r.elegirConsultorio}
     />
   );
   const horas = (
     <SelectorHoras
       turnos={turnos}
-      error={errorHoras}
-      onReintentar={() => void cargarHoras()}
+      error={r.errorHoras}
+      onReintentar={() => void r.cargarHoras()}
       dias={dias}
       dia={dia}
       delDia={delDia}
       elegido={elegido}
-      onDia={(k) => {
-        setUsarPedido(false);
-        setDia(k);
-        setElegido(null);
-      }}
-      onHora={(t) => {
-        setUsarPedido(false);
-        setElegido(t);
-        setError(null);
-        setClave(nuevaClave());
-      }}
+      onDia={r.elegirDia}
+      onHora={r.elegirHora}
     />
   );
   const campoMotivo =
@@ -405,6 +280,7 @@ export default function PerfilMedicoPantalla() {
 
   return (
     <Envoltura
+      refDesplazable={desplazable}
       pie={
         <View style={{ width: "100%", maxWidth: 720, alignSelf: "center" }}>
           {resumen}
@@ -414,9 +290,11 @@ export default function PerfilMedicoPantalla() {
       <BotonVolver />
       {cabecera}
       {lugares}
-      <Texto variante="subtitulo" accessibilityRole="header">
-        Elige tu hora
-      </Texto>
+      <View onLayout={(e) => (yHoras.current = e.nativeEvent.layout.y)}>
+        <Texto variante="subtitulo" accessibilityRole="header">
+          Elige tu hora
+        </Texto>
+      </View>
       {horas}
       {campoMotivo ? <Tarjeta>{campoMotivo}</Tarjeta> : null}
       {ES_WEB ? <Tarjeta>{resumen}</Tarjeta> : null}
@@ -428,14 +306,18 @@ export default function PerfilMedicoPantalla() {
 function Envoltura({
   children,
   pie,
+  refDesplazable,
 }: {
   children: ReactNode;
   pie?: ReactNode;
+  refDesplazable?: RefObject<ComponentRef<typeof ScrollView> | null>;
 }) {
   return ES_WEB ? (
     <PaginaWeb>{children}</PaginaWeb>
   ) : (
-    <Pantalla pie={pie}>{children}</Pantalla>
+    <Pantalla pie={pie} refDesplazable={refDesplazable}>
+      {children}
+    </Pantalla>
   );
 }
 
