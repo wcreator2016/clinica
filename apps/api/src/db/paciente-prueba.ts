@@ -162,6 +162,55 @@ async function main() {
       );
     }
 
+    // 8. Mensajes: se envían por la API (quedan cifrados) y luego se les pone fecha en el pasado.
+    const medico5 = await entrar('medico.demo5@demo.clinic');
+    const charlas: { medicoId: string; tokenMedico: string; mensajes: [de: 'yo' | 'medico', horasAtras: number, texto: string][] }[] = [
+      {
+        medicoId: m['medico.demo1'].medicoId,
+        tokenMedico: medico1,
+        mensajes: [
+          ['yo', 26, 'Buenas tardes, doctor. Esta semana me tomé la tensión en la mañana: 128/82, 126/80 y 131/83.'],
+          ['medico', 25, 'Buenas tardes, Daniela. Va en la dirección que queremos. Siga anotándola cada mañana.'],
+          ['yo', 3, '¿Llevo el tensiómetro a la consulta para compararlo con el suyo?'],
+          ['medico', 1, 'Sí, tráigalo, así lo revisamos juntos. Y siga con la pastilla como siempre, con agua.'],
+        ],
+      },
+      {
+        medicoId: m['medico.demo5'].medicoId,
+        tokenMedico: medico5,
+        mensajes: [
+          ['yo', 19 * 24, 'Doctor, empecé el antialérgico ayer. ¿Es normal que me dé un poco de sueño?'],
+          ['medico', 19 * 24 - 2, 'Sí, es un efecto frecuente los primeros días. Tómelo en la noche y debería mejorar.'],
+          ['yo', 19 * 24 - 3, '¡Perfecto, muchas gracias!'],
+        ],
+      },
+    ];
+    for (const charla of charlas) {
+      const enviados: { id: string; horasAtras: number; autor: 'yo' | 'medico' }[] = [];
+      for (const [de, horasAtras, texto] of charla.mensajes) {
+        const id = randomUUID();
+        const [token, a] = de === 'yo' ? [paciente, charla.medicoId] : [charla.tokenMedico, usuario.id];
+        await llamar('POST', `/conversaciones/${a}/mensajes`, token, { id, texto });
+        enviados.push({ id, horasAtras, autor: de });
+      }
+      for (const e of enviados) {
+        await c.query(`update mensaje set creado_en = now() - make_interval(hours => $2) where id = $1`, [e.id, e.horasAtras]);
+      }
+      // La paciente leyó hasta su último mensaje; el médico, todo.
+      const ultimoMio = Math.min(...enviados.filter((e) => e.autor === 'yo').map((e) => e.horasAtras));
+      await c.query(
+        `update conversacion
+            set ultimo_mensaje_en = (select max(creado_en) from mensaje where conversacion_id = conversacion.id),
+                leido_paciente_en = now() - make_interval(hours => $3),
+                leido_medico_en = now(),
+                creada_en = now() - make_interval(hours => $4)
+          where paciente_id = $1 and medico_id = $2`,
+        [usuario.id, charla.medicoId, ultimoMio, Math.max(...enviados.map((e) => e.horasAtras))],
+      );
+    }
+    // El médico de la consulta por alergia cerró la conversación: ella ya no puede escribirle sin otra cita.
+    await llamar('POST', `/conversaciones/${usuario.id}/cerrar`, medico5);
+
     // Los dos avisos más antiguos, como ya leídos; el resto queda sin leer.
     await c.query(
       `update aviso set leido_en = now() where id in (
@@ -180,6 +229,12 @@ async function main() {
     console.log(`Paciente creado: ${CORREO} (contraseña ${CLAVE})`);
     console.log('Citas:', resumen.map((r) => `${r.estado} ${r.n}`).join(', '));
     console.log(`Avisos: ${avisos[0].total} (${avisos[0].sin_leer} sin leer)`);
+    const { rows: charlasHechas } = await c.query<{ n: number; mensajes: number }>(
+      `select count(distinct cv.id)::int as n, count(m.id)::int as mensajes
+         from conversacion cv join mensaje m on m.conversacion_id = cv.id where cv.paciente_id = $1`,
+      [usuario.id],
+    );
+    console.log(`Conversaciones: ${charlasHechas[0].n} (${charlasHechas[0].mensajes} mensajes, 1 sin leer, 1 cerrada por el médico)`);
   } finally {
     await c.end();
   }

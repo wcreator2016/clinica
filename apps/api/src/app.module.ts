@@ -14,6 +14,8 @@ import { Almacen } from './comun/almacen';
 import { FiltroErrores } from './comun/errores';
 import { DbModule } from './db/db.module';
 import { DirectorioController } from './directorio/directorio.controller';
+import { MensajesController } from './mensajes/mensajes.controller';
+import { MensajesService } from './mensajes/mensajes.service';
 import { PerfilController } from './perfil/perfil.controller';
 import { SaludController } from './salud.controller';
 
@@ -23,7 +25,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DbModule.con(databaseUrl)],
-      controllers: [SaludController, AuthController, CitasController, DirectorioController, AsistenteController, ContactoController, PerfilController],
+      controllers: [SaludController, AuthController, CitasController, DirectorioController, AsistenteController, ContactoController, PerfilController, MensajesController],
       providers: [
         AuthService,
         Almacen,
@@ -31,6 +33,7 @@ export class AppModule {
         CitasService,
         RespuestasService,
         TareaVencimientos,
+        MensajesService,
         { provide: APP_GUARD, useClass: GuardiaSesion },
         { provide: APP_FILTER, useClass: FiltroErrores },
       ],

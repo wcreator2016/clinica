@@ -1,7 +1,8 @@
 import { router, usePathname } from 'expo-router';
-import { Bell, CalendarDays, CalendarPlus, CalendarRange, Inbox, LocateFixed, Stethoscope, UserRound } from 'lucide-react-native';
+import { CalendarDays, CalendarPlus, CalendarRange, Inbox, LocateFixed, MessagesSquare, Stethoscope, UserRound } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useNoLeidos } from '@/datos/mensajes';
 import { rutaActual } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, radios } from '@/tema/tokens';
@@ -26,7 +27,7 @@ const todos: (Destino & { solo?: 'medico' | 'noMedico' })[] = [
     activoSi: (p) => p.startsWith('/solicitudes'),
     solo: 'medico',
   },
-  { ruta: '/avisos', etiqueta: 'Avisos', icono: Bell, activoSi: (p) => p.startsWith('/avisos') },
+  { ruta: '/avisos', etiqueta: 'Bandeja', icono: MessagesSquare, activoSi: (p) => p.startsWith('/avisos') },
   { ruta: '/perfil', etiqueta: 'Perfil', icono: UserRound, activoSi: (p) => p.startsWith('/perfil') },
 ];
 
@@ -47,7 +48,10 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
   const ruta = usePathname();
   const { usuario, token, cerrar } = useSesion();
   const esMedico = usuario?.rol === 'medico';
-  const destinos: Destino[] = todos.filter((d) => !d.solo || (d.solo === 'medico') === esMedico);
+  const sinLeer = useNoLeidos(token);
+  const destinos: Destino[] = todos
+    .filter((d) => !d.solo || (d.solo === 'medico') === esMedico)
+    .map((d) => (d.ruta === '/avisos' ? { ...d, insignia: sinLeer.mensajes + sinLeer.avisos } : d));
   const entrar = () => router.push({ pathname: '/entrar', params: { volver: rutaActual(ruta) } });
   const { width } = useWindowDimensions();
   const angosta = width < 1000;
@@ -68,7 +72,10 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: activo }}
                 style={[estilos.botonInferior, activo && { backgroundColor: colores.aguaSuave }]}>
-                <Icono size={21} color={activo ? colores.tinta : colores.tenue} strokeWidth={1.9} />
+                <View>
+                  <Icono size={21} color={activo ? colores.tinta : colores.tenue} strokeWidth={1.9} />
+                  {d.insignia && !activo ? <View style={estilos.puntoInsignia} accessibilityLabel={`${d.insignia} sin leer`} /> : null}
+                </View>
                 <Texto variante="etiqueta" color={activo ? colores.tinta : colores.tenue} style={{ fontSize: 12 }}>
                   {d.etiqueta === 'Directorio' ? 'Inicio' : d.etiqueta}
                 </Texto>
@@ -132,6 +139,17 @@ export function PaginaWeb({ children, ancho = 1200 }: { children: ReactNode; anc
 }
 
 const estilos = StyleSheet.create({
+  puntoInsignia: {
+    position: 'absolute',
+    top: -2,
+    right: -4,
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: colores.agua,
+    borderWidth: 1.5,
+    borderColor: colores.superficie,
+  },
   marco: { flex: 1, flexDirection: 'row', backgroundColor: colores.fondo, minHeight: '100%' as never },
   // Por encima del contenido: si no, la página tapa la burbuja con el nombre de cada botón.
   // Como la referencia: 80 px de barra a 22 px del borde y 18 px arriba y abajo.

@@ -640,3 +640,55 @@ export const mensajeContacto = pgTable(
     index('mensaje_contacto_pendientes').on(t.creadoEn).where(sql`${t.atendidoEn} is null`),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// Mensajes entre paciente y médico
+// ---------------------------------------------------------------------------
+
+/**
+ * Una conversación por pareja paciente–médico. Se crea con el primer mensaje.
+ * El paciente puede escribir desde su primera cita confirmada con ese médico;
+ * el médico puede cerrarla, y una cita nueva del paciente la vuelve a abrir.
+ */
+export const conversacion = pgTable(
+  'conversacion',
+  {
+    id: id(),
+    pacienteId: uuid()
+      .notNull()
+      .references(() => usuario.id, { onDelete: 'cascade' }),
+    medicoId: uuid()
+      .notNull()
+      .references(() => usuario.id, { onDelete: 'cascade' }),
+    creadaEn: ahora(),
+    ultimoMensajeEn: timestamp({ withTimezone: true }),
+    /** Hasta dónde leyó cada parte: los mensajes posteriores del otro cuentan como no leídos. */
+    leidoPacienteEn: timestamp({ withTimezone: true }),
+    leidoMedicoEn: timestamp({ withTimezone: true }),
+    /** La cierra el médico; el paciente no puede escribir hasta tener una cita nueva. */
+    cerradaEn: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    unique('conversacion_pareja_unica').on(t.pacienteId, t.medicoId),
+    index('conversacion_medico').on(t.medicoId, t.ultimoMensajeEn),
+    check('conversacion_partes_distintas', sql`${t.pacienteId} <> ${t.medicoId}`),
+  ],
+);
+
+export const mensaje = pgTable(
+  'mensaje',
+  {
+    /** Lo genera la app: reenviar el mismo mensaje no lo duplica. */
+    id: uuid().primaryKey(),
+    conversacionId: uuid()
+      .notNull()
+      .references(() => conversacion.id, { onDelete: 'cascade' }),
+    autorId: uuid()
+      .notNull()
+      .references(() => usuario.id, { onDelete: 'cascade' }),
+    /** Texto cifrado por la API antes de guardarlo (puede llevar datos de salud). */
+    contenidoCifrado: text().notNull(),
+    creadoEn: ahora(),
+  },
+  (t) => [index('mensaje_conversacion').on(t.conversacionId, t.creadoEn)],
+);

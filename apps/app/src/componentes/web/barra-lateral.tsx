@@ -19,6 +19,8 @@ export interface Destino {
   etiqueta: string;
   icono: LucideIcon;
   activoSi: (ruta: string) => boolean;
+  /** Cuántas cosas sin leer hay en ese destino (se muestra un globo con el número). */
+  insignia?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -293,11 +295,16 @@ export function BarraLateral({
                 className="bl-item"
                 data-activo={es ? 'si' : undefined}
                 aria-current={es ? 'page' : undefined}
-                aria-label={d.etiqueta}
+                aria-label={d.insignia ? `${d.etiqueta}, ${d.insignia} sin leer` : d.etiqueta}
                 onClick={ir(d.ruta)}
                 style={{ animationDelay: `${300 + i * 40}ms` }}
                 {...conBurbuja(d.etiqueta)}>
                 <Icono size={22} color="currentColor" strokeWidth={1.9} />
+                {d.insignia && !es ? (
+                  <span className="bl-insignia" aria-hidden>
+                    {d.insignia > 9 ? '9+' : d.insignia}
+                  </span>
+                ) : null}
               </a>
             );
           })}
@@ -369,6 +376,11 @@ const CSS_BARRA = `
   position: relative; z-index: 1; width: 52px; height: clamp(42px, 6.2vh, 60px); max-height: 56px; border-radius: 16px;
   display: grid; place-items: center; color: rgba(255,255,255,0.62); background: transparent; border: 0; padding: 0; cursor: pointer;
   transition: color 180ms ease, background-color 180ms ease; animation: bl-aparecer 450ms ease-out both;
+}
+.bl-insignia {
+  position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 999px; background: ${colores.agua}; color: ${colores.tinta}; border: 2px solid ${colores.tinta};
+  font-family: ${fuentes.negrita}; font-size: 10px; line-height: 14px; text-align: center;
 }
 .bl-item:hover { color: #fff; background: rgba(255,255,255,0.07); }
 .bl-item[aria-current="page"], .bl-item[aria-current="page"]:hover { background: transparent; }
