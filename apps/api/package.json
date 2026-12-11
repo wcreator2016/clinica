@@ -12,7 +12,8 @@
     "db:migrate": "tsx src/db/migrar.ts",
     "test": "vitest run",
     "db:semilla": "tsx src/db/semilla.ts",
-    "db:demo": "tsx src/db/demo.ts"
+    "db:demo": "tsx src/db/demo.ts",
+    "db:paciente-prueba": "tsx src/db/paciente-prueba.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",
