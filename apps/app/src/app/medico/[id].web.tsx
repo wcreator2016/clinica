@@ -584,6 +584,8 @@ function TarjetaReserva({ r, medico }: { r: ReturnType<typeof useReservaMedico>;
                 <DireccionDomicilio
                   conSesion={!!r.token}
                   direcciones={r.direcciones}
+                  errorCarga={r.errorDirecciones}
+                  onReintentar={r.reintentarDirecciones}
                   elegida={r.direccionId}
                   onElegir={r.elegirDireccion}
                   onAgregar={r.agregarDireccion}
@@ -635,8 +637,14 @@ function TarjetaReserva({ r, medico }: { r: ReturnType<typeof useReservaMedico>;
             {r.error}
           </p>
         ) : null}
-        <button type="button" className="fm-reservar" disabled={!r.elegido || r.enviando} onClick={() => void r.reservar()}>
-          {r.enviando ? 'Reservando…' : r.elegido ? r.textoBoton : 'Elige una hora para continuar'}
+        <button type="button" className="fm-reservar" disabled={!r.elegido || r.enviando || r.fueraDeZona} onClick={() => void r.reservar()}>
+          {r.enviando
+            ? 'Reservando…'
+            : r.fueraDeZona
+              ? 'Elige una dirección dentro de la zona'
+              : r.elegido
+                ? r.textoBoton
+                : 'Elige una hora para continuar'}
           {r.elegido && !r.enviando ? <ChevronRight size={20} color="currentColor" strokeWidth={2.4} /> : null}
         </button>
         {!r.token ? <span className="fm-nota">Te pediremos entrar o crear tu cuenta; la hora elegida se guarda.</span> : null}

@@ -1,7 +1,8 @@
-import { Home, Plus } from 'lucide-react-native';
+import { Home, Plus, RotateCw, TriangleAlert } from 'lucide-react-native';
 import { useState } from 'react';
 import type { Direccion } from '@/api/cliente';
 import { type Punto, SelectorUbicacion } from '@/componentes/web/selector-ubicacion';
+import { dentroDeZona } from '@/datos/reserva-logica';
 import { colores, fuentes } from '@/tema/tokens';
 
 /**
@@ -12,6 +13,8 @@ import { colores, fuentes } from '@/tema/tokens';
 export function DireccionDomicilio({
   conSesion,
   direcciones,
+  errorCarga,
+  onReintentar,
   elegida,
   onElegir,
   onAgregar,
@@ -21,6 +24,9 @@ export function DireccionDomicilio({
 }: {
   conSesion: boolean;
   direcciones: Direccion[] | null;
+  /** No se pudieron cargar las direcciones (no es lo mismo que no tener ninguna). */
+  errorCarga: boolean;
+  onReintentar: () => void;
   elegida: string | null;
   onElegir: (id: string) => void;
   onAgregar: (d: Omit<Direccion, 'id'>) => Promise<string | null>;
@@ -30,6 +36,21 @@ export function DireccionDomicilio({
   centro: Punto | null;
 }) {
   const [formulario, setFormulario] = useState(false);
+  if (conSesion && errorCarga && direcciones === null) {
+    return (
+      <div className="dd">
+        <style>{CSS}</style>
+        <div className="dd-aviso" role="alert">
+          <TriangleAlert size={18} color="currentColor" strokeWidth={2.2} />
+          <span>No pudimos cargar tus direcciones. Revisa tu conexión e inténtalo de nuevo.</span>
+        </div>
+        <button type="button" className="dd-mas" onClick={onReintentar}>
+          <RotateCw size={16} color="currentColor" strokeWidth={2.4} />
+          Reintentar
+        </button>
+      </div>
+    );
+  }
   if (!conSesion || direcciones === null) {
     return (
       <div className="dd">
@@ -43,6 +64,9 @@ export function DireccionDomicilio({
     );
   }
   const mostrarFormulario = formulario || direcciones.length === 0;
+  const zona = centro && radioKm ? { ...centro, radioKm } : null;
+  const fuera = (d: Direccion) => !dentroDeZona(d, zona);
+  const elegidaFuera = direcciones.some((d) => d.id === elegida && fuera(d));
 
   return (
     <div className="dd">
@@ -50,15 +74,25 @@ export function DireccionDomicilio({
       {direcciones.length > 0 ? (
         <div className="dd-lista" role="radiogroup" aria-label="Tus direcciones">
           {direcciones.map((d) => (
-            <label key={d.id} className="dd-opcion" data-activa={d.id === elegida || undefined}>
+            <label key={d.id} className="dd-opcion" data-activa={d.id === elegida || undefined} data-fuera={fuera(d) || undefined}>
               <input type="radio" name="direccion" checked={d.id === elegida} onChange={() => onElegir(d.id)} />
               <Home size={18} color={colores.tinta} strokeWidth={2} />
               <span>
                 <b>{d.nombre}</b>
                 <small>{d.direccion}</small>
               </span>
+              {fuera(d) ? <em className="dd-sello">Fuera de cobertura</em> : null}
             </label>
           ))}
+        </div>
+      ) : null}
+      {elegidaFuera ? (
+        <div className="dd-aviso" role="alert">
+          <TriangleAlert size={18} color="currentColor" strokeWidth={2.2} />
+          <span>
+            Esta dirección queda fuera de la zona del profesional{radioKm ? ` (hasta ${radioKm} km${ciudad ? ` en ${ciudad}` : ''})` : ''}.
+            Elige otra dirección o <a href="/buscar?casa=1">busca otro profesional a domicilio</a>.
+          </span>
         </div>
       ) : null}
       {mostrarFormulario ? (
@@ -175,6 +209,18 @@ const CSS = `
   border: 1.5px solid ${colores.linea}; background: ${colores.superficie};
 }
 .dd-opcion[data-activa] { border-color: ${colores.tinta}; background: ${colores.aguaSuave}; }
+.dd-opcion[data-fuera] { border-style: dashed; }
+.dd-opcion[data-fuera][data-activa] { border-color: #B26A00; background: #FFF6E8; }
+.dd-sello {
+  margin-left: auto; flex-shrink: 0; padding: 3px 8px; border-radius: 999px; background: #FFF1DC; color: #7A4F00;
+  font-style: normal; font-family: ${fuentes.semi}; font-size: 12px;
+}
+.dd-aviso {
+  display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 12px; background: #FFF1DC; color: #7A4F00;
+  font-family: ${fuentes.media}; font-size: 13.5px; line-height: 1.4;
+}
+.dd-aviso svg { flex-shrink: 0; margin-top: 1px; }
+.dd-aviso a { color: inherit; font-family: ${fuentes.semi}; text-decoration: underline; }
 .dd-opcion input { position: absolute; opacity: 0; pointer-events: none; }
 .dd-opcion:has(input:focus-visible) { outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
 .dd-opcion span { display: grid; gap: 2px; min-width: 0; }

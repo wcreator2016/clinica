@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { type ConsultorioPerfil, type Direccion, ErrorApi, nuevaClave, type PerfilMedico, pedir, type Turno } from '@/api/cliente';
+import { type Direccion, ErrorApi, nuevaClave, type PerfilMedico, pedir, type Turno } from '@/api/cliente';
 import { useTasa } from '@/datos/tasa';
+import { consultorioVigente, dentroDeZona, direccionVigente, soltarPedido as soltar } from '@/datos/reserva-logica';
 import { useDatos } from '@/datos/usar-datos';
 import { useSesion } from '@/sesion/sesion';
 import { claveDia } from '@/util/fechas';
@@ -51,13 +52,6 @@ function borrarMotivo() {
   almacen()?.removeItem(CLAVE_MOTIVO);
 }
 
-/** El consultorio con la hora libre más cercana, para empezar por él. */
-function consultorioInicial(consultorios: ConsultorioPerfil[]) {
-  const conHora = consultorios.filter((c) => c.proximaHora);
-  conHora.sort((a, b) => (a.proximaHora!.inicio < b.proximaHora!.inicio ? -1 : 1));
-  return (conHora[0] ?? consultorios[0])?.medicoConsultorioId ?? null;
-}
-
 /**
  * Todo lo que necesita la ficha pública del médico para reservar: el perfil, el consultorio,
  * los días y horas libres, la hora elegida y la reserva. La usan la pantalla nativa y la web.
@@ -83,8 +77,7 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
   // Una clave por intento de reserva: si se reintenta por mala conexión, no se duplica.
   const [clave, setClave] = useState(nuevaClave);
   // Mientras el paciente no elija, se usa el consultorio con la hora más próxima.
-  const mcPedido = usarPedido && mc && perfil.datos?.consultorios.some((c) => c.medicoConsultorioId === mc) ? mc : null;
-  const mcId = mcElegido ?? mcPedido ?? (perfil.datos ? consultorioInicial(perfil.datos.consultorios) : null);
+  const mcId = consultorioVigente({ elegido: mcElegido, usarPedido }, mc, perfil.datos?.consultorios ?? null);
 
   // Horas del consultorio vigente; mientras cambian de consultorio no se muestran las anteriores.
   const consultaHoras = useDatos<Turno[]>(mcId ? `/consultorios-medico/${mcId}/disponibilidad?dias=14` : null, 'No pudimos cargar las horas.');
@@ -112,7 +105,10 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
   const aDomicilio = consultorio?.modalidad === 'domicilio';
 
   // A domicilio: las direcciones guardadas del paciente (solo con sesión) y la elegida.
+  // Si no se pudieron cargar, se dice así (no como una cuenta sin direcciones) y se ofrece reintentar.
   const [direcciones, setDirecciones] = useState<Direccion[] | null>(null);
+  const [errorDirecciones, setErrorDirecciones] = useState(false);
+  const [intentoDirecciones, setIntentoDirecciones] = useState(0);
   const [direccionElegida, setDireccionId] = useState<string | null>(null);
   useEffect(() => {
     if (!token || !aDomicilio || direcciones !== null) return;
@@ -122,15 +118,17 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
         if (vigente) setDirecciones(lista);
       },
       () => {
-        if (vigente) setDirecciones([]);
+        if (vigente) setErrorDirecciones(true);
       },
     );
     return () => {
       vigente = false;
     };
-  }, [token, aDomicilio, direcciones]);
-  const direccionId =
-    direccionElegida && direcciones?.some((d) => d.id === direccionElegida) ? direccionElegida : (direcciones?.[0]?.id ?? null);
+  }, [token, aDomicilio, direcciones, intentoDirecciones]);
+  // Sin elección, la primera dirección dentro de la zona (o la primera, si ninguna lo está).
+  const direccionId = direccionVigente(direcciones, direccionElegida, consultorio);
+  const direccion = direcciones?.find((d) => d.id === direccionId) ?? null;
+  const fueraDeZona = aDomicilio && !!direccion && !dentroDeZona(direccion, consultorio);
   /** Guarda una dirección nueva y la deja elegida. Devuelve el mensaje de error, si lo hay. */
   const agregarDireccion = async (datos: Omit<Direccion, 'id'>): Promise<string | null> => {
     if (!token) return 'Inicia sesión para guardar tu dirección.';
@@ -145,10 +143,21 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
     }
   };
 
+  // Al tocar día u hora se conserva el consultorio a la vista (ver `soltarPedido`).
+  const soltarPedido = () => {
+    const nueva = soltar({ elegido: mcElegido, usarPedido }, mcId);
+    setMcId(nueva.elegido);
+    setUsarPedido(nueva.usarPedido);
+  };
+
   const reservar = async () => {
     if (!elegido || !mcId) return;
     if (token && aDomicilio && !direccionId) {
       setError('Añade la dirección donde te atenderán.');
+      return;
+    }
+    if (token && fueraDeZona) {
+      setError('Esa dirección queda fuera de la zona de este profesional. Elige otra dirección u otro profesional.');
       return;
     }
     if (!token) {
@@ -178,7 +187,7 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
       setError(e instanceof ErrorApi ? e.message : 'No pudimos reservar. Inténtalo de nuevo.');
       if (e instanceof ErrorApi && e.codigo === 'turno_ocupado') {
         setElegido(null);
-        setUsarPedido(false);
+        soltarPedido();
         void cargarHoras();
       }
     } finally {
@@ -197,6 +206,12 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
     aDomicilio,
     direcciones,
     direccionId,
+    errorDirecciones,
+    reintentarDirecciones: () => {
+      setErrorDirecciones(false);
+      setIntentoDirecciones((n) => n + 1);
+    },
+    fueraDeZona,
     elegirDireccion: (nueva: string) => {
       setDireccionId(nueva);
       setError(null);
@@ -227,12 +242,12 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
       }
     },
     elegirDia: (k: string) => {
-      setUsarPedido(false);
+      soltarPedido();
       setDia(k);
       setElegido(null);
     },
     elegirHora: (t: Turno) => {
-      setUsarPedido(false);
+      soltarPedido();
       setElegido(t);
       setError(null);
       setClave(nuevaClave());
