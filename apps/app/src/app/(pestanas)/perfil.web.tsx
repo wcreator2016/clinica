@@ -21,6 +21,7 @@ import { useWindowDimensions } from 'react-native';
 import { pedir, type PerfilCuenta, type ResumenMedico, subirFoto } from '@/api/cliente';
 import { Aviso, Boton, Cargando } from '@/componentes/base';
 import { iniciales } from '@/componentes/directorio/portada';
+import { EstadoCuenta } from '@/componentes/web/estado-cuenta';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { configSocial } from '@/sesion/social/config';
 import { useSesion } from '@/sesion/sesion';
@@ -141,6 +142,7 @@ export default function PerfilWeb() {
       ) : (
         <>
           <CabeceraPerfil perfil={perfil} resumen={resumen} token={token} estrecho={estrecho} onFoto={(fotoUrl) => setPerfil({ ...perfil, fotoUrl })} />
+          {perfil.rol === 'medico' ? <EstadoCuenta token={token} /> : null}
           <div className="pf-columnas" style={{ gridTemplateColumns: dosColumnas ? 'minmax(0, 3fr) minmax(0, 2fr)' : '1fr' }}>
             <div className="pf-columna">
               <DatosPersonales

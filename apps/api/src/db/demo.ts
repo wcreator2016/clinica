@@ -15,6 +15,7 @@
  * Cuentas de los médicos de prueba: medico.demo1@demo.clinic … (contraseña: ejemplo-1234).
  * Cuentas de paciente, una por revisor para que nadie vea las citas ni gaste el cupo de otro:
  * paciente.demo1@demo.clinic … paciente.demo10@demo.clinic (contraseña: ejemplo-1234).
+ * Administrador (revisa los registros de profesionales en /admin): admin.demo@demo.clinic.
  */
 import argon2 from 'argon2';
 import { Client } from 'pg';
@@ -179,6 +180,8 @@ async function borrar(c: Client) {
                    and not exists (select 1 from medico_consultorio mc where mc.consultorio_id = consultorio.id)`);
   await c.query(`delete from clinica where slug like 'demo-%'`);
   const est = await c.query(`delete from establecimiento where slug like 'demo-%'`);
+  // Lo que el administrador de prueba revisó queda sin revisor, no sin borrar.
+  await c.query(`update medico set revisado_por = null where revisado_por in (select id from usuario where correo like '%${DOMINIO}')`);
   const usu = await c.query(`delete from usuario where correo like '%${DOMINIO}'`);
   return { usuarios: usu.rowCount ?? 0, establecimientos: est.rowCount ?? 0 };
 }
@@ -201,6 +204,11 @@ async function asegurarPacientes(c: Client): Promise<number> {
       nuevos++;
     }
   }
+  // Cuenta del equipo de Sanu para revisar registros de profesionales en /admin.
+  await c.query(
+    `insert into usuario (rol, nombre, correo, clave_hash) values ('admin', 'Equipo Sanu (prueba)', $1, $2) on conflict do nothing`,
+    [`admin.demo${DOMINIO}`, clave],
+  );
   return nuevos;
 }
 

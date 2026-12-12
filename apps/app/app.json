@@ -30,7 +30,13 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Sanu usa tu ubicación para marcar la dirección donde te atenderán a domicilio y mostrarte lo que tienes cerca."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -20,6 +20,7 @@ import { BotonTarjeta } from '@/componentes/boton-tarjeta';
 import { SoloMedicos } from '@/componentes/medico/cita-medico';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { Cifra, CSS_CITAS } from '@/componentes/web/citas-web';
+import { EstadoCuenta } from '@/componentes/web/estado-cuenta';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { CSS_TARJETA_MEDICO, TarjetaCitaMedicoWeb } from '@/componentes/web/tarjeta-cita-medico';
 import { CORTO_DIA, diaSemanaDe, hoyCaracas, NOMBRE_DIA, sumarDias } from '@/datos/horarios';
@@ -178,6 +179,7 @@ function PaginaAgenda({ token }: { token: string }) {
           <BotonTarjeta texto="Mis horarios" icono={CalendarClock} claro onPress={() => router.push('/horarios')} />
         </div>
       </header>
+      <EstadoCuenta token={token} />
 
       <div className="ag-barra">
         <div className="ag-fila">

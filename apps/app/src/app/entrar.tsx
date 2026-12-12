@@ -1,12 +1,12 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft, Stethoscope } from 'lucide-react-native';
 import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { FormularioAcceso } from '@/componentes/acceso';
 import { IlustracionAcceso } from '@/componentes/web/ilustracion-acceso';
 import { Cargando, Pantalla, Texto } from '@/componentes/base';
 import { destinoSeguro } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
-import { colores, espacios, radios } from '@/tema/tokens';
+import { colores, espacios, fuentes, radios } from '@/tema/tokens';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 
 const ES_WEB = Platform.OS === 'web';
@@ -92,6 +92,15 @@ export default function Entrar() {
             </Texto>
           </Pressable>
           {formulario}
+          <Pressable
+            onPress={() => router.push('/registro-profesional')}
+            accessibilityRole="link"
+            style={({ hovered }) => [estilos.profesional, hovered && { borderColor: colores.lineaFuerte }]}>
+            <Stethoscope size={20} color={colores.tinta} strokeWidth={2} />
+            <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
+              ¿Eres profesional de salud? <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>Crea tu cuenta de Sanu Pro</Texto>
+            </Texto>
+          </Pressable>
         </View>
       </ScrollView>
     </View>
@@ -115,4 +124,15 @@ const estilos = StyleSheet.create({
   marcaMovil: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: espacios.sm },
   lado: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: espacios.lg },
   volver: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44 },
+  profesional: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 56,
+    paddingHorizontal: espacios.md,
+    borderRadius: radios.lg,
+    borderWidth: 1,
+    borderColor: colores.linea,
+    backgroundColor: colores.superficie,
+  },
 });

@@ -99,6 +99,13 @@
       "when": 1797022272003,
       "tag": "0013_imagenologia",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797038665357,
+      "tag": "0014_registro_profesionales",
+      "breakpoints": true
     }
   ]
 }

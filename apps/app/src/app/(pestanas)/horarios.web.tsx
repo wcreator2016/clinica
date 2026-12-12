@@ -8,6 +8,8 @@ import { Cifra, CSS_CITAS } from '@/componentes/web/citas-web';
 import { CalendarioMedico, CSS_CALENDARIO } from '@/componentes/web/calendario-medico';
 import { conPunto } from '@/datos/mis-citas';
 import { PaginaWeb } from '@/componentes/web/marco';
+import { ConsultoriosPropios } from '@/componentes/web/consultorios-propios';
+import { EstadoCuenta } from '@/componentes/web/estado-cuenta';
 import { ZonaDomicilio } from '@/componentes/web/zona-domicilio';
 import {
   CORTO_DIA,
@@ -42,6 +44,12 @@ function PaginaHorarios({ token }: { token: string }) {
   const { consultorios, error, cargar } = datos;
   const estrecho = useWindowDimensions().width < 760;
   const [vista, setVista] = useState<'calendario' | 'plantilla'>('calendario');
+  // Al cambiar consultorios u horarios, el aviso de la cuenta vuelve a contar lo que falta.
+  const [recargaCuenta, setRecargaCuenta] = useState(0);
+  const cambio = () => {
+    void cargar();
+    setRecargaCuenta((n) => n + 1);
+  };
   return (
     <PaginaWeb ancho={1180}>
       <style>{CSS_CITAS + CSS + CSS_CALENDARIO}</style>
@@ -66,7 +74,13 @@ function PaginaHorarios({ token }: { token: string }) {
         </div>
       </header>
 
-      <ZonaDomicilio token={token} onGuardada={() => void cargar()} />
+      <EstadoCuenta
+        token={token}
+        enHorarios
+        recarga={`${recargaCuenta}-${consultorios?.reduce((n, c) => n + c.bloques.length, 0) ?? 0}`}
+      />
+      <ConsultoriosPropios token={token} onCambio={cambio} />
+      <ZonaDomicilio token={token} onGuardada={cambio} />
 
       {error && !consultorios ? (
         <Aviso
@@ -81,7 +95,7 @@ function PaginaHorarios({ token }: { token: string }) {
         <Aviso
           icono={Stethoscope}
           titulo="Aún no tienes consultorios"
-          texto="Cuando el equipo de Sanu apruebe tus consultorios, aquí podrás publicar tus horarios. Si atiendes a domicilio, configura tu zona arriba."
+          texto="Añade arriba un consultorio o tu zona a domicilio, y aquí podrás ponerles horario."
         />
       ) : (
         <section className="mc-seccion" aria-label="Horarios">

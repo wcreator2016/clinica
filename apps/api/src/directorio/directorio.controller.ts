@@ -4,8 +4,8 @@ import { Publica, Roles, Usuario } from '../auth/auth.guard';
 import type { UsuarioSesion } from '../auth/auth.service';
 import { CitasService } from '../citas/citas.service';
 import { Almacen } from '../comun/almacen';
+import { sqlHoyCaracas, sqlSuscripcionVigente } from '../comun/suscripcion';
 import { ErrorNegocio } from '../comun/errores';
-import { ZONA_HORARIA } from '../config';
 import { BaseDatos } from '../db/db.module';
 
 const esquemaBusqueda = z.object({
@@ -42,14 +42,12 @@ const esquemaEspecialidades = z.object({
 
 /**
  * Condición SQL: el profesional `m` aparece en el directorio (aprobado, de una
- * profesión ya abierta y con la suscripción vigente hoy en Caracas; 4.2).
+ * profesión ya abierta y con la suscripción, o la prueba gratis, vigente hoy en Caracas; 4.2).
  */
 const sqlMedicoVisible = (m: string) => `
   ${m}.estado = 'aprobado'
   and exists (select 1 from profesion pf where pf.id = ${m}.profesion_id and pf.activa)
-  and exists (select 1 from pago pa
-               where pa.medico_id = ${m}.usuario_id and pa.concepto = 'suscripcion' and pa.anulado_en is null
-                 and (now() at time zone '${ZONA_HORARIA}')::date between pa.periodo_desde and pa.periodo_hasta)`;
+  and ${sqlSuscripcionVigente(`${m}.usuario_id`, sqlHoyCaracas())}`;
 
 /** Columnas de una fila «médico en un consultorio» para las tarjetas. */
 const sqlColumnasTarjeta = (conUbicacion: boolean) => `

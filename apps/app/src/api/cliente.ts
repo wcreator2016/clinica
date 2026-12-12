@@ -68,9 +68,14 @@ export async function pedir<T>(
 
 /** Sube la foto de perfil ya recortada (JPEG). La API le quita los metadatos. */
 export async function subirFoto(token: string, foto: Blob): Promise<{ fotoUrl: string }> {
+  return subirJpeg('/perfil/foto', token, foto);
+}
+
+/** Envía una imagen JPEG ya preparada en el navegador (foto de perfil, documento de verificación). */
+export async function subirJpeg<T>(ruta: string, token: string, foto: Blob): Promise<T> {
   let respuesta: Response;
   try {
-    respuesta = await fetch(`${URL_API}/perfil/foto`, {
+    respuesta = await fetch(`${URL_API}${ruta}`, {
       method: 'PUT',
       headers: { 'content-type': 'image/jpeg', authorization: `Bearer ${token}` },
       body: foto,
@@ -83,6 +88,21 @@ export async function subirFoto(token: string, foto: Blob): Promise<{ fotoUrl: s
   return datos;
 }
 
+/** Descarga una imagen privada con la sesión y devuelve una dirección local para mostrarla. */
+export async function imagenPrivada(ruta: string, token: string): Promise<string> {
+  let respuesta: Response;
+  try {
+    respuesta = await fetch(`${URL_API}${ruta}`, { headers: { authorization: `Bearer ${token}` } });
+  } catch {
+    throw new ErrorApi(0, 'sin_conexion', 'No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.');
+  }
+  if (!respuesta.ok) {
+    const datos = await respuesta.json().catch(() => null);
+    throw new ErrorApi(respuesta.status, datos?.error ?? 'error', datos?.mensaje ?? 'No pudimos cargar la imagen.');
+  }
+  return URL.createObjectURL(await respuesta.blob());
+}
+
 // ---------------------------------------------------------------------------
 // Tipos de las respuestas
 // ---------------------------------------------------------------------------
@@ -90,6 +110,47 @@ export interface Usuario {
   id: string;
   rol: 'paciente' | 'medico' | 'admin';
   nombre: string;
+}
+
+export type EstadoProfesional = 'pendiente' | 'aprobado' | 'rechazado' | 'suspendido';
+
+/** Estado de la cuenta de un profesional: su revisión, su verificación y lo que le falta para recibir citas. */
+export interface CuentaProfesional {
+  estado: EstadoProfesional;
+  motivo: string | null;
+  titulo: string;
+  profesion: string;
+  cedula: string | null;
+  matricula: string | null;
+  documento: boolean;
+  revisadoEn: string | null;
+  pruebaHasta: string | null;
+  pagadoHasta: string | null;
+  visible: boolean;
+  consultorios: number;
+  bloquesHorario: number;
+}
+
+/** Profesión que se puede registrar, con los títulos entre los que se elige. */
+export interface ProfesionRegistro {
+  slug: string;
+  nombre: string;
+  area: string;
+  titulos: string[];
+}
+
+export interface ConsultorioPropio {
+  medicoConsultorioId: string;
+  nombre: string;
+  direccion: string;
+  ciudad: string | null;
+  estadoRegion: string | null;
+  lat: number;
+  lng: number;
+  precioUsd: number | null;
+  activo: boolean;
+  /** Lo comparte con otros profesionales o es sede de una clínica: el lugar no se cambia desde aquí. */
+  compartido: boolean;
 }
 
 export interface ProximaHora {

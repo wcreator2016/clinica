@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   CircleCheck,
   Clock,
+  Home,
   MapPin,
   Navigation,
   UserRoundX,
@@ -35,6 +36,7 @@ import {
   Tarjeta,
   Texto,
 } from "@/componentes/base";
+import { DireccionDomicilioNativa } from "@/componentes/medico/direccion-domicilio";
 import { Iniciales } from "@/componentes/tarjeta-medico";
 import { PaginaWeb } from "@/componentes/web/marco";
 import { useReservaMedico } from "@/datos/reserva-medico";
@@ -114,7 +116,7 @@ export default function PerfilMedicoPantalla() {
           }
           texto={
             hecha.estado === "confirmada"
-              ? `${formatoFechaHora(hecha.inicio)} con ${medico.nombre} en ${consultorio?.nombre ?? "su consultorio"}.`
+              ? `${formatoFechaHora(hecha.inicio)} con ${medico.nombre} ${r.aDomicilio ? "en tu casa" : `en ${consultorio?.nombre ?? "su consultorio"}`}.`
               : `El profesional confirmará antes del ${formatoFechaHora(hecha.venceEn as string)}. Te avisaremos en la bandeja.`
           }
           accion={
@@ -184,17 +186,24 @@ export default function PerfilMedicoPantalla() {
       ) : null}
       {ES_WEB ? (
         <Boton
-          titulo={textoBoton}
+          titulo={r.fueraDeZona ? "Elige una dirección dentro de la zona" : textoBoton}
           onPress={reservar}
           cargando={enviando}
-          desactivado={!elegido}
+          desactivado={!elegido || r.fueraDeZona}
         />
       ) : (
         <Boton
-          titulo={elegido ? textoBoton : "Reservar cita"}
+          titulo={
+            r.fueraDeZona
+              ? "Elige una dirección dentro de la zona"
+              : elegido
+                ? textoBoton
+                : "Reservar cita"
+          }
           icono={CalendarCheck2}
           onPress={elegido ? reservar : irAHoras}
           cargando={enviando}
+          desactivado={r.fueraDeZona}
           style={{ minHeight: 58, borderRadius: radios.completo }}
           etiquetaAccesible={
             elegido ? undefined : "Reservar cita: ir a los días y horas libres"
@@ -226,6 +235,25 @@ export default function PerfilMedicoPantalla() {
       onHora={r.elegirHora}
     />
   );
+  // A domicilio: dónde atenderán al paciente.
+  const pasoDireccion = r.aDomicilio ? (
+    <View style={{ gap: espacios.sm }}>
+      <Texto variante="subtitulo" accessibilityRole="header">
+        ¿Dónde te atienden?
+      </Texto>
+      <DireccionDomicilioNativa
+        conSesion={!!r.token}
+        direcciones={r.direcciones}
+        errorCarga={r.errorDirecciones}
+        onReintentar={r.reintentarDirecciones}
+        elegida={r.direccionId}
+        onElegir={r.elegirDireccion}
+        onAgregar={r.agregarDireccion}
+        zona={consultorio}
+        ciudad={consultorio?.ciudad ?? null}
+      />
+    </View>
+  ) : null;
   const campoMotivo =
     turnos && turnos.length > 0 ? (
       <Campo
@@ -271,6 +299,7 @@ export default function PerfilMedicoPantalla() {
               </Texto>
             ) : null}
             {horas}
+            {pasoDireccion}
             {campoMotivo}
             {resumen}
           </Tarjeta>
@@ -297,6 +326,7 @@ export default function PerfilMedicoPantalla() {
         </Texto>
       </View>
       {horas}
+      {pasoDireccion}
       {campoMotivo ? <Tarjeta>{campoMotivo}</Tarjeta> : null}
       {ES_WEB ? <Tarjeta>{resumen}</Tarjeta> : null}
     </Envoltura>
@@ -388,10 +418,11 @@ function ListaConsultorios({
       <Texto variante="encabezado" accessibilityRole="header">
         {consultorios.length === 1
           ? "Dónde atiende"
-          : `Dónde atiende · ${consultorios.length} consultorios`}
+          : `Dónde atiende · ${consultorios.length} opciones`}
       </Texto>
       {consultorios.map((c) => {
         const activo = c.medicoConsultorioId === elegido;
+        const casa = c.modalidad === "domicilio";
         const precio = formatoPrecio(c.precioUsd, tasa);
         return (
           <Pressable
@@ -418,7 +449,11 @@ function ListaConsultorios({
               >
                 <Texto variante="encabezado">{c.nombre}</Texto>
                 <View style={estilos.linea}>
-                  <MapPin size={14} color={colores.tenue} strokeWidth={1.9} />
+                  {casa ? (
+                    <Home size={14} color={colores.tenue} strokeWidth={1.9} />
+                  ) : (
+                    <MapPin size={14} color={colores.tenue} strokeWidth={1.9} />
+                  )}
                   <Texto
                     variante="cuerpoSm"
                     color={colores.tenue}
@@ -458,13 +493,16 @@ function ListaConsultorios({
                     : "Consultar precio"}
                 </Texto>
               </View>
-              <Boton
-                titulo="Cómo llegar"
-                icono={Navigation}
-                variante="secundario"
-                compacto
-                onPress={() => abrirRuta(c.lat, c.lng)}
-              />
+              {/* A domicilio no hay a dónde ir: es el profesional quien llega. */}
+              {!casa ? (
+                <Boton
+                  titulo="Cómo llegar"
+                  icono={Navigation}
+                  variante="secundario"
+                  compacto
+                  onPress={() => abrirRuta(c.lat, c.lng)}
+                />
+              ) : null}
             </View>
           </Pressable>
         );
@@ -508,7 +546,7 @@ function SelectorHoras(props: {
       <Aviso
         icono={CalendarX}
         titulo="Sin horas disponibles"
-        texto="No hay horas libres en este consultorio en las próximas dos semanas."
+        texto="No hay horas libres aquí en las próximas dos semanas."
       />
     );
   }

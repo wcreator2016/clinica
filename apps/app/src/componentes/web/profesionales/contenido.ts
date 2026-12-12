@@ -27,6 +27,7 @@ import {
   Users,
   Wrench,
 } from 'lucide-react-native';
+import { DIAS_PRUEBA } from '@/datos/registro-profesional';
 import type { TipoArea, TipoProfesional } from '../para-profesionales';
 
 export interface Beneficio {
@@ -126,13 +127,17 @@ export const AREAS: Record<TipoArea, AreaProfesional> = {
       },
     ],
     pasos: [
-      { icono: Send, titulo: 'Envía tu solicitud', texto: 'Con tus datos y tu especialidad. Te respondemos por correo.' },
-      { icono: ShieldCheck, titulo: 'Verificamos tu registro', texto: 'Comprobamos tu registro profesional antes de publicar tu perfil.' },
+      { icono: Send, titulo: 'Crea tu cuenta', texto: 'Con tus datos, tu número de registro y una foto de tu carnet o título.' },
+      { icono: ShieldCheck, titulo: 'Verificamos tu registro', texto: 'Lo comprobamos antes de publicar tu perfil, y te avisamos en tu bandeja.' },
       { icono: CalendarClock, titulo: 'Configura tus horarios', texto: 'Tus consultorios y los bloques de horas en que atiendes.' },
       { icono: UserRoundCheck, titulo: 'Recibe a tus pacientes', texto: 'Reservan desde la web o la app y llegan con la ruta.' },
     ],
     preguntas: [
       PRECIOS,
+      {
+        pregunta: '¿Cuánto tarda la aprobación?',
+        respuesta: `Normalmente uno o dos días hábiles. Al aprobarte, tu perfil se publica con ${DIAS_PRUEBA} días de prueba gratis.`,
+      },
       {
         pregunta: '¿Cómo se paga la suscripción?',
         respuesta: 'Por Pago Móvil, transferencia, Zelle o en efectivo, en bolívares o en dólares.',

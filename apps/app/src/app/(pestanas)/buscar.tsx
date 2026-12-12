@@ -4,7 +4,8 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { TarjetaClinica, TarjetaLugar } from '@/componentes/directorio/tarjetas';
 import { FilaMedico } from '@/componentes/tarjeta-medico';
-import { resumenDirectorio, useDirectorio, type Vista, vistas } from '@/datos/directorio';
+import type { AreaSalud } from '@/api/cliente';
+import { AREAS_BUSCADOR, resumenDirectorio, useDirectorio, type Vista, vistas } from '@/datos/directorio';
 import { useTasa } from '@/datos/tasa';
 import { colores, espacios, fuentes, radios, sombras, tipografia } from '@/tema/tokens';
 
@@ -15,11 +16,24 @@ export default function Inicio() {
   const [profesion, setProfesion] = useState<string | null>(null);
   const [especialidad, setEspecialidad] = useState<string | null>(null);
   const [aDomicilio, setADomicilio] = useState(false);
-  const d = useDirectorio(vista, { q, profesion, especialidad, ciudad: null, aDomicilio });
+  // Área (Consultas, Terapias…) en profesionales; en Diagnóstico, laboratorios o centros de imagen.
+  const [area, setArea] = useState<AreaSalud | null>(null);
+  const [diagnostico, setDiagnostico] = useState<'laboratorio' | 'imagen' | null>(null);
+  const d = useDirectorio(vista, { q, profesion, area, especialidad, ciudad: null, aDomicilio, diagnostico });
   const profesionElegida = d.profesiones.find((p) => p.slug === profesion) ?? null;
+  const profesionesVisibles = area ? d.profesiones.filter((p) => p.area === area) : d.profesiones;
   const elegirProfesion = (p: string | null) => {
     setProfesion(p);
     setEspecialidad(null);
+  };
+  const elegirArea = (a: AreaSalud | null) => {
+    setArea(a);
+    elegirProfesion(null);
+  };
+  const elegirVista = (v: Vista) => {
+    setVista(v);
+    elegirArea(null);
+    setDiagnostico(null);
   };
   const tasa = useTasa();
   const lista = vista === 'medicos' ? d.medicos : vista === 'clinicas' ? d.clinicas : d.lugares;
@@ -43,7 +57,7 @@ export default function Inicio() {
           Buscar
         </Texto>
         <Texto variante="cuerpoSm" color={colores.tenue}>
-          {resumenDirectorio(vista, lista?.length ?? null, 0, profesionElegida) ||
+          {resumenDirectorio(vista, lista?.length ?? null, 0, profesionElegida, diagnostico) ||
             'Profesionales de salud, clínicas, farmacias, laboratorios y centros de imagen'}
         </Texto>
       </View>
@@ -68,11 +82,33 @@ export default function Inicio() {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {vistas.map((v) => (
-          <Chip key={v.id} activo={v.id === vista} texto={v.titulo} onPress={() => setVista(v.id)} />
+          <Chip key={v.id} activo={v.id === vista} texto={v.titulo} onPress={() => elegirVista(v.id)} />
         ))}
       </ScrollView>
 
-      {vista === 'medicos' && d.profesiones.length > 1 ? (
+      {vista === 'medicos' ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {([null, ...(Object.keys(AREAS_BUSCADOR) as AreaSalud[])] as (AreaSalud | null)[]).map((a) => (
+            <Chip key={a ?? 'todas'} activo={area === a} texto={a ? (AREAS_BUSCADOR[a] as string) : 'Todas'} onPress={() => elegirArea(a)} />
+          ))}
+        </ScrollView>
+      ) : null}
+
+      {vista === 'laboratorios' ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {(
+            [
+              [null, 'Todos'],
+              ['laboratorio', 'Laboratorios'],
+              ['imagen', 'Rayos X y ecografía'],
+            ] as const
+          ).map(([t, texto]) => (
+            <Chip key={t ?? 'todos'} activo={diagnostico === t} texto={texto} onPress={() => setDiagnostico(t)} />
+          ))}
+        </ScrollView>
+      ) : null}
+
+      {vista === 'medicos' && profesionesVisibles.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           <Pressable
             onPress={() => setADomicilio((v) => !v)}
@@ -83,7 +119,7 @@ export default function Inicio() {
               A domicilio
             </Texto>
           </Pressable>
-          {[{ slug: null, plural: 'Todos' }, ...d.profesiones].map((p) => {
+          {[{ slug: null, plural: 'Todos' }, ...(profesionesVisibles.length > 1 ? profesionesVisibles : [])].map((p) => {
             const activo = profesion === p.slug;
             return (
               <Pressable
@@ -132,9 +168,13 @@ export default function Inicio() {
       ) : lista.length === 0 ? (
         <Aviso
           icono={Stethoscope}
-          titulo={d.busquedaAplicada || especialidad || profesion || aDomicilio ? 'Sin resultados' : 'Todavía no hay resultados aquí'}
+          titulo={
+            d.busquedaAplicada || especialidad || profesion || area || diagnostico || aDomicilio
+              ? 'Sin resultados'
+              : 'Todavía no hay resultados aquí'
+          }
           texto={
-            d.busquedaAplicada || especialidad || profesion || aDomicilio
+            d.busquedaAplicada || especialidad || profesion || area || diagnostico || aDomicilio
               ? 'Prueba con otro nombre, profesión o especialidad.'
               : 'Aquí aparecerán los perfiles aprobados del directorio.'
           }

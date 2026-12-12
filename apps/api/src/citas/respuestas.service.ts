@@ -6,7 +6,7 @@ import { BaseDatos } from '../db/db.module';
 import { ErrorNegocio, PG_EXCLUSION, codigoPg } from '../comun/errores';
 import { conIdempotencia, Resultado } from '../comun/idempotencia';
 import { crearAviso, fechaHora } from './avisos';
-import { buscarTurno, reloj } from './citas.service';
+import { buscarTurno, exigirTiempoDeTraslado, reloj } from './citas.service';
 import { liberarCaducadasQueSolapan, vencerSiCaducada } from './vencimientos';
 
 const HORA = 60 * 60 * 1000;
@@ -244,8 +244,10 @@ export class RespuestasService {
           );
         }
 
-        // Vencimiento perezoso de lo que bloquee la hora nueva.
+        // Vencimiento perezoso de lo que bloquee la hora nueva, y tiempo de traslado
+        // entre el consultorio y las visitas a domicilio (sin contar esta misma cita).
         await liberarCaducadasQueSolapan(c, medicoId, inicio, turno.ocupaHasta);
+        await exigirTiempoDeTraslado(c, turno, inicio, citaId);
         const { rows } = await c.query<{ id: string }>(
           `insert into cambio_cita (cita_id, medico_id, inicio_anterior, fin_anterior, medico_consultorio_anterior_id,
                                     inicio_propuesto, fin_propuesto, medico_consultorio_propuesto_id, motivo, vence_en,

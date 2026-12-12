@@ -254,7 +254,7 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
           <span style={{ fontFamily: fuentes.semi, fontSize: 13, color: colores.tenue }}>Vista previa · {perfil.marca}</span>
           <span className="pp-pronto">
             <span className="pp-punto" />
-            {perfil.pronto ? 'Próximamente' : 'El registro abre muy pronto'}
+            {perfil.pronto ? 'Próximamente' : perfil.id === 'medico' ? 'Registro abierto' : 'El registro abre muy pronto'}
           </span>
         </div>
         {/*

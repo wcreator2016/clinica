@@ -1,7 +1,7 @@
 /**
  * Atención a domicilio (propuesta v3, sección 5), de punta a punta contra PostgreSQL real:
  * la zona del profesional, las direcciones del paciente, la reserva solo dentro de la zona,
- * el margen de traslado tras cada visita y quién ve la dirección.
+ * el margen de traslado (tras cada visita y entre el consultorio y la casa) y quién ve la dirección.
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -228,6 +228,46 @@ describe('reservar a domicilio', () => {
       (c) => c.modalidad === 'domicilio',
     );
     expect(cita?.domicilioDireccion).toBe('Calle de prueba, casa 1');
+  });
+
+  it('deja tiempo de traslado entre el consultorio y la visita, en los dos sentidos', async () => {
+    // Esos días, además, visitas a mediodía: justo cuando acaba la mañana en el consultorio A.
+    for (const dia of [6, 7]) {
+      await entorno.pool.query(
+        `insert into horario (medico_consultorio_id, dia_semana, inicio, fin, duracion_minutos, tipo)
+         values ($1, extract(dow from $2::date), '12:00', '14:00', 60, 'automatica')`,
+        [zona, fechaCaracas(dia)],
+      );
+    }
+    const horas = async (mc: string, dia: number) => {
+      const r = await pedir('GET', `/consultorios-medico/${mc}/disponibilidad?desde=${fechaCaracas(dia)}&dias=1`, null);
+      return (r.cuerpo as { inicio: string }[]).map((t) => t.inicio);
+    };
+    const otro = await crearPaciente(entorno.pool);
+    const suya = await nuevaDireccion(otro, CENTRO.lat);
+
+    // 1) Cita en el consultorio de 11:30 a 12:00: la visita de las 12:00 no deja tiempo de llegar.
+    const enConsultorio = await reservar(entorno.url, otro, { medicoConsultorioId: medico.consultorioA, inicio: horaCaracas(6, '11:30') });
+    expect(enConsultorio.estado).toBe(201);
+    expect(await horas(zona, 6)).not.toContain(horaCaracas(6, '12:00'));
+    expect(await horas(zona, 6)).toContain(horaCaracas(6, '13:00'));
+    const sinTiempo = await reservar(entorno.url, paciente, {
+      medicoConsultorioId: zona,
+      inicio: horaCaracas(6, '12:00'),
+      direccionId: dentro,
+    } as never);
+    expect(sinTiempo.cuerpo.error).toBe('sin_tiempo_traslado');
+
+    // 2) Al revés: con la visita de las 12:00 reservada, la cita de 11:30 en el consultorio ya no cabe; la de 11:00 sí.
+    const visita = await reservar(entorno.url, otro, { medicoConsultorioId: zona, inicio: horaCaracas(7, '12:00'), direccionId: suya } as never);
+    expect(visita.estado).toBe(201);
+    expect(await horas(medico.consultorioA, 7)).not.toContain(horaCaracas(7, '11:30'));
+    expect(await horas(medico.consultorioA, 7)).toContain(horaCaracas(7, '11:00'));
+    const tarde = await reservar(entorno.url, paciente, { medicoConsultorioId: medico.consultorioA, inicio: horaCaracas(7, '11:30') });
+    expect(tarde.cuerpo.error).toBe('sin_tiempo_traslado');
+
+    // 3) Entre dos visitas basta un margen: tras la de las 12:00 (con su traslado hasta las 13:30), la de las 14:00 sigue libre.
+    expect(await horas(zona, 7)).toContain(horaCaracas(7, '14:00'));
   });
 
   it('no se puede mover una cita a domicilio a un consultorio', async () => {

@@ -90,10 +90,14 @@ export const pasos: Record<IdPaso, Respuesta> = {
   },
   profesional: {
     textos: [
-      'Tenemos una línea para cada uno: Sanu Pro (profesionales de salud), Sanu Clínica, Sanu Farma y Sanu Lab (laboratorios y centros de imagen). Sanu Traslados y Sanu Técnica llegan más adelante. El registro abre muy pronto.',
-      'Déjanos tus datos y te avisamos en cuanto abra.',
+      'Tenemos una línea para cada uno: Sanu Pro (profesionales de salud), Sanu Clínica, Sanu Farma y Sanu Lab (laboratorios y centros de imagen). Sanu Traslados y Sanu Técnica llegan más adelante.',
+      'Si eres profesional de salud, ya puedes crear tu cuenta de Sanu Pro. Para las demás líneas, déjanos tus datos y te avisamos en cuanto abran.',
     ],
-    opciones: [{ tipo: 'contacto', etiqueta: 'Dejar mis datos', motivo: 'profesional' }, volver],
+    opciones: [
+      { tipo: 'ir', etiqueta: 'Crear mi cuenta de Sanu Pro', ruta: '/registro-profesional' },
+      { tipo: 'contacto', etiqueta: 'Dejar mis datos', motivo: 'profesional' },
+      volver,
+    ],
   },
   urgencia: {
     textos: [

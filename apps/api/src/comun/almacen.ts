@@ -7,7 +7,7 @@ import { Injectable } from '@nestjs/common';
 export const NOMBRE_ARCHIVO = /^[0-9a-f-]{36}\.jpg$/;
 
 /**
- * Archivos subidos (por ahora, fotos de perfil). En desarrollo, una carpeta del disco
+ * Archivos subidos: fotos de perfil (públicas) y documentos de verificación (privados). En desarrollo, una carpeta del disco
  * (`apps/api/storage`, fuera de git); en producción se cambia por un almacén de objetos
  * sin tocar a quien lo usa.
  */
@@ -35,6 +35,31 @@ export class Almacen {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Documentos de verificación (carnet o título): van a una carpeta aparte que la ruta pública
+   * `/archivos` no alcanza, porque su nombre nunca lleva barras. Solo los lee el administrador.
+   */
+  async guardarPrivado(datos: Buffer): Promise<string> {
+    const nombre = `${randomUUID()}.jpg`;
+    await mkdir(path.join(this.carpeta, 'privado'), { recursive: true });
+    await writeFile(path.join(this.carpeta, 'privado', nombre), datos);
+    return nombre;
+  }
+
+  async leerPrivado(nombre: string): Promise<Buffer | null> {
+    if (!NOMBRE_ARCHIVO.test(nombre)) return null;
+    try {
+      return await readFile(path.join(this.carpeta, 'privado', nombre));
+    } catch {
+      return null;
+    }
+  }
+
+  async borrarPrivado(nombre: string): Promise<void> {
+    if (!NOMBRE_ARCHIVO.test(nombre)) return;
+    await rm(path.join(this.carpeta, 'privado', nombre), { force: true });
   }
 
   async borrar(nombre: string): Promise<void> {

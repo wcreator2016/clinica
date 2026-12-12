@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Post, Req } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
-import { AuthService, esquemaFacebook, esquemaGoogle, esquemaInicio, esquemaRegistro } from './auth.service';
+import { AuthService, esquemaFacebook, esquemaGoogle, esquemaInicio, esquemaRegistro, esquemaRegistroProfesional } from './auth.service';
 import { VerificadorProveedores } from './proveedores';
 import type { UsuarioSesion } from './auth.service';
 import { Publica, tokenDe, Usuario } from './auth.guard';
@@ -17,6 +17,13 @@ export class AuthController {
   @Post('registro')
   registrar(@Body() cuerpo: unknown) {
     return this.auth.registrarPaciente(esquemaRegistro.parse(cuerpo));
+  }
+
+  /** Crea una cuenta de profesional pendiente de aprobación y devuelve la sesión. */
+  @Publica()
+  @Post('registro-profesional')
+  registrarProfesional(@Body() cuerpo: unknown) {
+    return this.auth.registrarProfesional(esquemaRegistroProfesional.parse(cuerpo));
   }
 
   @Publica()

@@ -8,11 +8,24 @@ interface ContextoSesion {
   usuario: Usuario | null;
   iniciar: (correo: string, clave: string) => Promise<void>;
   registrar: (datos: { nombre: string; correo: string; clave: string; telefono?: string; cedula?: string }) => Promise<void>;
+  /** Alta de profesional (Sanu Pro): la cuenta queda pendiente de revisión, pero ya con sesión. */
+  registrarProfesional: (datos: DatosRegistroProfesional) => Promise<void>;
   /** Google: `id_token`; Facebook: token de acceso. Crea la cuenta si es la primera vez. */
   accesoExterno: (proveedor: 'google' | 'facebook', token: string) => Promise<void>;
   cerrar: () => Promise<void>;
   /** Tras editar el perfil: que el nombre nuevo se vea en toda la app sin volver a entrar. */
   actualizarUsuario: (cambios: Partial<Pick<Usuario, 'nombre'>>) => void;
+}
+
+export interface DatosRegistroProfesional {
+  nombre: string;
+  correo: string;
+  telefono: string;
+  clave: string;
+  cedula: string;
+  profesion: string;
+  titulo: string;
+  matricula: string;
 }
 
 const Contexto = createContext<ContextoSesion | null>(null);
@@ -68,6 +81,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
       iniciar: async (correo, clave) =>
         guardar(await pedir('/auth/sesion', { metodo: 'POST', cuerpo: { correo, clave } })),
       registrar: async (datos) => guardar(await pedir('/auth/registro', { metodo: 'POST', cuerpo: datos })),
+      registrarProfesional: async (datos) => guardar(await pedir('/auth/registro-profesional', { metodo: 'POST', cuerpo: datos })),
       accesoExterno: async (proveedor, tokenProveedor) =>
         guardar(
           await pedir(`/auth/${proveedor}`, {

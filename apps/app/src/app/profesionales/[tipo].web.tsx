@@ -1,5 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, ChevronRight, MessageCircle, Search } from 'lucide-react-native';
+import { ArrowLeft, ChevronRight, MessageCircle, Search, UserPlus } from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { abrirAsistente } from '@/componentes/web/asistente/asistente';
@@ -110,10 +110,17 @@ export default function PaginaProfesional() {
               {area.entradilla}
             </p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <button type="button" className="ap-boton ap-primario" onClick={() => abrirAsistente('profesional')}>
-                <MessageCircle size={18} color={colores.sobreTinta} strokeWidth={2.2} />
-                {area.pronto ? 'Reservar mi lugar' : 'Quiero publicar mi ficha'}
-              </button>
+              {tipo === 'medico' ? (
+                <button type="button" className="ap-boton ap-primario" onClick={() => router.push('/registro-profesional')}>
+                  <UserPlus size={18} color={colores.sobreTinta} strokeWidth={2.2} />
+                  Crear mi cuenta
+                </button>
+              ) : (
+                <button type="button" className="ap-boton ap-primario" onClick={() => abrirAsistente('profesional')}>
+                  <MessageCircle size={18} color={colores.sobreTinta} strokeWidth={2.2} />
+                  {area.pronto ? 'Reservar mi lugar' : 'Quiero publicar mi ficha'}
+                </button>
+              )}
               {!area.pronto ? (
                 <button type="button" className="ap-boton ap-secundario" onClick={() => router.push('/buscar')}>
                   <Search size={18} color={colores.tinta} strokeWidth={2.2} />

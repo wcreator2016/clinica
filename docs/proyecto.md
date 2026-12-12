@@ -197,7 +197,7 @@ Inventario funcional: qué pantallas hay, qué contienen y sus estados. Aún **s
 
 | Pantalla | Contenido | Estados |
 |---|---|---|
-| Registro de médico | Datos, especialidades, número de colegiatura o registro **[PENDIENTE: qué documento se verifica]**, consultorios | Al terminar: «Pendiente de aprobación» |
+| Registro de médico | Datos, profesión y título, cédula, número de registro (MPPS o colegio) y **foto del carnet o del título** (almacén privado, solo la ve el administrador); después, consultorios con chincheta y horarios | Al terminar: «Pendiente de aprobación»; al aprobar, 30 días de prueba gratis |
 | En revisión | Explica que su perfil no es visible hasta que se apruebe | Rechazado, con motivo |
 | Agenda | Vista del día y de la semana, filtrable por consultorio; cada cita con paciente, hora y estado | Día libre; cargando |
 | Solicitudes | Citas pendientes (de horas flexibles), con su plazo: **aceptar**, **proponer otra hora** o **declinar** (pasa a rechazada) | Vacío: «No hay solicitudes pendientes»; plazo terminado al responder |

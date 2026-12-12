@@ -6,6 +6,7 @@ import {
   CalendarRange,
   LocateFixed,
   MessagesSquare,
+  ShieldCheck,
   Stethoscope,
   UserRound,
 } from 'lucide-react-native';
@@ -19,17 +20,19 @@ import { Texto } from '../base';
 import { BarraLateral, type Destino } from './barra-lateral';
 import { BotonCta, BotonEntrar, CSS_BOTONES_MENU } from './menu-portada';
 
-const todos: (Destino & { solo?: 'medico' | 'noMedico' })[] = [
+/** `solo`: para quién es cada destino. «paciente» incluye a quien aún no ha entrado. */
+const todos: (Destino & { solo?: 'medico' | 'paciente' | 'admin' })[] = [
   {
     ruta: '/buscar',
     etiqueta: 'Directorio',
     icono: Stethoscope,
     activoSi: (p) => p.startsWith('/buscar') || p.startsWith('/medico') || p.startsWith('/clinica') || p.startsWith('/lugar'),
   },
-  { ruta: '/mapa', etiqueta: 'Cerca de mí', icono: LocateFixed, activoSi: (p) => p.startsWith('/mapa'), solo: 'noMedico' },
+  { ruta: '/mapa', etiqueta: 'Cerca de mí', icono: LocateFixed, activoSi: (p) => p.startsWith('/mapa'), solo: 'paciente' },
   { ruta: '/agenda', etiqueta: 'Agenda', icono: CalendarRange, activoSi: (p) => p.startsWith('/agenda'), solo: 'medico' },
-  { ruta: '/citas', etiqueta: 'Mis citas', icono: CalendarDays, activoSi: (p) => p.startsWith('/citas'), solo: 'noMedico' },
+  { ruta: '/citas', etiqueta: 'Mis citas', icono: CalendarDays, activoSi: (p) => p.startsWith('/citas'), solo: 'paciente' },
   { ruta: '/horarios', etiqueta: 'Horarios', icono: CalendarClock, activoSi: (p) => p.startsWith('/horarios'), solo: 'medico' },
+  { ruta: '/admin', etiqueta: 'Revisión', icono: ShieldCheck, activoSi: (p) => p.startsWith('/admin'), solo: 'admin' },
   { ruta: '/avisos', etiqueta: 'Bandeja', icono: MessagesSquare, activoSi: (p) => p.startsWith('/avisos') },
   { ruta: '/perfil', etiqueta: 'Perfil', icono: UserRound, activoSi: (p) => p.startsWith('/perfil') },
 ];
@@ -53,7 +56,7 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
   const esMedico = usuario?.rol === 'medico';
   const sinLeer = useNoLeidos(token);
   const destinos: Destino[] = todos
-    .filter((d) => !d.solo || (d.solo === 'medico') === esMedico)
+    .filter((d) => !d.solo || d.solo === (esMedico ? 'medico' : usuario?.rol === 'admin' ? 'admin' : 'paciente'))
     .map((d) => (d.ruta === '/avisos' ? { ...d, insignia: sinLeer.mensajes + sinLeer.avisos } : d));
   const entrar = () => router.push({ pathname: '/entrar', params: { volver: rutaActual(ruta) } });
   const { width } = useWindowDimensions();
@@ -116,7 +119,7 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacios.sm }}>
               <style>{CSS_BOTONES_MENU}</style>
               {!token ? <BotonEntrar onClick={entrar} /> : null}
-              {esMedico ? null : <BotonCta texto="Reservar cita" icono={CalendarPlus} onClick={() => router.push('/buscar')} />}
+              {esMedico || usuario?.rol === 'admin' ? null : <BotonCta texto="Reservar cita" icono={CalendarPlus} onClick={() => router.push('/buscar')} />}
             </View>
           </View>
         </View>

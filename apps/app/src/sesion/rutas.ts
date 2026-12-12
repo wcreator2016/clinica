@@ -1,5 +1,5 @@
 /** Sin el marco del sistema: la presentación, el acceso, los planes y las páginas para profesionales. */
-export const RUTAS_SIN_MARCO = ['/', '/entrar', '/planes'];
+export const RUTAS_SIN_MARCO = ['/', '/entrar', '/planes', '/registro-profesional'];
 
 export const esRutaSinMarco = (ruta: string) => RUTAS_SIN_MARCO.includes(ruta) || ruta.startsWith('/profesionales/');
 
@@ -8,17 +8,18 @@ export const esRutaSinMarco = (ruta: string) => RUTAS_SIN_MARCO.includes(ruta) |
  * la cuenta se pide al reservar, y después se vuelve a la misma hora.
  */
 // '/solicitudes' solo lleva a la Agenda, pero espera a la sesión como ella.
-const RUTAS_CON_SESION = ['/citas', '/agenda', '/solicitudes', '/avisos', '/perfil'];
+const RUTAS_CON_SESION = ['/citas', '/agenda', '/solicitudes', '/avisos', '/perfil', '/admin'];
 
 export const requiereSesion = (ruta: string) => RUTAS_CON_SESION.some((r) => ruta === r || ruta.startsWith(`${r}/`));
 
 /** Las secciones propias de cada rol: un médico no tiene «Mis citas», un paciente no tiene Agenda. */
 const SOLO_PACIENTE = ['/citas'];
 const SOLO_MEDICO = ['/agenda', '/horarios', '/solicitudes'];
+const SOLO_ADMIN = ['/admin'];
 const enAlguna = (ruta: string, lista: string[]) => lista.some((r) => ruta === r || ruta.startsWith(`${r}/`));
 
-/** Inicio de cada rol: el médico, su Agenda; los demás, el directorio. */
-export const inicioDe = (rol: string | undefined) => (rol === 'medico' ? '/agenda' : '/buscar');
+/** Inicio de cada rol: el médico, su Agenda; el equipo de Sanu, su panel; los demás, el directorio. */
+export const inicioDe = (rol: string | undefined) => (rol === 'medico' ? '/agenda' : rol === 'admin' ? '/admin' : '/buscar');
 
 /**
  * Destino tras entrar: solo rutas internas de la app (nunca otra web, ni la presentación o el acceso).
@@ -30,7 +31,11 @@ export function destinoSeguro(volver: string | string[] | undefined, rol?: strin
     return inicioDe(rol);
   }
   const ruta = v.split('?')[0];
-  if ((rol === 'medico' && enAlguna(ruta, SOLO_PACIENTE)) || (rol && rol !== 'medico' && enAlguna(ruta, SOLO_MEDICO))) {
+  if (
+    (rol === 'medico' && enAlguna(ruta, SOLO_PACIENTE)) ||
+    (rol && rol !== 'medico' && enAlguna(ruta, SOLO_MEDICO)) ||
+    (rol && rol !== 'admin' && enAlguna(ruta, SOLO_ADMIN))
+  ) {
     return inicioDe(rol);
   }
   return v;

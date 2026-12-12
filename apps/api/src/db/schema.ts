@@ -237,6 +237,17 @@ export const medico = pgTable('medico', {
   formacion: jsonb().notNull().default(sql`'[]'::jsonb`),
   /** Año en que empezó a ejercer: de ahí salen los años de experiencia. */
   ejerceDesde: smallint(),
+  /**
+   * Foto del carnet o del título con que se verifica el registro (nombre en el almacén privado:
+   * nunca se sirve en público, solo al administrador).
+   */
+  documento: text(),
+  /** Motivo del último rechazo o suspensión, para que el profesional sepa qué corregir. */
+  motivoEstado: text(),
+  revisadoEn: timestamp({ withTimezone: true }),
+  revisadoPor: uuid().references(() => usuario.id),
+  /** Prueba gratis que se da al aprobarlo: hasta ese día aparece en el directorio sin haber pagado. */
+  pruebaHasta: date(),
   creadoEn: ahora(),
 });
 

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { BaseDatos } from '../db/db.module';
 import { ErrorNegocio, PG_UNICO, codigoPg } from '../comun/errores';
 import type { PerfilExterno } from './proveedores';
+import { titulosDe } from '../registro/titulos';
 
 /** «19.083.945» → «V-19083945»; «e 1234567» → «E-1234567». Sin letra se asume venezolano (V). */
 export function normalizarCedula(valor: string): string {
@@ -30,6 +31,23 @@ export const esquemaRegistro = z.object({
     .pipe(z.string().regex(/^[VE]-\d{5,9}$/, 'Escribe la cédula con 5 a 9 números, por ejemplo V-12345678.'))
     .optional(),
   fechaNacimiento: z.iso.date().optional(),
+});
+
+/** Alta de un profesional de salud (Sanu Pro): sus datos y con qué se verifica su registro. */
+export const esquemaRegistroProfesional = esquemaRegistro.extend({
+  telefono: z
+    .string()
+    .trim()
+    .regex(/^\+?[0-9 ()-]{7,20}$/, 'Escribe un teléfono válido.'),
+  cedula: z
+    .string()
+    .trim()
+    .transform(normalizarCedula)
+    .pipe(z.string().regex(/^[VE]-\d{5,9}$/, 'Escribe la cédula con 5 a 9 números, por ejemplo V-12345678.')),
+  profesion: z.string().regex(/^[a-z-]{1,40}$/, 'Elige tu profesión.'),
+  titulo: z.string().trim().min(2).max(60),
+  /** Número de registro del MPPS o de colegiatura. */
+  matricula: z.string().trim().min(3, 'Escribe tu número de registro (MPPS o colegio).').max(40),
 });
 
 export const esquemaGoogle = z.object({ idToken: z.string().min(20).max(8000) });
@@ -73,6 +91,48 @@ export class AuthService {
         );
         const token = await this.crearSesion(c, id);
         return { token, usuario: { id, rol: 'paciente' as const, nombre: datos.nombre } };
+      });
+    } catch (error) {
+      if (codigoPg(error) === PG_UNICO) {
+        throw new ErrorNegocio('correo_en_uso', 'Ya existe una cuenta con ese correo.', HttpStatus.CONFLICT);
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Alta de un profesional: la cuenta queda **pendiente** hasta que el equipo de Sanu revise su
+   * registro. Ya puede entrar, subir la foto de su documento y preparar consultorios y horarios,
+   * pero no aparece en el directorio ni recibe citas hasta que lo aprueben.
+   */
+  async registrarProfesional(datos: z.infer<typeof esquemaRegistroProfesional>) {
+    const titulos = titulosDe(datos.profesion);
+    if (!titulos.includes(datos.titulo)) {
+      throw new ErrorNegocio('profesion_no_disponible', 'Elige una profesión y un título de la lista.', HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+    const { rows: profesion } = await this.base.pool.query<{ id: string }>(
+      `select id from profesion where slug = $1 and activa`,
+      [datos.profesion],
+    );
+    if (!profesion[0]) {
+      throw new ErrorNegocio('profesion_no_disponible', 'Esa profesión aún no está abierta en Sanu.', HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+    const claveHash = await argon2.hash(datos.clave, { type: argon2.argon2id });
+    try {
+      return await this.base.transaccion(async (c) => {
+        const { rows } = await c.query<{ id: string }>(
+          `insert into usuario (rol, nombre, correo, telefono, clave_hash)
+           values ('medico', $1, $2, $3, $4) returning id`,
+          [datos.nombre, datos.correo.toLowerCase(), datos.telefono, claveHash],
+        );
+        const id = rows[0].id;
+        await c.query(
+          `insert into medico (usuario_id, estado, profesion, profesion_id, cedula, matricula)
+           values ($1, 'pendiente', $2, $3, $4, $5)`,
+          [id, datos.titulo, profesion[0].id, datos.cedula, datos.matricula],
+        );
+        const token = await this.crearSesion(c, id);
+        return { token, usuario: { id, rol: 'medico' as const, nombre: datos.nombre } };
       });
     } catch (error) {
       if (codigoPg(error) === PG_UNICO) {

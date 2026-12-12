@@ -7,6 +7,7 @@ import { ErrorNegocio, PG_EXCLUSION, codigoPg } from '../comun/errores';
 import { conIdempotencia, Resultado } from '../comun/idempotencia';
 import { crearAviso, fechaHora } from './avisos';
 import { liberarCaducadasQueSolapan } from './vencimientos';
+import { sqlHoyCaracas, sqlSuscripcionVigente } from '../comun/suscripcion';
 
 const HORA = 60 * 60 * 1000;
 /** Máximo de citas activas por paciente (decisión 2 de la sección 10). */
@@ -52,6 +53,73 @@ const sqlCitaVigente = (ci: string, ahora: string) => `
 
 /** Condición SQL: la hora apartada por la propuesta `cx` sigue vigente en el instante `$ahora`. */
 const sqlApartadoVigente = (cx: string, ahora: string) => `(${cx}.estado = 'pendiente' and ${cx}.vence_en > ${ahora})`;
+
+/**
+ * Condición SQL: un turno del médico choca con el tiempo de traslado de otra cita suya vigente.
+ * - Una visita a domicilio necesita `margen` minutos libres antes, para llegar desde el consultorio
+ *   o desde lo que el médico tenga bloqueado. Si lo anterior es otra visita, esa ya ocupa su margen.
+ * - Una cita en consultorio no puede terminar a menos del margen de una visita a domicilio ya
+ *   reservada: hace falta ese tiempo para llegar a la casa.
+ * El margen después de una visita ya va en su propia ocupación de la agenda.
+ */
+export const sqlChocaTraslado = (p: {
+  medico: string;
+  inicio: string;
+  fin: string;
+  modalidad: string;
+  margen: string;
+  ahora: string;
+  /** Una cita que no cuenta (la que se está cambiando). */
+  excluirCita?: string;
+}) => `exists (
+  select 1 from ocupacion_agenda o
+    left join cita ci on ci.id = o.cita_id
+    left join cambio_cita cx on cx.id = o.cambio_id
+    left join medico_consultorio omc on omc.id = coalesce(cx.medico_consultorio_propuesto_id, ci.medico_consultorio_id)
+    left join consultorio oco on oco.id = omc.consultorio_id
+   where o.medico_id = ${p.medico}
+     ${p.excluirCita ? `and (${p.excluirCita} is null or coalesce(o.cita_id, cx.cita_id) is distinct from ${p.excluirCita})` : ''}
+     and (o.bloqueo_id is not null
+          or (o.cita_id is not null and ${sqlCitaVigente('ci', p.ahora)})
+          or (o.cambio_id is not null and ${sqlApartadoVigente('cx', p.ahora)}))
+     and ((${p.modalidad} = 'domicilio' and oco.modalidad is distinct from 'domicilio'
+           and o.intervalo && tstzrange(${p.inicio} - make_interval(mins => ${p.margen}), ${p.inicio}, '[)'))
+       or (${p.modalidad} = 'consultorio' and oco.modalidad = 'domicilio'
+           and lower(o.intervalo) >= ${p.fin} and lower(o.intervalo) < ${p.fin} + make_interval(mins => omc.margen_minutos))))`;
+
+/**
+ * Comprueba, ya dentro de la transacción, que el turno deja tiempo de traslado (ver `sqlChocaTraslado`).
+ * Bloquea antes al médico: dos reservas suyas a la vez se comprueban una detrás de otra, porque esta
+ * regla no la puede vigilar la restricción de la agenda.
+ */
+export async function exigirTiempoDeTraslado(
+  c: PoolClient,
+  turno: { medicoId: string; fin: Date; modalidad: 'consultorio' | 'domicilio'; margenMinutos: number },
+  inicio: Date,
+  excluirCita: string | null = null,
+) {
+  await c.query(`select 1 from medico where usuario_id = $1 for update`, [turno.medicoId]);
+  const { rows } = await c.query<{ choca: boolean }>(
+    `select ${sqlChocaTraslado({
+      medico: '$1',
+      inicio: '$2::timestamptz',
+      fin: '$3::timestamptz',
+      modalidad: '$4::text',
+      margen: '$5::int',
+      ahora: 'clock_timestamp()',
+      excluirCita: '$6::uuid',
+    })} as choca`,
+    [turno.medicoId, inicio, turno.fin, turno.modalidad, turno.margenMinutos, excluirCita],
+  );
+  if (rows[0].choca) {
+    throw new ErrorNegocio(
+      'sin_tiempo_traslado',
+      turno.modalidad === 'domicilio'
+        ? 'A esa hora no da tiempo de llegar a la casa desde la cita anterior. Elige otra hora, por favor.'
+        : 'A esa hora no da tiempo de llegar a la visita a domicilio siguiente. Elige otra hora, por favor.',
+    );
+  }
+}
 
 /**
  * Horas flexibles (las confirma el médico, que puede aceptarlas, declinarlas o proponer otra hora).
@@ -125,8 +193,10 @@ export class CitasService {
           );
         }
 
-        // 5. Vencimiento perezoso de lo que bloquea este intervalo (10.1).
+        // 5. Vencimiento perezoso de lo que bloquea este intervalo (10.1), y tiempo de traslado
+        //    entre el consultorio y las visitas a domicilio.
         await liberarCaducadasQueSolapan(c, turno.medicoId, inicio, turno.ocupaHasta);
+        await exigirTiempoDeTraslado(c, turno, inicio);
 
         // 6. Crear la cita y ocupar la agenda. La restricción de exclusión decide quién gana.
         //    A domicilio, la ocupación incluye el margen de traslado tras la visita.
@@ -376,20 +446,19 @@ export class CitasService {
        ),
        bloques as (
          select mc.id as mc_id, d.dia, h.inicio as h_inicio, h.fin as h_fin, h.duracion_minutos, h.tipo, mc.medico_id,
-                mc.margen_minutos
+                mc.margen_minutos, co.modalidad::text as modalidad
            from params p
            cross join lateral (select (p.desde + g)::date as dia from generate_series(0, p.dias - 1) g) d
            join medico_consultorio mc on mc.id = any($1::uuid[]) and mc.activo
+           join consultorio co on co.id = mc.consultorio_id
            join medico m on m.usuario_id = mc.medico_id and m.estado = 'aprobado'
            cross join lateral ${sqlBloquesDelDia('mc', 'd.dia')} h
           where true
-            and ($5::boolean or exists (select 1 from pago pa
-                         where pa.medico_id = mc.medico_id and pa.concepto = 'suscripcion' and pa.anulado_en is null
-                           and (p.ahora at time zone '${ZONA_HORARIA}')::date between pa.periodo_desde and pa.periodo_hasta))
+            and ($5::boolean or ${sqlSuscripcionVigente('mc.medico_id', sqlHoyCaracas('p.ahora'))})
        ),
        turnos as (
          select b.mc_id, ((b.dia + b.h_inicio + make_interval(mins => n * b.duracion_minutos)) at time zone '${ZONA_HORARIA}') as inicio,
-                b.duracion_minutos, b.tipo, b.medico_id, b.margen_minutos
+                b.duracion_minutos, b.tipo, b.medico_id, b.margen_minutos, b.modalidad
            from bloques b
            cross join lateral generate_series(
              0, floor(extract(epoch from (b.h_fin - b.h_inicio)) / 60 / b.duracion_minutos)::int - 1) n
@@ -409,6 +478,14 @@ export class CitasService {
                    and (o.bloqueo_id is not null
                         or (o.cita_id is not null and ${sqlCitaVigente('ci', 'p.ahora')})
                         or (o.cambio_id is not null and ${sqlApartadoVigente('cx', 'p.ahora')})))
+          and not ${sqlChocaTraslado({
+            medico: 't.medico_id',
+            inicio: 't.inicio',
+            fin: 't.inicio + make_interval(mins => t.duracion_minutos)',
+            modalidad: 't.modalidad',
+            margen: 't.margen_minutos',
+            ahora: 'p.ahora',
+          })}
         order by ${soloPrimera ? 't.mc_id, ' : ''}t.inicio`,
       [ids, desde, dias, flexiblesActivas(), paraPropuesta],
     );
@@ -463,11 +540,12 @@ export async function buscarTurno(c: PoolClient, medicoConsultorioId: string, in
     ocupa_hasta: Date;
     nombre_medico: string;
     modalidad: 'consultorio' | 'domicilio';
+    margen_minutos: number;
   }>(
     `with pedido as (select $2::timestamptz as t, ($2::timestamptz at time zone '${ZONA_HORARIA}') as local)
      select mc.medico_id, h.tipo, p.t + make_interval(mins => h.duracion_minutos) as fin,
             p.t + make_interval(mins => h.duracion_minutos + mc.margen_minutos) as ocupa_hasta,
-            u.nombre as nombre_medico, co.modalidad
+            u.nombre as nombre_medico, co.modalidad, mc.margen_minutos
        from pedido p
        join medico_consultorio mc on mc.id = $1 and mc.activo
        join consultorio co on co.id = mc.consultorio_id
@@ -477,9 +555,7 @@ export async function buscarTurno(c: PoolClient, medicoConsultorioId: string, in
       where p.local::time >= h.inicio
         and (p.local::time - h.inicio) + make_interval(mins => h.duracion_minutos) <= (h.fin - h.inicio)
         and (extract(epoch from (p.local::time - h.inicio))::bigint % (h.duracion_minutos * 60)) = 0
-        and (not $3::boolean or exists (select 1 from pago pa
-                     where pa.medico_id = mc.medico_id and pa.concepto = 'suscripcion' and pa.anulado_en is null
-                       and (now() at time zone '${ZONA_HORARIA}')::date between pa.periodo_desde and pa.periodo_hasta))
+        and (not $3::boolean or ${sqlSuscripcionVigente('mc.medico_id', sqlHoyCaracas())})
       limit 1`,
     [medicoConsultorioId, inicio, exigirSuscripcion],
   );
@@ -499,6 +575,7 @@ export async function buscarTurno(c: PoolClient, medicoConsultorioId: string, in
     ocupaHasta: turno.ocupa_hasta,
     nombreMedico: turno.nombre_medico,
     modalidad: turno.modalidad,
+    margenMinutos: turno.margen_minutos,
   };
 }
 
