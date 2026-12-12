@@ -62,6 +62,10 @@ export const CSS_PAGINA = `
 .ap-ruta-enlace:hover { color: ${colores.tinta}; }
 .ap-ruta-separador { margin: 0 2px; }
 .ap-ruta-actual { gap: 8px; font-family: ${fuentes.semi}; color: ${colores.tinta}; }
+.ap-pronto {
+  margin-left: 2px; padding: 3px 9px; border-radius: 999px; background: ${colores.superficie2};
+  font-family: ${fuentes.semi}; font-size: 12px; color: ${colores.tinta2};
+}
 .ap-ruta-volver:focus-visible, .ap-ruta-enlace:focus-visible, .ap-boton:focus-visible {
   outline: 3px solid ${colores.aguaTexto}; outline-offset: 2px;
 }

@@ -1,4 +1,5 @@
 import {
+  Ambulance,
   Bell,
   BookUser,
   Building2,
@@ -8,6 +9,8 @@ import {
   Clock,
   DollarSign,
   FlaskConical,
+  Gauge,
+  History,
   Hospital,
   type LucideIcon,
   LockKeyhole,
@@ -22,8 +25,9 @@ import {
   Stethoscope,
   UserRoundCheck,
   Users,
+  Wrench,
 } from 'lucide-react-native';
-import type { TipoProfesional } from '../para-profesionales';
+import type { TipoArea, TipoProfesional } from '../para-profesionales';
 
 export interface Beneficio {
   icono: LucideIcon;
@@ -43,11 +47,15 @@ export interface Pregunta {
 }
 
 export interface AreaProfesional {
-  tipo: TipoProfesional;
+  tipo: TipoArea;
+  /** Aún no abre: la página la presenta y recoge interesados, sin planes ni directorio. */
+  pronto?: boolean;
   icono: LucideIcon;
   /** Lavado de la portada (índice de `lavados`). */
   lavado: number;
-  /** «Médicos», «Clínicas»…: para la miga de pan y los enlaces entre áreas. */
+  /** Nombre de la línea de Sanu para esta área: «Sanu Pro», «Sanu Farma»… */
+  marca: string;
+  /** «Profesionales de salud», «Clínicas»…: para frases como «planes para clínicas». */
   nombre: string;
   etiqueta: string;
   titular: string;
@@ -72,11 +80,12 @@ const PRECIOS: Pregunta = {
     'Los precios se publicarán en la página de planes.',
 };
 
-export const AREAS: Record<TipoProfesional, AreaProfesional> = {
+export const AREAS: Record<TipoArea, AreaProfesional> = {
   medico: {
     tipo: 'medico',
     icono: Stethoscope,
     lavado: 0,
+    marca: 'Sanu Pro',
     nombre: 'Profesionales de salud',
     etiqueta: 'Médicos, terapeutas y enfermería',
     titular: 'Tu consulta, ordenada y a la vista de tus pacientes.',
@@ -145,7 +154,7 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
       {
         pregunta: '¿Sirve si soy fisioterapeuta, terapeuta ocupacional o enfermero?',
         respuesta:
-          'Sí. Publicas tu perfil con tu profesión y tus servicios, con la misma agenda y las mismas reservas. Por ahora, las citas son en tu consultorio.',
+          'Sí. Publicas tu perfil con tu profesión y tus servicios, con la misma agenda y las mismas reservas, en tu consultorio, a domicilio o en ambos.',
       },
     ],
     campo: { etiqueta: 'Profesión y especialidad', ejemplo: 'Por ejemplo: Fisioterapia deportiva o Pediatría' },
@@ -155,6 +164,7 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
     tipo: 'clinica',
     icono: Hospital,
     lavado: 3,
+    marca: 'Sanu Clínica',
     nombre: 'Clínicas',
     etiqueta: 'Para clínicas',
     titular: 'Todas tus sedes y tus médicos en un mismo lugar.',
@@ -223,6 +233,7 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
     tipo: 'farmacia',
     icono: Pill,
     lavado: 1,
+    marca: 'Sanu Farma',
     nombre: 'Farmacias',
     etiqueta: 'Para farmacias',
     titular: 'Que te encuentren cuando más te necesitan.',
@@ -290,6 +301,7 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
     tipo: 'laboratorio',
     icono: FlaskConical,
     lavado: 2,
+    marca: 'Sanu Lab',
     nombre: 'Laboratorios e imagen',
     etiqueta: 'Laboratorios, rayos X y ecografía',
     titular: 'Tu centro, a un toque de quien lo busca.',
@@ -352,9 +364,159 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
     ],
     campo: { etiqueta: 'Nombre del laboratorio', ejemplo: 'Por ejemplo: Laboratorio Clínico El Samán' },
   },
+  traslados: {
+    tipo: 'traslados',
+    pronto: true,
+    icono: Ambulance,
+    lavado: 4,
+    marca: 'Sanu Traslados',
+    nombre: 'Traslados',
+    etiqueta: 'Ambulancias y paramédicos',
+    titular: 'Cada traslado, con quien está más cerca.',
+    destacado: 'con quien está más cerca.',
+    entradilla:
+      'Recibe las solicitudes de traslado de pacientes y clínicas de tu zona, envía tu presupuesto y coordina la recogida. Como paramédico independiente o como empresa con varias unidades.',
+    resumen: 'Las solicitudes de tu zona, tus presupuestos y tus unidades en un solo lugar.',
+    beneficios: [
+      {
+        icono: MapPinned,
+        titulo: 'Solicitudes de tu zona',
+        texto: 'Te llegan los traslados que salen del área que cubres, con el origen, el destino, el día y el tipo de traslado.',
+      },
+      {
+        icono: DollarSign,
+        titulo: 'Tu presupuesto, tu precio',
+        texto: 'Respondes con tu precio en dólares y en bolívares a la tasa del BCV. Quien pide el traslado compara y confirma.',
+      },
+      {
+        icono: CalendarClock,
+        titulo: 'Traslados programados',
+        texto: 'Altas, consultas, diálisis, estudios y traslados entre clínicas. Las emergencias siguen yendo a los servicios de emergencia.',
+      },
+      {
+        icono: Navigation,
+        titulo: 'Recogida sin vueltas',
+        texto: 'La dirección de recogida con su punto de referencia, la ruta en tu app de mapas y el contacto directo con quien te espera.',
+      },
+      {
+        icono: Users,
+        titulo: 'Independiente o empresa',
+        texto: 'Si trabajas por tu cuenta, publicas tu perfil; si tienes varias unidades, repartes los traslados entre tu equipo.',
+      },
+      {
+        icono: ShieldCheck,
+        titulo: 'Perfil verificado',
+        texto: 'Comprobamos tus credenciales y los papeles de tus unidades antes de publicarte: quien te contrata sabe con quién trata.',
+      },
+    ],
+    pasos: [
+      { icono: Send, titulo: 'Reserva tu lugar', texto: 'Déjanos tus datos y tu zona. Te avisamos antes que a nadie cuando abra.' },
+      { icono: ShieldCheck, titulo: 'Verificamos tu servicio', texto: 'Tus credenciales como paramédico y los papeles de cada unidad.' },
+      { icono: MapPinned, titulo: 'Define tu zona', texto: 'Desde dónde sales y hasta dónde llegas.' },
+      { icono: Ambulance, titulo: 'Recibe solicitudes', texto: 'Envía tu presupuesto y coordina cada traslado.' },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Cuándo abre Sanu Traslados?',
+        respuesta: 'Llega en una próxima etapa. Si nos dejas tus datos ahora, te avisamos primero y te ayudamos a preparar tu perfil.',
+      },
+      {
+        pregunta: '¿Sirve para emergencias?',
+        respuesta:
+          'No. Sanu Traslados es para traslados programados o no urgentes. Ante una emergencia hay que llamar a los servicios de emergencia.',
+      },
+      {
+        pregunta: '¿Puedo usarlo si trabajo por mi cuenta?',
+        respuesta: 'Sí. Está pensado tanto para paramédicos independientes como para empresas con varias unidades.',
+      },
+      {
+        pregunta: '¿Cuánto cuesta?',
+        respuesta: 'Publicaremos los precios antes de abrir el registro.',
+      },
+    ],
+    campo: { etiqueta: 'Nombre del servicio o de la empresa', ejemplo: 'Por ejemplo: Traslados Médicos El Ávila' },
+  },
+
+  tecnica: {
+    tipo: 'tecnica',
+    pronto: true,
+    icono: Wrench,
+    lavado: 3,
+    marca: 'Sanu Técnica',
+    nombre: 'Ingeniería biomédica',
+    etiqueta: 'Mantenimiento de equipos médicos',
+    titular: 'Que ningún equipo se quede parado.',
+    destacado: 'se quede parado.',
+    entradilla:
+      'Clínicas, consultorios y laboratorios piden mantenimiento, reparación o calibración de sus equipos. Tú ves las solicitudes de tu especialidad y tu zona, envías tu presupuesto y llevas el historial de cada equipo.',
+    resumen: 'Solicitudes de servicio, presupuestos y el historial de cada equipo.',
+    beneficios: [
+      {
+        icono: ClipboardList,
+        titulo: 'Solicitudes de tu especialidad',
+        texto: 'Rayos X, ecógrafos, monitores, autoclaves, equipos de laboratorio u odontología: recibes solo lo que sabes atender.',
+      },
+      {
+        icono: DollarSign,
+        titulo: 'Presupuestos claros',
+        texto: 'Envías tu precio y el tiempo estimado, en dólares y en bolívares. La clínica compara y confirma.',
+      },
+      {
+        icono: CalendarRange,
+        titulo: 'Mantenimiento preventivo',
+        texto: 'Programa las visitas periódicas de cada equipo y te avisamos antes de que toquen.',
+      },
+      {
+        icono: History,
+        titulo: 'Historial de cada equipo',
+        texto: 'Cada servicio queda registrado: qué se hizo, qué piezas se cambiaron y cuándo toca el siguiente.',
+      },
+      {
+        icono: Gauge,
+        titulo: 'Calibraciones con constancia',
+        texto: 'Registra cada calibración con su fecha y su resultado, para que la clínica la tenga a mano.',
+      },
+      {
+        icono: Building2,
+        titulo: 'Independiente o empresa',
+        texto: 'Trabaja por tu cuenta o con tu equipo técnico, con tu perfil verificado ante las clínicas de Sanu.',
+      },
+    ],
+    pasos: [
+      { icono: Send, titulo: 'Reserva tu lugar', texto: 'Déjanos tus datos y tu especialidad. Te avisamos antes que a nadie cuando abra.' },
+      { icono: ShieldCheck, titulo: 'Verificamos tu perfil', texto: 'Tu título o tus certificaciones y los equipos que atiendes.' },
+      { icono: MapPinned, titulo: 'Elige tu zona', texto: 'Dónde trabajas y qué tipos de equipos cubres.' },
+      { icono: Wrench, titulo: 'Atiende solicitudes', texto: 'Envía tu presupuesto y registra cada servicio.' },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Cuándo abre Sanu Técnica?',
+        respuesta: 'Llega en una próxima etapa. Si nos dejas tus datos ahora, te avisamos primero y te ayudamos a preparar tu perfil.',
+      },
+      {
+        pregunta: '¿Qué tipo de equipos?',
+        respuesta:
+          'Equipos de imagen, monitoreo, esterilización, laboratorio, odontología y rehabilitación, entre otros. Tú eliges en cuáles trabajas.',
+      },
+      {
+        pregunta: '¿Quién publica las solicitudes?',
+        respuesta: 'Las clínicas, consultorios, laboratorios y centros de imagen que ya están en Sanu, y otros que se sumen.',
+      },
+      {
+        pregunta: '¿Cuánto cuesta?',
+        respuesta: 'Publicaremos los precios antes de abrir el registro.',
+      },
+    ],
+    campo: { etiqueta: 'Nombre o empresa', ejemplo: 'Por ejemplo: Servicios Biomédicos del Centro' },
+  },
 };
 
+/** Las áreas con planes y precios (la página de planes). */
 export const ORDEN_AREAS: TipoProfesional[] = ['medico', 'clinica', 'farmacia', 'laboratorio'];
+/** Todas las áreas con página propia, también las que aún no abren. */
+export const ORDEN_TODAS: TipoArea[] = [...ORDEN_AREAS, 'traslados', 'tecnica'];
 
 export const esTipoProfesional = (t: unknown): t is TipoProfesional =>
   typeof t === 'string' && (ORDEN_AREAS as string[]).includes(t);
+
+export const esTipoArea = (t: unknown): t is TipoArea => typeof t === 'string' && (ORDEN_TODAS as string[]).includes(t);

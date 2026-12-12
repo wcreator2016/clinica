@@ -20,13 +20,19 @@ import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } f
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
 import { colores, fuentes, lavados } from '@/tema/tokens';
 
+/** Las áreas que ya tienen registro y planes. */
 export type TipoProfesional = 'medico' | 'clinica' | 'farmacia' | 'laboratorio';
+/** Todas las áreas con página propia, también las que llegan más adelante. */
+export type TipoArea = TipoProfesional | 'traslados' | 'tecnica';
 
 type Perfil = {
-  /** Los que aún no existen (`pronto`) no tienen página propia ni registro. */
-  id: TipoProfesional | 'traslados' | 'biomedica';
+  /** Los que aún no abren (`pronto`) tienen su página, pero no registro ni planes. */
+  id: TipoArea;
   icono: LucideIcon;
-  titulo: string;
+  /** Nombre de la línea de Sanu: «Sanu Pro», «Sanu Farma»… */
+  marca: string;
+  /** A quién va dirigida, en primera persona: «Soy farmacia». */
+  quien: string;
   texto: string;
   lavado: number;
   Vista: () => React.ReactElement;
@@ -37,7 +43,8 @@ const perfiles: Perfil[] = [
   {
     id: 'medico',
     icono: Stethoscope,
-    titulo: 'Soy profesional de salud',
+    marca: 'Sanu Pro',
+    quien: 'Soy profesional de salud',
     texto: 'Médicos, terapeutas, enfermeros y técnicos radiólogos: tu agenda, en consultorio o a domicilio.',
     lavado: 0,
     Vista: VistaMedico,
@@ -45,7 +52,8 @@ const perfiles: Perfil[] = [
   {
     id: 'clinica',
     icono: Hospital,
-    titulo: 'Soy clínica',
+    marca: 'Sanu Clínica',
+    quien: 'Soy clínica o centro médico',
     texto: 'Tus sedes, tus médicos y tus servicios en el directorio.',
     lavado: 3,
     Vista: VistaClinica,
@@ -53,7 +61,8 @@ const perfiles: Perfil[] = [
   {
     id: 'farmacia',
     icono: Pill,
-    titulo: 'Soy farmacia',
+    marca: 'Sanu Farma',
+    quien: 'Soy farmacia',
     texto: 'Tu dirección, tu horario y la ruta para que te encuentren.',
     lavado: 1,
     Vista: VistaFarmacia,
@@ -61,7 +70,8 @@ const perfiles: Perfil[] = [
   {
     id: 'laboratorio',
     icono: FlaskConical,
-    titulo: 'Soy laboratorio o centro de imagen',
+    marca: 'Sanu Lab',
+    quien: 'Soy laboratorio o centro de imagen',
     texto: 'Tu ficha con horario, contacto y cómo llegar.',
     lavado: 2,
     Vista: VistaLaboratorio,
@@ -69,16 +79,18 @@ const perfiles: Perfil[] = [
   {
     id: 'traslados',
     icono: Ambulance,
-    titulo: 'Soy ambulancia o paramédico',
+    marca: 'Sanu Traslados',
+    quien: 'Soy ambulancia o paramédico',
     texto: 'Recibe solicitudes de traslado y envía tu presupuesto, como independiente o empresa.',
     lavado: 4,
     Vista: VistaTraslados,
     pronto: true,
   },
   {
-    id: 'biomedica',
+    id: 'tecnica',
     icono: Wrench,
-    titulo: 'Soy ingeniero biomédico',
+    marca: 'Sanu Técnica',
+    quien: 'Soy ingeniero biomédico',
     texto: 'Ofrece mantenimiento y reparación de equipos a clínicas y consultorios.',
     lavado: 3,
     Vista: VistaBiomedica,
@@ -199,9 +211,10 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
               </span>
               <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
                 <span style={{ fontFamily: fuentes.semi, fontSize: estrecho ? 15 : 17, lineHeight: 1.2, color: colores.sobreTinta }}>
-                  {p.titulo}
+                  {p.marca}
                   {p.pronto ? <span className="pp-etiqueta-pronto">Próximamente</span> : null}
                 </span>
+                <span className="pp-quien">{p.quien}</span>
                 {dosColumnas ? (
                   <span className="pp-texto" style={{ fontFamily: fuentes.media, fontSize: 14, lineHeight: 1.45 }}>
                     {p.texto}
@@ -238,7 +251,7 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
           boxShadow: '0 30px 60px -30px rgba(0,0,0,0.55)',
         }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <span style={{ fontFamily: fuentes.semi, fontSize: 13, color: colores.tenue }}>Vista previa · {perfil.titulo}</span>
+          <span style={{ fontFamily: fuentes.semi, fontSize: 13, color: colores.tenue }}>Vista previa · {perfil.marca}</span>
           <span className="pp-pronto">
             <span className="pp-punto" />
             {perfil.pronto ? 'Próximamente' : 'El registro abre muy pronto'}
@@ -282,26 +295,22 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
           })}
         </div>
         {/* Se monta de nuevo al cambiar de perfil: entra con un pequeño salto en el color de su área. */}
-        {perfil.pronto ? (
-          <p className="pp-nota-pronto">Llega en una próxima etapa de Sanu. Mientras tanto, puedes escribirnos para reservar tu lugar.</p>
-        ) : (
-          <button
-            key={perfil.id}
-            type="button"
-            className="pp-mas"
-            style={{ '--pp-tono': colorDe(perfil.lavado).tono, '--pp-vivo': colorDe(perfil.lavado).vivo } as CSSProperties}
-            onClick={() => router.push({ pathname: '/profesionales/[tipo]', params: { tipo: perfil.id } })}>
-            <span className="pp-mas-brillo" aria-hidden />
-            <span className="pp-mas-icono" aria-hidden>
-              <perfil.icono size={16} color={colores.tinta} strokeWidth={2.4} />
-            </span>
-            Conocer más · {perfil.titulo}
-            <span className="pp-mas-flecha" aria-hidden>
-              <ArrowRight className="pp-mas-flecha-1" size={16} color={colores.tinta} strokeWidth={2.6} />
-              <ArrowRight className="pp-mas-flecha-2" size={16} color={colores.tinta} strokeWidth={2.6} />
-            </span>
-          </button>
-        )}
+        <button
+          key={perfil.id}
+          type="button"
+          className="pp-mas"
+          style={{ '--pp-tono': colorDe(perfil.lavado).tono, '--pp-vivo': colorDe(perfil.lavado).vivo } as CSSProperties}
+          onClick={() => router.push({ pathname: '/profesionales/[tipo]', params: { tipo: perfil.id } })}>
+          <span className="pp-mas-brillo" aria-hidden />
+          <span className="pp-mas-icono" aria-hidden>
+            <perfil.icono size={16} color={colores.tinta} strokeWidth={2.4} />
+          </span>
+          Conocer más · {perfil.marca}
+          <span className="pp-mas-flecha" aria-hidden>
+            <ArrowRight className="pp-mas-flecha-1" size={16} color={colores.tinta} strokeWidth={2.6} />
+            <ArrowRight className="pp-mas-flecha-2" size={16} color={colores.tinta} strokeWidth={2.6} />
+          </span>
+        </button>
       </div>
     </div>
   );
@@ -574,7 +583,7 @@ const CSS_PRO = `
   display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; vertical-align: 2px;
   background: rgba(255, 255, 255, 0.14); color: ${colores.sobreTintaSuave}; font-family: ${fuentes.semi}; font-size: 11px;
 }
-.pp-nota-pronto { margin: 0; font-family: ${fuentes.media}; font-size: 14px; line-height: 1.5; color: ${colores.tenue}; }
+.pp-quien { font-family: ${fuentes.semi}; font-size: 12.5px; line-height: 1.3; color: ${colores.sobreTintaSuave}; }
 .pp-pestana {
   position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: 14px; text-align: left;
   padding: 16px 18px; margin: 0; border-radius: 20px; cursor: pointer; font: inherit;

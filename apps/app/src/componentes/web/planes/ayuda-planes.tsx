@@ -69,7 +69,7 @@ export function AyudaPlanes({ area, estrecho }: { area: TipoProfesional; estrech
             type="button"
             className="ay-boton ay-secundario"
             onClick={() => router.push({ pathname: '/profesionales/[tipo]', params: { tipo: area } })}>
-            Ver la página de {AREAS[area].nombre.toLowerCase()}
+            Ver la página de {AREAS[area].marca}
             <ArrowRight size={17} color={colores.sobreTinta} strokeWidth={2.3} />
           </button>
         </div>

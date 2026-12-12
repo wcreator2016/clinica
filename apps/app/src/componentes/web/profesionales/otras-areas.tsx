@@ -1,18 +1,18 @@
 import { router } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
 import type { CSSProperties } from 'react';
-import type { TipoProfesional } from '@/componentes/web/para-profesionales';
+import type { TipoArea } from '@/componentes/web/para-profesionales';
 import { colores, fuentes } from '@/tema/tokens';
 import { colorDe, useAlEntrar } from './al-entrar';
-import { AREAS, ORDEN_AREAS } from './contenido';
+import { AREAS, ORDEN_TODAS } from './contenido';
 
 /**
  * Enlaces a las demás áreas (solo web), cada una con su color. Entran una tras otra al llegar a la
  * sección; al pasar el ratón la tarjeta se eleva y se tiñe de su pastel, el icono gira y la flecha
  * avanza dentro de un círculo de su color. Con movimiento reducido todo aparece quieto.
  */
-export function OtrasAreas({ actual, columnas }: { actual: TipoProfesional; columnas: number }) {
-  const otras = ORDEN_AREAS.filter((t) => t !== actual);
+export function OtrasAreas({ actual, columnas }: { actual: TipoArea; columnas: number }) {
+  const otras = ORDEN_TODAS.filter((t) => t !== actual);
   const { ref, reducido, visible, retraso } = useAlEntrar<HTMLDivElement>(90 * otras.length + 800);
 
   return (
@@ -36,8 +36,11 @@ export function OtrasAreas({ actual, columnas }: { actual: TipoProfesional; colu
               <Icono size={22} color={tono} strokeWidth={2.1} />
             </span>
             <span className="oa-textos">
-              <span className="oa-etiqueta">{area.etiqueta}</span>
-              <span className="oa-nombre">{area.nombre}</span>
+              <span className="oa-etiqueta">
+                {area.etiqueta}
+                {area.pronto ? ' · Próximamente' : ''}
+              </span>
+              <span className="oa-nombre">{area.marca}</span>
               <span className="oa-resumen">{area.resumen}</span>
             </span>
             <span className="oa-flecha" aria-hidden>

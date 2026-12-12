@@ -48,7 +48,7 @@ export function SelectorArea({
             style={{ color: activa ? c.tono : colores.tinta2 }}
             onClick={() => onCambiar(t)}>
             {!estrecho ? <Icono size={17} color={activa ? c.tono : colores.tenue} strokeWidth={2.3} /> : null}
-            {area.nombre}
+            {area.marca}
           </button>
         );
       })}
@@ -194,7 +194,7 @@ export function Comparativa({ actual, estrecho }: { actual: TipoProfesional; est
                     {!estrecho ? (
                       <span className="pl-tabla-area">
                         <IconoArea size={18} color={tono} strokeWidth={2.3} />
-                        {AREAS[t].nombre}
+                        {AREAS[t].marca}
                       </span>
                     ) : (
                       <span className="pl-oculto">Qué incluye</span>

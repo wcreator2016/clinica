@@ -90,7 +90,7 @@ export const pasos: Record<IdPaso, Respuesta> = {
   },
   profesional: {
     textos: [
-      'Si eres médico, o tienes una clínica, farmacia o laboratorio, puedes publicar tu ficha en el directorio. El registro abre muy pronto.',
+      'Tenemos una línea para cada uno: Sanu Pro (profesionales de salud), Sanu Clínica, Sanu Farma y Sanu Lab (laboratorios y centros de imagen). Sanu Traslados y Sanu Técnica llegan más adelante. El registro abre muy pronto.',
       'Déjanos tus datos y te avisamos en cuanto abra.',
     ],
     opciones: [{ tipo: 'contacto', etiqueta: 'Dejar mis datos', motivo: 'profesional' }, volver],

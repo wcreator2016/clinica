@@ -5,9 +5,9 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { abrirAsistente } from '@/componentes/web/asistente/asistente';
 import { MenuPortada, type SeccionPortada } from '@/componentes/web/menu-portada';
 import { CSS_PAGINA, Encabezado, PiePagina } from '@/componentes/web/pagina-interna';
-import type { TipoProfesional } from '@/componentes/web/para-profesionales';
+import type { TipoArea } from '@/componentes/web/para-profesionales';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
-import { AREAS, esTipoProfesional } from '@/componentes/web/profesionales/contenido';
+import { AREAS, esTipoArea } from '@/componentes/web/profesionales/contenido';
 import { GrillaBeneficios } from '@/componentes/web/profesionales/beneficios';
 import { LineaPasos } from '@/componentes/web/profesionales/linea-pasos';
 import { OtrasAreas } from '@/componentes/web/profesionales/otras-areas';
@@ -16,20 +16,25 @@ import { EscenaClinica } from '@/componentes/web/profesionales/escena-clinica';
 import { EscenaFarmacia } from '@/componentes/web/profesionales/escena-farmacia';
 import { EscenaLaboratorio } from '@/componentes/web/profesionales/escena-laboratorio';
 import { EscenaMedico } from '@/componentes/web/profesionales/escena-medico';
+import { EscenaTecnica } from '@/componentes/web/profesionales/escena-tecnica';
+import { EscenaTraslados } from '@/componentes/web/profesionales/escena-traslados';
 import { TitularMascara } from '@/componentes/web/profesionales/titular-mascara';
 import { useSesion } from '@/sesion/sesion';
 import { colores } from '@/tema/tokens';
 
 /** La escena animada de la portada de cada área. */
-const ESCENAS: Record<TipoProfesional, (p: { estrecho: boolean }) => ReactNode> = {
+const ESCENAS: Record<TipoArea, (p: { estrecho: boolean }) => ReactNode> = {
   medico: EscenaMedico,
   clinica: EscenaClinica,
   farmacia: EscenaFarmacia,
   laboratorio: EscenaLaboratorio,
+  traslados: EscenaTraslados,
+  tecnica: EscenaTecnica,
 };
 
 /**
- * Página de cada área profesional (solo web): médicos, clínicas, farmacias y laboratorios.
+ * Página de cada área profesional (solo web): Sanu Pro, Clínica, Farma y Lab, y también Sanu Traslados
+ * y Sanu Técnica, que aún no abren (`pronto`): esas se presentan y recogen interesados, sin directorio.
  * Amplía lo que la portada resume; los precios van aparte, en la página de planes.
  */
 export default function PaginaProfesional() {
@@ -38,7 +43,7 @@ export default function PaginaProfesional() {
   const { token } = useSesion();
   const [desplazado, setDesplazado] = useState(false);
 
-  if (!esTipoProfesional(tipo)) return <Redirect href="/" />;
+  if (!esTipoArea(tipo)) return <Redirect href="/" />;
   const area = AREAS[tipo];
   const Icono = area.icono;
   const Escena = ESCENAS[tipo];
@@ -89,7 +94,8 @@ export default function PaginaProfesional() {
               <span className="ap-icono-mini" style={{ background: colorDe(area.lavado).fondo }}>
                 <Icono size={15} color={colorDe(area.lavado).tono} strokeWidth={2.3} />
               </span>
-              {area.nombre}
+              {area.marca}
+              {area.pronto ? <span className="ap-pronto">Próximamente</span> : null}
             </li>
           </ol>
         </nav>
@@ -106,12 +112,14 @@ export default function PaginaProfesional() {
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
               <button type="button" className="ap-boton ap-primario" onClick={() => abrirAsistente('profesional')}>
                 <MessageCircle size={18} color={colores.sobreTinta} strokeWidth={2.2} />
-                Quiero publicar mi ficha
+                {area.pronto ? 'Reservar mi lugar' : 'Quiero publicar mi ficha'}
               </button>
-              <button type="button" className="ap-boton ap-secundario" onClick={() => router.push('/buscar')}>
-                <Search size={18} color={colores.tinta} strokeWidth={2.2} />
-                Ver el directorio
-              </button>
+              {!area.pronto ? (
+                <button type="button" className="ap-boton ap-secundario" onClick={() => router.push('/buscar')}>
+                  <Search size={18} color={colores.tinta} strokeWidth={2.2} />
+                  Ver el directorio
+                </button>
+              ) : null}
             </div>
           </div>
           <div style={{ marginTop: estrecho ? 40 : 72 }}>
@@ -130,7 +138,16 @@ export default function PaginaProfesional() {
           className="ap-columna ap-seccion ap-oscuro"
           aria-labelledby="ap-pasos"
           style={{ padding: estrecho ? 24 : 48 }}>
-          <Encabezado id="ap-pasos" oscuro titulo="Cómo empezar" texto="Cuatro pasos, y te acompañamos en cada uno." />
+          <Encabezado
+            id="ap-pasos"
+            oscuro
+            titulo="Cómo empezar"
+            texto={
+              area.pronto
+                ? 'Reserva tu lugar hoy; el resto llega cuando abra, y te acompañamos en cada paso.'
+                : 'Cuatro pasos, y te acompañamos en cada uno.'
+            }
+          />
           <LineaPasos pasos={area.pasos} columnas={width >= 1024 ? 4 : width >= 640 ? 2 : 1} />
         </section>
 
