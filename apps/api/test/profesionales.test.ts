@@ -253,3 +253,61 @@ describe('consultorios del profesional', () => {
     expect((await pedir('POST', '/medico/consultorios', pro.token, { ...lugar, lat: 40.4, lng: -3.7 })).estado).toBe(400);
   });
 });
+
+describe('pagos de la suscripción', () => {
+  const visible = async (token: string) => (await pedir('GET', '/medico/cuenta', token)).cuerpo.visible as boolean;
+
+  it('registra pagos sin solapes, los anula con motivo y avisa al profesional', async () => {
+    const pro = await registrar();
+    await subirDocumento(pro.token);
+    await pedir('POST', `/admin/profesionales/${pro.id}/aprobar`, tokenAdmin);
+    // Se acaba la prueba: deja de aparecer.
+    await entorno.pool.query(`update medico set prueba_hasta = current_date - 40 where usuario_id = $1`, [pro.id]);
+    expect(await visible(pro.token)).toBe(false);
+
+    // Sale en «por vencer», también ya vencido.
+    const vencen = await pedir('GET', '/admin/suscripciones?dias=7', tokenAdmin);
+    expect((vencen.cuerpo as { id: string }[]).some((p) => p.id === pro.id)).toBe(true);
+
+    const pago = {
+      monto: 15,
+      moneda: 'USD',
+      metodo: 'pago_movil',
+      referencia: '0102-123456',
+      fechaPago: fechaCaracas(0),
+      periodoDesde: fechaCaracas(0),
+      periodoHasta: fechaCaracas(30),
+    };
+    const r = await pedir('POST', `/admin/profesionales/${pro.id}/pagos`, tokenAdmin, pago);
+    expect(r.estado).toBe(201);
+    expect(r.cuerpo[0]).toMatchObject({ monto: 15, moneda: 'USD', metodo: 'pago_movil', anulado: false, registradoPor: 'Equipo de prueba' });
+    expect(await visible(pro.token)).toBe(true);
+    const cuenta = await pedir('GET', '/medico/cuenta', pro.token);
+    expect(cuenta.cuerpo.pagadoHasta).toBe(fechaCaracas(30));
+    const { rows } = await entorno.pool.query<{ titulo: string }>(`select titulo from aviso where usuario_id = $1 and tipo = 'suscripcion'`, [pro.id]);
+    expect(rows[0].titulo).toBe('Recibimos tu pago');
+
+    // Ya no vence en los próximos 7 días.
+    const despues = await pedir('GET', '/admin/suscripciones?dias=7', tokenAdmin);
+    expect((despues.cuerpo as { id: string }[]).some((p) => p.id === pro.id)).toBe(false);
+
+    // Un período que se cruza no entra; uno pegado, sí.
+    const cruzado = await pedir('POST', `/admin/profesionales/${pro.id}/pagos`, tokenAdmin, { ...pago, periodoDesde: fechaCaracas(20), periodoHasta: fechaCaracas(50) });
+    expect(cruzado.cuerpo.error).toBe('periodo_solapado');
+    const alReves = await pedir('POST', `/admin/profesionales/${pro.id}/pagos`, tokenAdmin, { ...pago, periodoDesde: fechaCaracas(40), periodoHasta: fechaCaracas(35) });
+    expect(alReves.estado).toBe(400);
+
+    // Anular pide motivo, lo deja registrado y vuelve a ocultarlo.
+    const id = r.cuerpo[0].id as string;
+    expect((await pedir('POST', `/admin/pagos/${id}/anular`, tokenAdmin, { motivo: '' })).estado).toBe(400);
+    const anulado = await pedir('POST', `/admin/pagos/${id}/anular`, tokenAdmin, { motivo: 'Referencia duplicada' });
+    expect(anulado.cuerpo[0]).toMatchObject({ anulado: true, motivoAnulacion: 'Referencia duplicada' });
+    expect((await pedir('POST', `/admin/pagos/${id}/anular`, tokenAdmin, { motivo: 'Otra vez anulado' })).estado).toBe(404);
+    expect(await visible(pro.token)).toBe(false);
+    // Anulado, su período queda libre para el pago correcto.
+    expect((await pedir('POST', `/admin/profesionales/${pro.id}/pagos`, tokenAdmin, pago)).estado).toBe(201);
+
+    // Solo el administrador.
+    expect((await pedir('GET', `/admin/profesionales/${pro.id}/pagos`, pro.token)).estado).toBe(403);
+  });
+});

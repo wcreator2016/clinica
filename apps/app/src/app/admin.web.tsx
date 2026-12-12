@@ -4,6 +4,7 @@ import { useWindowDimensions } from 'react-native';
 import { type EstadoProfesional, ErrorApi, imagenPrivada, pedir } from '@/api/cliente';
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
+import { Suscripcion } from '@/componentes/web/admin-pagos';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { DIAS_PRUEBA, fechaCorta } from '@/datos/registro-profesional';
 import { useSesion } from '@/sesion/sesion';
@@ -25,6 +26,9 @@ interface FilaProfesional {
   revisadoEn: string | null;
   pruebaHasta: string | null;
   consultorios: number;
+  pagadoHasta: string | null;
+  /** Último día con suscripción pagada o de prueba. */
+  cubiertoHasta: string | null;
 }
 
 interface DetalleProfesional extends FilaProfesional {
@@ -36,12 +40,33 @@ interface Lista {
   totales: Record<EstadoProfesional, number>;
 }
 
-const PESTANAS: { estado: EstadoProfesional; texto: string }[] = [
+/** Las pestañas: un estado de registro, o «por vencer» (aprobados cuya suscripción se acaba). */
+type Pestana = EstadoProfesional | 'vencen';
+
+/** Días hacia delante en que se considera que una suscripción «vence pronto». */
+const DIAS_AVISO = 14;
+
+const PESTANAS: { estado: Pestana; texto: string }[] = [
   { estado: 'pendiente', texto: 'Por revisar' },
   { estado: 'aprobado', texto: 'Aprobados' },
   { estado: 'rechazado', texto: 'Rechazados' },
   { estado: 'suspendido', texto: 'Suspendidos' },
+  { estado: 'vencen', texto: 'Por vencer' },
 ];
+
+/** La lista de una pestaña. «Por vencer» no trae totales: se conservan los de la última carga. */
+async function traerLista(p: Pestana, token: string): Promise<{ profesionales: FilaProfesional[]; totales?: Lista['totales'] }> {
+  if (p === 'vencen') return { profesionales: await pedir<FilaProfesional[]>(`/admin/suscripciones?dias=${DIAS_AVISO}`, { token }) };
+  return pedir<Lista>(`/admin/profesionales?estado=${p}`, { token });
+}
+
+const hoyCaracas = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(new Date());
+
+/** «Vence el 3 de enero», «Venció el 2 de diciembre» o «Sin suscripción». */
+function textoVencimiento(cubiertoHasta: string | null): string {
+  if (!cubiertoHasta) return 'Sin suscripción';
+  return `${cubiertoHasta < hoyCaracas() ? 'Venció' : 'Vence'} el ${fechaCorta(cubiertoHasta)}`;
+}
 
 const fecha = new Intl.DateTimeFormat('es-VE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Caracas' });
 
@@ -76,16 +101,18 @@ function SoloAdmin({ children }: { children: ReactNode }) {
 function PanelRevision({ token }: { token: string }) {
   const { width } = useWindowDimensions();
   const ancho = width >= 1100;
-  const [estado, setEstado] = useState<EstadoProfesional>('pendiente');
-  const [lista, setLista] = useState<Lista | null>(null);
+  const [estado, setEstado] = useState<Pestana>('pendiente');
+  const [lista, setLista] = useState<FilaProfesional[] | null>(null);
+  const [totales, setTotales] = useState<Lista['totales'] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [elegido, setElegido] = useState<string | null>(null);
 
   const cargar = useCallback(
-    async (e: EstadoProfesional) => {
+    async (e: Pestana) => {
       try {
-        const r = await pedir<Lista>(`/admin/profesionales?estado=${e}`, { token });
-        setLista(r);
+        const r = await traerLista(e, token);
+        setLista(r.profesionales);
+        if (r.totales) setTotales(r.totales);
         setError(null);
       } catch (err) {
         setError(err instanceof ErrorApi ? err.message : 'No pudimos cargar los registros.');
@@ -96,10 +123,11 @@ function PanelRevision({ token }: { token: string }) {
 
   useEffect(() => {
     let vigente = true;
-    pedir<Lista>(`/admin/profesionales?estado=${estado}`, { token }).then(
+    traerLista(estado, token).then(
       (r) => {
         if (!vigente) return;
-        setLista(r);
+        setLista(r.profesionales);
+        if (r.totales) setTotales(r.totales);
         setError(null);
       },
       (err: unknown) => {
@@ -111,7 +139,7 @@ function PanelRevision({ token }: { token: string }) {
     };
   }, [estado, token]);
 
-  const cambiarPestana = (e: EstadoProfesional) => {
+  const cambiarPestana = (e: Pestana) => {
     setEstado(e);
     setLista(null);
     setElegido(null);
@@ -136,7 +164,11 @@ function PanelRevision({ token }: { token: string }) {
         {PESTANAS.map((p) => (
           <button key={p.estado} type="button" role="tab" aria-selected={estado === p.estado} className="ad-pestana" onClick={() => cambiarPestana(p.estado)}>
             {p.texto}
-            {lista ? <span className="ad-cuenta">{lista.totales[p.estado]}</span> : null}
+            {p.estado === 'vencen' ? (
+              estado === 'vencen' && lista ? <span className="ad-cuenta">{lista.length}</span> : null
+            ) : totales ? (
+              <span className="ad-cuenta">{totales[p.estado]}</span>
+            ) : null}
           </button>
         ))}
       </div>
@@ -150,18 +182,36 @@ function PanelRevision({ token }: { token: string }) {
         />
       ) : !lista ? (
         <Cargando />
-      ) : lista.profesionales.length === 0 ? (
-        <Aviso icono={Inbox} titulo="Nada por aquí" texto={estado === 'pendiente' ? 'No hay registros esperando revisión.' : 'No hay profesionales en este estado.'} />
+      ) : lista.length === 0 ? (
+        <Aviso
+          icono={Inbox}
+          titulo="Nada por aquí"
+          texto={
+            estado === 'pendiente'
+              ? 'No hay registros esperando revisión.'
+              : estado === 'vencen'
+                ? `Ninguna suscripción vence en los próximos ${DIAS_AVISO} días.`
+                : 'No hay profesionales en este estado.'
+          }
+        />
       ) : (
         <div className="ad-cuerpo" style={{ gridTemplateColumns: ancho ? 'minmax(0, 2fr) minmax(0, 3fr)' : '1fr' }}>
           <ul className="ad-lista" aria-label="Profesionales">
-            {lista.profesionales.map((p) => (
+            {lista.map((p) => (
               <li key={p.id}>
                 <button type="button" className="ad-fila" aria-current={elegido === p.id} onClick={() => setElegido(p.id)}>
                   <span className="ad-fila-nombre">{p.nombre}</span>
                   <span className="ad-fila-datos">
-                    {p.titulo} · registrado el {fecha.format(new Date(p.registradoEn))}
+                    {p.titulo} ·{' '}
+                    {estado === 'vencen' || estado === 'aprobado'
+                      ? textoVencimiento(p.cubiertoHasta)
+                      : `registrado el ${fecha.format(new Date(p.registradoEn))}`}
                   </span>
+                  {estado === 'vencen' ? (
+                    <span className="ad-fila-datos">
+                      {p.telefono ?? 'Sin teléfono'} · {p.correo}
+                    </span>
+                  ) : null}
                   <span className="ad-fila-sellos">
                     <span className={p.documento ? 'ad-sello ad-sello-si' : 'ad-sello'}>{p.documento ? 'Con documento' : 'Sin documento'}</span>
                     <span className={p.consultorios > 0 ? 'ad-sello ad-sello-si' : 'ad-sello'}>
@@ -179,6 +229,7 @@ function PanelRevision({ token }: { token: string }) {
                       setElegido(null);
                       void cargar(estado);
                     }}
+                    onRefrescar={() => void cargar(estado)}
                   />
                 ) : null}
               </li>
@@ -195,6 +246,7 @@ function PanelRevision({ token }: { token: string }) {
                   setElegido(null);
                   void cargar(estado);
                 }}
+                onRefrescar={() => void cargar(estado)}
               />
             ) : (
               <div className="ad-vacio">Elige un registro para revisarlo.</div>
@@ -206,7 +258,21 @@ function PanelRevision({ token }: { token: string }) {
   );
 }
 
-function Ficha({ token, id, onCerrar, onCambio }: { token: string; id: string; onCerrar: () => void; onCambio: () => void }) {
+function Ficha({
+  token,
+  id,
+  onCerrar,
+  onCambio,
+  onRefrescar,
+}: {
+  token: string;
+  id: string;
+  onCerrar: () => void;
+  /** Cambió el estado: se cierra la ficha y se recarga la lista. */
+  onCambio: () => void;
+  /** Cambió algo que se ve en la lista (un pago): se recarga sin cerrar la ficha. */
+  onRefrescar: () => void;
+}) {
   const [p, setP] = useState<DetalleProfesional | null>(null);
   const [imagen, setImagen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -338,6 +404,8 @@ function Ficha({ token, id, onCerrar, onCambio }: { token: string; id: string; o
           </ul>
         )}
       </div>
+
+      {p.estado === 'aprobado' || p.estado === 'suspendido' ? <Suscripcion token={token} profesional={p} onCambio={onRefrescar} /> : null}
 
       {accion === 'rechazar' || accion === 'suspender' ? (
         <label className="ad-campo">
