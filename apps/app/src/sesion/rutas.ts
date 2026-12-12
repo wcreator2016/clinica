@@ -1,5 +1,5 @@
 /** Sin el marco del sistema: la presentación, el acceso, los planes y las páginas para profesionales. */
-export const RUTAS_SIN_MARCO = ['/', '/entrar', '/planes', '/registro-profesional'];
+export const RUTAS_SIN_MARCO = ['/', '/entrar', '/clave', '/planes', '/registro-profesional'];
 
 export const esRutaSinMarco = (ruta: string) => RUTAS_SIN_MARCO.includes(ruta) || ruta.startsWith('/profesionales/');
 

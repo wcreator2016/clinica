@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ErrorApi } from '@/api/cliente';
@@ -158,6 +159,15 @@ export function FormularioAcceso({
           ayuda={modo === 'crear' ? 'Al menos 8 caracteres.' : undefined}
           {...envio}
         />
+        {modo === 'iniciar' ? (
+          <Link href="/clave" asChild>
+            <Pressable accessibilityRole="link" style={({ hovered }) => [estilos.olvido, hovered && { opacity: 0.7 }]}>
+              <Texto variante="cuerpoSm" color={colores.tinta2} style={{ textDecorationLine: 'underline' }}>
+                ¿Olvidaste tu contraseña?
+              </Texto>
+            </Pressable>
+          </Link>
+        ) : null}
         {error ? (
           <Texto variante="cuerpoSm" color={colores.error} accessibilityLiveRegion="polite">
             {error}
@@ -170,6 +180,7 @@ export function FormularioAcceso({
 }
 
 const estilos = StyleSheet.create({
+  olvido: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginTop: -8 },
   segmento: {
     flexDirection: 'row',
     backgroundColor: colores.superficie2,

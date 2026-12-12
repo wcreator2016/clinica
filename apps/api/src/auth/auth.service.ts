@@ -6,6 +6,8 @@ import { BaseDatos } from '../db/db.module';
 import { ErrorNegocio, PG_UNICO, codigoPg } from '../comun/errores';
 import type { PerfilExterno } from './proveedores';
 import { titulosDe } from '../registro/titulos';
+import { Correo } from '../comun/correo';
+import { HORAS_ENLACE, crearEnlaceClave } from './enlaces';
 
 /** «19.083.945» → «V-19083945»; «e 1234567» → «E-1234567». Sin letra se asume venezolano (V). */
 export function normalizarCedula(valor: string): string {
@@ -53,6 +55,12 @@ export const esquemaRegistroProfesional = esquemaRegistro.extend({
 export const esquemaGoogle = z.object({ idToken: z.string().min(20).max(8000) });
 export const esquemaFacebook = z.object({ accessToken: z.string().min(20).max(4000) });
 
+export const esquemaOlvido = z.object({ correo: z.email('Escribe un correo válido.').max(200) });
+export const esquemaNuevaClave = z.object({
+  token: z.string().min(20).max(200),
+  clave: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.').max(200),
+});
+
 export const esquemaInicio = z.object({
   correo: z.email('Escribe un correo válido.'),
   clave: z.string().min(1, 'Escribe tu contraseña.'),
@@ -70,7 +78,10 @@ export function hashToken(token: string): string {
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly base: BaseDatos) {}
+  constructor(
+    private readonly base: BaseDatos,
+    private readonly correo: Correo,
+  ) {}
 
   private sesionDias = Number(process.env.SESION_DIAS ?? 30);
 
@@ -237,6 +248,69 @@ export class AuthService {
     );
   }
 
+  /**
+   * «Olvidé mi contraseña»: si el correo es de una cuenta, le manda un enlace de un solo uso. La
+   * respuesta es la misma exista o no, para no delatar qué correos están registrados. Sirve también a
+   * quien entró con Google o Facebook y quiere una contraseña.
+   */
+  async pedirEnlaceClave(correo: string): Promise<void> {
+    const { rows } = await this.base.pool.query<{ id: string; nombre: string; correo: string }>(
+      `select id, nombre, correo from usuario where lower(correo) = lower($1)`,
+      [correo],
+    );
+    const u = rows[0];
+    if (!u) return;
+    const url = await crearEnlaceClave(this.base.pool, u.id, 'recuperar');
+    await this.correo.enviar({
+      para: u.correo,
+      asunto: 'Cambia tu contraseña de Sanu',
+      parrafos: [
+        `Hola, ${u.nombre.split(' ')[0]}.`,
+        `Pediste cambiar la contraseña de tu cuenta de Sanu. El enlace sirve una sola vez y vence en ${HORAS_ENLACE.recuperar === 1 ? 'una hora' : `${HORAS_ENLACE.recuperar} horas`}.`,
+        'Si no lo pediste tú, ignora este correo: tu contraseña no cambia.',
+      ],
+      boton: { texto: 'Elegir contraseña nueva', url },
+    });
+  }
+
+  /** Datos para la página del enlace: a quién pertenece y si sigue sirviendo. */
+  async revisarEnlaceClave(token: string) {
+    const { rows } = await this.base.pool.query<{ nombre: string; correo: string; motivo: 'recuperar' | 'invitacion' }>(
+      `select u.nombre, u.correo, e.motivo
+         from enlace_clave e join usuario u on u.id = e.usuario_id
+        where e.token_hash = $1 and e.usado_en is null and e.expira_en > now()`,
+      [hashToken(token)],
+    );
+    if (!rows[0]) throw enlaceNoValido();
+    return rows[0];
+  }
+
+  /**
+   * Fija la contraseña con un enlace válido y lo gasta. Cierra todas las sesiones abiertas (por si
+   * alguien más tenía la cuenta) y abre una nueva para quien la acaba de elegir.
+   */
+  async fijarClave(datos: z.infer<typeof esquemaNuevaClave>) {
+    const claveHash = await argon2.hash(datos.clave, { type: argon2.argon2id });
+    return this.base.transaccion(async (c) => {
+      const { rows } = await c.query<{ id: string; usuario_id: string }>(
+        `select id, usuario_id from enlace_clave
+          where token_hash = $1 and usado_en is null and expira_en > now()
+          for update`,
+        [hashToken(datos.token)],
+      );
+      const enlace = rows[0];
+      if (!enlace) throw enlaceNoValido();
+      await c.query(`update enlace_clave set usado_en = now() where usuario_id = $1 and usado_en is null`, [enlace.usuario_id]);
+      const { rows: usuarios } = await c.query<UsuarioSesion>(
+        `update usuario set clave_hash = $2 where id = $1 returning id, rol, nombre`,
+        [enlace.usuario_id, claveHash],
+      );
+      await c.query(`update sesion set revocada_en = now() where usuario_id = $1 and revocada_en is null`, [enlace.usuario_id]);
+      const token = await this.crearSesion(c, enlace.usuario_id);
+      return { token, usuario: usuarios[0] };
+    });
+  }
+
   async cerrarSesion(token: string): Promise<void> {
     await this.base.pool.query(`update sesion set revocada_en = now() where token_hash = $1`, [hashToken(token)]);
   }
@@ -265,6 +339,9 @@ export class AuthService {
     return token;
   }
 }
+
+const enlaceNoValido = () =>
+  new ErrorNegocio('enlace_no_valido', 'Este enlace ya se usó o venció. Pide uno nuevo.', HttpStatus.GONE);
 
 /** Hash argon2id de una contraseña aleatoria, solo para igualar tiempos. */
 let hashFicticioCache: Promise<string> | undefined;

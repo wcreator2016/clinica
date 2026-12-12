@@ -10,6 +10,7 @@ import { CitasController } from './citas/citas.controller';
 import { CitasService } from './citas/citas.service';
 import { RespuestasService } from './citas/respuestas.service';
 import { TareaVencimientos } from './citas/tarea-vencimientos';
+import { Correo } from './comun/correo';
 import { Almacen } from './comun/almacen';
 import { FiltroErrores } from './comun/errores';
 import { DbModule } from './db/db.module';
@@ -35,6 +36,7 @@ export class AppModule {
       providers: [
         AuthService,
         Almacen,
+        Correo,
         VerificadorProveedores,
         CitasService,
         RespuestasService,

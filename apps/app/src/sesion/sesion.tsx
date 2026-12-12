@@ -12,6 +12,8 @@ interface ContextoSesion {
   registrarProfesional: (datos: DatosRegistroProfesional) => Promise<void>;
   /** Google: `id_token`; Facebook: token de acceso. Crea la cuenta si es la primera vez. */
   accesoExterno: (proveedor: 'google' | 'facebook', token: string) => Promise<void>;
+  /** Elige la contraseña con un enlace de un solo uso y entra. */
+  fijarClave: (enlace: string, clave: string) => Promise<void>;
   cerrar: () => Promise<void>;
   /** Tras editar el perfil: que el nombre nuevo se vea en toda la app sin volver a entrar. */
   actualizarUsuario: (cambios: Partial<Pick<Usuario, 'nombre'>>) => void;
@@ -89,6 +91,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
             cuerpo: proveedor === 'google' ? { idToken: tokenProveedor } : { accessToken: tokenProveedor },
           }),
         ),
+      fijarClave: async (enlace, clave) => guardar(await pedir('/auth/clave', { metodo: 'POST', cuerpo: { token: enlace, clave } })),
       cerrar: async () => {
         if (token) await pedir('/auth/sesion', { metodo: 'DELETE', token }).catch(() => undefined);
         await almacen.borrar();

@@ -106,6 +106,26 @@ export const usuario = pgTable(
   (t) => [uniqueIndex('usuario_correo_unico').on(sql`lower(${t.correo})`)],
 );
 
+export const motivoEnlaceClave = pgEnum('motivo_enlace_clave', ['recuperar', 'invitacion']);
+
+/**
+ * Enlaces de un solo uso para elegir contraseña: «olvidé mi contraseña» o la invitación a una cuenta
+ * creada por el equipo. Solo se guarda el hash del token; el token viaja en el enlace.
+ */
+export const enlaceClave = pgTable(
+  'enlace_clave',
+  {
+    id: id(),
+    usuarioId: uuid().notNull().references(() => usuario.id, { onDelete: 'cascade' }),
+    tokenHash: text().notNull().unique(),
+    motivo: motivoEnlaceClave().notNull(),
+    creadoEn: ahora(),
+    expiraEn: timestamp({ withTimezone: true }).notNull(),
+    usadoEn: timestamp({ withTimezone: true }),
+  },
+  (t) => [index('enlace_clave_usuario').on(t.usuarioId)],
+);
+
 /** Cuentas de Google o Facebook enlazadas a un usuario (`sujeto` es el id que da el proveedor). */
 export const identidadExterna = pgTable(
   'identidad_externa',

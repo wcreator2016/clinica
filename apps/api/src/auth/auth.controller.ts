@@ -1,6 +1,17 @@
-import { Body, Controller, Delete, Get, HttpCode, Post, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Ip, Param, Post, Req } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
-import { AuthService, esquemaFacebook, esquemaGoogle, esquemaInicio, esquemaRegistro, esquemaRegistroProfesional } from './auth.service';
+import {
+  AuthService,
+  esquemaFacebook,
+  esquemaGoogle,
+  esquemaInicio,
+  esquemaNuevaClave,
+  esquemaOlvido,
+  esquemaRegistro,
+  esquemaRegistroProfesional,
+} from './auth.service';
+import { ErrorNegocio } from '../comun/errores';
+import { LimitePeticiones } from '../comun/limite';
 import { VerificadorProveedores } from './proveedores';
 import type { UsuarioSesion } from './auth.service';
 import { Publica, tokenDe, Usuario } from './auth.guard';
@@ -49,6 +60,37 @@ export class AuthController {
   async facebook(@Body() cuerpo: unknown) {
     const { accessToken } = esquemaFacebook.parse(cuerpo);
     return this.auth.accesoExterno(await this.proveedores.facebook(accessToken));
+  }
+
+  private readonly limiteOlvidoIp = new LimitePeticiones(5, 15 * 60_000);
+  private readonly limiteOlvidoCorreo = new LimitePeticiones(3, 60 * 60_000);
+
+  /** «Olvidé mi contraseña»: manda un enlace si el correo es de una cuenta (responde igual si no). */
+  @Publica()
+  @Post('clave/olvido')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async olvido(@Body() cuerpo: unknown, @Ip() ip: string) {
+    const { correo } = esquemaOlvido.parse(cuerpo);
+    if (!this.limiteOlvidoIp.permitir(ip) || !this.limiteOlvidoCorreo.permitir(correo.toLowerCase())) {
+      throw new ErrorNegocio('demasiados_intentos', 'Ya te enviamos varios enlaces. Revisa tu correo o espera un rato.', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    await this.auth.pedirEnlaceClave(correo);
+    return { recibido: true };
+  }
+
+  /** Revisa un enlace de contraseña antes de mostrar el formulario. */
+  @Publica()
+  @Get('clave/:token')
+  revisarEnlace(@Param('token') token: string) {
+    return this.auth.revisarEnlaceClave(esquemaNuevaClave.shape.token.parse(token));
+  }
+
+  /** Elige la contraseña con el enlace y entra. */
+  @Publica()
+  @Post('clave')
+  @HttpCode(200)
+  fijarClave(@Body() cuerpo: unknown) {
+    return this.auth.fijarClave(esquemaNuevaClave.parse(cuerpo));
   }
 
   @Delete('sesion')
