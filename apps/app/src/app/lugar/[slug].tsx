@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, Clock3, FlaskConical, MapPin, MessageCircle, Navigation, Phone, Pill, WifiOff } from 'lucide-react-native';
+import { ChevronLeft, Clock3, FlaskConical, MapPin, MessageCircle, Navigation, Phone, Pill, ScanLine, WifiOff } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import type { Establecimiento } from '@/api/cliente';
@@ -15,7 +15,7 @@ function Envoltura({ children }: { children: ReactNode }) {
   return ES_WEB ? <PaginaWeb ancho={820}>{children}</PaginaWeb> : <Pantalla>{children}</Pantalla>;
 }
 
-/** Ficha pública de una farmacia o un laboratorio (fase 1: directorio y ruta). */
+/** Ficha pública de una farmacia, un laboratorio o un centro de imagen (directorio y ruta). */
 export default function LugarPantalla() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { datos, error, recargar } = useDatos<Establecimiento>(`/establecimientos/${slug}`, 'No pudimos cargar la ficha.');
@@ -40,7 +40,7 @@ export default function LugarPantalla() {
       </Envoltura>
     );
   }
-  const Icono = datos.tipo === 'farmacia' ? Pill : FlaskConical;
+  const Icono = datos.tipo === 'farmacia' ? Pill : datos.tipo === 'imagen' ? ScanLine : FlaskConical;
 
   return (
     <Envoltura>
@@ -55,7 +55,7 @@ export default function LugarPantalla() {
               {datos.nombre}
             </Texto>
             <Texto variante="cuerpoSm" color={colores.tenue}>
-              {datos.tipo === 'farmacia' ? 'Farmacia' : 'Laboratorio'}
+              {datos.tipo === 'farmacia' ? 'Farmacia' : datos.tipo === 'imagen' ? 'Centro de imagen' : 'Laboratorio'}
               {datos.ciudad ? ` · ${datos.ciudad}` : ''}
             </Texto>
           </View>

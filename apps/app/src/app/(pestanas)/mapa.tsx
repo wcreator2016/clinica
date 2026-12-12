@@ -24,6 +24,8 @@ export default function Mapa() {
             ? 'Farmacia'
             : l.tipo === 'laboratorio'
               ? 'Laboratorio'
+              : l.tipo === 'imagen'
+                ? 'Centro de imagen'
               : l.medicos.map((m) => m.nombre).join(' · '),
         lat: l.lat,
         lng: l.lng,

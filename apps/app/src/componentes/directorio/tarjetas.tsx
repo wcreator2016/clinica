@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Building2, ChevronRight, Clock3, FlaskConical, MapPin, Navigation, Pill } from 'lucide-react-native';
+import { Building2, ChevronRight, Clock3, FlaskConical, MapPin, Navigation, Pill, ScanLine } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { ClinicaListada, Establecimiento } from '@/api/cliente';
 import { colores, espacios, radios, sombras } from '@/tema/tokens';
@@ -8,8 +8,8 @@ import { Texto } from '../base';
 import { BotonTarjeta } from '../boton-tarjeta';
 import { Portada } from './portada';
 
-function Icono({ tipo }: { tipo: 'clinica' | 'farmacia' | 'laboratorio' }) {
-  const Elegido = tipo === 'clinica' ? Building2 : tipo === 'farmacia' ? Pill : FlaskConical;
+function Icono({ tipo }: { tipo: 'clinica' | 'farmacia' | 'laboratorio' | 'imagen' }) {
+  const Elegido = tipo === 'clinica' ? Building2 : tipo === 'farmacia' ? Pill : tipo === 'imagen' ? ScanLine : FlaskConical;
   return (
     <View style={estilos.icono}>
       <Elegido size={22} color={colores.aguaTexto} strokeWidth={1.9} />
@@ -89,7 +89,7 @@ export function TarjetaClinica({ clinica, compacta, ancho }: { clinica: ClinicaL
   );
 }
 
-/** Farmacia o laboratorio en la rejilla web o como fila en el móvil. */
+/** Farmacia, laboratorio o centro de imagen en la rejilla web o como fila en el móvil. */
 export function TarjetaLugar({ lugar, compacta, ancho }: { lugar: Establecimiento; compacta?: boolean; ancho?: number }) {
   if (compacta) {
     return (
@@ -148,7 +148,7 @@ export function TarjetaLugar({ lugar, compacta, ancho }: { lugar: Establecimient
       </View>
       <View style={[estilos.pie, { flexWrap: 'wrap' }]}>
         <BotonTarjeta texto="Cómo llegar" claro lleno icono={Navigation} onPress={() => abrirRuta(lugar.lat, lugar.lng)} />
-        <BotonTarjeta texto="Ver ficha" lleno icono={lugar.tipo === 'farmacia' ? Pill : FlaskConical} onPress={() => abrirLugar(lugar.slug)} />
+        <BotonTarjeta texto="Ver ficha" lleno icono={lugar.tipo === 'farmacia' ? Pill : lugar.tipo === 'imagen' ? ScanLine : FlaskConical} onPress={() => abrirLugar(lugar.slug)} />
       </View>
     </View>
   );

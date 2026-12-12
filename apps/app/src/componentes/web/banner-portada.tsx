@@ -13,10 +13,10 @@ const movimientoReducido = () =>
 
 /** `brillo`: el color de cada tipo de lugar en las tarjetas (claro, para que luzca sobre el fondo oscuro). */
 const lugares: { id: IdDestino; icono: LucideIcon; titulo: string; texto: string; brillo: string }[] = [
-  { id: 'medico', icono: Stethoscope, titulo: 'Médicos', texto: 'Dónde atiende cada uno', brillo: '#8EC5FF' },
+  { id: 'medico', icono: Stethoscope, titulo: 'Profesionales', texto: 'En consultorio o a domicilio', brillo: '#8EC5FF' },
   { id: 'clinica', icono: Hospital, titulo: 'Clínicas', texto: 'Todas sus sedes en el mapa', brillo: '#B9A2FF' },
   { id: 'farmacia', icono: Pill, titulo: 'Farmacias', texto: 'Dirección, horario y ruta', brillo: '#6FD3A0' },
-  { id: 'laboratorio', icono: FlaskConical, titulo: 'Laboratorios', texto: 'Ubicación y cómo llegar', brillo: '#FFB86B' },
+  { id: 'laboratorio', icono: FlaskConical, titulo: 'Diagnóstico', texto: 'Laboratorios y rayos X', brillo: '#FFB86B' },
 ];
 
 /**
@@ -143,7 +143,7 @@ export function BannerPortada({
               lineHeight: 1.55,
               color: colores.sobreTintaSuave,
             }}>
-            Ubicar un consultorio no debería ser una aventura. Sanu te muestra en el mapa dónde atiende cada médico y te
+            Ubicar un consultorio no debería ser una aventura. Sanu te muestra en el mapa dónde atiende cada profesional de salud y te
             guía con la ruta desde donde estés, en tu teléfono.
           </p>
 
@@ -155,7 +155,7 @@ export function BannerPortada({
               justifyContent: dosColumnas ? 'flex-start' : 'center',
               marginTop: 4,
             }}>
-            <BotonPortada texto="Ver médicos en el mapa" icono={MapPin} variante="acento" compacto onClick={() => router.push('/mapa')} />
+            <BotonPortada texto="Ver profesionales en el mapa" icono={MapPin} variante="acento" compacto onClick={() => router.push('/mapa')} />
             <BotonPortada
               texto={conSesion ? 'Ir a mi cuenta' : 'Soy profesional'}
               icono={conSesion ? UserRound : Stethoscope}
@@ -225,10 +225,10 @@ const destinos: {
   ruta: string;
   lavado: number;
 }[] = [
-  { id: 'medico', icono: Stethoscope, nombre: 'Médico', hacia: 'al médico', x: 450, y: 110, ruta: 'M265 260 H330 V160 H450 V110', lavado: 0 },
+  { id: 'medico', icono: Stethoscope, nombre: 'Profesional', hacia: 'al profesional', x: 450, y: 110, ruta: 'M265 260 H330 V160 H450 V110', lavado: 0 },
   { id: 'clinica', icono: Hospital, nombre: 'Clínica', hacia: 'a la clínica', x: 80, y: 110, ruta: 'M265 260 H200 V160 H80 V110', lavado: 3 },
   { id: 'farmacia', icono: Pill, nombre: 'Farmacia', hacia: 'a la farmacia', x: 130, y: 350, ruta: 'M265 260 H200 V350 H130', lavado: 1 },
-  { id: 'laboratorio', icono: FlaskConical, nombre: 'Laboratorio', hacia: 'al laboratorio', x: 500, y: 350, ruta: 'M265 260 H330 V350 H500', lavado: 2 },
+  { id: 'laboratorio', icono: FlaskConical, nombre: 'Diagnóstico', hacia: 'al centro de diagnóstico', x: 500, y: 350, ruta: 'M265 260 H330 V350 H500', lavado: 2 },
 ];
 
 /**

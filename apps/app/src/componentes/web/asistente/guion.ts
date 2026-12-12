@@ -57,11 +57,11 @@ export const pasos: Record<IdPaso, Respuesta> = {
     ],
   },
   mapa: {
-    textos: ['En el mapa ves médicos, clínicas, farmacias y laboratorios cerca de ti, y puedes abrir la ruta en tu app de mapas.'],
+    textos: ['En el mapa ves profesionales, clínicas, farmacias, laboratorios y centros de imagen cerca de ti, y puedes abrir la ruta en tu app de mapas.'],
     opciones: [
       { tipo: 'ir', etiqueta: 'Abrir el mapa', ruta: '/mapa' },
       { tipo: 'ir', etiqueta: 'Farmacias', ruta: '/buscar?ver=farmacias' },
-      { tipo: 'ir', etiqueta: 'Laboratorios', ruta: '/buscar?ver=laboratorios' },
+      { tipo: 'ir', etiqueta: 'Diagnóstico', ruta: '/buscar?ver=laboratorios' },
       volver,
     ],
   },
@@ -169,6 +169,9 @@ export function interpretar(texto: string, especialidades: string[]): Interpreta
   }
 
   if (/\bfarmacia/.test(t)) return { tipo: 'ir', ruta: '/buscar?ver=farmacias', texto: 'Te muestro las farmacias del directorio.' };
+  if (/\b(radiograf|rayos|ecograf|tomograf|placa)/.test(t)) {
+    return { tipo: 'ir', ruta: '/buscar?ver=laboratorios&tipo=imagen', texto: 'Te muestro los centros de rayos X y ecografía.' };
+  }
   if (/\blaboratorio/.test(t) && regla?.paso !== 'profesional') {
     return { tipo: 'ir', ruta: '/buscar?ver=laboratorios', texto: 'Te muestro los laboratorios del directorio.' };
   }

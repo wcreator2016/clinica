@@ -13,6 +13,8 @@ const esquemaBusqueda = z.object({
   especialidad: z.uuid().optional(),
   /** Slug de la profesión: `fisioterapia`, `enfermeria`… */
   profesion: z.string().regex(/^[a-z-]{1,40}$/).optional(),
+  /** Área de salud (`consulta`, `terapias`…): todas sus profesiones a la vez. */
+  area: z.enum(['consulta', 'terapias', 'enfermeria', 'diagnostico', 'traslados', 'biomedica']).optional(),
   /** `domicilio`: solo quienes atienden en casa (y, con lat/lng, solo si la zona llega hasta ese punto). */
   modalidad: z.enum(['consultorio', 'domicilio']).optional(),
   ciudad: z.string().trim().max(80).optional(),
@@ -21,7 +23,8 @@ const esquemaBusqueda = z.object({
 });
 
 const esquemaEstablecimientos = z.object({
-  tipo: z.enum(['farmacia', 'laboratorio']).optional(),
+  /** `diagnostico`: laboratorios y centros de imagen juntos. */
+  tipo: z.enum(['farmacia', 'laboratorio', 'imagen', 'diagnostico']).optional(),
   q: z.string().trim().max(100).optional(),
   ciudad: z.string().trim().max(80).optional(),
 });
@@ -154,9 +157,9 @@ export class DirectorioController {
   @Publica()
   @Get('medicos')
   async medicos(@Query() consulta: unknown) {
-    const { q, especialidad, profesion, modalidad, ciudad, lat, lng } = esquemaBusqueda.parse(consulta);
+    const { q, especialidad, profesion, area, modalidad, ciudad, lat, lng } = esquemaBusqueda.parse(consulta);
     const conUbicacion = lat !== undefined && lng !== undefined;
-    const columnas = sqlColumnasTarjeta(conUbicacion).replace('$LNG', '$6').replace('$LAT', '$7');
+    const columnas = sqlColumnasTarjeta(conUbicacion).replace('$LNG', '$7').replace('$LAT', '$8');
     const { rows } = await this.base.pool.query<FilaTarjeta>(
       `select ${columnas}
          from medico m
@@ -175,16 +178,17 @@ export class DirectorioController {
           and ($3::text is null or co.ciudad = $3)
           and ($4::text is null or pf.slug = $4)
           and ($5::modalidad is null or co.modalidad = $5)
+          and ($6::area_salud is null or pf.area = $6)
           ${
             conUbicacion && modalidad === 'domicilio'
-              ? `and st_dwithin(co.ubicacion, st_makepoint($6, $7)::geography, co.radio_km * 1000)`
+              ? `and st_dwithin(co.ubicacion, st_makepoint($7, $8)::geography, co.radio_km * 1000)`
               : ''
           }
         order by u.nombre
         limit 300`,
       conUbicacion
-        ? [q ?? null, especialidad ?? null, ciudad ?? null, profesion ?? null, modalidad ?? null, lng, lat]
-        : [q ?? null, especialidad ?? null, ciudad ?? null, profesion ?? null, modalidad ?? null],
+        ? [q ?? null, especialidad ?? null, ciudad ?? null, profesion ?? null, modalidad ?? null, area ?? null, lng, lat]
+        : [q ?? null, especialidad ?? null, ciudad ?? null, profesion ?? null, modalidad ?? null, area ?? null],
     );
     return this.agruparPorMedico(rows, conUbicacion);
   }
@@ -316,7 +320,7 @@ export class DirectorioController {
               st_y(ubicacion::geometry) as lat, st_x(ubicacion::geometry) as lng
          from establecimiento
         where estado = 'aprobado'
-          and ($1::tipo_establecimiento is null or tipo = $1)
+          and ($1::text is null or tipo::text = $1 or ($1 = 'diagnostico' and tipo in ('laboratorio', 'imagen')))
           and ($2::text is null or nombre ilike '%' || $2 || '%')
           and ($3::text is null or ciudad = $3)
         order by nombre

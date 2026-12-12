@@ -92,6 +92,13 @@
       "when": 1797018228948,
       "tag": "0012_domicilio",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797022272003,
+      "tag": "0013_imagenologia",
+      "breakpoints": true
     }
   ]
 }

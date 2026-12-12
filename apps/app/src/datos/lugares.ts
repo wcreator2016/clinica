@@ -1,6 +1,6 @@
 import type { Establecimiento } from '@/api/cliente';
 
-/** Respuesta de GET /mapa: consultorios con médicos visibles, farmacias y laboratorios. */
+/** Respuesta de GET /mapa: consultorios con profesionales visibles, farmacias, laboratorios y centros de imagen. */
 export interface PuntosMapa {
   consultorios: {
     id: string;
@@ -17,7 +17,7 @@ export interface PuntosMapa {
   establecimientos: Establecimiento[];
 }
 
-export type TipoLugar = 'consultorio' | 'clinica' | 'farmacia' | 'laboratorio';
+export type TipoLugar = 'consultorio' | 'clinica' | 'farmacia' | 'laboratorio' | 'imagen';
 
 export interface Lugar {
   clave: string;

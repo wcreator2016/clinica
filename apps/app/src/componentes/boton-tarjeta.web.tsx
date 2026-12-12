@@ -3,7 +3,7 @@ import { useInsertionEffect } from 'react';
 import { colores, fuentes } from '@/tema/tokens';
 
 /**
- * Botón de las tarjetas del directorio (web): médicos, clínicas, farmacias y laboratorios.
+ * Botón de las tarjetas del directorio (web): médicos, clínicas, farmacias, laboratorios y centros de imagen.
  * Oscuro (la acción principal) o `claro` (la secundaria). Como se repite en toda la rejilla, en
  * reposo está quieto; al pasar por la tarjeta (`activo`) o por el propio botón se enciende el borde
  * de luz que gira, lo cruza un destello, se eleva y el icono da un salto, como los botones principales.

@@ -1,11 +1,11 @@
-import { Building2, FlaskConical, type LucideIcon, Pill, Stethoscope } from 'lucide-react-native';
+import { Building2, FlaskConical, type LucideIcon, Pill, ScanLine, Stethoscope } from 'lucide-react-native';
 import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { URL_API } from '@/api/cliente';
 import { colores, lavadoDe, lavados } from '@/tema/tokens';
 import { Texto } from '../base';
 
-export type TipoFicha = 'medico' | 'clinica' | 'farmacia' | 'laboratorio';
+export type TipoFicha = 'medico' | 'clinica' | 'farmacia' | 'laboratorio' | 'imagen';
 
 const tipos: Record<TipoFicha, { icono: LucideIcon; etiqueta: string; lavado: string }> = {
   medico: { icono: Stethoscope, etiqueta: 'Médico', lavado: lavados[0] },
@@ -16,6 +16,7 @@ const tipos: Record<TipoFicha, { icono: LucideIcon; etiqueta: string; lavado: st
     etiqueta: 'Laboratorio',
     lavado: lavados[2],
   },
+  imagen: { icono: ScanLine, etiqueta: 'Centro de imagen', lavado: lavados[4] },
 };
 
 /** Solo https o las fotos que sirve nuestra API: la foto la sube el propio profesional o establecimiento. */
@@ -96,7 +97,7 @@ export function Portada({
               }}>
               {iniciales(
                 nombre.replace(
-                  /^(cl[ií]nica|centro m[ée]dico|farmacia|botica|laboratorio( cl[ií]nico)?|centro de diagn[óo]stico|policl[ií]nica|unidad m[ée]dica)\s+/i,
+                  /^(cl[ií]nica|centro m[ée]dico|farmacia|botica|laboratorio( cl[ií]nico)?|centro de diagn[óo]stico|centro de imagen|centro de rayos x|unidad de ecograf[íi]a|radiolog[íi]a|policl[ií]nica|unidad m[ée]dica)\s+/i,
                   '',
                 ),
               ) || '?'}

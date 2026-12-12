@@ -77,12 +77,12 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
     tipo: 'medico',
     icono: Stethoscope,
     lavado: 0,
-    nombre: 'Médicos',
-    etiqueta: 'Para médicos',
+    nombre: 'Profesionales de salud',
+    etiqueta: 'Médicos, terapeutas y enfermería',
     titular: 'Tu consulta, ordenada y a la vista de tus pacientes.',
     destacado: 'a la vista de tus pacientes.',
     entradilla:
-      'Publica tu perfil con tus consultorios y horarios. Tus pacientes ven tus horas libres y reservan al instante; si te surge algo, propones otra hora o cancelas.',
+      'Publica tu perfil con tus consultorios o tu zona a domicilio, y tus horarios. Tus pacientes ven tus horas libres y reservan al instante; si te surge algo, propones otra hora o cancelas.',
     resumen: 'Tu agenda, tus horarios y las solicitudes de tus pacientes en un solo lugar.',
     beneficios: [
       {
@@ -290,12 +290,12 @@ export const AREAS: Record<TipoProfesional, AreaProfesional> = {
     tipo: 'laboratorio',
     icono: FlaskConical,
     lavado: 2,
-    nombre: 'Laboratorios',
-    etiqueta: 'Para laboratorios',
-    titular: 'Tu laboratorio, a un toque de quien lo busca.',
+    nombre: 'Laboratorios e imagen',
+    etiqueta: 'Laboratorios, rayos X y ecografía',
+    titular: 'Tu centro, a un toque de quien lo busca.',
     destacado: 'a un toque de quien lo busca.',
     entradilla:
-      'Publica tu ficha con horario, dirección y contacto. Cuando un médico pide análisis, el paciente encuentra un laboratorio cerca y llega con la ruta.',
+      'Publica tu ficha con horario, dirección y contacto. Cuando un médico pide análisis o una radiografía, el paciente encuentra tu centro cerca y llega con la ruta.',
     resumen: 'Tu ficha con horario, contacto y cómo llegar.',
     beneficios: [
       {

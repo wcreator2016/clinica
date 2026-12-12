@@ -253,7 +253,8 @@ export interface PerfilClinica {
 
 export interface Establecimiento {
   slug: string;
-  tipo: 'farmacia' | 'laboratorio';
+  /** `imagen`: centro de radiología e imagen (rayos X, ecografía…). */
+  tipo: 'farmacia' | 'laboratorio' | 'imagen';
   nombre: string;
   descripcion: string | null;
   telefono: string | null;

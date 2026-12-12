@@ -24,6 +24,7 @@ export const COLOR_TIPO: Record<TipoLugar, string> = {
   clinica: '#D55E00',
   farmacia: '#009E73',
   laboratorio: '#E69F00',
+  imagen: '#CC79A7',
 };
 
 /** Los mismos tonos, más oscuros, para textos e iconos sobre blanco (contraste de 4,5:1 o más). */
@@ -32,6 +33,7 @@ export const TINTA_TIPO: Record<TipoLugar, string> = {
   clinica: '#B04A00',
   farmacia: '#007A59',
   laboratorio: '#8A5A00',
+  imagen: '#8E3B6E',
 };
 
 const reducido = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -42,6 +44,7 @@ const NOMBRE_TIPO: Record<TipoLugar, string> = {
   clinica: 'Clínica',
   farmacia: 'Farmacia',
   laboratorio: 'Laboratorio',
+  imagen: 'Rayos X y ecografía',
 };
 
 /**
@@ -117,6 +120,10 @@ const ICONO_TIPO: Record<TipoLugar, { trazos: string[]; relleno: boolean }> = {
       'M8.5 2h7',
     ],
   },
+  imagen: {
+    relleno: false,
+    trazos: ['M3 7V5a2 2 0 0 1 2-2h2', 'M17 3h2a2 2 0 0 1 2 2v2', 'M21 17v2a2 2 0 0 1-2 2h-2', 'M7 21H5a2 2 0 0 1-2-2v-2', 'M7 12h10'],
+  },
 };
 
 /** Color del icono sobre el círculo: blanco, salvo en el ámbar, donde el blanco apenas se ve. */
@@ -125,6 +132,7 @@ const TRAZO_TIPO: Record<TipoLugar, string> = {
   clinica: '#FFFFFF',
   farmacia: '#FFFFFF',
   laboratorio: colores.tinta,
+  imagen: '#FFFFFF',
 };
 
 /** El icono como SVG (para el alfiler y la leyenda). */
@@ -438,6 +446,7 @@ export function MapaLugares({
             ['clinica', NOMBRE_TIPO.clinica],
             ['farmacia', NOMBRE_TIPO.farmacia],
             ['laboratorio', NOMBRE_TIPO.laboratorio],
+            ['imagen', NOMBRE_TIPO.imagen],
           ] as const
         ).map(([tipo, texto]) => (
           <span key={tipo}>

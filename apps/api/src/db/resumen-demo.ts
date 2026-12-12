@@ -25,6 +25,10 @@ const POR_PROFESION: Record<string, { grado: string; habilidades: string[] }> = 
     grado: 'Licenciatura en Terapia Ocupacional',
     habilidades: ['Autonomía en casa', 'Integración sensorial', 'Motricidad fina', 'Adaptación del hogar', 'Estimulación cognitiva', 'Férulas de mano'],
   },
+  'Técnic': {
+    grado: 'TSU en Radiología e Imagenología',
+    habilidades: ['Radiografía digital', 'Equipo portátil a domicilio', 'Protección radiológica', 'Ecografía', 'Posicionamiento del paciente', 'Entrega de imágenes en línea'],
+  },
   Enfermer: {
     grado: 'Licenciatura en Enfermería',
     habilidades: ['Curas de heridas', 'Inyecciones', 'Colocación de vías', 'Control de tensión y glucosa', 'Cuidado de sondas', 'Acompañamiento de adultos mayores'],

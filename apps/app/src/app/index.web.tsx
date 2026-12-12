@@ -10,6 +10,7 @@ import { DescargaApp } from '@/componentes/web/descarga-app';
 import { ParaProfesionales } from '@/componentes/web/para-profesionales';
 import { MenuPortada, type SeccionPortada } from '@/componentes/web/menu-portada';
 import { MuestraReserva } from '@/componentes/web/muestra-reserva';
+import { QueNecesitas } from '@/componentes/web/que-necesitas';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, radios, sombras } from '@/tema/tokens';
 import { MarcaSanu } from '@/componentes/marca-sanu';
@@ -60,6 +61,14 @@ export default function Presentacion() {
         </View>
       </View>
 
+      {/* Áreas de salud: cada una abre el buscador filtrado */}
+      <View nativeID="areas" style={{ paddingHorizontal: margen, paddingTop: estrecho ? 56 : 88 }}>
+        <View style={[estilos.columna, { gap: espacios.xl }]}>
+          <Encabezado titulo="¿Qué necesitas?" texto="Profesionales y lugares de salud, en consultorio o en tu casa." />
+          <QueNecesitas columnas={width >= 980 ? 3 : width >= 640 ? 2 : 1} />
+        </View>
+      </View>
+
       {/* Reserva en un vistazo */}
       <View style={{ paddingHorizontal: margen, paddingTop: estrecho ? 56 : 96 }}>
         <View style={[estilos.columna, { flexDirection: columnas ? 'row' : 'column', gap: espacios.xxl, alignItems: 'center' }]}>
@@ -78,12 +87,12 @@ export default function Presentacion() {
               Ya sabes dónde queda. Ahora, reserva tu hora.
             </Texto>
             <Texto variante="cuerpo" color={colores.tinta2} style={{ fontSize: 18, lineHeight: 28, maxWidth: 520 }}>
-              Mira las horas libres del médico, elige la que te conviene y tu cita queda confirmada al momento. Puedes
+              Mira las horas libres del profesional, elige la que te conviene y tu cita queda confirmada al momento. Puedes
               buscar sin cuenta: solo te la pedimos al reservar. Los precios se muestran en dólares y en bolívares a la
               tasa del BCV.
             </Texto>
             <View style={{ flexDirection: 'row', gap: espacios.sm, flexWrap: 'wrap' }}>
-              <BotonPortada texto="Buscar médicos" icono={Search} onClick={() => router.push('/buscar')} />
+              <BotonPortada texto="Buscar profesionales" icono={Search} onClick={() => router.push('/buscar')} />
               {!token ? (
                 <BotonPortada
                   texto="Crear cuenta"

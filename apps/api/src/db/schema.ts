@@ -79,7 +79,8 @@ export const metodoPago = pgEnum('metodo_pago', ['pago_movil', 'transferencia', 
 export const origenPago = pgEnum('origen_pago', ['manual', 'pasarela']);
 /** Alta de clínicas, farmacias y laboratorios: igual que la de médicos. */
 export const estadoAlta = pgEnum('estado_alta', ['pendiente', 'aprobado', 'rechazado', 'suspendido']);
-export const tipoEstablecimiento = pgEnum('tipo_establecimiento', ['farmacia', 'laboratorio']);
+/** `imagen`: centros de radiología e imagen (rayos X, ecografía, tomografía…). */
+export const tipoEstablecimiento = pgEnum('tipo_establecimiento', ['farmacia', 'laboratorio', 'imagen']);
 /** Áreas en que se agrupan las profesiones (docs/propuesta-v3-servicios.md, sección 3). */
 /** Dónde se atiende: en un consultorio o en casa del paciente (propuesta v3, sección 5). */
 export const modalidad = pgEnum('modalidad', ['consultorio', 'domicilio']);
@@ -310,7 +311,7 @@ export const consultorio = pgTable(
   ],
 );
 
-/** Farmacias y laboratorios del directorio (fase 1: solo directorio y mapa). */
+/** Farmacias, laboratorios y centros de imagen del directorio (solo directorio y mapa). */
 export const establecimiento = pgTable(
   'establecimiento',
   {

@@ -84,7 +84,7 @@ La clínica ya es una organización con sedes y profesionales. Se generaliza con
 |---|---|---|
 | 1 | **Profesiones y áreas**: profesional con profesión, catálogo área → profesión → servicio; buscador y registro por profesión | Casi todo se reutiliza; desbloquea fisioterapia, terapia ocupacional y enfermería en consultorio |
 | 2 | **A domicilio** *(hecha)*: modalidades, zona de cobertura, direcciones del paciente, margen entre visitas | Es lo que más piden los clientes |
-| 3 | **Imagenología** en el directorio | Barato: funciona como un laboratorio |
+| 3 | **Imagenología** *(hecha)*: centros de imagen en el directorio y el mapa (pestaña «Diagnóstico» con los laboratorios) y técnicos radiólogos, también a domicilio | Barato: funciona como un laboratorio |
 | 4 | **Solicitud con presupuesto**, estrenada por los traslados (titular independiente y unidades) | Es la pieza realmente nueva |
 | 5 | **Organizaciones generalizadas**: empresas de ambulancias e ingeniería biomédica | Cuando aparezcan las primeras empresas |
 

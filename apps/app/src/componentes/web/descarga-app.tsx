@@ -28,7 +28,7 @@ function LogoApple() {
 }
 
 const ventajas: { icono: LucideIcon; titulo: string; texto: string; lavado: number }[] = [
-  { icono: MapPin, titulo: 'Médicos cerca de ti', texto: 'En el mapa, desde donde estés.', lavado: 0 },
+  { icono: MapPin, titulo: 'Profesionales cerca de ti', texto: 'En el mapa, desde donde estés.', lavado: 0 },
   { icono: Navigation, titulo: 'La ruta hasta la puerta', texto: 'Ábrela en tu app de mapas con un toque.', lavado: 1 },
   { icono: Bell, titulo: 'Avisos de tus citas', texto: 'Te avisamos cuando tu cita cambia.', lavado: 2 },
 ];
@@ -118,10 +118,10 @@ export function DescargaApp({ estrecho, dosColumnas }: { estrecho: boolean; dosC
               color: colores.tinta,
               textWrap: 'balance',
             }}>
-            Tu médico, en el bolsillo.
+            Tu salud, en el bolsillo.
           </h2>
           <p style={{ margin: 0, maxWidth: 520, fontFamily: fuentes.media, fontSize: estrecho ? 17 : 19, lineHeight: 1.55, color: colores.tinta2 }}>
-            Busca médicos cerca de ti, reserva tu hora y sigue la ruta hasta el consultorio, todo desde el teléfono. Usa la
+            Busca profesionales de salud cerca de ti, reserva tu hora y sigue la ruta hasta el consultorio, todo desde el teléfono. Usa la
             misma cuenta que en la web.
           </p>
 

@@ -254,6 +254,17 @@ describe('directorio', () => {
     expect((lejos.cuerpo as { medicoId: string }[]).some((m) => m.medicoId === medico.id)).toBe(false);
   });
 
+  it('filtra por área, también junto a la zona a domicilio', async () => {
+    const ids = (r: { cuerpo: unknown }) => (r.cuerpo as { medicoId: string }[]).map((m) => m.medicoId);
+    // El profesional de prueba es de medicina: área «consulta».
+    expect(ids(await pedir('GET', '/medicos?area=consulta', null))).toContain(medico.id);
+    expect(ids(await pedir('GET', '/medicos?area=terapias', null))).not.toContain(medico.id);
+    const cerca = `modalidad=domicilio&lat=${CENTRO.lat + 0.01}&lng=${CENTRO.lng}`;
+    expect(ids(await pedir('GET', `/medicos?area=consulta&${cerca}`, null))).toContain(medico.id);
+    expect(ids(await pedir('GET', `/medicos?area=enfermeria&${cerca}`, null))).not.toContain(medico.id);
+    expect((await pedir('GET', '/medicos?area=otra', null)).estado).toBe(400);
+  });
+
   it('la zona no sale en el mapa como si fuera un lugar', async () => {
     const mapa = await pedir('GET', '/mapa', null);
     const ids = (mapa.cuerpo.consultorios as { medicos: { medicoId: string }[]; nombre: string }[])

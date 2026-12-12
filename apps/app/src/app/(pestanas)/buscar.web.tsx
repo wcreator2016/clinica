@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Building2, FlaskConical, Home, Pill, Stethoscope, WifiOff } from 'lucide-react-native';
+import { Building2, FlaskConical, Home, Pill, Stethoscope, WifiOff, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Aviso, Boton, Cargando } from '@/componentes/base';
@@ -8,7 +8,7 @@ import { TarjetaMedico } from '@/componentes/tarjeta-medico';
 import { CabeceraDirectorio } from '@/componentes/web/cabecera-directorio';
 import { FiltrosDirectorio } from '@/componentes/web/filtros-directorio';
 import { PaginaWeb } from '@/componentes/web/marco';
-import { esVista, resumenDirectorio, useDirectorio, type Vista } from '@/datos/directorio';
+import { AREAS_BUSCADOR, esAreaBuscador, esVista, resumenDirectorio, useDirectorio, type Vista } from '@/datos/directorio';
 import { useTasa } from '@/datos/tasa';
 import { colores, fuentes } from '@/tema/tokens';
 
@@ -30,14 +30,18 @@ const vacios: Record<Vista, { icono: typeof Stethoscope; titulo: string; texto: 
   farmacias: { icono: Pill, titulo: 'Todavía no hay farmacias con estos filtros', texto: 'Aquí aparecen las farmacias aprobadas.' },
   laboratorios: {
     icono: FlaskConical,
-    titulo: 'Todavía no hay laboratorios con estos filtros',
-    texto: 'Aquí aparecen los laboratorios aprobados.',
+    titulo: 'Todavía no hay lugares de diagnóstico con estos filtros',
+    texto: 'Aquí aparecen los laboratorios y centros de imagen aprobados.',
   },
 };
 
 /** Directorio de la web, al estilo Curava (DESIGN.md): cabecera con botones grandes, buscador, desplegables y rejilla. */
 export default function DirectorioWeb() {
-  const params = useLocalSearchParams<{ ver?: string; q?: string; profesion?: string; casa?: string }>();
+  const params = useLocalSearchParams<{ ver?: string; q?: string; profesion?: string; casa?: string; area?: string; tipo?: string }>();
+  // En «Diagnóstico»: ?tipo=laboratorio o ?tipo=imagen.
+  const diagnostico = params.tipo === 'laboratorio' || params.tipo === 'imagen' ? params.tipo : null;
+  // El área llega desde «¿Qué necesitas?» de la portada (?area=terapias).
+  const area = esAreaBuscador(params.area) ? params.area : null;
   // «A domicilio» también va en la dirección (?casa=1).
   const aDomicilio = params.casa === '1';
   const vista: Vista = esVista(params.ver) ? params.ver : 'medicos';
@@ -54,7 +58,9 @@ export default function DirectorioWeb() {
   const [especialidad, setEspecialidad] = useState<string | null>(null);
   const [ciudad, setCiudad] = useState<string | null>(null);
   const [ancho, setAncho] = useState(0);
-  const d = useDirectorio(vista, { q, profesion, especialidad, ciudad, aDomicilio });
+  const d = useDirectorio(vista, { q, profesion, area, especialidad, ciudad, aDomicilio, diagnostico });
+  // Con un área elegida, el desplegable solo ofrece sus profesiones.
+  const profesionesVisibles = area ? d.profesiones.filter((p) => p.area === area) : d.profesiones;
   const profesionElegida = d.profesiones.find((p) => p.slug === profesion) ?? null;
   const elegirProfesion = (p: string | null) => {
     setEspecialidad(null);
@@ -81,16 +87,18 @@ export default function DirectorioWeb() {
         resumen={
           lista === null
             ? ''
-            : `${resumenDirectorio(vista, lista.length, vista === 'medicos' ? especialidadesEnLista : 0, profesionElegida)}${ciudad ? ` en ${ciudad}` : ''}`
+            : `${resumenDirectorio(vista, lista.length, vista === 'medicos' ? especialidadesEnLista : 0, profesionElegida, diagnostico)}${ciudad ? ` en ${ciudad}` : ''}`
         }
-        onVista={(v) => router.setParams({ ver: v === 'medicos' ? undefined : v, profesion: undefined })}
+        onVista={(v) =>
+          router.setParams({ ver: v === 'medicos' ? undefined : v, profesion: undefined, area: undefined, tipo: undefined })
+        }
       />
 
       <FiltrosDirectorio
         q={q}
         onQ={setQ}
         placeholder={vista === 'medicos' ? 'Un nombre, una profesión o un servicio' : 'Busca por nombre'}
-        profesiones={vista === 'medicos' ? d.profesiones.map((p) => ({ valor: p.slug, nombre: p.plural })) : null}
+        profesiones={vista === 'medicos' ? profesionesVisibles.map((p) => ({ valor: p.slug, nombre: p.plural })) : null}
         profesion={profesion}
         onProfesion={elegirProfesion}
         etiquetaEspecialidad={!profesion || profesion === 'medicina' ? 'Especialidad' : 'Servicio'}
@@ -105,7 +113,18 @@ export default function DirectorioWeb() {
       />
 
       {vista === 'medicos' ? (
-        <div style={{ display: 'flex', justifyContent: 'flex-start', margin: '-4px 0 4px' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-start', flexWrap: 'wrap', gap: 8, margin: '-4px 0 4px' }}>
+          {area ? (
+            <button
+              type="button"
+              className="bw-casa"
+              aria-pressed
+              aria-label={`Quitar el filtro ${AREAS_BUSCADOR[area]}`}
+              onClick={() => router.setParams({ area: undefined, profesion: undefined })}>
+              {AREAS_BUSCADOR[area]}
+              <X size={16} color="currentColor" strokeWidth={2.4} />
+            </button>
+          ) : null}
           <button
             type="button"
             className="bw-casa"
@@ -113,6 +132,36 @@ export default function DirectorioWeb() {
             onClick={() => router.setParams({ casa: aDomicilio ? undefined : '1' })}>
             <Home size={16} color="currentColor" strokeWidth={2.2} />
             Solo a domicilio
+          </button>
+          <style>{CSS_CASA}</style>
+        </div>
+      ) : null}
+
+      {vista === 'laboratorios' ? (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '-4px 0 4px' }} role="group" aria-label="Tipo de diagnóstico">
+          {(
+            [
+              [null, 'Todos'],
+              ['laboratorio', 'Laboratorios'],
+              ['imagen', 'Rayos X y ecografía'],
+            ] as const
+          ).map(([t, texto]) => (
+            <button
+              key={texto}
+              type="button"
+              className="bw-casa"
+              aria-pressed={diagnostico === t}
+              onClick={() => router.setParams({ tipo: t ?? undefined })}>
+              {texto}
+            </button>
+          ))}
+          {/* Los técnicos radiólogos con equipo portátil van a casa: están entre los profesionales. */}
+          <button
+            type="button"
+            className="bw-casa"
+            onClick={() => router.setParams({ ver: undefined, tipo: undefined, profesion: 'radiologia', casa: '1' })}>
+            <Home size={16} color="currentColor" strokeWidth={2.2} />
+            Rayos X a domicilio
           </button>
           <style>{CSS_CASA}</style>
         </div>
@@ -131,9 +180,9 @@ export default function DirectorioWeb() {
         ) : lista.length === 0 ? (
           <Aviso
             icono={vacio.icono}
-            titulo={d.busquedaAplicada || ciudad || especialidad || profesion || aDomicilio ? 'Sin resultados' : vacio.titulo}
+            titulo={d.busquedaAplicada || ciudad || especialidad || profesion || area || aDomicilio ? 'Sin resultados' : vacio.titulo}
             texto={
-              d.busquedaAplicada || ciudad || especialidad || profesion || aDomicilio
+              d.busquedaAplicada || ciudad || especialidad || profesion || area || aDomicilio
                 ? 'Prueba con otro nombre, profesión, ciudad o especialidad.'
                 : vacio.texto
             }

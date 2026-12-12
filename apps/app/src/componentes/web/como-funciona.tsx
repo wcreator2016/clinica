@@ -7,7 +7,7 @@ const pasos: { icono: LucideIcon; titulo: string; texto: string; lavado: number;
     {
       icono: Search,
       titulo: 'Busca',
-      texto: 'Por especialidad, por nombre o por ciudad, en la lista o en el mapa. Ves médicos, clínicas, farmacias y laboratorios.',
+      texto: 'Por especialidad, por nombre o por ciudad, en la lista o en el mapa. Ves médicos, terapeutas y enfermeros, además de clínicas, farmacias, laboratorios y centros de rayos X.',
       lavado: 0,
       Ilustracion: IlustracionBusca,
     },
@@ -21,7 +21,7 @@ const pasos: { icono: LucideIcon; titulo: string; texto: string; lavado: number;
     {
       icono: Navigation,
       titulo: 'Llega',
-      texto: 'Recibes el aviso de confirmación y la ruta hasta el consultorio desde donde estés.',
+      texto: 'Recibes el aviso de confirmación y la ruta hasta el consultorio. Si la cita es a domicilio, el profesional va a tu casa.',
       lavado: 2,
       Ilustracion: IlustracionLlega,
     },

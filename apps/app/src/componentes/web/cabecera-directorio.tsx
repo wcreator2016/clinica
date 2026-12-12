@@ -38,17 +38,17 @@ const opciones: {
   },
   {
     id: 'laboratorios',
-    titulo: 'Laboratorios',
-    texto: 'Análisis y pruebas',
+    titulo: 'Diagnóstico',
+    texto: 'Laboratorios y rayos X',
     icono: FlaskConical,
     brillo: '#FFB86B',
-    encabezado: 'Laboratorios clínicos',
+    encabezado: 'Laboratorios y centros de imagen',
   },
 ];
 
 /**
  * Cabecera del directorio (solo web): título según lo que se busca, el resumen con cifras reales y
- * cuatro botones grandes para cambiar entre profesionales, clínicas, farmacias y laboratorios.
+ * cuatro botones grandes para cambiar entre profesionales, clínicas, farmacias y diagnóstico.
  */
 export function CabeceraDirectorio({
   vista,

@@ -111,6 +111,12 @@ const otrasProfesiones = [
     titulo: ['Enfermero', 'Enfermera'],
     servicios: ['Curas y heridas', 'Inyecciones y vacunas', 'Cuidado del adulto mayor', 'Cuidados postoperatorios', 'Control de tensión y glucosa'],
   },
+  {
+    slug: 'radiologia',
+    cuantos: 8,
+    titulo: ['Técnico radiólogo', 'Técnica radióloga'],
+    servicios: ['Rayos X portátil', 'Radiografía de tórax', 'Radiografía de huesos y articulaciones', 'Ecografía abdominal', 'Ecografía'],
+  },
 ] as const;
 
 const nombresHombre = ['José', 'Luis', 'Carlos', 'Juan', 'Miguel', 'Andrés', 'Rafael', 'Pedro', 'Jesús', 'Alejandro', 'Daniel', 'Ricardo', 'Fernando', 'Gabriel', 'Manuel', 'Eduardo', 'Héctor', 'Óscar'];
@@ -125,6 +131,11 @@ const horariosFarmacia = [
   'Lunes a domingo, 24 horas',
   'Lunes a sábado, 8:00 a. m. a 9:00 p. m.; domingos, 9:00 a. m. a 2:00 p. m.',
   'Lunes a viernes, 7:30 a. m. a 8:00 p. m.; sábados, 8:00 a. m. a 6:00 p. m.',
+];
+const horariosImagen = [
+  'Lunes a viernes, 7:00 a. m. a 7:00 p. m.; sábados, 8:00 a. m. a 1:00 p. m.',
+  'Lunes a sábado, 7:00 a. m. a 5:00 p. m.',
+  'Lunes a domingo, 24 horas (emergencias)',
 ];
 const horariosLaboratorio = [
   'Lunes a viernes, 6:30 a. m. a 4:00 p. m.; sábados, 7:00 a. m. a 12:00 m.',
@@ -380,7 +391,7 @@ async function crear(c: Client) {
   }
 
   // Farmacias y laboratorios.
-  const establecimientos = async (tipo: 'farmacia' | 'laboratorio', total: number) => {
+  const establecimientos = async (tipo: 'farmacia' | 'laboratorio' | 'imagen', total: number) => {
     const usadosTipo = new Set<string>();
     for (let i = 0; i < total; i++) {
       const ciudad = uno(ciudadesPonderadas);
@@ -389,7 +400,9 @@ async function crear(c: Client) {
         nombre =
           tipo === 'farmacia'
             ? `${uno(['Farmacia', 'Farmacia', 'Botica'])} ${uno(nombresLugar)}`
-            : `${uno(['Laboratorio Clínico', 'Laboratorio', 'Centro de Diagnóstico'])} ${uno(nombresLugar)}`;
+            : tipo === 'imagen'
+              ? `${uno(['Centro de Imagen', 'Radiología', 'Centro de Rayos X', 'Unidad de Ecografía'])} ${uno(nombresLugar)}`
+              : `${uno(['Laboratorio Clínico', 'Laboratorio', 'Centro de Diagnóstico'])} ${uno(nombresLugar)}`;
       while (usadosTipo.has(`${nombre}-${ciudad.ciudad}`));
       usadosTipo.add(`${nombre}-${ciudad.ciudad}`);
       const p = punto(ciudad);
@@ -402,8 +415,10 @@ async function crear(c: Client) {
           nombre,
           tipo === 'farmacia'
             ? `Medicamentos, artículos de cuidado personal y atención farmacéutica. ${AVISO}`
-            : `Análisis de sangre, orina y otras pruebas. ${AVISO}`,
-          uno(tipo === 'farmacia' ? horariosFarmacia : horariosLaboratorio),
+            : tipo === 'imagen'
+              ? `Rayos X, ecografías y tomografías, con informe del radiólogo. ${AVISO}`
+              : `Análisis de sangre, orina y otras pruebas. ${AVISO}`,
+          uno(tipo === 'farmacia' ? horariosFarmacia : tipo === 'imagen' ? horariosImagen : horariosLaboratorio),
           direccion(ciudad),
           ciudad.estado,
           ciudad.ciudad,
@@ -416,6 +431,7 @@ async function crear(c: Client) {
   };
   await establecimientos('farmacia', 60);
   await establecimientos('laboratorio', 30);
+  await establecimientos('imagen', 20);
 
   return { medicos: TOTAL_PROFESIONALES, clinicas, sedes: sedes.length, consultoriosPropios };
 }
@@ -445,14 +461,14 @@ async function principal() {
     }
     if (modo !== 'cargar') {
       const r = await borrar(c);
-      console.log(`Borrados: ${r.usuarios} cuentas de prueba (médicos y pacientes) y ${r.establecimientos} farmacias y laboratorios.`);
+      console.log(`Borrados: ${r.usuarios} cuentas de prueba (médicos y pacientes) y ${r.establecimientos} farmacias, laboratorios y centros de imagen.`);
     }
     if (modo !== 'borrar') {
       const r = await crear(c);
       await asegurarPacientes(c);
       console.log(
         `Datos de prueba cargados: ${r.medicos} profesionales de salud (algunos en revisión o con la suscripción vencida), ${r.clinicas} clínicas con ${r.sedes} sedes visibles, ` +
-          `${r.consultoriosPropios} consultorios propios, 60 farmacias y 30 laboratorios (algunos sin aprobar), en ${ciudades.length} ciudades, ` +
+          `${r.consultoriosPropios} consultorios propios, 60 farmacias, 30 laboratorios y 20 centros de imagen (algunos sin aprobar), en ${ciudades.length} ciudades, ` +
           `y ${TOTAL_PACIENTES} cuentas de paciente (paciente.demo1${DOMINIO} … paciente.demo${TOTAL_PACIENTES}${DOMINIO}).`,
       );
     }

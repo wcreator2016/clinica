@@ -92,6 +92,20 @@ describe('Directorio público', () => {
     expect((await obtener('/establecimientos/farmacia-pendiente')).estado).toBe(404);
   });
 
+  it('diagnóstico reúne laboratorios y centros de imagen', async () => {
+    await e.pool.query(
+      `insert into establecimiento (tipo, slug, nombre, direccion, ubicacion, estado) values
+         ('imagen', 'imagen-prueba', 'Centro de Imagen Prueba', 'Dir', st_makepoint(-66.9, 10.5)::geography, 'aprobado')`,
+    );
+    const slugs = async (tipo: string) => (await obtener(`/establecimientos?tipo=${tipo}`)).cuerpo.map((f: any) => f.slug);
+    expect(await slugs('imagen')).toEqual(['imagen-prueba']);
+    expect(await slugs('diagnostico')).toEqual(expect.arrayContaining(['imagen-prueba', 'lab-prueba']));
+    expect(await slugs('diagnostico')).not.toContain('farmacia-prueba');
+    // Los técnicos radiólogos ya se pueden buscar.
+    const profesiones = (await obtener('/profesiones')).cuerpo.map((p: any) => p.slug);
+    expect(profesiones).toContain('radiologia');
+  });
+
   it('solo el administrador fija la tasa BCV', async () => {
     expect((await obtener('/tasa-bcv')).cuerpo).toBeNull();
     const paciente = await crearPaciente(e.pool);

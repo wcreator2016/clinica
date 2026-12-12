@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Building2, FlaskConical, MapPin, Navigation, Pill, Stethoscope, WifiOff } from 'lucide-react-native';
+import { Building2, FlaskConical, MapPin, Navigation, Pill, ScanLine, Stethoscope, WifiOff } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Aviso, Boton, Cargando, Texto } from '@/componentes/base';
@@ -18,18 +18,21 @@ const TIPOS: { tipo: TipoLugar | null; texto: string; icono: typeof Stethoscope 
   { tipo: 'clinica', texto: 'Clínicas', icono: Building2 },
   { tipo: 'farmacia', texto: 'Farmacias', icono: Pill },
   { tipo: 'laboratorio', texto: 'Laboratorios', icono: FlaskConical },
+  { tipo: 'imagen', texto: 'Rayos X y ecografía', icono: ScanLine },
 ];
 const ICONO_TIPO: Record<TipoLugar, typeof Stethoscope> = {
   consultorio: Stethoscope,
   clinica: Building2,
   farmacia: Pill,
   laboratorio: FlaskConical,
+  imagen: ScanLine,
 };
 const NOMBRE_TIPO: Record<TipoLugar, string> = {
   consultorio: 'Consultorio',
   clinica: 'Clínica',
   farmacia: 'Farmacia',
   laboratorio: 'Laboratorio',
+  imagen: 'Centro de imagen',
 };
 
 const sinAcentos = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

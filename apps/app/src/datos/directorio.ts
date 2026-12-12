@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ClinicaListada, Especialidad, Establecimiento, MedicoListado, Profesion } from '@/api/cliente';
+import type { AreaSalud, ClinicaListada, Especialidad, Establecimiento, MedicoListado, Profesion } from '@/api/cliente';
 import { conParametros, useDatos } from './usar-datos';
 
 export type Vista = 'medicos' | 'clinicas' | 'farmacias' | 'laboratorios';
@@ -8,7 +8,8 @@ export const vistas: { id: Vista; titulo: string }[] = [
   { id: 'medicos', titulo: 'Profesionales' },
   { id: 'clinicas', titulo: 'Clínicas' },
   { id: 'farmacias', titulo: 'Farmacias' },
-  { id: 'laboratorios', titulo: 'Laboratorios' },
+  // La pestaña conserva su id (enlaces ?ver=laboratorios), pero reúne laboratorios y centros de imagen.
+  { id: 'laboratorios', titulo: 'Diagnóstico' },
 ];
 
 export const esVista = (v: unknown): v is Vista => vistas.some((x) => x.id === v);
@@ -26,7 +27,17 @@ export function useRetrasado<T>(valor: T, ms = 350): T {
 /** Los datos del directorio según la pestaña y los filtros. */
 export function useDirectorio(
   vista: Vista,
-  filtros: { q: string; profesion?: string | null; especialidad: string | null; ciudad: string | null; aDomicilio?: boolean },
+  filtros: {
+    q: string;
+    profesion?: string | null;
+    /** Área de salud: todas sus profesiones a la vez (desde «¿Qué necesitas?» de la portada). */
+    area?: AreaSalud | null;
+    especialidad: string | null;
+    ciudad: string | null;
+    aDomicilio?: boolean;
+    /** En «Diagnóstico»: solo laboratorios o solo centros de imagen; sin él, los dos. */
+    diagnostico?: 'laboratorio' | 'imagen' | null;
+  },
 ) {
   const q = useRetrasado(filtros.q.trim());
   const profesion = filtros.profesion ?? null;
@@ -35,6 +46,7 @@ export function useDirectorio(
       ? conParametros('/medicos', {
           q,
           profesion,
+          area: filtros.area ?? null,
           especialidad: filtros.especialidad,
           ciudad: filtros.ciudad,
           modalidad: filtros.aDomicilio ? 'domicilio' : null,
@@ -46,7 +58,7 @@ export function useDirectorio(
     vista === 'clinicas' ? conParametros('/clinicas', { q, ciudad: filtros.ciudad }) : null,
     'No pudimos cargar las clínicas.',
   );
-  const tipo = vista === 'farmacias' ? 'farmacia' : vista === 'laboratorios' ? 'laboratorio' : null;
+  const tipo = vista === 'farmacias' ? 'farmacia' : vista === 'laboratorios' ? (filtros.diagnostico ?? 'diagnostico') : null;
   const lugares = useDatos<Establecimiento[]>(
     tipo ? conParametros('/establecimientos', { tipo, q, ciudad: filtros.ciudad }) : null,
     'No pudimos cargar el directorio.',
@@ -73,7 +85,22 @@ export function useDirectorio(
  * Texto bajo el título con cifras reales, nunca redondeadas hacia arriba. Con una profesión elegida
  * se cuenta por su nombre («12 fisioterapeutas»); sin ella, «profesionales».
  */
-export function resumenDirectorio(vista: Vista, n: number | null, especialidades: number, profesion?: Profesion | null) {
+/** Áreas que se pueden pedir en el buscador (?area=), con su nombre para el filtro. */
+export const AREAS_BUSCADOR: Partial<Record<AreaSalud, string>> = {
+  consulta: 'Consultas',
+  terapias: 'Terapias',
+  enfermeria: 'Enfermería',
+  diagnostico: 'Diagnóstico',
+};
+export const esAreaBuscador = (v: unknown): v is AreaSalud => typeof v === 'string' && v in AREAS_BUSCADOR;
+
+export function resumenDirectorio(
+  vista: Vista,
+  n: number | null,
+  especialidades: number,
+  profesion?: Profesion | null,
+  diagnostico?: 'laboratorio' | 'imagen' | null,
+) {
   if (n === null) return '';
   const plural = (k: number, uno: string, varios: string) => `${k} ${k === 1 ? uno : varios}`;
   switch (vista) {
@@ -90,6 +117,10 @@ export function resumenDirectorio(vista: Vista, n: number | null, especialidades
     case 'farmacias':
       return plural(n, 'farmacia', 'farmacias');
     case 'laboratorios':
-      return plural(n, 'laboratorio', 'laboratorios');
+      return diagnostico === 'laboratorio'
+        ? plural(n, 'laboratorio', 'laboratorios')
+        : diagnostico === 'imagen'
+          ? plural(n, 'centro de imagen', 'centros de imagen')
+          : plural(n, 'lugar de diagnóstico', 'lugares de diagnóstico');
   }
 }

@@ -44,7 +44,7 @@ export default function Inicio() {
         </Texto>
         <Texto variante="cuerpoSm" color={colores.tenue}>
           {resumenDirectorio(vista, lista?.length ?? null, 0, profesionElegida) ||
-            'Profesionales de salud, clínicas, farmacias y laboratorios'}
+            'Profesionales de salud, clínicas, farmacias, laboratorios y centros de imagen'}
         </Texto>
       </View>
 

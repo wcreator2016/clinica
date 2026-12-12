@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import {
+  Ambulance,
   ArrowRight,
   Bell,
   Check,
   Clock,
   FlaskConical,
+  Home,
   Hospital,
   type LucideIcon,
   MapPin,
@@ -12,6 +14,7 @@ import {
   Phone,
   Pill,
   Stethoscope,
+  Wrench,
 } from 'lucide-react-native';
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
@@ -19,14 +22,23 @@ import { colores, fuentes, lavados } from '@/tema/tokens';
 
 export type TipoProfesional = 'medico' | 'clinica' | 'farmacia' | 'laboratorio';
 
-type Perfil = { id: TipoProfesional; icono: LucideIcon; titulo: string; texto: string; lavado: number; Vista: () => React.ReactElement };
+type Perfil = {
+  /** Los que aún no existen (`pronto`) no tienen página propia ni registro. */
+  id: TipoProfesional | 'traslados' | 'biomedica';
+  icono: LucideIcon;
+  titulo: string;
+  texto: string;
+  lavado: number;
+  Vista: () => React.ReactElement;
+  pronto?: boolean;
+};
 
 const perfiles: Perfil[] = [
   {
     id: 'medico',
     icono: Stethoscope,
-    titulo: 'Soy médico',
-    texto: 'Tu agenda, tus horarios y las solicitudes de tus pacientes en un solo lugar.',
+    titulo: 'Soy profesional de salud',
+    texto: 'Médicos, terapeutas, enfermeros y técnicos radiólogos: tu agenda, en consultorio o a domicilio.',
     lavado: 0,
     Vista: VistaMedico,
   },
@@ -49,10 +61,28 @@ const perfiles: Perfil[] = [
   {
     id: 'laboratorio',
     icono: FlaskConical,
-    titulo: 'Soy laboratorio',
+    titulo: 'Soy laboratorio o centro de imagen',
     texto: 'Tu ficha con horario, contacto y cómo llegar.',
     lavado: 2,
     Vista: VistaLaboratorio,
+  },
+  {
+    id: 'traslados',
+    icono: Ambulance,
+    titulo: 'Soy ambulancia o paramédico',
+    texto: 'Recibe solicitudes de traslado y envía tu presupuesto, como independiente o empresa.',
+    lavado: 4,
+    Vista: VistaTraslados,
+    pronto: true,
+  },
+  {
+    id: 'biomedica',
+    icono: Wrench,
+    titulo: 'Soy ingeniero biomédico',
+    texto: 'Ofrece mantenimiento y reparación de equipos a clínicas y consultorios.',
+    lavado: 3,
+    Vista: VistaBiomedica,
+    pronto: true,
   },
 ];
 
@@ -144,7 +174,7 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
         style={
           dosColumnas
             ? { display: 'flex', flexDirection: 'column', gap: 10 }
-            : { display: 'grid', gridTemplateColumns: estrecho ? 'repeat(2, minmax(0, 1fr))' : 'repeat(4, minmax(0, 1fr))', gap: 8 }
+            : { display: 'grid', gridTemplateColumns: estrecho ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))', gap: 8 }
         }>
         {perfiles.map((p, i) => {
           const esActivo = i === activo;
@@ -170,6 +200,7 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
               <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
                 <span style={{ fontFamily: fuentes.semi, fontSize: estrecho ? 15 : 17, lineHeight: 1.2, color: colores.sobreTinta }}>
                   {p.titulo}
+                  {p.pronto ? <span className="pp-etiqueta-pronto">Próximamente</span> : null}
                 </span>
                 {dosColumnas ? (
                   <span className="pp-texto" style={{ fontFamily: fuentes.media, fontSize: 14, lineHeight: 1.45 }}>
@@ -210,7 +241,7 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
           <span style={{ fontFamily: fuentes.semi, fontSize: 13, color: colores.tenue }}>Vista previa · {perfil.titulo}</span>
           <span className="pp-pronto">
             <span className="pp-punto" />
-            El registro abre muy pronto
+            {perfil.pronto ? 'Próximamente' : 'El registro abre muy pronto'}
           </span>
         </div>
         {/*
@@ -251,22 +282,26 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
           })}
         </div>
         {/* Se monta de nuevo al cambiar de perfil: entra con un pequeño salto en el color de su área. */}
-        <button
-          key={perfil.id}
-          type="button"
-          className="pp-mas"
-          style={{ '--pp-tono': colorDe(perfil.lavado).tono, '--pp-vivo': colorDe(perfil.lavado).vivo } as CSSProperties}
-          onClick={() => router.push({ pathname: '/profesionales/[tipo]', params: { tipo: perfil.id } })}>
-          <span className="pp-mas-brillo" aria-hidden />
-          <span className="pp-mas-icono" aria-hidden>
-            <perfil.icono size={16} color={colores.tinta} strokeWidth={2.4} />
-          </span>
-          Conocer más · {perfil.titulo}
-          <span className="pp-mas-flecha" aria-hidden>
-            <ArrowRight className="pp-mas-flecha-1" size={16} color={colores.tinta} strokeWidth={2.6} />
-            <ArrowRight className="pp-mas-flecha-2" size={16} color={colores.tinta} strokeWidth={2.6} />
-          </span>
-        </button>
+        {perfil.pronto ? (
+          <p className="pp-nota-pronto">Llega en una próxima etapa de Sanu. Mientras tanto, puedes escribirnos para reservar tu lugar.</p>
+        ) : (
+          <button
+            key={perfil.id}
+            type="button"
+            className="pp-mas"
+            style={{ '--pp-tono': colorDe(perfil.lavado).tono, '--pp-vivo': colorDe(perfil.lavado).vivo } as CSSProperties}
+            onClick={() => router.push({ pathname: '/profesionales/[tipo]', params: { tipo: perfil.id } })}>
+            <span className="pp-mas-brillo" aria-hidden />
+            <span className="pp-mas-icono" aria-hidden>
+              <perfil.icono size={16} color={colores.tinta} strokeWidth={2.4} />
+            </span>
+            Conocer más · {perfil.titulo}
+            <span className="pp-mas-flecha" aria-hidden>
+              <ArrowRight className="pp-mas-flecha-1" size={16} color={colores.tinta} strokeWidth={2.6} />
+              <ArrowRight className="pp-mas-flecha-2" size={16} color={colores.tinta} strokeWidth={2.6} />
+            </span>
+          </button>
+        )}
       </div>
     </div>
   );
@@ -320,6 +355,8 @@ function Titulo({ icono: Icono, texto, lavado }: { icono: LucideIcon; texto: str
 function VistaMedico() {
   const horas = ['8:00', '8:30', '9:00', '9:30', '10:00', '10:30'];
   const ocupadas = new Set([0, 2, 3, 5]);
+  // Una de las citas es una visita a domicilio.
+  const domicilio = 3;
   return (
     <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 12 }}>
       <Titulo icono={Stethoscope} texto="Tu agenda de hoy" lavado={0} />
@@ -330,7 +367,10 @@ function VistaMedico() {
             {ocupadas.has(i) ? (
               <span className="pp-entra pp-cita" style={retraso(150 + i * 140)}>
                 <Barra ancho="38%" oscura />
-                <span style={{ fontFamily: fuentes.semi, fontSize: 12, color: colores.aguaTexto }}>Confirmada</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: fuentes.semi, fontSize: 12, color: colores.aguaTexto }}>
+                  {i === domicilio ? <Home size={13} color={colores.aguaTexto} strokeWidth={2.4} /> : null}
+                  {i === domicilio ? 'A domicilio' : 'Confirmada'}
+                </span>
               </span>
             ) : (
               <span className="pp-libre">Libre</span>
@@ -481,7 +521,60 @@ function VistaLaboratorio() {
   );
 }
 
+/** Traslados (próximamente): llegan solicitudes y se envía un presupuesto. */
+function VistaTraslados() {
+  const filas = ['Hospital → casa', 'Casa → clínica', 'Clínica → centro de imagen'];
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <Titulo icono={Ambulance} texto="Solicitudes de traslado" lavado={4} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {filas.map((texto, i) => (
+          <div key={texto} className="pp-entra pp-punto-ficha" style={retraso(150 + i * 260)}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+              <MapPin size={16} color={colores.aguaTexto} strokeWidth={2.2} />
+              <span style={{ fontFamily: fuentes.semi, fontSize: 14, color: colores.tinta }}>{texto}</span>
+            </span>
+            <span style={{ fontFamily: fuentes.semi, fontSize: 12, color: i === 0 ? colores.aguaTexto : colores.tenue }}>
+              {i === 0 ? 'Presupuesto enviado' : 'Nueva'}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Ingeniería biomédica (próximamente): equipos de clínicas y consultorios por atender. */
+function VistaBiomedica() {
+  const equipos: [string, string][] = [
+    ['Electrocardiógrafo', 'Mantenimiento'],
+    ['Ecógrafo', 'Reparación'],
+    ['Autoclave', 'Calibración'],
+  ];
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <Titulo icono={Wrench} texto="Equipos por atender" lavado={3} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {equipos.map(([equipo, trabajo], i) => (
+          <div key={equipo} className="pp-entra pp-punto-ficha" style={retraso(150 + i * 260)}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+              <Wrench size={16} color={colores.aguaTexto} strokeWidth={2.2} />
+              <span style={{ fontFamily: fuentes.semi, fontSize: 14, color: colores.tinta }}>{equipo}</span>
+            </span>
+            <span style={{ fontFamily: fuentes.semi, fontSize: 12, color: colores.tenue }}>{trabajo}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const CSS_PRO = `
+.pp-etiqueta-pronto {
+  display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; vertical-align: 2px;
+  background: rgba(255, 255, 255, 0.14); color: ${colores.sobreTintaSuave}; font-family: ${fuentes.semi}; font-size: 11px;
+}
+.pp-nota-pronto { margin: 0; font-family: ${fuentes.media}; font-size: 14px; line-height: 1.5; color: ${colores.tenue}; }
 .pp-pestana {
   position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: 14px; text-align: left;
   padding: 16px 18px; margin: 0; border-radius: 20px; cursor: pointer; font: inherit;
