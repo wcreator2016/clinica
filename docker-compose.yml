@@ -10,8 +10,9 @@ services:
       POSTGRES_PASSWORD: clinic_local
       POSTGRES_DB: clinic
       TZ: UTC
+    # 15432: el rango 54280-54379 lo reserva Hyper-V en Windows y Docker no puede publicar ahí.
     ports:
-      - "54329:5432"
+      - "15432:5432"
     volumes:
       - clinic-db:/var/lib/postgresql/data
     healthcheck:

@@ -6,6 +6,6 @@ export default defineConfig({
   out: './drizzle',
   casing: 'snake_case',
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? 'postgres://clinic:clinic_local@127.0.0.1:54329/clinic',
+    url: process.env.DATABASE_URL ?? 'postgres://clinic:clinic_local@127.0.0.1:15432/clinic',
   },
 });
