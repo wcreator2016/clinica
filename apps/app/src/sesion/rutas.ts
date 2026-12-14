@@ -8,7 +8,7 @@ export const esRutaSinMarco = (ruta: string) => RUTAS_SIN_MARCO.includes(ruta) |
  * la cuenta se pide al reservar, y después se vuelve a la misma hora.
  */
 // '/solicitudes' solo lleva a la Agenda, pero espera a la sesión como ella.
-const RUTAS_CON_SESION = ['/citas', '/agenda', '/solicitudes', '/avisos', '/perfil', '/admin', '/negocio'];
+const RUTAS_CON_SESION = ['/citas', '/agenda', '/solicitudes', '/avisos', '/perfil', '/admin', '/negocio', '/servicios'];
 
 export const requiereSesion = (ruta: string) => RUTAS_CON_SESION.some((r) => ruta === r || ruta.startsWith(`${r}/`));
 

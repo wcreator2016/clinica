@@ -12,7 +12,10 @@ import { DIAS_PRUEBA } from '@/datos/registro-profesional';
 import { useSesion } from '@/sesion/sesion';
 import { colores } from '@/tema/tokens';
 
-type Linea = 'clinica' | 'farmacia' | 'laboratorio';
+type Linea = 'clinica' | 'farmacia' | 'laboratorio' | 'traslados' | 'tecnica';
+
+/** Radios de zona que se ofrecen a los proveedores, en km. */
+const RADIOS = [10, 25, 50, 100, 200];
 
 /** Cómo se presenta cada línea en el registro. */
 const LINEAS: Record<Linea, { marca: string; titular: string; texto: string; tipos: { tipo: TipoNegocio; nombre: string }[] }> = {
@@ -37,9 +40,22 @@ const LINEAS: Record<Linea, { marca: string; titular: string; texto: string; tip
       { tipo: 'imagen', nombre: 'Centro de imagen' },
     ],
   },
+  traslados: {
+    marca: 'Sanu Traslados',
+    titular: 'Cada traslado, con quien está más cerca.',
+    texto: 'Ambulancias y paramédicos: recibe las solicitudes de traslado de tu zona y envía tu presupuesto.',
+    tipos: [{ tipo: 'traslados', nombre: 'Traslados' }],
+  },
+  tecnica: {
+    marca: 'Sanu Técnica',
+    titular: 'Que ningún equipo se quede parado.',
+    texto: 'Ingeniería biomédica: recibe las solicitudes de mantenimiento y reparación de tu zona y envía tu presupuesto.',
+    tipos: [{ tipo: 'tecnica', nombre: 'Servicio técnico' }],
+  },
 };
 
-const esLinea = (t: string | undefined): t is Linea => t === 'clinica' || t === 'farmacia' || t === 'laboratorio';
+const esLinea = (t: string | undefined): t is Linea => !!t && t in LINEAS;
+const esProveedor = (l: Linea) => l === 'traslados' || l === 'tecnica';
 
 /** Registro de negocios (Sanu Clínica, Farma y Lab): cuenta, datos del negocio, documento y siguiente paso. */
 export default function RegistroNegocioWeb() {
@@ -63,11 +79,16 @@ export default function RegistroNegocioWeb() {
   if (token && usuario?.rol === 'negocio' && paso === 'datos' && !creando) return <Redirect href="/negocio" />;
 
   const pasos = [
-    { icono: Store, texto: 'Crea la cuenta con los datos de tu negocio y su RIF.' },
-    { icono: FileText, texto: 'Sube una foto del RIF o del permiso sanitario.' },
+    { icono: Store, texto: esProveedor(linea) ? 'Crea la cuenta con tus datos, tu RIF y tu zona.' : 'Crea la cuenta con los datos de tu negocio y su RIF.' },
+    {
+      icono: FileText,
+      texto: esProveedor(linea) ? 'Sube una foto del RIF o de tu credencial.' : 'Sube una foto del RIF o del permiso sanitario.',
+    },
     linea === 'clinica'
       ? { icono: MapPin, texto: 'Marca tus sedes en el mapa.' }
-      : { icono: MapPin, texto: 'Revisa tu ficha: horario, teléfono y WhatsApp.' },
+      : esProveedor(linea)
+        ? { icono: MapPin, texto: 'Recibe las solicitudes de tu zona y envía tus presupuestos.' }
+        : { icono: MapPin, texto: 'Revisa tu ficha: horario, teléfono y WhatsApp.' },
     { icono: BadgeCheck, texto: `El equipo de Sanu te aprueba y empiezas con ${DIAS_PRUEBA} días gratis.` },
   ];
   const hecho = paso === 'datos' ? 0 : paso === 'documento' ? 1 : 2;
@@ -142,13 +163,15 @@ export default function RegistroNegocioWeb() {
               <span className="rp-etiqueta">Paso 2 de 3</span>
               <h2>Verifica tu negocio</h2>
               <p className="rp-texto">
-                Para aprobar tu cuenta, el equipo de Sanu comprueba el RIF con una foto del documento o del permiso sanitario.
+                {esProveedor(linea)
+                  ? 'Para aprobar tu cuenta, el equipo de Sanu comprueba el RIF y tu credencial (paramédico, ingeniero o técnico) con una foto.'
+                  : 'Para aprobar tu cuenta, el equipo de Sanu comprueba el RIF con una foto del documento o del permiso sanitario.'}
               </p>
               <SubirDocumento<CuentaNegocio>
                 token={token}
                 ruta="/negocio/documento"
-                boton="Subir foto del RIF o del permiso"
-                pista="Una foto nítida donde se lean la razón social y el número de RIF. Solo la ve el equipo de Sanu; no aparece en tu ficha."
+                boton={esProveedor(linea) ? 'Subir foto del RIF o de la credencial' : 'Subir foto del RIF o del permiso'}
+                pista="Una foto nítida donde se lean el nombre y el número. Solo la ve el equipo de Sanu."
                 yaSubido={documento}
                 onSubido={() => setDocumento(true)}
               />
@@ -175,7 +198,9 @@ export default function RegistroNegocioWeb() {
                   : 'Cuando subas la foto del documento desde tu panel, lo revisaremos y te avisaremos en tu bandeja.'}{' '}
                 {linea === 'clinica'
                   ? 'Mientras tanto, marca tus sedes en el mapa: sin ellas no podemos publicar tu ficha.'
-                  : 'Mientras tanto, puedes completar tu ficha: descripción, horario y WhatsApp.'}
+                  : esProveedor(linea)
+                    ? 'En cuanto te aprobemos empezarás a recibir las solicitudes de tu zona.'
+                    : 'Mientras tanto, puedes completar tu ficha: descripción, horario y WhatsApp.'}
               </p>
               <div className="rp-acciones">
                 <button type="button" className="rp-primario" onClick={() => router.replace('/negocio')}>
@@ -216,12 +241,15 @@ function FormularioNegocio({
     horario: '',
     direccion: '',
     ciudad: '',
+    descripcion: '',
   });
   const [punto, setPunto] = useState<Punto | null>(null);
+  const [radioKm, setRadioKm] = useState(50);
+  const conZona = esProveedor(linea);
   const [acepta, setAcepta] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const conLugar = linea !== 'clinica';
+  const conLugar = linea === 'farmacia' || linea === 'laboratorio';
 
   const cambiar = (campo: keyof typeof datos) => (e: { target: { value: string } }) => setDatos((d) => ({ ...d, [campo]: e.target.value }));
 
@@ -231,6 +259,8 @@ function FormularioNegocio({
     if (conLugar && datos.direccion.trim().length < 5) return setError('Escribe la dirección.');
     if (conLugar && datos.ciudad.trim().length < 2) return setError('Escribe la ciudad.');
     if (conLugar && !punto) return setError('Marca en el mapa dónde está.');
+    if (conZona && datos.ciudad.trim().length < 2) return setError('Escribe la ciudad desde la que sales.');
+    if (conZona && !punto) return setError('Marca en el mapa desde dónde sales.');
     if (!acepta) return setError('Confirma que los datos son ciertos para continuar.');
     setEnviando(true);
     setError(null);
@@ -247,8 +277,10 @@ function FormularioNegocio({
           rif: datos.rif.trim(),
           telefono: datos.telefonoNegocio.trim() || undefined,
           horario: conLugar ? datos.horario.trim() || undefined : undefined,
+          descripcion: conZona ? datos.descripcion.trim() || undefined : undefined,
         },
         ubicacion: conLugar && punto ? { direccion: datos.direccion.trim(), ciudad: datos.ciudad.trim(), ...punto } : undefined,
+        zona: conZona && punto ? { ciudad: datos.ciudad.trim(), ...punto, radioKm } : undefined,
       });
       onCreada();
     } catch (err) {
@@ -271,7 +303,7 @@ function FormularioNegocio({
       </p>
 
       <fieldset className="rp-grupo">
-        <legend>El negocio</legend>
+        <legend>{conZona ? 'Tu servicio' : 'El negocio'}</legend>
         {tipos.length > 1 ? (
           <div className="rp-fichas" role="radiogroup" aria-label="Tipo de negocio">
             {tipos.map((t) => (
@@ -282,7 +314,7 @@ function FormularioNegocio({
           </div>
         ) : null}
         <label className="rp-campo">
-          Nombre del negocio
+          {conZona ? 'Nombre del servicio o de la empresa' : 'Nombre del negocio'}
           <input value={datos.negocio} onChange={cambiar('negocio')} maxLength={120} placeholder="Como aparecerá en Sanu" required />
         </label>
         <div className="rp-fila">
@@ -291,7 +323,7 @@ function FormularioNegocio({
             <input value={datos.rif} onChange={cambiar('rif')} maxLength={16} placeholder="J-12345678-9" required />
           </label>
           <label className="rp-campo">
-            Teléfono del negocio
+            {conZona ? 'Teléfono de contacto' : 'Teléfono del negocio'}
             <input type="tel" value={datos.telefonoNegocio} onChange={cambiar('telefonoNegocio')} placeholder="0241 555 12 34" />
           </label>
         </div>
@@ -313,6 +345,43 @@ function FormularioNegocio({
               Dónde está
               <SelectorUbicacion valor={punto} onCambiar={setPunto} alto={280} />
               <small>Toca el mapa o arrastra el marcador hasta la puerta del local.</small>
+            </div>
+          </>
+        ) : conZona ? (
+          <>
+            <label className="rp-campo">
+              {linea === 'traslados' ? 'Qué ofreces' : 'Qué equipos atiendes'}
+              <textarea
+                className="rn-area"
+                value={datos.descripcion}
+                onChange={cambiar('descripcion')}
+                maxLength={600}
+                rows={3}
+                placeholder={
+                  linea === 'traslados'
+                    ? 'Unidades, tipo de soporte, si llevas silla de ruedas o camilla…'
+                    : 'Rayos X, ecógrafos, autoclaves, sillones dentales…'
+                }
+              />
+            </label>
+            <label className="rp-campo">
+              Ciudad desde la que sales
+              <input value={datos.ciudad} onChange={cambiar('ciudad')} maxLength={80} placeholder="Por ejemplo: Valencia" required />
+            </label>
+            <div className="rp-campo">
+              Hasta dónde llegas
+              <div className="rp-fichas" role="radiogroup" aria-label="Radio de la zona">
+                {RADIOS.map((r) => (
+                  <button key={r} type="button" role="radio" aria-checked={radioKm === r} className="rp-ficha" onClick={() => setRadioKm(r)}>
+                    {r} km
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="rp-campo">
+              Tu zona
+              <SelectorUbicacion valor={punto} onCambiar={setPunto} radioKm={radioKm} alto={300} />
+              <small>Toca el mapa en el punto desde el que sales. Te llegarán las solicitudes dentro del círculo.</small>
             </div>
           </>
         ) : (
@@ -345,7 +414,9 @@ function FormularioNegocio({
 
       <label className="rp-acepta">
         <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
-        Declaro que represento a este negocio, que los datos son ciertos y acepto que Sanu verifique el RIF antes de publicar la ficha.
+        {conZona
+          ? 'Declaro que los datos son ciertos y acepto que Sanu verifique el RIF y mi credencial antes de enviarme solicitudes.'
+          : 'Declaro que represento a este negocio, que los datos son ciertos y acepto que Sanu verifique el RIF antes de publicar la ficha.'}
       </label>
 
       {error ? (
@@ -361,6 +432,8 @@ function FormularioNegocio({
 }
 
 const CSS = `
+.rn-area { padding: 12px 14px; border-radius: 14px; border: 1px solid ${colores.lineaFuerte}; background: ${colores.superficie};
+  font: inherit; font-size: 16px; color: ${colores.tinta}; box-sizing: border-box; width: 100%; resize: vertical; }
 .rn-nota { margin: 0; padding: 12px 14px; border-radius: 14px; background: ${colores.aguaSuave};
   font-family: inherit; font-size: 14px; line-height: 1.45; color: ${colores.tinta2}; }
 `;

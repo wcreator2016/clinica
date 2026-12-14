@@ -10,7 +10,7 @@ import { ErrorNegocio } from '../comun/errores';
 import { sqlHoyCaracas } from '../comun/suscripcion';
 import { BaseDatos } from '../db/db.module';
 import { DIAS_PRUEBA, conPunto } from './admin.controller';
-import { LINEA_NEGOCIO, TIPOS_NEGOCIO, type TipoNegocio, sincronizarFicha } from './negocios';
+import { LINEA_NEGOCIO, TIPOS_NEGOCIO, type TipoNegocio, esProveedor, sincronizarFicha } from './negocios';
 import { esquemaPago, listarPagos, registrarPagoSuscripcion, sqlPagadoHasta } from './pagos';
 
 const ESTADOS = ['pendiente', 'aprobado', 'rechazado', 'suspendido'] as const;
@@ -23,10 +23,11 @@ const COLUMNAS = `
   u.id, u.nombre as responsable, u.correo, u.telefono, u.creado_en as "registradoEn",
   n.tipo, n.estado, n.rif, n.documento is not null as documento, n.motivo_estado as motivo, n.revisado_en as "revisadoEn",
   to_char(n.prueba_hasta, 'YYYY-MM-DD') as "pruebaHasta",
-  coalesce(cl.nombre, e.nombre) as nombre, coalesce(cl.slug, e.slug) as slug,
-  coalesce(cl.telefono, e.telefono) as "telefonoNegocio", coalesce(cl.whatsapp, e.whatsapp) as whatsapp,
-  coalesce(cl.descripcion, e.descripcion) as descripcion, e.horario,
-  coalesce(e.ciudad, (select min(co.ciudad) from consultorio co where co.clinica_id = n.clinica_id)) as ciudad,
+  coalesce(cl.nombre, e.nombre, pv.nombre) as nombre, coalesce(cl.slug, e.slug, '') as slug,
+  coalesce(cl.telefono, e.telefono, pv.telefono) as "telefonoNegocio", coalesce(cl.whatsapp, e.whatsapp, pv.whatsapp) as whatsapp,
+  coalesce(cl.descripcion, e.descripcion, pv.descripcion) as descripcion, e.horario,
+  coalesce(e.ciudad, pv.ciudad, (select min(co.ciudad) from consultorio co where co.clinica_id = n.clinica_id)) as ciudad,
+  pv.radio_km as "radioKm",
   case when n.clinica_id is not null then (select count(*)::int from consultorio co where co.clinica_id = n.clinica_id) else 1 end as lugares,
   to_char(${sqlPagadoHasta('negocio_id', 'n.usuario_id')}, 'YYYY-MM-DD') as "pagadoHasta",
   to_char(greatest(n.prueba_hasta, ${sqlPagadoHasta('negocio_id', 'n.usuario_id')}), 'YYYY-MM-DD') as "cubiertoHasta"`;
@@ -34,7 +35,8 @@ const COLUMNAS = `
 const DESDE = `
   from negocio n join usuario u on u.id = n.usuario_id
   left join clinica cl on cl.id = n.clinica_id
-  left join establecimiento e on e.id = n.establecimiento_id`;
+  left join establecimiento e on e.id = n.establecimiento_id
+  left join proveedor pv on pv.usuario_id = n.usuario_id`;
 
 /**
  * Revisión de los negocios (Sanu Clínica, Farma y Lab): aprobar, rechazar o suspender con motivo, y
@@ -91,6 +93,9 @@ export class AdminNegociosController {
                 coalesce((select json_agg(json_build_object('nombre', co.nombre, 'direccion', co.direccion, 'ciudad', co.ciudad,
                                    'lat', st_y(co.ubicacion::geometry), 'lng', st_x(co.ubicacion::geometry)) order by co.nombre)
                             from consultorio co where co.clinica_id = n.clinica_id), '[]')
+              when pv.usuario_id is not null then
+                json_build_array(json_build_object('nombre', 'Zona de ' || pv.radio_km || ' km', 'direccion', null, 'ciudad', pv.ciudad,
+                                   'lat', st_y(pv.base::geometry), 'lng', st_x(pv.base::geometry)))
               else json_build_array(json_build_object('nombre', e.nombre, 'direccion', e.direccion, 'ciudad', e.ciudad,
                                    'lat', st_y(e.ubicacion::geometry), 'lng', st_x(e.ubicacion::geometry)))
               end as sedes
@@ -159,10 +164,9 @@ export class AdminNegociosController {
         tipo: 'cuenta_medico',
         destino: 'perfil',
         titulo: 'Tu negocio fue aprobado',
-        cuerpo:
-          primeraVez && hecho[0].prueba
-            ? `Tu ficha ya aparece en el directorio de Sanu. Tienes ${LINEA_NEGOCIO[n.tipo]} gratis hasta el ${hecho[0].prueba}.`
-            : 'Tu ficha aparece de nuevo en el directorio de Sanu.',
+        cuerpo: `${esProveedor(n.tipo) ? 'Ya recibes las solicitudes de tu zona.' : primeraVez ? 'Tu ficha ya aparece en el directorio de Sanu.' : 'Tu ficha aparece de nuevo en el directorio de Sanu.'}${
+          primeraVez && hecho[0].prueba ? ` Tienes ${LINEA_NEGOCIO[n.tipo]} gratis hasta el ${hecho[0].prueba}.` : ''
+        }`,
       });
     });
     return this.detalle(id);

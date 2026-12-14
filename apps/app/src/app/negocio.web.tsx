@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { BadgeCheck, CircleAlert, ExternalLink, Hourglass, MapPin, Pencil, Plus, ShieldOff, Store } from 'lucide-react-native';
+import { BadgeCheck, CircleAlert, ExternalLink, Hourglass, MapPin, Pencil, Plus, ShieldOff, Store, Truck } from 'lucide-react-native';
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { type CuentaNegocio, ErrorApi, pedir, type SedeNegocio } from '@/api/cliente';
 import { Cargando } from '@/componentes/base';
@@ -7,6 +7,7 @@ import { abrirAsistente } from '@/componentes/web/asistente/asistente';
 import { SubirDocumento } from '@/componentes/web/documento-verificacion';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { CSS_REGISTRO } from '@/componentes/web/registro-estilos';
+import { SolicitudesProveedor } from '@/componentes/web/solicitudes-proveedor';
 import { type Punto, SelectorUbicacion } from '@/componentes/web/selector-ubicacion';
 import { fechaCorta } from '@/datos/registro-profesional';
 import { useSesion } from '@/sesion/sesion';
@@ -17,6 +18,8 @@ const MARCA: Record<CuentaNegocio['tipo'], string> = {
   farmacia: 'Sanu Farma',
   laboratorio: 'Sanu Lab',
   imagen: 'Sanu Lab',
+  traslados: 'Sanu Traslados',
+  tecnica: 'Sanu Técnica',
 };
 
 const hoyCaracas = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(new Date());
@@ -69,8 +72,12 @@ export default function PanelNegocioWeb() {
   );
 }
 
+const esProveedor = (c: CuentaNegocio) => c.tipo === 'traslados' || c.tipo === 'tecnica';
+
 function Panel({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaNegocio; onCuenta: (c: CuentaNegocio) => void }) {
   const esClinica = c.tipo === 'clinica';
+  const proveedor = esProveedor(c);
+  const [pestana, setPestana] = useState<'solicitudes' | 'cuenta'>(c.estado === 'aprobado' ? 'solicitudes' : 'cuenta');
   const rutaFicha = esClinica ? `/clinica/${c.ficha.slug}` : `/lugar/${c.ficha.slug}`;
   return (
     <div className="ng">
@@ -84,7 +91,20 @@ function Panel({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaNe
           RIF {c.rif}
           {c.ficha.ciudad ? ` · ${c.ficha.ciudad}` : ''}
         </p>
-        {c.visible ? (
+        {proveedor ? (
+          <div className="ng-pestanas" role="tablist" aria-label="Secciones">
+            {(
+              [
+                ['solicitudes', 'Solicitudes'],
+                ['cuenta', 'Mi cuenta'],
+              ] as const
+            ).map(([p, texto]) => (
+              <button key={p} type="button" role="tab" aria-selected={pestana === p} className="ng-pestana" onClick={() => setPestana(p)}>
+                {texto}
+              </button>
+            ))}
+          </div>
+        ) : c.visible ? (
           <a className="ng-ver" href={rutaFicha} onClick={(e) => (e.preventDefault(), router.push(rutaFicha as never))}>
             <ExternalLink size={16} color={colores.sobreTinta} strokeWidth={2.2} />
             Ver mi ficha pública
@@ -92,9 +112,25 @@ function Panel({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaNe
         ) : null}
       </header>
 
-      <Estado token={token} cuenta={c} onCuenta={onCuenta} />
-      <Ficha token={token} cuenta={c} onCuenta={onCuenta} />
-      {esClinica ? <Sedes token={token} onCambio={(n) => onCuenta({ ...c, sedes: n })} /> : <Ubicacion token={token} cuenta={c} onCuenta={onCuenta} />}
+      {proveedor && pestana === 'solicitudes' ? (
+        <>
+          {c.estado === 'aprobado' ? null : <Estado token={token} cuenta={c} onCuenta={onCuenta} />}
+          <SolicitudesProveedor token={token} />
+        </>
+      ) : (
+        <>
+          <Estado token={token} cuenta={c} onCuenta={onCuenta} />
+          <Ficha token={token} cuenta={c} onCuenta={onCuenta} />
+          {esClinica ? (
+            <Sedes token={token} onCambio={(n) => onCuenta({ ...c, sedes: n })} />
+          ) : proveedor ? (
+            <Zona token={token} cuenta={c} onCuenta={onCuenta} />
+          ) : (
+            <Ubicacion token={token} cuenta={c} onCuenta={onCuenta} />
+          )}
+          {proveedor ? null : <PedirServicio />}
+        </>
+      )}
     </div>
   );
 }
@@ -109,7 +145,7 @@ function Estado({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaN
     const enPrueba = c.pruebaHasta && c.pruebaHasta >= hoy && !(c.pagadoHasta && c.pagadoHasta >= hoy);
     return c.visible ? (
       <Franja icono={BadgeCheck} tono="agua">
-        Tu ficha está publicada en Sanu.{' '}
+        {esProveedor(c) ? 'Recibes las solicitudes de tu zona.' : 'Tu ficha está publicada en Sanu.'}{' '}
         {enPrueba
           ? `Prueba gratis hasta el ${fechaCorta(c.pruebaHasta!)}.`
           : c.pagadoHasta
@@ -121,7 +157,9 @@ function Estado({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaN
       </Franja>
     ) : (
       <Franja icono={CircleAlert} tono="alerta">
-        Tu suscripción no está vigente: tu ficha no aparece en el directorio.{' '}
+        {esProveedor(c)
+          ? 'Tu suscripción no está vigente: no recibes solicitudes.'
+          : 'Tu suscripción no está vigente: tu ficha no aparece en el directorio.'}{' '}
         <a href="/planes" onClick={(e) => (e.preventDefault(), router.push('/planes'))}>
           Ver planes
         </a>
@@ -227,6 +265,8 @@ function Ficha({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaNe
   const [estado, setEstado] = useState<{ error?: string; ok?: boolean }>({});
   const nombreFijo = c.estado === 'aprobado' || c.estado === 'suspendido';
   const esClinica = c.tipo === 'clinica';
+  /** Solo farmacias y laboratorios tienen horario de atención. */
+  const conHorario = !esClinica && !esProveedor(c);
   const cambiar = (campo: keyof typeof datos) => (e: { target: { value: string } }) => {
     setDatos((d) => ({ ...d, [campo]: e.target.value }));
     setEstado({});
@@ -246,7 +286,7 @@ function Ficha({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaNe
             descripcion: oVacio(datos.descripcion),
             telefono: oVacio(datos.telefono),
             whatsapp: oVacio(datos.whatsapp),
-            horario: esClinica ? undefined : oVacio(datos.horario),
+            horario: conHorario ? oVacio(datos.horario) : undefined,
           },
         }),
       );
@@ -261,7 +301,11 @@ function Ficha({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaNe
   return (
     <form className="rp-tarjeta" onSubmit={(e) => void guardar(e)} noValidate>
       <Titulo icono={Pencil} texto="Tu ficha" />
-      <p className="rp-texto">Es lo que ven los pacientes en el directorio y en el mapa.</p>
+      <p className="rp-texto">
+        {esProveedor(c)
+          ? 'Es lo que ve quien pide un servicio junto a tu presupuesto. Tu teléfono solo lo recibe quien te elige.'
+          : 'Es lo que ven los pacientes en el directorio y en el mapa.'}
+      </p>
       <label className="rp-campo">
         Nombre
         <input value={datos.nombre} maxLength={120} disabled={nombreFijo} onChange={cambiar('nombre')} />
@@ -273,7 +317,15 @@ function Ficha({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaNe
           value={datos.descripcion}
           maxLength={600}
           rows={3}
-          placeholder={esClinica ? 'Especialidades, servicios, estacionamiento…' : 'Servicios, delivery, seguros que aceptan…'}
+          placeholder={
+            esClinica
+              ? 'Especialidades, servicios, estacionamiento…'
+              : c.tipo === 'traslados'
+                ? 'Unidades, tipo de soporte, si llevas silla de ruedas o camilla…'
+                : c.tipo === 'tecnica'
+                  ? 'Qué equipos atiendes y qué servicios haces…'
+                  : 'Servicios, delivery, seguros que aceptan…'
+          }
           onChange={cambiar('descripcion')}
         />
       </label>
@@ -287,7 +339,7 @@ function Ficha({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaNe
           <input type="tel" value={datos.whatsapp} placeholder="0414 123 45 67" onChange={cambiar('whatsapp')} />
         </label>
       </div>
-      {!esClinica ? (
+      {conHorario ? (
         <label className="rp-campo">
           Horario
           <input value={datos.horario} maxLength={200} placeholder="Lunes a sábado, de 8:00 a 20:00" onChange={cambiar('horario')} />
@@ -315,6 +367,95 @@ function Ficha({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaNe
 // ---------------------------------------------------------------------------
 // Ubicación (farmacias y laboratorios) y sedes (clínicas)
 // ---------------------------------------------------------------------------
+
+const RADIOS = [10, 25, 50, 100, 200];
+
+/** La zona de un proveedor: el punto desde el que sale y hasta dónde llega. */
+function Zona({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaNegocio; onCuenta: (c: CuentaNegocio) => void }) {
+  const [ciudad, setCiudad] = useState(c.zona?.ciudad ?? '');
+  const [punto, setPunto] = useState<Punto | null>(c.zona ? { lat: c.zona.lat, lng: c.zona.lng } : null);
+  const [radioKm, setRadioKm] = useState(c.zona?.radioKm ?? 50);
+  const [guardando, setGuardando] = useState(false);
+  const [estado, setEstado] = useState<{ error?: string; ok?: boolean }>({});
+  const radios = RADIOS.includes(radioKm) ? RADIOS : [...RADIOS, radioKm].sort((a, b) => a - b);
+
+  const guardar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (ciudad.trim().length < 2) return setEstado({ error: 'Escribe la ciudad desde la que sales.' });
+    if (!punto) return setEstado({ error: 'Marca en el mapa desde dónde sales.' });
+    setGuardando(true);
+    setEstado({});
+    try {
+      onCuenta(await pedir<CuentaNegocio>('/negocio/zona', { metodo: 'PUT', token, cuerpo: { ciudad: ciudad.trim(), ...punto, radioKm } }));
+      setEstado({ ok: true });
+    } catch (err) {
+      setEstado({ error: mensaje(err, 'No pudimos guardar la zona.') });
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <form className="rp-tarjeta" onSubmit={(e) => void guardar(e)} noValidate>
+      <Titulo icono={MapPin} texto="Tu zona" />
+      <p className="rp-texto">Te llegan las solicitudes cuyo punto de recogida o de servicio cae dentro del círculo.</p>
+      <label className="rp-campo">
+        Ciudad desde la que sales
+        <input value={ciudad} maxLength={80} onChange={(e) => (setCiudad(e.target.value), setEstado({}))} />
+      </label>
+      <div className="rp-campo">
+        Hasta dónde llegas
+        <div className="rp-fichas" role="radiogroup" aria-label="Radio de la zona">
+          {radios.map((r) => (
+            <button
+              key={r}
+              type="button"
+              role="radio"
+              aria-checked={radioKm === r}
+              className="rp-ficha"
+              onClick={() => (setRadioKm(r), setEstado({}))}>
+              {r} km
+            </button>
+          ))}
+        </div>
+      </div>
+      <SelectorUbicacion valor={punto} onCambiar={(p) => (setPunto(p), setEstado({}))} radioKm={radioKm} alto={300} />
+      {estado.error ? (
+        <p className="rp-error" role="alert">
+          {estado.error}
+        </p>
+      ) : null}
+      <div className="rp-acciones">
+        <button type="submit" className="rp-primario" disabled={guardando}>
+          {guardando ? 'Guardando…' : 'Guardar la zona'}
+        </button>
+        {estado.ok ? (
+          <span className="ng-ok" role="status">
+            Guardado
+          </span>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+/** Para clínicas, farmacias y laboratorios: pedir un traslado o un servicio técnico. */
+function PedirServicio() {
+  return (
+    <section className="rp-tarjeta">
+      <Titulo icono={Truck} texto="¿Necesitas un traslado o un técnico?" />
+      <p className="rp-texto">
+        Pide un traslado programado de un paciente o el mantenimiento de un equipo: los proveedores verificados de tu zona te envían su
+        presupuesto y tú eliges.
+      </p>
+      <div className="rp-acciones">
+        <button type="button" className="rp-secundario" onClick={() => router.push('/servicios')}>
+          Ver mis solicitudes
+        </button>
+      </div>
+    </section>
+  );
+}
 
 function Ubicacion({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaNegocio; onCuenta: (c: CuentaNegocio) => void }) {
   return (
@@ -564,6 +705,11 @@ const CSS = `
 .ng-franja a { color: ${colores.tinta}; font-family: ${fuentes.semi}; }
 .ng-franja-agua { background: ${colores.aguaSuave}; border: 1px solid ${colores.aguaBorde}; }
 .ng-franja-alerta { background: ${colores.superficie}; border: 1px solid ${colores.error}; }
+.ng-pestanas { display: inline-flex; gap: 4px; margin-top: 10px; padding: 4px; border-radius: 999px; background: ${colores.sobreTintaTenue}; }
+.ng-pestana { min-height: 40px; padding: 0 18px; border-radius: 999px; border: none; background: none; cursor: pointer;
+  font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.sobreTinta}; }
+.ng-pestana[aria-selected="true"] { background: ${colores.agua}; color: ${colores.tinta}; }
+.ng-pestana:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
 .ng-ok { align-self: center; font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.aguaTexto}; }
 .rp-campo textarea { padding: 12px 14px; border-radius: 14px; border: 1px solid ${colores.lineaFuerte}; background: ${colores.superficie};
   font-family: ${fuentes.media}; font-size: 16px; color: ${colores.tinta}; box-sizing: border-box; width: 100%; resize: vertical; }

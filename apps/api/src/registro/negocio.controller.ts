@@ -9,7 +9,7 @@ import { ErrorNegocio } from '../comun/errores';
 import { limpiarJpeg } from '../comun/jpeg';
 import { sqlHoyCaracas, sqlNegocioVigente } from '../comun/suscripcion';
 import { BaseDatos } from '../db/db.module';
-import { esquemaFicha, esquemaLugar, normalizarRif, sincronizarFicha, type TipoNegocio } from './negocios';
+import { esProveedor, esquemaFicha, esquemaLugar, esquemaZona, normalizarRif, sincronizarFicha, type TipoNegocio } from './negocios';
 
 /** Sedes que puede tener una clínica. */
 const MAXIMO_SEDES = 20;
@@ -49,6 +49,8 @@ export interface CuentaNegocio {
   };
   /** Solo clínicas: cuántas sedes tiene. */
   sedes: number;
+  /** Solo proveedores (Traslados y Técnica): la zona que cubren. */
+  zona: { ciudad: string; lat: number; lng: number; radioKm: number } | null;
 }
 
 /**
@@ -72,15 +74,19 @@ export class NegocioController {
                 where pa.negocio_id = n.usuario_id and pa.concepto = 'suscripcion' and pa.anulado_en is null) as "pagadoHasta",
               (n.estado = 'aprobado' and ${sqlNegocioVigente('n.usuario_id', sqlHoyCaracas())}) as visible,
               json_build_object(
-                'slug', coalesce(cl.slug, e.slug), 'nombre', coalesce(cl.nombre, e.nombre),
-                'descripcion', coalesce(cl.descripcion, e.descripcion), 'telefono', coalesce(cl.telefono, e.telefono),
-                'whatsapp', coalesce(cl.whatsapp, e.whatsapp), 'horario', e.horario,
-                'direccion', e.direccion, 'ciudad', e.ciudad, 'estadoRegion', e.estado_region,
+                'slug', coalesce(cl.slug, e.slug, ''), 'nombre', coalesce(cl.nombre, e.nombre, pv.nombre),
+                'descripcion', coalesce(cl.descripcion, e.descripcion, pv.descripcion),
+                'telefono', coalesce(cl.telefono, e.telefono, pv.telefono),
+                'whatsapp', coalesce(cl.whatsapp, e.whatsapp, pv.whatsapp), 'horario', e.horario,
+                'direccion', e.direccion, 'ciudad', coalesce(e.ciudad, pv.ciudad), 'estadoRegion', e.estado_region,
                 'lat', st_y(e.ubicacion::geometry), 'lng', st_x(e.ubicacion::geometry)) as ficha,
-              (select count(*)::int from consultorio co where co.clinica_id = n.clinica_id) as sedes
+              (select count(*)::int from consultorio co where co.clinica_id = n.clinica_id) as sedes,
+              case when pv.usuario_id is null then null else json_build_object(
+                'ciudad', pv.ciudad, 'lat', st_y(pv.base::geometry), 'lng', st_x(pv.base::geometry), 'radioKm', pv.radio_km) end as zona
          from negocio n
          left join clinica cl on cl.id = n.clinica_id
          left join establecimiento e on e.id = n.establecimiento_id
+         left join proveedor pv on pv.usuario_id = n.usuario_id
         where n.usuario_id = $1`,
       [usuario.id],
     );
@@ -97,9 +103,10 @@ export class NegocioController {
     const d = esquemaFicha.parse(cuerpo);
     await this.base.transaccion(async (c) => {
       const n = await this.bloquear(c, usuario.id);
-      const tabla = n.tipo === 'clinica' ? 'clinica' : 'establecimiento';
-      const id = n.clinica_id ?? n.establecimiento_id;
-      const { rows } = await c.query<{ nombre: string }>(`select nombre from ${tabla} where id = $1`, [id]);
+      const tabla = n.tipo === 'clinica' ? 'clinica' : esProveedor(n.tipo) ? 'proveedor' : 'establecimiento';
+      const id = n.clinica_id ?? n.establecimiento_id ?? usuario.id;
+      const clave = tabla === 'proveedor' ? 'usuario_id' : 'id';
+      const { rows } = await c.query<{ nombre: string }>(`select nombre from ${tabla} where ${clave} = $1`, [id]);
       if (rows[0].nombre !== d.nombre && (n.estado === 'aprobado' || n.estado === 'suspendido')) {
         throw new ErrorNegocio(
           'nombre_revisado',
@@ -110,12 +117,24 @@ export class NegocioController {
       await c.query(
         `update ${tabla} set nombre = $2, descripcion = $3, telefono = $4, whatsapp = $5
                 ${tabla === 'establecimiento' ? ', horario = $6' : ''}
-          where id = $1`,
+          where ${clave} = $1`,
         tabla === 'establecimiento'
           ? [id, d.nombre, d.descripcion || null, d.telefono || null, d.whatsapp || null, d.horario || null]
           : [id, d.nombre, d.descripcion || null, d.telefono || null, d.whatsapp || null],
       );
     });
+    return this.cuenta(usuario);
+  }
+
+  /** La zona que cubre un proveedor de Traslados o de Técnica. */
+  @Put('zona')
+  async zona(@Usuario() usuario: UsuarioSesion, @Body() cuerpo: unknown) {
+    const d = esquemaZona.parse(cuerpo);
+    const { rowCount } = await this.base.pool.query(
+      `update proveedor set ciudad = $2, base = st_makepoint($3, $4)::geography, radio_km = $5 where usuario_id = $1`,
+      [usuario.id, d.ciudad, d.lng, d.lat, d.radioKm],
+    );
+    if (!rowCount) throw new ErrorNegocio('no_es_proveedor', 'Solo los proveedores de Traslados y Técnica tienen zona.', HttpStatus.CONFLICT);
     return this.cuenta(usuario);
   }
 
@@ -126,7 +145,7 @@ export class NegocioController {
     await this.base.transaccion(async (c) => {
       const n = await this.bloquear(c, usuario.id);
       if (!n.establecimiento_id) {
-        throw new ErrorNegocio('es_clinica', 'Una clínica indica sus lugares como sedes.', HttpStatus.CONFLICT);
+        throw new ErrorNegocio('sin_local', 'Tu cuenta no tiene un local: una clínica indica sedes y un proveedor, su zona.', HttpStatus.CONFLICT);
       }
       await c.query(
         `update establecimiento set direccion = $2, ciudad = $3, estado_region = $4, ubicacion = st_makepoint($5, $6)::geography

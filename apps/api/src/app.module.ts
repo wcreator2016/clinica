@@ -12,6 +12,7 @@ import { RespuestasService } from './citas/respuestas.service';
 import { TareaVencimientos } from './citas/tarea-vencimientos';
 import { Correo } from './comun/correo';
 import { NegocioController } from './registro/negocio.controller';
+import { ProveedorController, SolicitudesController } from './servicios/servicios.controller';
 import { AdminNegociosController } from './registro/admin-negocios.controller';
 import { Almacen } from './comun/almacen';
 import { FiltroErrores } from './comun/errores';
@@ -34,7 +35,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DbModule.con(databaseUrl)],
-      controllers: [SaludController, AuthController, CitasController, DirectorioController, AsistenteController, ContactoController, PerfilController, MensajesController, HorariosController, ResumenMedicoController, DomicilioController, CuentaController, AdminController, NegocioController, AdminNegociosController],
+      controllers: [SaludController, AuthController, CitasController, DirectorioController, AsistenteController, ContactoController, PerfilController, MensajesController, HorariosController, ResumenMedicoController, DomicilioController, CuentaController, AdminController, NegocioController, AdminNegociosController, SolicitudesController, ProveedorController],
       providers: [
         AuthService,
         Almacen,

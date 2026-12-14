@@ -9,8 +9,6 @@ import {
   Clock,
   DollarSign,
   FlaskConical,
-  Gauge,
-  History,
   Hospital,
   type LucideIcon,
   LockKeyhole,
@@ -371,7 +369,6 @@ export const AREAS: Record<TipoArea, AreaProfesional> = {
   },
   traslados: {
     tipo: 'traslados',
-    pronto: true,
     icono: Ambulance,
     lavado: 4,
     marca: 'Sanu Traslados',
@@ -380,8 +377,8 @@ export const AREAS: Record<TipoArea, AreaProfesional> = {
     titular: 'Cada traslado, con quien está más cerca.',
     destacado: 'con quien está más cerca.',
     entradilla:
-      'Recibe las solicitudes de traslado de pacientes y clínicas de tu zona, envía tu presupuesto y coordina la recogida. Como paramédico independiente o como empresa con varias unidades.',
-    resumen: 'Las solicitudes de tu zona, tus presupuestos y tus unidades en un solo lugar.',
+      'Recibe las solicitudes de traslado de pacientes y clínicas de tu zona, envía tu presupuesto y coordina la recogida. Como paramédico independiente o como empresa.',
+    resumen: 'Las solicitudes de tu zona y tus presupuestos en un solo lugar.',
     beneficios: [
       {
         icono: MapPinned,
@@ -391,7 +388,7 @@ export const AREAS: Record<TipoArea, AreaProfesional> = {
       {
         icono: DollarSign,
         titulo: 'Tu presupuesto, tu precio',
-        texto: 'Respondes con tu precio en dólares y en bolívares a la tasa del BCV. Quien pide el traslado compara y confirma.',
+        texto: 'Respondes con tu precio, en dólares o en bolívares, y lo que incluye. Quien pide el traslado compara y elige.',
       },
       {
         icono: CalendarClock,
@@ -401,12 +398,12 @@ export const AREAS: Record<TipoArea, AreaProfesional> = {
       {
         icono: Navigation,
         titulo: 'Recogida sin vueltas',
-        texto: 'La dirección de recogida con su punto de referencia, la ruta en tu app de mapas y el contacto directo con quien te espera.',
+        texto: 'Cuando te eligen, recibes la dirección de recogida, la ruta en tu app de mapas y el teléfono de quien te espera.',
       },
       {
         icono: Users,
         titulo: 'Independiente o empresa',
-        texto: 'Si trabajas por tu cuenta, publicas tu perfil; si tienes varias unidades, repartes los traslados entre tu equipo.',
+        texto: 'Paramédico por tu cuenta o empresa con varias unidades: una cuenta recibe las solicitudes de toda tu zona.',
       },
       {
         icono: ShieldCheck,
@@ -415,15 +412,15 @@ export const AREAS: Record<TipoArea, AreaProfesional> = {
       },
     ],
     pasos: [
-      { icono: Send, titulo: 'Reserva tu lugar', texto: 'Déjanos tus datos y tu zona. Te avisamos antes que a nadie cuando abra.' },
-      { icono: ShieldCheck, titulo: 'Verificamos tu servicio', texto: 'Tus credenciales como paramédico y los papeles de cada unidad.' },
-      { icono: MapPinned, titulo: 'Define tu zona', texto: 'Desde dónde sales y hasta dónde llegas.' },
-      { icono: Ambulance, titulo: 'Recibe solicitudes', texto: 'Envía tu presupuesto y coordina cada traslado.' },
+      { icono: Send, titulo: 'Crea tu cuenta', texto: 'Tus datos, tu RIF y la zona que cubres: desde dónde sales y hasta dónde llegas.' },
+      { icono: ShieldCheck, titulo: 'Verificamos tu servicio', texto: 'Tu RIF y tus credenciales como paramédico o empresa de traslados.' },
+      { icono: MapPinned, titulo: 'Recibe solicitudes', texto: `Te avisamos de cada traslado de tu zona. Los primeros ${DIAS_PRUEBA} días son gratis.` },
+      { icono: Ambulance, titulo: 'Envía tu presupuesto', texto: 'Si te eligen, recibes el contacto y coordinas el traslado.' },
     ],
     preguntas: [
       {
-        pregunta: '¿Cuándo abre Sanu Traslados?',
-        respuesta: 'Llega en una próxima etapa. Si nos dejas tus datos ahora, te avisamos primero y te ayudamos a preparar tu perfil.',
+        pregunta: '¿Sanu cobra por cada traslado?',
+        respuesta: 'No. Lo que acuerdas con quien te elige es entre ustedes: Sanu no cobra comisión por el servicio.',
       },
       {
         pregunta: '¿Sirve para emergencias?',
@@ -436,7 +433,7 @@ export const AREAS: Record<TipoArea, AreaProfesional> = {
       },
       {
         pregunta: '¿Cuánto cuesta?',
-        respuesta: 'Publicaremos los precios antes de abrir el registro.',
+        respuesta: `Empiezas con ${DIAS_PRUEBA} días gratis desde que aprobamos tu cuenta. Antes de que terminen te contamos el precio de la suscripción.`,
       },
     ],
     campo: { etiqueta: 'Nombre del servicio o de la empresa', ejemplo: 'Por ejemplo: Traslados Médicos El Ávila' },
@@ -444,7 +441,6 @@ export const AREAS: Record<TipoArea, AreaProfesional> = {
 
   tecnica: {
     tipo: 'tecnica',
-    pronto: true,
     icono: Wrench,
     lavado: 3,
     marca: 'Sanu Técnica',
@@ -453,33 +449,33 @@ export const AREAS: Record<TipoArea, AreaProfesional> = {
     titular: 'Que ningún equipo se quede parado.',
     destacado: 'se quede parado.',
     entradilla:
-      'Clínicas, consultorios y laboratorios piden mantenimiento, reparación o calibración de sus equipos. Tú ves las solicitudes de tu especialidad y tu zona, envías tu presupuesto y llevas el historial de cada equipo.',
-    resumen: 'Solicitudes de servicio, presupuestos y el historial de cada equipo.',
+      'Clínicas, consultorios y laboratorios piden mantenimiento, reparación o calibración de sus equipos. Tú ves las solicitudes de tu zona, envías tu presupuesto y, si te eligen, coordinas el servicio.',
+    resumen: 'Las solicitudes de servicio de tu zona y tus presupuestos en un solo lugar.',
     beneficios: [
       {
         icono: ClipboardList,
-        titulo: 'Solicitudes de tu especialidad',
-        texto: 'Rayos X, ecógrafos, monitores, autoclaves, equipos de laboratorio u odontología: recibes solo lo que sabes atender.',
+        titulo: 'Solicitudes de tu zona',
+        texto: 'Rayos X, ecógrafos, monitores, autoclaves, equipos de laboratorio u odontología: cada solicitud dice el tipo de equipo y la falla.',
       },
       {
         icono: DollarSign,
         titulo: 'Presupuestos claros',
-        texto: 'Envías tu precio y el tiempo estimado, en dólares y en bolívares. La clínica compara y confirma.',
+        texto: 'Envías tu precio, en dólares o en bolívares, y lo que incluye. La clínica compara y elige.',
       },
       {
-        icono: CalendarRange,
-        titulo: 'Mantenimiento preventivo',
-        texto: 'Programa las visitas periódicas de cada equipo y te avisamos antes de que toquen.',
+        icono: Bell,
+        titulo: 'Avisos al momento',
+        texto: 'Te avisamos en tu bandeja de cada solicitud nueva de tu zona y cuando eligen tu presupuesto.',
       },
       {
-        icono: History,
-        titulo: 'Historial de cada equipo',
-        texto: 'Cada servicio queda registrado: qué se hizo, qué piezas se cambiaron y cuándo toca el siguiente.',
+        icono: Navigation,
+        titulo: 'Contacto directo',
+        texto: 'Al elegirte, recibes la dirección del equipo, la ruta en tu app de mapas y el teléfono de quien lo pidió.',
       },
       {
-        icono: Gauge,
-        titulo: 'Calibraciones con constancia',
-        texto: 'Registra cada calibración con su fecha y su resultado, para que la clínica la tenga a mano.',
+        icono: DollarSign,
+        titulo: 'Sin comisiones',
+        texto: 'Lo que acuerdas con la clínica es entre ustedes: Sanu no cobra por el servicio.',
       },
       {
         icono: Building2,
@@ -488,15 +484,15 @@ export const AREAS: Record<TipoArea, AreaProfesional> = {
       },
     ],
     pasos: [
-      { icono: Send, titulo: 'Reserva tu lugar', texto: 'Déjanos tus datos y tu especialidad. Te avisamos antes que a nadie cuando abra.' },
-      { icono: ShieldCheck, titulo: 'Verificamos tu perfil', texto: 'Tu título o tus certificaciones y los equipos que atiendes.' },
-      { icono: MapPinned, titulo: 'Elige tu zona', texto: 'Dónde trabajas y qué tipos de equipos cubres.' },
-      { icono: Wrench, titulo: 'Atiende solicitudes', texto: 'Envía tu presupuesto y registra cada servicio.' },
+      { icono: Send, titulo: 'Crea tu cuenta', texto: 'Tus datos, tu RIF, los equipos que atiendes y la zona donde trabajas.' },
+      { icono: ShieldCheck, titulo: 'Verificamos tu perfil', texto: 'Tu RIF y tu título o tus certificaciones.' },
+      { icono: MapPinned, titulo: 'Recibe solicitudes', texto: `Te avisamos de cada solicitud de tu zona. Los primeros ${DIAS_PRUEBA} días son gratis.` },
+      { icono: Wrench, titulo: 'Envía tu presupuesto', texto: 'Si te eligen, recibes el contacto y coordinas el servicio.' },
     ],
     preguntas: [
       {
-        pregunta: '¿Cuándo abre Sanu Técnica?',
-        respuesta: 'Llega en una próxima etapa. Si nos dejas tus datos ahora, te avisamos primero y te ayudamos a preparar tu perfil.',
+        pregunta: '¿Sanu cobra por cada servicio?',
+        respuesta: 'No. Lo que acuerdas con quien te elige es entre ustedes: Sanu no cobra comisión por el servicio.',
       },
       {
         pregunta: '¿Qué tipo de equipos?',
@@ -509,7 +505,7 @@ export const AREAS: Record<TipoArea, AreaProfesional> = {
       },
       {
         pregunta: '¿Cuánto cuesta?',
-        respuesta: 'Publicaremos los precios antes de abrir el registro.',
+        respuesta: `Empiezas con ${DIAS_PRUEBA} días gratis desde que aprobamos tu cuenta. Antes de que terminen te contamos el precio de la suscripción.`,
       },
     ],
     campo: { etiqueta: 'Nombre o empresa', ejemplo: 'Por ejemplo: Servicios Biomédicos del Centro' },

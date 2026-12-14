@@ -483,6 +483,7 @@ function ListaAvisos({ token, esMedico }: { token: string; esMedico: boolean }) 
     }
     if (a.destino === 'cita') router.push(esMedico ? '/agenda' : '/citas');
     else if (a.destino === 'perfil' && esNegocio) router.push('/negocio');
+    else if (a.destino === 'servicio') router.push(esNegocio ? '/negocio' : '/servicios');
   };
 
   if (error) {

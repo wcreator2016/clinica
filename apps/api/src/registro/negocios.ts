@@ -4,8 +4,13 @@ import { ErrorNegocio } from '../comun/errores';
 
 type Consultor = { query: <T = unknown>(texto: string, valores: unknown[]) => Promise<{ rows: T[] }> };
 
-export const TIPOS_NEGOCIO = ['clinica', 'farmacia', 'laboratorio', 'imagen'] as const;
+export const TIPOS_NEGOCIO = ['clinica', 'farmacia', 'laboratorio', 'imagen', 'traslados', 'tecnica'] as const;
 export type TipoNegocio = (typeof TIPOS_NEGOCIO)[number];
+
+/** Los proveedores (Sanu Traslados y Sanu Técnica): no tienen ficha en el directorio, sino una zona. */
+export const TIPOS_PROVEEDOR = ['traslados', 'tecnica'] as const;
+export type TipoProveedor = (typeof TIPOS_PROVEEDOR)[number];
+export const esProveedor = (tipo: string): tipo is TipoProveedor => tipo === 'traslados' || tipo === 'tecnica';
 
 /** La línea de Sanu de cada tipo, para avisos y textos. */
 export const LINEA_NEGOCIO: Record<TipoNegocio, string> = {
@@ -13,6 +18,8 @@ export const LINEA_NEGOCIO: Record<TipoNegocio, string> = {
   farmacia: 'Sanu Farma',
   laboratorio: 'Sanu Lab',
   imagen: 'Sanu Lab',
+  traslados: 'Sanu Traslados',
+  tecnica: 'Sanu Técnica',
 };
 
 /** «j123456789», «J-12345678-9» o «j 12.345.678 9» → «J-12345678-9». */
@@ -52,11 +59,24 @@ export const esquemaFicha = z.object({
   horario: z.string().trim().max(200).optional(),
 });
 
+/** La zona que cubre un proveedor: desde dónde sale y hasta cuántos kilómetros llega. */
+export const esquemaZona = z.object({
+  ciudad: z.string().trim().min(2, 'Escribe la ciudad.').max(80),
+  lat: z.number().min(0).max(13.5),
+  lng: z.number().min(-73.5).max(-59.5),
+  radioKm: z.number().int().min(5, 'La zona debe cubrir al menos 5 km.').max(500, 'La zona puede cubrir hasta 500 km.'),
+});
+
 export const esquemaDatosNegocio = esquemaFicha.extend({ tipo: z.enum(TIPOS_NEGOCIO), rif });
 
-/** Una clínica registra sus sedes después; una farmacia o un laboratorio es un lugar desde el alta. */
-export const exigirLugarSegunTipo = <T extends { tipo: TipoNegocio; ubicacion?: unknown }>(d: T, ctx: z.RefinementCtx) => {
-  if (d.tipo !== 'clinica' && !d.ubicacion) {
+/**
+ * Una clínica registra sus sedes después; una farmacia o un laboratorio es un lugar desde el alta; un
+ * proveedor indica su zona.
+ */
+export const exigirLugarSegunTipo = <T extends { tipo: TipoNegocio; ubicacion?: unknown; zona?: unknown }>(d: T, ctx: z.RefinementCtx) => {
+  if (esProveedor(d.tipo)) {
+    if (!d.zona) ctx.addIssue({ code: 'custom', message: 'Marca en el mapa la zona que cubres.', path: ['zona'] });
+  } else if (d.tipo !== 'clinica' && !d.ubicacion) {
     ctx.addIssue({ code: 'custom', message: 'Marca en el mapa dónde está.', path: ['ubicacion'] });
   }
 };
@@ -89,8 +109,19 @@ export async function slugLibre(c: Consultor, tabla: 'clinica' | 'establecimient
 export async function crearNegocio(
   c: Consultor,
   usuarioId: string,
-  d: z.infer<typeof esquemaDatosNegocio> & { ubicacion?: z.infer<typeof esquemaLugar> },
+  d: z.infer<typeof esquemaDatosNegocio> & { ubicacion?: z.infer<typeof esquemaLugar>; zona?: z.infer<typeof esquemaZona> },
 ): Promise<void> {
+  if (esProveedor(d.tipo)) {
+    const z = d.zona;
+    if (!z) throw new ErrorNegocio('sin_zona', 'Marca en el mapa la zona que cubres.', HttpStatus.UNPROCESSABLE_ENTITY);
+    await c.query(`insert into negocio (usuario_id, tipo, rif) values ($1, $2, $3)`, [usuarioId, d.tipo, d.rif]);
+    await c.query(
+      `insert into proveedor (usuario_id, nombre, descripcion, telefono, whatsapp, ciudad, base, radio_km)
+       values ($1, $2, $3, $4, $5, $6, st_makepoint($7, $8)::geography, $9)`,
+      [usuarioId, d.nombre, d.descripcion || null, d.telefono || null, d.whatsapp || null, z.ciudad, z.lng, z.lat, z.radioKm],
+    );
+    return;
+  }
   if (d.tipo === 'clinica') {
     const slug = await slugLibre(c, 'clinica', aSlug(d.nombre));
     const { rows } = await c.query<{ id: string }>(

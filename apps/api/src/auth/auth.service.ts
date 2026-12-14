@@ -6,7 +6,7 @@ import { BaseDatos } from '../db/db.module';
 import { ErrorNegocio, PG_UNICO, codigoPg } from '../comun/errores';
 import type { PerfilExterno } from './proveedores';
 import { titulosDe } from '../registro/titulos';
-import { crearNegocio, esquemaDatosNegocio, esquemaLugar, exigirLugarSegunTipo } from '../registro/negocios';
+import { crearNegocio, esquemaDatosNegocio, esquemaLugar, esquemaZona, exigirLugarSegunTipo } from '../registro/negocios';
 import { Correo } from '../comun/correo';
 import { HORAS_ENLACE, crearEnlaceClave } from './enlaces';
 
@@ -63,8 +63,9 @@ export const esquemaRegistroNegocio = esquemaRegistro
       .regex(/^\+?[0-9 ()-]{7,20}$/, 'Escribe un teléfono válido.'),
     negocio: esquemaDatosNegocio,
     ubicacion: esquemaLugar.optional(),
+    zona: esquemaZona.optional(),
   })
-  .superRefine((d, ctx) => exigirLugarSegunTipo({ tipo: d.negocio.tipo, ubicacion: d.ubicacion }, ctx));
+  .superRefine((d, ctx) => exigirLugarSegunTipo({ tipo: d.negocio.tipo, ubicacion: d.ubicacion, zona: d.zona }, ctx));
 
 export const esquemaGoogle = z.object({ idToken: z.string().min(20).max(8000) });
 export const esquemaFacebook = z.object({ accessToken: z.string().min(20).max(4000) });
@@ -178,7 +179,7 @@ export class AuthService {
           [datos.nombre, datos.correo.toLowerCase(), datos.telefono, claveHash],
         );
         const id = rows[0].id;
-        await crearNegocio(c, id, { ...datos.negocio, ubicacion: datos.ubicacion });
+        await crearNegocio(c, id, { ...datos.negocio, ubicacion: datos.ubicacion, zona: datos.zona });
         const token = await this.crearSesion(c, id);
         return { token, usuario: { id, rol: 'negocio' as const, nombre: datos.nombre } };
       });

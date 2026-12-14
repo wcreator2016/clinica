@@ -121,7 +121,7 @@ export default function Presentacion() {
           <Encabezado
             oscuro
             titulo="Para profesionales y establecimientos"
-            texto="Publica tu ficha en el directorio y recibe las citas de tus pacientes. Los profesionales de salud ya pueden registrarse; las demás líneas abren muy pronto."
+            texto="Publica tu ficha en el directorio y recibe las citas de tus pacientes. Profesionales, clínicas, farmacias, laboratorios, ambulancias y técnicos ya pueden registrarse."
           />
           <ParaProfesionales estrecho={estrecho} dosColumnas={columnas} />
         </View>

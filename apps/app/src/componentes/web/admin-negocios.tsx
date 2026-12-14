@@ -58,6 +58,8 @@ const TIPO: Record<TipoNegocio, string> = {
   farmacia: 'Farmacia',
   laboratorio: 'Laboratorio',
   imagen: 'Centro de imagen',
+  traslados: 'Traslados',
+  tecnica: 'Servicio técnico',
 };
 
 const fecha = new Intl.DateTimeFormat('es-VE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Caracas' });

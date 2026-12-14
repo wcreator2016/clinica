@@ -115,7 +115,7 @@ export interface Usuario {
 export type EstadoProfesional = 'pendiente' | 'aprobado' | 'rechazado' | 'suspendido';
 
 /** Estado de la cuenta de un profesional: su revisión, su verificación y lo que le falta para recibir citas. */
-export type TipoNegocio = 'clinica' | 'farmacia' | 'laboratorio' | 'imagen';
+export type TipoNegocio = 'clinica' | 'farmacia' | 'laboratorio' | 'imagen' | 'traslados' | 'tecnica';
 
 /** La cuenta de un negocio (Sanu Clínica, Farma o Lab), como la devuelve `/negocio/cuenta`. */
 export interface CuentaNegocio {
@@ -142,6 +142,83 @@ export interface CuentaNegocio {
     lng: number | null;
   };
   sedes: number;
+  /** Solo proveedores (Traslados y Técnica): la zona que cubren. */
+  zona: ZonaProveedor | null;
+}
+
+export interface ZonaProveedor {
+  ciudad: string;
+  lat: number;
+  lng: number;
+  radioKm: number;
+}
+
+export type LineaServicio = 'traslados' | 'tecnica';
+export type EstadoSolicitud = 'abierta' | 'asignada' | 'cancelada' | 'vencida';
+
+/** Una solicitud propia en la lista de `/servicios`. */
+export interface SolicitudResumen {
+  id: string;
+  linea: LineaServicio;
+  categoria: string;
+  ciudad: string;
+  destinoCiudad: string | null;
+  fechaDeseada: string | null;
+  creadoEn: string;
+  estado: EstadoSolicitud;
+  presupuestos: number;
+}
+
+export interface PresupuestoRecibido {
+  id: string;
+  monto: number;
+  moneda: 'USD' | 'VES';
+  mensaje: string | null;
+  estado: 'enviado' | 'elegido';
+  enviadoEn: string;
+  proveedor: { nombre: string; ciudad: string; descripcion: string | null };
+  contacto: { telefono: string | null; whatsapp: string | null; correo: string } | null;
+}
+
+export interface SolicitudDetalle extends Omit<SolicitudResumen, 'presupuestos'> {
+  descripcion: string;
+  direccion: string;
+  lat: number;
+  lng: number;
+  destinoDireccion: string | null;
+  destinoLat: number | null;
+  destinoLng: number | null;
+  idaYVuelta: boolean;
+  telefono: string;
+  presupuestos: PresupuestoRecibido[];
+}
+
+/** Una solicitud tal como la ve un proveedor: sin contacto hasta que eligen su presupuesto. */
+export interface SolicitudProveedor {
+  id: string;
+  linea: LineaServicio;
+  categoria: string;
+  descripcion: string;
+  ciudad: string;
+  destinoCiudad: string | null;
+  idaYVuelta: boolean;
+  fechaDeseada: string | null;
+  creadoEn: string;
+  distanciaKm: number;
+  trayectoKm: number | null;
+  estado: EstadoSolicitud;
+  presupuestos: number;
+  miPresupuesto: { id: string; monto: number; moneda: 'USD' | 'VES'; mensaje: string | null; estado: 'enviado' | 'elegido' | 'descartado' | 'retirado' } | null;
+  contacto: {
+    nombre: string;
+    telefono: string;
+    direccion: string;
+    lat: number;
+    lng: number;
+    destinoDireccion: string | null;
+    destinoLat: number | null;
+    destinoLng: number | null;
+  } | null;
 }
 
 export interface SedeNegocio {

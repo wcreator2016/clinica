@@ -126,7 +126,15 @@ export default function PaginaProfesional() {
                   Reservar mi lugar
                 </button>
               )}
-              {!area.pronto ? (
+              {tipo === 'traslados' || tipo === 'tecnica' ? (
+                <button
+                  type="button"
+                  className="ap-boton ap-secundario"
+                  onClick={() => router.push({ pathname: '/servicios/nueva', params: { linea: tipo } })}>
+                  <Search size={18} color={colores.tinta} strokeWidth={2.2} />
+                  {tipo === 'traslados' ? 'Necesito un traslado' : 'Necesito un técnico'}
+                </button>
+              ) : !area.pronto ? (
                 <button type="button" className="ap-boton ap-secundario" onClick={() => router.push('/buscar')}>
                   <Search size={18} color={colores.tinta} strokeWidth={2.2} />
                   Ver el directorio

@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Stethoscope,
   Store,
+  Truck,
   UserRound,
 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
@@ -22,7 +23,8 @@ import { BarraLateral, type Destino } from './barra-lateral';
 import { BotonCta, BotonEntrar, CSS_BOTONES_MENU } from './menu-portada';
 
 /** `solo`: para quién es cada destino. «paciente» incluye a quien aún no ha entrado. */
-const todos: (Destino & { solo?: 'medico' | 'paciente' | 'admin' | 'negocio' })[] = [
+type Rol = 'medico' | 'paciente' | 'admin' | 'negocio';
+const todos: (Destino & { solo?: Rol | Rol[] })[] = [
   {
     ruta: '/buscar',
     etiqueta: 'Directorio',
@@ -34,6 +36,13 @@ const todos: (Destino & { solo?: 'medico' | 'paciente' | 'admin' | 'negocio' })[
   { ruta: '/citas', etiqueta: 'Mis citas', icono: CalendarDays, activoSi: (p) => p.startsWith('/citas'), solo: 'paciente' },
   { ruta: '/horarios', etiqueta: 'Horarios', icono: CalendarClock, activoSi: (p) => p.startsWith('/horarios'), solo: 'medico' },
   { ruta: '/negocio', etiqueta: 'Mi negocio', icono: Store, activoSi: (p) => p.startsWith('/negocio'), solo: 'negocio' },
+  {
+    ruta: '/servicios',
+    etiqueta: 'Servicios',
+    icono: Truck,
+    activoSi: (p) => p.startsWith('/servicios'),
+    solo: ['paciente', 'medico'],
+  },
   { ruta: '/admin', etiqueta: 'Revisión', icono: ShieldCheck, activoSi: (p) => p.startsWith('/admin'), solo: 'admin' },
   { ruta: '/avisos', etiqueta: 'Bandeja', icono: MessagesSquare, activoSi: (p) => p.startsWith('/avisos') },
   { ruta: '/perfil', etiqueta: 'Perfil', icono: UserRound, activoSi: (p) => p.startsWith('/perfil') },
@@ -58,7 +67,10 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
   const esMedico = usuario?.rol === 'medico';
   const sinLeer = useNoLeidos(token);
   const destinos: Destino[] = todos
-    .filter((d) => !d.solo || d.solo === (esMedico ? 'medico' : usuario?.rol === 'admin' || usuario?.rol === 'negocio' ? usuario.rol : 'paciente'))
+    .filter((d) => {
+      const rol: Rol = esMedico ? 'medico' : usuario?.rol === 'admin' || usuario?.rol === 'negocio' ? usuario.rol : 'paciente';
+      return !d.solo || (Array.isArray(d.solo) ? d.solo.includes(rol) : d.solo === rol);
+    })
     .map((d) => (d.ruta === '/avisos' ? { ...d, insignia: sinLeer.mensajes + sinLeer.avisos } : d));
   const entrar = () => router.push({ pathname: '/entrar', params: { volver: rutaActual(ruta) } });
   const { width } = useWindowDimensions();

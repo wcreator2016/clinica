@@ -84,7 +84,6 @@ const perfiles: Perfil[] = [
     texto: 'Recibe solicitudes de traslado y envía tu presupuesto, como independiente o empresa.',
     lavado: 4,
     Vista: VistaTraslados,
-    pronto: true,
   },
   {
     id: 'tecnica',
@@ -94,7 +93,6 @@ const perfiles: Perfil[] = [
     texto: 'Ofrece mantenimiento y reparación de equipos a clínicas y consultorios.',
     lavado: 3,
     Vista: VistaBiomedica,
-    pronto: true,
   },
 ];
 
@@ -254,7 +252,7 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
           <span style={{ fontFamily: fuentes.semi, fontSize: 13, color: colores.tenue }}>Vista previa · {perfil.marca}</span>
           <span className="pp-pronto">
             <span className="pp-punto" />
-            {perfil.pronto ? 'Próximamente' : perfil.id === 'medico' ? 'Registro abierto' : 'El registro abre muy pronto'}
+            {perfil.pronto ? 'Próximamente' : 'Registro abierto'}
           </span>
         </div>
         {/*

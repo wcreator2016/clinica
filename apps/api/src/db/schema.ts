@@ -68,8 +68,8 @@ export const estadoNota = pgEnum('estado_nota', ['borrador', 'firmada']);
 export const estadoAdjunto = pgEnum('estado_adjunto', ['subiendo', 'listo', 'fallido']);
 export const tipoAcceso = pgEnum('tipo_acceso', ['resumen_paciente', 'nota', 'adjunto']);
 export const resultadoAcceso = pgEnum('resultado_acceso', ['permitido', 'denegado']);
-export const tipoAviso = pgEnum('tipo_aviso', ['cita', 'cuenta_medico', 'suscripcion']);
-export const destinoAviso = pgEnum('destino_aviso', ['cita', 'perfil', 'suscripcion']);
+export const tipoAviso = pgEnum('tipo_aviso', ['cita', 'cuenta_medico', 'suscripcion', 'servicio']);
+export const destinoAviso = pgEnum('destino_aviso', ['cita', 'perfil', 'suscripcion', 'servicio']);
 export const canalAviso = pgEnum('canal_aviso', ['app', 'correo']);
 export const estadoEnvio = pgEnum('estado_envio', ['pendiente', 'enviando', 'enviado', 'fallido', 'descartado']);
 export const plataforma = pgEnum('plataforma', ['android', 'ios', 'web']);
@@ -367,7 +367,7 @@ export const establecimiento = pgTable(
   (t) => [index('establecimiento_por_tipo').on(t.tipo, t.estado)],
 );
 
-export const tipoNegocio = pgEnum('tipo_negocio', ['clinica', 'farmacia', 'laboratorio', 'imagen']);
+export const tipoNegocio = pgEnum('tipo_negocio', ['clinica', 'farmacia', 'laboratorio', 'imagen', 'traslados', 'tecnica']);
 
 /**
  * Cuenta de un negocio (Sanu Clínica, Farma o Lab): la persona que lo registra y su ficha pública,
@@ -400,9 +400,98 @@ export const negocio = pgTable(
   (t) => [
     check(
       'negocio_ficha_segun_tipo',
-      sql`(${t.tipo} = 'clinica') = (${t.clinicaId} is not null) and (${t.tipo} = 'clinica') = (${t.establecimientoId} is null)`,
+      // Se compara como texto: los valores nuevos del enum no se pueden usar en la misma migración que los añade.
+      sql`(${t.tipo}::text = 'clinica') = (${t.clinicaId} is not null) and (${t.tipo}::text in ('farmacia', 'laboratorio', 'imagen')) = (${t.establecimientoId} is not null)`,
     ),
     index('negocio_por_estado').on(t.estado),
+  ],
+);
+
+/**
+ * Perfil de un proveedor de Sanu Traslados o Sanu Técnica: no sale en el directorio; con él recibe las
+ * solicitudes de su zona (un punto de partida y hasta dónde llega).
+ */
+export const proveedor = pgTable(
+  'proveedor',
+  {
+    usuarioId: uuid()
+      .primaryKey()
+      .references(() => negocio.usuarioId, { onDelete: 'cascade' }),
+    nombre: text().notNull(),
+    descripcion: text(),
+    telefono: text(),
+    whatsapp: text(),
+    ciudad: text().notNull(),
+    base: geographyPoint().notNull(),
+    radioKm: integer().notNull(),
+  },
+  (t) => [check('proveedor_radio', sql`${t.radioKm} between 5 and 500`)],
+);
+
+export const lineaServicio = pgEnum('linea_servicio', ['traslados', 'tecnica']);
+export const estadoSolicitud = pgEnum('estado_solicitud', ['abierta', 'asignada', 'cancelada']);
+export const estadoPresupuesto = pgEnum('estado_presupuesto', ['enviado', 'elegido', 'descartado', 'retirado']);
+
+/**
+ * Lo que pide un paciente, un médico o una clínica: un traslado programado o un servicio técnico. Los
+ * proveedores de la zona la ven sin datos de contacto ni dirección exacta hasta que eligen su presupuesto.
+ */
+export const solicitud = pgTable(
+  'solicitud',
+  {
+    id: id(),
+    linea: lineaServicio().notNull(),
+    solicitanteId: uuid()
+      .notNull()
+      .references(() => usuario.id, { onDelete: 'cascade' }),
+    /** Qué se pide: el tipo de traslado o de servicio. */
+    categoria: text().notNull(),
+    descripcion: text().notNull(),
+    /** Recogida (traslados) o dónde está el equipo (técnica). */
+    direccion: text().notNull(),
+    ciudad: text().notNull(),
+    ubicacion: geographyPoint().notNull(),
+    destinoDireccion: text(),
+    destinoCiudad: text(),
+    destinoUbicacion: geographyPoint(),
+    idaYVuelta: boolean().notNull().default(false),
+    fechaDeseada: timestamp({ withTimezone: true }),
+    telefono: text().notNull(),
+    estado: estadoSolicitud().notNull().default('abierta'),
+    cerradaEn: timestamp({ withTimezone: true }),
+    creadoEn: ahora(),
+  },
+  (t) => [
+    check(
+      'solicitud_destino_segun_linea',
+      sql`(${t.linea}::text = 'traslados') = (${t.destinoUbicacion} is not null and ${t.destinoDireccion} is not null)`,
+    ),
+    index('solicitud_abiertas').on(t.linea, t.estado, t.creadoEn),
+    index('solicitud_por_solicitante').on(t.solicitanteId, t.creadoEn),
+  ],
+);
+
+export const presupuesto = pgTable(
+  'presupuesto',
+  {
+    id: id(),
+    solicitudId: uuid()
+      .notNull()
+      .references(() => solicitud.id, { onDelete: 'cascade' }),
+    proveedorId: uuid()
+      .notNull()
+      .references(() => proveedor.usuarioId, { onDelete: 'cascade' }),
+    monto: numeric({ precision: 12, scale: 2 }).notNull(),
+    moneda: moneda().notNull(),
+    mensaje: text(),
+    estado: estadoPresupuesto().notNull().default('enviado'),
+    creadoEn: ahora(),
+    actualizadoEn: ahora(),
+  },
+  (t) => [
+    unique('presupuesto_uno_por_proveedor').on(t.solicitudId, t.proveedorId),
+    check('presupuesto_monto', sql`${t.monto} > 0`),
+    index('presupuesto_por_proveedor').on(t.proveedorId, t.creadoEn),
   ],
 );
 

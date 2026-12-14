@@ -27,13 +27,16 @@ export interface DatosRegistroNegocio {
   telefono: string;
   clave: string;
   negocio: {
-    tipo: 'clinica' | 'farmacia' | 'laboratorio' | 'imagen';
+    tipo: 'clinica' | 'farmacia' | 'laboratorio' | 'imagen' | 'traslados' | 'tecnica';
     nombre: string;
     rif: string;
     telefono?: string;
     horario?: string;
+    descripcion?: string;
   };
   ubicacion?: { direccion: string; ciudad: string; lat: number; lng: number };
+  /** Solo proveedores de Traslados y Técnica: desde dónde salen y hasta dónde llegan. */
+  zona?: { ciudad: string; lat: number; lng: number; radioKm: number };
 }
 
 export interface DatosRegistroProfesional {

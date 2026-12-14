@@ -4,8 +4,8 @@ import { ZONA_HORARIA } from '../config';
 export interface NuevoAviso {
   usuarioId: string;
   claveEvento: string;
-  tipo: 'cita' | 'cuenta_medico' | 'suscripcion';
-  destino: 'cita' | 'perfil' | 'suscripcion';
+  tipo: 'cita' | 'cuenta_medico' | 'suscripcion' | 'servicio';
+  destino: 'cita' | 'perfil' | 'suscripcion' | 'servicio';
   citaId?: string;
   versionCita?: number;
   titulo: string;
