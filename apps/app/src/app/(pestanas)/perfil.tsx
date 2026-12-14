@@ -5,7 +5,7 @@ import { Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios } from '@/tema/tokens';
 
-const ROLES = { paciente: 'Paciente', medico: 'Médico', admin: 'Administrador' } as const;
+const ROLES = { paciente: 'Paciente', medico: 'Médico', admin: 'Administrador', negocio: 'Negocio' } as const;
 
 export default function Perfil() {
   const sesion = useSesion();

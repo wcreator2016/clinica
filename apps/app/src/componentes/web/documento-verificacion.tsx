@@ -26,14 +26,21 @@ async function prepararDocumento(archivo: File): Promise<Blob> {
  * Subir la foto del carnet profesional o del título. Solo la ve el equipo de Sanu para verificar el
  * registro: nunca aparece en la ficha pública.
  */
-export function SubirDocumento({
+export function SubirDocumento<T = CuentaProfesional>({
   token,
   yaSubido,
   onSubido,
+  ruta = '/medico/documento',
+  boton = 'Subir foto del carnet o del título',
+  pista = 'Una foto nítida donde se lean tu nombre y tu número de registro. Solo la ve el equipo de Sanu; no aparece en tu ficha.',
 }: {
   token: string;
   yaSubido: boolean;
-  onSubido: (cuenta: CuentaProfesional) => void;
+  onSubido: (cuenta: T) => void;
+  /** A dónde se sube: el profesional o el negocio. */
+  ruta?: string;
+  boton?: string;
+  pista?: string;
 }) {
   const entrada = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
@@ -47,7 +54,7 @@ export function SubirDocumento({
     setSubiendo(true);
     setError(null);
     try {
-      onSubido(await subirJpeg<CuentaProfesional>('/medico/documento', token, await prepararDocumento(archivo)));
+      onSubido(await subirJpeg<T>(ruta, token, await prepararDocumento(archivo)));
     } catch (err) {
       setError(err instanceof ErrorApi || err instanceof Error ? err.message : 'No pudimos subir el documento.');
     } finally {
@@ -65,11 +72,9 @@ export function SubirDocumento({
         ) : (
           <Upload size={20} color={colores.sobreTinta} strokeWidth={2} />
         )}
-        {subiendo ? 'Subiendo…' : yaSubido ? 'Documento recibido · Cambiar foto' : 'Subir foto del carnet o del título'}
+        {subiendo ? 'Subiendo…' : yaSubido ? 'Documento recibido · Cambiar foto' : boton}
       </button>
-      <p className="dv-pista">
-        Una foto nítida donde se lean tu nombre y tu número de registro. Solo la ve el equipo de Sanu; no aparece en tu ficha.
-      </p>
+      <p className="dv-pista">{pista}</p>
       {error ? (
         <p className="dv-error" role="alert">
           {error}

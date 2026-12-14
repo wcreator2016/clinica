@@ -4,7 +4,8 @@ import { useWindowDimensions } from 'react-native';
 import { type EstadoProfesional, ErrorApi, imagenPrivada, pedir } from '@/api/cliente';
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
-import { Suscripcion } from '@/componentes/web/admin-pagos';
+import { RevisionNegocios } from '@/componentes/web/admin-negocios';
+import { Suscripcion, textoVencimiento } from '@/componentes/web/admin-pagos';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { DIAS_PRUEBA, fechaCorta } from '@/datos/registro-profesional';
 import { useSesion } from '@/sesion/sesion';
@@ -60,14 +61,6 @@ async function traerLista(p: Pestana, token: string): Promise<{ profesionales: F
   return pedir<Lista>(`/admin/profesionales?estado=${p}`, { token });
 }
 
-const hoyCaracas = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(new Date());
-
-/** «Vence el 3 de enero», «Venció el 2 de diciembre» o «Sin suscripción». */
-function textoVencimiento(cubiertoHasta: string | null): string {
-  if (!cubiertoHasta) return 'Sin suscripción';
-  return `${cubiertoHasta < hoyCaracas() ? 'Venció' : 'Vence'} el ${fechaCorta(cubiertoHasta)}`;
-}
-
 const fecha = new Intl.DateTimeFormat('es-VE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Caracas' });
 
 /** Panel del equipo de Sanu: revisar los registros de profesionales. */
@@ -76,7 +69,7 @@ export default function AdminWeb() {
     <RequiereSesion titulo="Revisión">
       {(token) => (
         <SoloAdmin>
-          <PanelRevision token={token} />
+          <PanelAdmin token={token} />
         </SoloAdmin>
       )}
     </RequiereSesion>
@@ -96,6 +89,42 @@ function SoloAdmin({ children }: { children: ReactNode }) {
     );
   }
   return <>{children}</>;
+}
+
+/** Arriba, qué se revisa: profesionales (Sanu Pro) o negocios (Sanu Clínica, Farma y Lab). */
+function PanelAdmin({ token }: { token: string }) {
+  const [grupo, setGrupo] = useState<'profesionales' | 'negocios'>('profesionales');
+  return (
+    <PaginaWeb ancho={1280}>
+      <style>{CSS}</style>
+      <header className="ad-cabeza">
+        <span className="ad-etiqueta">
+          <ShieldCheck size={14} color={colores.agua} strokeWidth={2.4} />
+          Equipo de Sanu
+        </span>
+        <h1>{grupo === 'profesionales' ? 'Registros de profesionales' : 'Registros de negocios'}</h1>
+        <p>
+          {grupo === 'profesionales'
+            ? 'Comprueba que el nombre y el número de registro del documento coinciden con los datos.'
+            : 'Comprueba que la razón social y el RIF del documento coinciden con los datos, y que sus lugares están bien marcados.'}{' '}
+          Al aprobar, la ficha se publica con {DIAS_PRUEBA} días de prueba gratis.
+        </p>
+        <div className="ad-grupos" role="tablist" aria-label="Qué revisar">
+          {(
+            [
+              ['profesionales', 'Profesionales'],
+              ['negocios', 'Clínicas, farmacias y laboratorios'],
+            ] as const
+          ).map(([g, texto]) => (
+            <button key={g} type="button" role="tab" aria-selected={grupo === g} className="ad-grupo" onClick={() => setGrupo(g)}>
+              {texto}
+            </button>
+          ))}
+        </div>
+      </header>
+      {grupo === 'profesionales' ? <PanelRevision token={token} /> : <RevisionNegocios token={token} />}
+    </PaginaWeb>
+  );
 }
 
 function PanelRevision({ token }: { token: string }) {
@@ -146,20 +175,7 @@ function PanelRevision({ token }: { token: string }) {
   };
 
   return (
-    <PaginaWeb ancho={1280}>
-      <style>{CSS}</style>
-      <header className="ad-cabeza">
-        <span className="ad-etiqueta">
-          <ShieldCheck size={14} color={colores.agua} strokeWidth={2.4} />
-          Equipo de Sanu
-        </span>
-        <h1>Registros de profesionales</h1>
-        <p>
-          Comprueba que el nombre y el número de registro del documento coinciden con los datos. Al aprobar, la ficha se publica con {DIAS_PRUEBA}{' '}
-          días de prueba gratis.
-        </p>
-      </header>
-
+    <>
       <div className="ad-pestanas" role="tablist" aria-label="Estado">
         {PESTANAS.map((p) => (
           <button key={p.estado} type="button" role="tab" aria-selected={estado === p.estado} className="ad-pestana" onClick={() => cambiarPestana(p.estado)}>
@@ -254,7 +270,7 @@ function PanelRevision({ token }: { token: string }) {
           ) : null}
         </div>
       )}
-    </PaginaWeb>
+    </>
   );
 }
 
@@ -466,6 +482,12 @@ function Ficha({
 }
 
 const CSS = `
+.ad-grupos { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; padding: 4px; border-radius: 999px;
+  background: ${colores.superficie}; border: 1px solid ${colores.linea}; justify-self: start; }
+.ad-grupo { min-height: 40px; padding: 0 18px; border-radius: 999px; border: none; background: none; cursor: pointer;
+  font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.tinta2}; }
+.ad-grupo[aria-selected="true"] { background: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.ad-grupo:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
 .ad-cabeza { padding: 32px 0 20px; display: grid; gap: 8px; }
 .ad-etiqueta { display: inline-flex; align-items: center; gap: 6px; font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.aguaTexto}; }
 .ad-cabeza h1 { margin: 0; font-family: ${fuentes.semi}; font-weight: normal; font-size: 40px; letter-spacing: -0.4px; color: ${colores.tinta}; }

@@ -110,15 +110,20 @@ export default function PaginaProfesional() {
               {area.entradilla}
             </p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-              {tipo === 'medico' ? (
-                <button type="button" className="ap-boton ap-primario" onClick={() => router.push('/registro-profesional')}>
+              {!area.pronto ? (
+                <button
+                  type="button"
+                  className="ap-boton ap-primario"
+                  onClick={() =>
+                    tipo === 'medico' ? router.push('/registro-profesional') : router.push({ pathname: '/registro-negocio', params: { tipo } })
+                  }>
                   <UserPlus size={18} color={colores.sobreTinta} strokeWidth={2.2} />
                   Crear mi cuenta
                 </button>
               ) : (
                 <button type="button" className="ap-boton ap-primario" onClick={() => abrirAsistente('profesional')}>
                   <MessageCircle size={18} color={colores.sobreTinta} strokeWidth={2.2} />
-                  {area.pronto ? 'Reservar mi lugar' : 'Quiero publicar mi ficha'}
+                  Reservar mi lugar
                 </button>
               )}
               {!area.pronto ? (

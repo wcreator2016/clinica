@@ -108,13 +108,53 @@ export async function imagenPrivada(ruta: string, token: string): Promise<string
 // ---------------------------------------------------------------------------
 export interface Usuario {
   id: string;
-  rol: 'paciente' | 'medico' | 'admin';
+  rol: 'paciente' | 'medico' | 'admin' | 'negocio';
   nombre: string;
 }
 
 export type EstadoProfesional = 'pendiente' | 'aprobado' | 'rechazado' | 'suspendido';
 
 /** Estado de la cuenta de un profesional: su revisión, su verificación y lo que le falta para recibir citas. */
+export type TipoNegocio = 'clinica' | 'farmacia' | 'laboratorio' | 'imagen';
+
+/** La cuenta de un negocio (Sanu Clínica, Farma o Lab), como la devuelve `/negocio/cuenta`. */
+export interface CuentaNegocio {
+  tipo: TipoNegocio;
+  estado: EstadoProfesional;
+  motivo: string | null;
+  rif: string;
+  documento: boolean;
+  revisadoEn: string | null;
+  pruebaHasta: string | null;
+  pagadoHasta: string | null;
+  visible: boolean;
+  ficha: {
+    slug: string;
+    nombre: string;
+    descripcion: string | null;
+    telefono: string | null;
+    whatsapp: string | null;
+    horario: string | null;
+    direccion: string | null;
+    ciudad: string | null;
+    estadoRegion: string | null;
+    lat: number | null;
+    lng: number | null;
+  };
+  sedes: number;
+}
+
+export interface SedeNegocio {
+  id: string;
+  nombre: string;
+  direccion: string;
+  ciudad: string | null;
+  estadoRegion: string | null;
+  lat: number;
+  lng: number;
+  medicos: number;
+}
+
 export interface CuentaProfesional {
   estado: EstadoProfesional;
   motivo: string | null;

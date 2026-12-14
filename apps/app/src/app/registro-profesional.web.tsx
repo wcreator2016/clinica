@@ -7,8 +7,9 @@ import { Cargando } from '@/componentes/base';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 import { SubirDocumento } from '@/componentes/web/documento-verificacion';
 import { useSesion } from '@/sesion/sesion';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores } from '@/tema/tokens';
 import { DIAS_PRUEBA } from '@/datos/registro-profesional';
+import { CSS_REGISTRO as CSS } from '@/componentes/web/registro-estilos';
 
 const PASOS = [
   { icono: UserRound, texto: 'Crea tu cuenta con tus datos y tu número de registro.' },
@@ -310,69 +311,3 @@ function FormularioRegistro({ onInicio, onFallo, onCreada }: { onInicio: () => v
     </form>
   );
 }
-
-const CSS = `
-.rp { display: flex; min-height: 100vh; flex-shrink: 0; background: ${colores.fondo}; }
-.rp-panel {
-  width: 42%; max-width: 540px; margin: 16px; padding: 44px; border-radius: 26px; background: ${colores.tinta};
-  display: flex; flex-direction: column; justify-content: space-between; gap: 32px; position: sticky; top: 16px;
-  height: calc(100vh - 32px); box-sizing: border-box; overflow: hidden;
-}
-.rp-marca { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; align-self: flex-start;
-  font-family: ${fuentes.semi}; font-size: 24px; color: ${colores.sobreTinta}; }
-.rp-panel-texto h1 { margin: 12px 0 10px; font-family: ${fuentes.semi}; font-weight: normal; font-size: 40px; line-height: 1.12;
-  letter-spacing: -0.5px; color: ${colores.sobreTinta}; }
-.rp-panel-texto p { margin: 0; font-family: ${fuentes.media}; font-size: 16px; line-height: 1.5; color: ${colores.sobreTintaSuave}; }
-.rp-sello { display: inline-block; padding: 6px 12px; border-radius: 999px; background: ${colores.agua};
-  font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.tinta}; }
-.rp-pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-.rp-pasos li { display: flex; align-items: center; gap: 12px; font-family: ${fuentes.media}; font-size: 15px; line-height: 1.4;
-  color: ${colores.sobreTintaTenue}; }
-.rp-pasos li.rp-paso-hecho { color: ${colores.sobreTinta}; }
-.rp-paso-icono { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0;
-  background: ${colores.sobreTintaTenue}; }
-.rp-paso-hecho .rp-paso-icono { background: ${colores.agua}; }
-.rp-lado { flex: 1; display: flex; justify-content: center; padding: 32px 20px 56px; }
-.rp-columna { width: 100%; max-width: 560px; display: grid; gap: 18px; align-content: start; }
-.rp-marca-movil { display: flex; align-items: center; gap: 10px; font-family: ${fuentes.semi}; font-size: 22px; color: ${colores.tinta}; }
-.rp-volver { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; justify-self: start; text-decoration: none;
-  font-family: ${fuentes.media}; font-size: 14px; color: ${colores.tinta2}; }
-.rp-tarjeta { display: grid; gap: 16px; padding: 28px; border-radius: 26px; background: ${colores.superficie};
-  border: 1px solid ${colores.linea}; margin: 0; }
-.rp-tarjeta h2 { margin: 0; font-family: ${fuentes.semi}; font-weight: normal; font-size: 28px; line-height: 1.15; color: ${colores.tinta}; }
-.rp-etiqueta { font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.aguaTexto}; }
-.rp-texto { margin: 0; font-family: ${fuentes.media}; font-size: 15px; line-height: 1.5; color: ${colores.tinta2}; }
-.rp-texto a, .rp-enlace { color: ${colores.tinta}; font-family: ${fuentes.semi}; text-decoration: underline; background: none; border: none;
-  padding: 0; cursor: pointer; font-size: inherit; }
-.rp-grupo { border: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.rp-grupo legend { padding: 0; margin-bottom: 4px; font-family: ${fuentes.semi}; font-size: 16px; color: ${colores.tinta}; }
-.rp-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.rp-campo { display: grid; gap: 6px; font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta}; }
-.rp-campo small { font-family: ${fuentes.media}; font-size: 13px; color: ${colores.tenue}; }
-.rp-campo input, .rp-campo select {
-  min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid ${colores.lineaFuerte}; background: ${colores.superficie};
-  font-family: ${fuentes.media}; font-size: 16px; color: ${colores.tinta}; box-sizing: border-box; width: 100%;
-}
-.rp-campo input:focus, .rp-campo select:focus { outline: none; border-color: ${colores.aguaBorde}; box-shadow: 0 0 0 4px ${colores.aguaSuave}; }
-.rp-fichas { display: flex; flex-wrap: wrap; gap: 8px; }
-.rp-ficha { min-height: 42px; padding: 0 16px; border-radius: 999px; border: 1.5px solid ${colores.linea}; background: ${colores.superficie};
-  font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.tinta}; cursor: pointer; }
-.rp-ficha[aria-checked="true"] { background: ${colores.tinta}; border-color: ${colores.tinta}; color: ${colores.sobreTinta}; }
-.rp-acepta { display: flex; gap: 10px; align-items: flex-start; font-family: ${fuentes.media}; font-size: 14px; line-height: 1.45;
-  color: ${colores.tinta2}; cursor: pointer; }
-.rp-acepta input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: ${colores.tinta}; flex-shrink: 0; }
-.rp-acciones { display: flex; flex-wrap: wrap; gap: 10px; }
-.rp-primario, .rp-secundario {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 22px;
-  border-radius: 999px; cursor: pointer; font-family: ${fuentes.semi}; font-size: 16px;
-}
-.rp-primario { border: none; background: ${colores.tinta}; color: ${colores.sobreTinta}; }
-.rp-primario:hover:not(:disabled) { background: ${colores.tintaHover}; }
-.rp-primario:disabled { opacity: 0.55; cursor: default; }
-.rp-secundario { border: 1px solid ${colores.linea}; background: ${colores.superficie}; color: ${colores.tinta}; }
-.rp-ancho { width: 100%; }
-.rp-primario:focus-visible, .rp-secundario:focus-visible, .rp-ficha:focus-visible, .rp-volver:focus-visible {
-  outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
-.rp-error { margin: 0; font-family: ${fuentes.media}; font-size: 14px; color: ${colores.error}; }
-.rp-listo-icono { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; background: ${colores.aguaSuave}; }
-`;

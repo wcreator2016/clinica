@@ -31,7 +31,13 @@ const METODOS: { valor: Metodo; texto: string }[] = [
 
 const DURACIONES = [1, 3, 6, 12];
 
-const hoyCaracas = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(new Date());
+export const hoyCaracas = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(new Date());
+
+/** «Vence el 3 de enero», «Venció el 2 de diciembre» o «Sin suscripción». */
+export function textoVencimiento(cubiertoHasta: string | null): string {
+  if (!cubiertoHasta) return 'Sin suscripción';
+  return `${cubiertoHasta < hoyCaracas() ? 'Venció' : 'Vence'} el ${fechaCorta(cubiertoHasta)}`;
+}
 
 /** Fechas «AAAA-MM-DD» sin zona horaria: se calculan en UTC para no correrse un día. */
 const aFecha = (iso: string) => {
@@ -65,10 +71,13 @@ const monto = (p: Pago) =>
 export function Suscripcion({
   token,
   profesional,
+  de = 'profesionales',
   onCambio,
 }: {
   token: string;
   profesional: { id: string; pruebaHasta: string | null };
+  /** De quién son los pagos: un profesional (por defecto) o un negocio. */
+  de?: 'profesionales' | 'negocios';
   /** Se llama tras registrar o anular un pago, para refrescar la lista. */
   onCambio: () => void;
 }) {
@@ -79,7 +88,7 @@ export function Suscripcion({
 
   useEffect(() => {
     let vigente = true;
-    pedir<Pago[]>(`/admin/profesionales/${profesional.id}/pagos`, { token }).then(
+    pedir<Pago[]>(`/admin/${de}/${profesional.id}/pagos`, { token }).then(
       (r) => {
         if (vigente) setPagos(r);
       },
@@ -90,7 +99,7 @@ export function Suscripcion({
     return () => {
       vigente = false;
     };
-  }, [profesional.id, token]);
+  }, [de, profesional.id, token]);
 
   if (!pagos) return <div className="ap">{error ? <p className="ap-error">{error}</p> : <Cargando />}</div>;
 
@@ -124,7 +133,7 @@ export function Suscripcion({
       {abierto ? (
         <FormularioPago
           token={token}
-          medicoId={profesional.id}
+          ruta={`/admin/${de}/${profesional.id}/pagos`}
           desdeSugerido={siguienteDesde}
           onCancelar={() => setAbierto(false)}
           onGuardado={(r) => {
@@ -181,13 +190,14 @@ export function Suscripcion({
 
 function FormularioPago({
   token,
-  medicoId,
+  ruta,
   desdeSugerido,
   onCancelar,
   onGuardado,
 }: {
   token: string;
-  medicoId: string;
+  /** Dónde se registra el pago. */
+  ruta: string;
   desdeSugerido: string;
   onCancelar: () => void;
   onGuardado: (pagos: Pago[]) => void;
@@ -222,7 +232,7 @@ function FormularioPago({
     setError(null);
     try {
       onGuardado(
-        await pedir<Pago[]>(`/admin/profesionales/${medicoId}/pagos`, {
+        await pedir<Pago[]>(ruta, {
           metodo: 'POST',
           token,
           cuerpo: { monto: valor, moneda, metodo, referencia: referencia.trim() || undefined, fechaPago, periodoDesde: desde, periodoHasta: hasta },

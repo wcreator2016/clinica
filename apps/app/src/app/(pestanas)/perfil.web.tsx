@@ -54,7 +54,7 @@ const ESTADOS = [
   'Zulia',
 ];
 
-const ROLES = { paciente: 'Paciente', medico: 'Médico', admin: 'Administrador' } as const;
+const ROLES = { paciente: 'Paciente', medico: 'Médico', admin: 'Administrador', negocio: 'Negocio' } as const;
 const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'Algo salió mal. Inténtalo de nuevo.');
 
 /** Lo que falta para tener el perfil completo, según el rol. */

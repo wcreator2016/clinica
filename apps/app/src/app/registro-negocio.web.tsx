@@ -1,0 +1,366 @@
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { ArrowLeft, BadgeCheck, CircleCheck, FileText, MapPin, Store } from 'lucide-react-native';
+import { type FormEvent, useState } from 'react';
+import { useWindowDimensions, View } from 'react-native';
+import { type CuentaNegocio, ErrorApi, type TipoNegocio } from '@/api/cliente';
+import { Cargando } from '@/componentes/base';
+import { MarcaSanu } from '@/componentes/marca-sanu';
+import { SubirDocumento } from '@/componentes/web/documento-verificacion';
+import { CSS_REGISTRO } from '@/componentes/web/registro-estilos';
+import { type Punto, SelectorUbicacion } from '@/componentes/web/selector-ubicacion';
+import { DIAS_PRUEBA } from '@/datos/registro-profesional';
+import { useSesion } from '@/sesion/sesion';
+import { colores } from '@/tema/tokens';
+
+type Linea = 'clinica' | 'farmacia' | 'laboratorio';
+
+/** Cómo se presenta cada línea en el registro. */
+const LINEAS: Record<Linea, { marca: string; titular: string; texto: string; tipos: { tipo: TipoNegocio; nombre: string }[] }> = {
+  clinica: {
+    marca: 'Sanu Clínica',
+    titular: 'Tu clínica, con sus sedes y sus médicos.',
+    texto: 'Publica la ficha de tu clínica o centro médico, marca sus sedes en el mapa y vincula a tus médicos.',
+    tipos: [{ tipo: 'clinica', nombre: 'Clínica o centro médico' }],
+  },
+  farmacia: {
+    marca: 'Sanu Farma',
+    titular: 'Que te encuentren cuando más te necesitan.',
+    texto: 'Tu farmacia en el mapa de Sanu, con su horario, su teléfono y su WhatsApp.',
+    tipos: [{ tipo: 'farmacia', nombre: 'Farmacia' }],
+  },
+  laboratorio: {
+    marca: 'Sanu Lab',
+    titular: 'Tu laboratorio, a un toque de cada paciente.',
+    texto: 'Laboratorios clínicos y centros de imagen: tu ficha en el directorio y en el mapa.',
+    tipos: [
+      { tipo: 'laboratorio', nombre: 'Laboratorio clínico' },
+      { tipo: 'imagen', nombre: 'Centro de imagen' },
+    ],
+  },
+};
+
+const esLinea = (t: string | undefined): t is Linea => t === 'clinica' || t === 'farmacia' || t === 'laboratorio';
+
+/** Registro de negocios (Sanu Clínica, Farma y Lab): cuenta, datos del negocio, documento y siguiente paso. */
+export default function RegistroNegocioWeb() {
+  const params = useLocalSearchParams<{ tipo?: string }>();
+  const linea: Linea = esLinea(params.tipo) ? params.tipo : 'clinica';
+  const info = LINEAS[linea];
+  const { cargando, token, usuario, cerrar } = useSesion();
+  const { width } = useWindowDimensions();
+  const ancho = width >= 980;
+  const [paso, setPaso] = useState<'datos' | 'documento' | 'listo'>('datos');
+  const [documento, setDocumento] = useState(false);
+  const [creando, setCreando] = useState(false);
+
+  if (cargando) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colores.fondo, justifyContent: 'center' }}>
+        <Cargando />
+      </View>
+    );
+  }
+  if (token && usuario?.rol === 'negocio' && paso === 'datos' && !creando) return <Redirect href="/negocio" />;
+
+  const pasos = [
+    { icono: Store, texto: 'Crea la cuenta con los datos de tu negocio y su RIF.' },
+    { icono: FileText, texto: 'Sube una foto del RIF o del permiso sanitario.' },
+    linea === 'clinica'
+      ? { icono: MapPin, texto: 'Marca tus sedes en el mapa.' }
+      : { icono: MapPin, texto: 'Revisa tu ficha: horario, teléfono y WhatsApp.' },
+    { icono: BadgeCheck, texto: `El equipo de Sanu te aprueba y empiezas con ${DIAS_PRUEBA} días gratis.` },
+  ];
+  const hecho = paso === 'datos' ? 0 : paso === 'documento' ? 1 : 2;
+
+  return (
+    <div className="rp" style={{ flexDirection: ancho ? 'row' : 'column' }}>
+      <style>{CSS_REGISTRO + CSS}</style>
+      {ancho ? (
+        <aside className="rp-panel">
+          <a className="rp-marca" href="/" onClick={(e) => (e.preventDefault(), router.replace('/'))}>
+            <MarcaSanu tamano={36} variante="oscura" />
+            <span>sanu</span>
+          </a>
+          <div className="rp-panel-texto">
+            <span className="rp-sello">{info.marca}</span>
+            <h1>{info.titular}</h1>
+            <p>{info.texto}</p>
+          </div>
+          <ol className="rp-pasos">
+            {pasos.map(({ icono: Icono, texto }, i) => (
+              <li key={texto} className={i <= hecho ? 'rp-paso-hecho' : undefined}>
+                <span className="rp-paso-icono">
+                  <Icono size={18} color={colores.tinta} strokeWidth={2.2} />
+                </span>
+                {texto}
+              </li>
+            ))}
+          </ol>
+        </aside>
+      ) : null}
+
+      <main className="rp-lado">
+        <div className="rp-columna" style={{ maxWidth: linea === 'clinica' ? 560 : 640 }}>
+          {!ancho ? (
+            <div className="rp-marca-movil">
+              <MarcaSanu tamano={34} />
+              <span>{info.marca}</span>
+            </div>
+          ) : null}
+          {paso === 'datos' ? (
+            <a
+              className="rp-volver"
+              href={`/profesionales/${linea}`}
+              onClick={(e) => (e.preventDefault(), router.push({ pathname: '/profesionales/[tipo]', params: { tipo: linea } }))}>
+              <ArrowLeft size={18} color={colores.tinta2} strokeWidth={2} />
+              Volver a {info.marca}
+            </a>
+          ) : null}
+
+          {paso === 'datos' && token && usuario && usuario.rol !== 'negocio' && !creando ? (
+            <section className="rp-tarjeta">
+              <h2>Ya tienes una sesión abierta</h2>
+              <p className="rp-texto">
+                Estás dentro como {usuario.nombre}. La cuenta del negocio es aparte: cierra esta sesión para crearla con otro correo.
+              </p>
+              <button type="button" className="rp-primario" onClick={() => void cerrar()}>
+                Cerrar sesión
+              </button>
+            </section>
+          ) : paso === 'datos' ? (
+            <FormularioNegocio
+              linea={linea}
+              onInicio={() => setCreando(true)}
+              onFallo={() => setCreando(false)}
+              onCreada={() => {
+                setPaso('documento');
+                setCreando(false);
+              }}
+            />
+          ) : paso === 'documento' && token ? (
+            <section className="rp-tarjeta">
+              <span className="rp-etiqueta">Paso 2 de 3</span>
+              <h2>Verifica tu negocio</h2>
+              <p className="rp-texto">
+                Para aprobar tu cuenta, el equipo de Sanu comprueba el RIF con una foto del documento o del permiso sanitario.
+              </p>
+              <SubirDocumento<CuentaNegocio>
+                token={token}
+                ruta="/negocio/documento"
+                boton="Subir foto del RIF o del permiso"
+                pista="Una foto nítida donde se lean la razón social y el número de RIF. Solo la ve el equipo de Sanu; no aparece en tu ficha."
+                yaSubido={documento}
+                onSubido={() => setDocumento(true)}
+              />
+              <div className="rp-acciones">
+                <button type="button" className="rp-primario" onClick={() => setPaso('listo')} disabled={!documento}>
+                  Continuar
+                </button>
+                {!documento ? (
+                  <button type="button" className="rp-secundario" onClick={() => setPaso('listo')}>
+                    Lo haré después
+                  </button>
+                ) : null}
+              </div>
+            </section>
+          ) : (
+            <section className="rp-tarjeta">
+              <span className="rp-listo-icono" aria-hidden>
+                <CircleCheck size={30} color={colores.tinta} strokeWidth={2} />
+              </span>
+              <h2>Tu registro está en revisión</h2>
+              <p className="rp-texto">
+                {documento
+                  ? 'Te avisaremos en tu bandeja en cuanto lo revisemos, normalmente en uno o dos días hábiles.'
+                  : 'Cuando subas la foto del documento desde tu panel, lo revisaremos y te avisaremos en tu bandeja.'}{' '}
+                {linea === 'clinica'
+                  ? 'Mientras tanto, marca tus sedes en el mapa: sin ellas no podemos publicar tu ficha.'
+                  : 'Mientras tanto, puedes completar tu ficha: descripción, horario y WhatsApp.'}
+              </p>
+              <div className="rp-acciones">
+                <button type="button" className="rp-primario" onClick={() => router.replace('/negocio')}>
+                  <Store size={18} color={colores.sobreTinta} strokeWidth={2.2} />
+                  {linea === 'clinica' ? 'Marcar mis sedes' : 'Ir a mi panel'}
+                </button>
+              </div>
+            </section>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function FormularioNegocio({
+  linea,
+  onInicio,
+  onFallo,
+  onCreada,
+}: {
+  linea: Linea;
+  onInicio: () => void;
+  onFallo: () => void;
+  onCreada: () => void;
+}) {
+  const { registrarNegocio } = useSesion();
+  const tipos = LINEAS[linea].tipos;
+  const [tipo, setTipo] = useState<TipoNegocio>(tipos[0].tipo);
+  const [datos, setDatos] = useState({
+    nombre: '',
+    correo: '',
+    telefono: '',
+    clave: '',
+    negocio: '',
+    rif: '',
+    telefonoNegocio: '',
+    horario: '',
+    direccion: '',
+    ciudad: '',
+  });
+  const [punto, setPunto] = useState<Punto | null>(null);
+  const [acepta, setAcepta] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const conLugar = linea !== 'clinica';
+
+  const cambiar = (campo: keyof typeof datos) => (e: { target: { value: string } }) => setDatos((d) => ({ ...d, [campo]: e.target.value }));
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (datos.negocio.trim().length < 2) return setError('Escribe el nombre del negocio.');
+    if (conLugar && datos.direccion.trim().length < 5) return setError('Escribe la dirección.');
+    if (conLugar && datos.ciudad.trim().length < 2) return setError('Escribe la ciudad.');
+    if (conLugar && !punto) return setError('Marca en el mapa dónde está.');
+    if (!acepta) return setError('Confirma que los datos son ciertos para continuar.');
+    setEnviando(true);
+    setError(null);
+    onInicio();
+    try {
+      await registrarNegocio({
+        nombre: datos.nombre.trim(),
+        correo: datos.correo.trim(),
+        telefono: datos.telefono.trim(),
+        clave: datos.clave,
+        negocio: {
+          tipo,
+          nombre: datos.negocio.trim(),
+          rif: datos.rif.trim(),
+          telefono: datos.telefonoNegocio.trim() || undefined,
+          horario: conLugar ? datos.horario.trim() || undefined : undefined,
+        },
+        ubicacion: conLugar && punto ? { direccion: datos.direccion.trim(), ciudad: datos.ciudad.trim(), ...punto } : undefined,
+      });
+      onCreada();
+    } catch (err) {
+      onFallo();
+      setError(err instanceof ErrorApi ? err.message : 'No pudimos crear la cuenta. Inténtalo de nuevo.');
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <form className="rp-tarjeta" onSubmit={(e) => void enviar(e)} noValidate>
+      <span className="rp-etiqueta">Paso 1 de 3</span>
+      <h2>Registra tu negocio</h2>
+      <p className="rp-texto">
+        ¿Ya tienes cuenta?{' '}
+        <a href="/entrar" onClick={(e) => (e.preventDefault(), router.push('/entrar'))}>
+          Inicia sesión
+        </a>
+      </p>
+
+      <fieldset className="rp-grupo">
+        <legend>El negocio</legend>
+        {tipos.length > 1 ? (
+          <div className="rp-fichas" role="radiogroup" aria-label="Tipo de negocio">
+            {tipos.map((t) => (
+              <button key={t.tipo} type="button" role="radio" aria-checked={tipo === t.tipo} className="rp-ficha" onClick={() => setTipo(t.tipo)}>
+                {t.nombre}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <label className="rp-campo">
+          Nombre del negocio
+          <input value={datos.negocio} onChange={cambiar('negocio')} maxLength={120} placeholder="Como aparecerá en Sanu" required />
+        </label>
+        <div className="rp-fila">
+          <label className="rp-campo">
+            RIF
+            <input value={datos.rif} onChange={cambiar('rif')} maxLength={16} placeholder="J-12345678-9" required />
+          </label>
+          <label className="rp-campo">
+            Teléfono del negocio
+            <input type="tel" value={datos.telefonoNegocio} onChange={cambiar('telefonoNegocio')} placeholder="0241 555 12 34" />
+          </label>
+        </div>
+        {conLugar ? (
+          <>
+            <label className="rp-campo">
+              Horario
+              <input value={datos.horario} onChange={cambiar('horario')} maxLength={200} placeholder="Lunes a sábado, de 8:00 a 20:00" />
+            </label>
+            <label className="rp-campo">
+              Dirección
+              <input value={datos.direccion} onChange={cambiar('direccion')} maxLength={300} placeholder="Avenida, edificio, local…" required />
+            </label>
+            <label className="rp-campo">
+              Ciudad
+              <input value={datos.ciudad} onChange={cambiar('ciudad')} maxLength={80} placeholder="Por ejemplo: Valencia" required />
+            </label>
+            <div className="rp-campo">
+              Dónde está
+              <SelectorUbicacion valor={punto} onCambiar={setPunto} alto={280} />
+              <small>Toca el mapa o arrastra el marcador hasta la puerta del local.</small>
+            </div>
+          </>
+        ) : (
+          <p className="rn-nota">Las sedes de la clínica se marcan en el mapa después, desde tu panel.</p>
+        )}
+      </fieldset>
+
+      <fieldset className="rp-grupo">
+        <legend>Quien administra la cuenta</legend>
+        <label className="rp-campo">
+          Nombre completo
+          <input value={datos.nombre} onChange={cambiar('nombre')} autoComplete="name" maxLength={120} required />
+        </label>
+        <div className="rp-fila">
+          <label className="rp-campo">
+            Correo
+            <input type="email" value={datos.correo} onChange={cambiar('correo')} autoComplete="email" maxLength={200} required />
+          </label>
+          <label className="rp-campo">
+            Teléfono
+            <input type="tel" value={datos.telefono} onChange={cambiar('telefono')} autoComplete="tel" placeholder="0414 123 45 67" required />
+          </label>
+        </div>
+        <label className="rp-campo">
+          Contraseña
+          <input type="password" value={datos.clave} onChange={cambiar('clave')} autoComplete="new-password" minLength={8} required />
+          <small>Al menos 8 caracteres.</small>
+        </label>
+      </fieldset>
+
+      <label className="rp-acepta">
+        <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
+        Declaro que represento a este negocio, que los datos son ciertos y acepto que Sanu verifique el RIF antes de publicar la ficha.
+      </label>
+
+      {error ? (
+        <p className="rp-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <button type="submit" className="rp-primario rp-ancho" disabled={enviando}>
+        {enviando ? 'Creando la cuenta…' : 'Crear la cuenta del negocio'}
+      </button>
+    </form>
+  );
+}
+
+const CSS = `
+.rn-nota { margin: 0; padding: 12px 14px; border-radius: 14px; background: ${colores.aguaSuave};
+  font-family: inherit; font-size: 14px; line-height: 1.45; color: ${colores.tinta2}; }
+`;

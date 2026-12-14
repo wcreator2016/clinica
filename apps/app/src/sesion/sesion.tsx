@@ -10,6 +10,8 @@ interface ContextoSesion {
   registrar: (datos: { nombre: string; correo: string; clave: string; telefono?: string; cedula?: string }) => Promise<void>;
   /** Alta de profesional (Sanu Pro): la cuenta queda pendiente de revisión, pero ya con sesión. */
   registrarProfesional: (datos: DatosRegistroProfesional) => Promise<void>;
+  /** Alta de un negocio (Sanu Clínica, Farma o Lab): queda pendiente de revisión, ya con sesión. */
+  registrarNegocio: (datos: DatosRegistroNegocio) => Promise<void>;
   /** Google: `id_token`; Facebook: token de acceso. Crea la cuenta si es la primera vez. */
   accesoExterno: (proveedor: 'google' | 'facebook', token: string) => Promise<void>;
   /** Elige la contraseña con un enlace de un solo uso y entra. */
@@ -17,6 +19,21 @@ interface ContextoSesion {
   cerrar: () => Promise<void>;
   /** Tras editar el perfil: que el nombre nuevo se vea en toda la app sin volver a entrar. */
   actualizarUsuario: (cambios: Partial<Pick<Usuario, 'nombre'>>) => void;
+}
+
+export interface DatosRegistroNegocio {
+  nombre: string;
+  correo: string;
+  telefono: string;
+  clave: string;
+  negocio: {
+    tipo: 'clinica' | 'farmacia' | 'laboratorio' | 'imagen';
+    nombre: string;
+    rif: string;
+    telefono?: string;
+    horario?: string;
+  };
+  ubicacion?: { direccion: string; ciudad: string; lat: number; lng: number };
 }
 
 export interface DatosRegistroProfesional {
@@ -84,6 +101,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
         guardar(await pedir('/auth/sesion', { metodo: 'POST', cuerpo: { correo, clave } })),
       registrar: async (datos) => guardar(await pedir('/auth/registro', { metodo: 'POST', cuerpo: datos })),
       registrarProfesional: async (datos) => guardar(await pedir('/auth/registro-profesional', { metodo: 'POST', cuerpo: datos })),
+      registrarNegocio: async (datos) => guardar(await pedir('/auth/registro-negocio', { metodo: 'POST', cuerpo: datos })),
       accesoExterno: async (proveedor, tokenProveedor) =>
         guardar(
           await pedir(`/auth/${proveedor}`, {

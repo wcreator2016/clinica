@@ -64,7 +64,8 @@ export default function BandejaWeb() {
 function Bandeja({ token }: { token: string }) {
   const { pestana, con } = useLocalSearchParams<{ pestana?: string; con?: string }>();
   const enAvisos = pestana === 'avisos';
-  const esMedico = useSesion().usuario?.rol === 'medico';
+  const { usuario } = useSesion();
+  const esMedico = usuario?.rol === 'medico';
   const noLeidos = useNoLeidos(token);
   const estrecho = useWindowDimensions().width < 760;
   // En el móvil, con un chat abierto, la cabecera se reduce para dejarle sitio.
@@ -454,6 +455,7 @@ function Burbuja({ m, junta, reintentar }: { m: Mensaje; junta: boolean; reinten
 
 /** La bandeja de avisos es la fuente de verdad en las tres plataformas (4.4). */
 function ListaAvisos({ token, esMedico }: { token: string; esMedico: boolean }) {
+  const esNegocio = useSesion().usuario?.rol === 'negocio';
   const [avisos, setAvisos] = useState<AvisoBandeja[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -480,6 +482,7 @@ function ListaAvisos({ token, esMedico }: { token: string; esMedico: boolean }) 
         .catch(() => undefined);
     }
     if (a.destino === 'cita') router.push(esMedico ? '/agenda' : '/citas');
+    else if (a.destino === 'perfil' && esNegocio) router.push('/negocio');
   };
 
   if (error) {

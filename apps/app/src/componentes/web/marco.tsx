@@ -8,6 +8,7 @@ import {
   MessagesSquare,
   ShieldCheck,
   Stethoscope,
+  Store,
   UserRound,
 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
@@ -21,7 +22,7 @@ import { BarraLateral, type Destino } from './barra-lateral';
 import { BotonCta, BotonEntrar, CSS_BOTONES_MENU } from './menu-portada';
 
 /** `solo`: para quién es cada destino. «paciente» incluye a quien aún no ha entrado. */
-const todos: (Destino & { solo?: 'medico' | 'paciente' | 'admin' })[] = [
+const todos: (Destino & { solo?: 'medico' | 'paciente' | 'admin' | 'negocio' })[] = [
   {
     ruta: '/buscar',
     etiqueta: 'Directorio',
@@ -32,6 +33,7 @@ const todos: (Destino & { solo?: 'medico' | 'paciente' | 'admin' })[] = [
   { ruta: '/agenda', etiqueta: 'Agenda', icono: CalendarRange, activoSi: (p) => p.startsWith('/agenda'), solo: 'medico' },
   { ruta: '/citas', etiqueta: 'Mis citas', icono: CalendarDays, activoSi: (p) => p.startsWith('/citas'), solo: 'paciente' },
   { ruta: '/horarios', etiqueta: 'Horarios', icono: CalendarClock, activoSi: (p) => p.startsWith('/horarios'), solo: 'medico' },
+  { ruta: '/negocio', etiqueta: 'Mi negocio', icono: Store, activoSi: (p) => p.startsWith('/negocio'), solo: 'negocio' },
   { ruta: '/admin', etiqueta: 'Revisión', icono: ShieldCheck, activoSi: (p) => p.startsWith('/admin'), solo: 'admin' },
   { ruta: '/avisos', etiqueta: 'Bandeja', icono: MessagesSquare, activoSi: (p) => p.startsWith('/avisos') },
   { ruta: '/perfil', etiqueta: 'Perfil', icono: UserRound, activoSi: (p) => p.startsWith('/perfil') },
@@ -56,7 +58,7 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
   const esMedico = usuario?.rol === 'medico';
   const sinLeer = useNoLeidos(token);
   const destinos: Destino[] = todos
-    .filter((d) => !d.solo || d.solo === (esMedico ? 'medico' : usuario?.rol === 'admin' ? 'admin' : 'paciente'))
+    .filter((d) => !d.solo || d.solo === (esMedico ? 'medico' : usuario?.rol === 'admin' || usuario?.rol === 'negocio' ? usuario.rol : 'paciente'))
     .map((d) => (d.ruta === '/avisos' ? { ...d, insignia: sinLeer.mensajes + sinLeer.avisos } : d));
   const entrar = () => router.push({ pathname: '/entrar', params: { volver: rutaActual(ruta) } });
   const { width } = useWindowDimensions();
@@ -119,7 +121,7 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacios.sm }}>
               <style>{CSS_BOTONES_MENU}</style>
               {!token ? <BotonEntrar onClick={entrar} /> : null}
-              {esMedico || usuario?.rol === 'admin' ? null : <BotonCta texto="Reservar cita" icono={CalendarPlus} onClick={() => router.push('/buscar')} />}
+              {esMedico || usuario?.rol === 'admin' || usuario?.rol === 'negocio' ? null : <BotonCta texto="Reservar cita" icono={CalendarPlus} onClick={() => router.push('/buscar')} />}
             </View>
           </View>
         </View>
