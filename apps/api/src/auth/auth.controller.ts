@@ -8,6 +8,7 @@ import {
   esquemaNuevaClave,
   esquemaOlvido,
   esquemaRegistro,
+  esquemaRegistroNegocio,
   esquemaRegistroProfesional,
 } from './auth.service';
 import { ErrorNegocio } from '../comun/errores';
@@ -35,6 +36,13 @@ export class AuthController {
   @Post('registro-profesional')
   registrarProfesional(@Body() cuerpo: unknown) {
     return this.auth.registrarProfesional(esquemaRegistroProfesional.parse(cuerpo));
+  }
+
+  /** Crea la cuenta de un negocio (Sanu Clínica, Farma o Lab) pendiente de revisión y devuelve la sesión. */
+  @Publica()
+  @Post('registro-negocio')
+  registrarNegocio(@Body() cuerpo: unknown) {
+    return this.auth.registrarNegocio(esquemaRegistroNegocio.parse(cuerpo));
   }
 
   @Publica()

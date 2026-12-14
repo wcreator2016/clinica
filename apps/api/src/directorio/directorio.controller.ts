@@ -4,7 +4,7 @@ import { Publica, Roles, Usuario } from '../auth/auth.guard';
 import type { UsuarioSesion } from '../auth/auth.service';
 import { CitasService } from '../citas/citas.service';
 import { Almacen } from '../comun/almacen';
-import { sqlHoyCaracas, sqlSuscripcionVigente } from '../comun/suscripcion';
+import { sqlHoyCaracas, sqlSuscripcionVigente, sqlFichaAlDia } from '../comun/suscripcion';
 import { ErrorNegocio } from '../comun/errores';
 import { BaseDatos } from '../db/db.module';
 
@@ -142,7 +142,7 @@ export class DirectorioController {
            join medico m on m.usuario_id = mc.medico_id
           where ${sqlMedicoVisible('m')}
          union
-         select ciudad from establecimiento where estado = 'aprobado'
+         select ciudad from establecimiento e where e.estado = 'aprobado' and ${sqlFichaAlDia('establecimiento_id', 'e.id')}
        ) c where ciudad is not null order by ciudad`,
     );
     return rows.map((r) => r.ciudad);
@@ -165,7 +165,7 @@ export class DirectorioController {
          join usuario u on u.id = m.usuario_id
          join medico_consultorio mc on mc.medico_id = m.usuario_id and mc.activo
          join consultorio co on co.id = mc.consultorio_id
-         left join clinica cl on cl.id = co.clinica_id and cl.estado = 'aprobado'
+         left join clinica cl on cl.id = co.clinica_id and cl.estado = 'aprobado' and ${sqlFichaAlDia('clinica_id', 'cl.id')}
         where ${sqlMedicoVisible('m')}
           and ($1::text is null or u.nombre ilike '%' || $1 || '%' or m.profesion ilike '%' || $1 || '%'
                or pf.nombre ilike '%' || $1 || '%' or pf.plural ilike '%' || $1 || '%'
@@ -210,7 +210,7 @@ export class DirectorioController {
          join usuario u on u.id = m.usuario_id
          join medico_consultorio mc on mc.medico_id = m.usuario_id and mc.activo
          join consultorio co on co.id = mc.consultorio_id
-         left join clinica cl on cl.id = co.clinica_id and cl.estado = 'aprobado'
+         left join clinica cl on cl.id = co.clinica_id and cl.estado = 'aprobado' and ${sqlFichaAlDia('clinica_id', 'cl.id')}
         where m.usuario_id = $1 and ${sqlMedicoVisible('m')}
         order by co.nombre`,
       [id],
@@ -267,7 +267,7 @@ export class DirectorioController {
                 where c2.clinica_id = cl.id and mc.activo and ${sqlMedicoVisible('m')}) as medicos
          from clinica cl
          join consultorio co on co.clinica_id = cl.id
-        where cl.estado = 'aprobado'
+        where cl.estado = 'aprobado' and ${sqlFichaAlDia('clinica_id', 'cl.id')}
           and ($1::text is null or cl.nombre ilike '%' || $1 || '%')
           and ($2::text is null or co.ciudad = $2)
         group by cl.id
@@ -282,7 +282,8 @@ export class DirectorioController {
   async perfilClinica(@Param('slug') slugCrudo: string) {
     const slug = esquemaSlug.parse(slugCrudo);
     const { rows } = await this.base.pool.query<{ id: string; slug: string; nombre: string }>(
-      `select id, slug, nombre, descripcion, telefono, whatsapp, foto_url as "fotoUrl" from clinica where slug = $1 and estado = 'aprobado'`,
+      `select id, slug, nombre, descripcion, telefono, whatsapp, foto_url as "fotoUrl"
+         from clinica cl where slug = $1 and estado = 'aprobado' and ${sqlFichaAlDia('clinica_id', 'cl.id')}`,
       [slug],
     );
     const clinica = rows[0];
@@ -316,8 +317,8 @@ export class DirectorioController {
     const { rows } = await this.base.pool.query(
       `select slug, tipo, nombre, descripcion, telefono, whatsapp, horario, foto_url as "fotoUrl", direccion, ciudad, estado_region as "estadoRegion",
               st_y(ubicacion::geometry) as lat, st_x(ubicacion::geometry) as lng
-         from establecimiento
-        where estado = 'aprobado'
+         from establecimiento e
+        where e.estado = 'aprobado' and ${sqlFichaAlDia('establecimiento_id', 'e.id')}
           and ($1::text is null or tipo::text = $1 or ($1 = 'diagnostico' and tipo in ('laboratorio', 'imagen')))
           and ($2::text is null or nombre ilike '%' || $2 || '%')
           and ($3::text is null or ciudad = $3)
@@ -335,7 +336,7 @@ export class DirectorioController {
     const { rows } = await this.base.pool.query(
       `select slug, tipo, nombre, descripcion, telefono, whatsapp, horario, foto_url as "fotoUrl", direccion, ciudad, estado_region as "estadoRegion",
               st_y(ubicacion::geometry) as lat, st_x(ubicacion::geometry) as lng
-         from establecimiento where slug = $1 and estado = 'aprobado'`,
+         from establecimiento e where slug = $1 and e.estado = 'aprobado' and ${sqlFichaAlDia('establecimiento_id', 'e.id')}`,
       [slug],
     );
     if (!rows[0]) throw new ErrorNegocio('establecimiento_no_encontrado', 'No está en el directorio.', HttpStatus.NOT_FOUND);
@@ -361,7 +362,7 @@ export class DirectorioController {
          join medico_consultorio mc on mc.consultorio_id = co.id and mc.activo
          join medico m on m.usuario_id = mc.medico_id
          join usuario u on u.id = m.usuario_id
-         left join clinica cl on cl.id = co.clinica_id and cl.estado = 'aprobado'
+         left join clinica cl on cl.id = co.clinica_id and cl.estado = 'aprobado' and ${sqlFichaAlDia('clinica_id', 'cl.id')}
         where ${sqlMedicoVisible('m')}
           and co.modalidad = 'consultorio' -- una zona a domicilio no es un lugar al que ir
         group by co.id, cl.slug, cl.nombre, cl.foto_url`,

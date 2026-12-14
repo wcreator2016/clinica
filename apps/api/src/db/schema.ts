@@ -48,7 +48,7 @@ const id = () => uuid().primaryKey().defaultRandom();
 // ---------------------------------------------------------------------------
 // Tipos enumerados: los estados no admiten texto libre (10.5).
 // ---------------------------------------------------------------------------
-export const rolUsuario = pgEnum('rol_usuario', ['paciente', 'medico', 'admin']);
+export const rolUsuario = pgEnum('rol_usuario', ['paciente', 'medico', 'admin', 'negocio']);
 export const proveedorAcceso = pgEnum('proveedor_acceso', ['google', 'facebook']);
 export const estadoMedico = pgEnum('estado_medico', ['pendiente', 'aprobado', 'rechazado', 'suspendido']);
 export const tipoHora = pgEnum('tipo_hora', ['automatica', 'flexible']);
@@ -365,6 +365,45 @@ export const establecimiento = pgTable(
     creadoEn: ahora(),
   },
   (t) => [index('establecimiento_por_tipo').on(t.tipo, t.estado)],
+);
+
+export const tipoNegocio = pgEnum('tipo_negocio', ['clinica', 'farmacia', 'laboratorio', 'imagen']);
+
+/**
+ * Cuenta de un negocio (Sanu Clínica, Farma o Lab): la persona que lo registra y su ficha pública,
+ * una clínica (con sedes) o un establecimiento. Pasa por revisión como un profesional.
+ */
+export const negocio = pgTable(
+  'negocio',
+  {
+    usuarioId: uuid()
+      .primaryKey()
+      .references(() => usuario.id, { onDelete: 'cascade' }),
+    tipo: tipoNegocio().notNull(),
+    clinicaId: uuid()
+      .unique()
+      .references(() => clinica.id),
+    establecimientoId: uuid()
+      .unique()
+      .references(() => establecimiento.id),
+    /** RIF del negocio, como «J-12345678-9». */
+    rif: text().notNull(),
+    /** Foto del RIF o del permiso sanitario, en el almacén privado. */
+    documento: text(),
+    estado: estadoAlta().notNull().default('pendiente'),
+    motivoEstado: text(),
+    revisadoEn: timestamp({ withTimezone: true }),
+    revisadoPor: uuid().references(() => usuario.id),
+    pruebaHasta: date(),
+    creadoEn: ahora(),
+  },
+  (t) => [
+    check(
+      'negocio_ficha_segun_tipo',
+      sql`(${t.tipo} = 'clinica') = (${t.clinicaId} is not null) and (${t.tipo} = 'clinica') = (${t.establecimientoId} is null)`,
+    ),
+    index('negocio_por_estado').on(t.estado),
+  ],
 );
 
 export const medicoConsultorio = pgTable(
@@ -761,9 +800,9 @@ export const pago = pgTable(
   'pago',
   {
     id: id(),
-    medicoId: uuid()
-      .notNull()
-      .references(() => medico.usuarioId),
+    /** De quién es el pago: un profesional (`medicoId`) o un negocio (`negocioId`), nunca los dos. */
+    medicoId: uuid().references(() => medico.usuarioId),
+    negocioId: uuid().references(() => negocio.usuarioId),
     registradoPor: uuid().references(() => usuario.id),
     concepto: conceptoPago().notNull(),
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
@@ -781,6 +820,8 @@ export const pago = pgTable(
   },
   (t) => [
     check('pago_monto_positivo', sql`${t.monto} > 0`),
+    check('pago_de_alguien', sql`num_nonnulls(${t.medicoId}, ${t.negocioId}) = 1`),
+    check('pago_negocio_solo_suscripcion', sql`${t.negocioId} is null or ${t.concepto} = 'suscripcion'`),
     check('pago_periodo_valido', sql`${t.periodoHasta} >= ${t.periodoDesde}`),
     check(
       'pago_anulacion_completa',

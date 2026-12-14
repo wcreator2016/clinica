@@ -6,6 +6,7 @@ import { BaseDatos } from '../db/db.module';
 import { ErrorNegocio, PG_UNICO, codigoPg } from '../comun/errores';
 import type { PerfilExterno } from './proveedores';
 import { titulosDe } from '../registro/titulos';
+import { crearNegocio, esquemaDatosNegocio, esquemaLugar, exigirLugarSegunTipo } from '../registro/negocios';
 import { Correo } from '../comun/correo';
 import { HORAS_ENLACE, crearEnlaceClave } from './enlaces';
 
@@ -52,6 +53,19 @@ export const esquemaRegistroProfesional = esquemaRegistro.extend({
   matricula: z.string().trim().min(3, 'Escribe tu número de registro (MPPS o colegio).').max(40),
 });
 
+/** Alta de un negocio (Sanu Clínica, Farma o Lab): quién lo registra, el negocio y, si no es clínica, dónde está. */
+export const esquemaRegistroNegocio = esquemaRegistro
+  .omit({ cedula: true, fechaNacimiento: true })
+  .extend({
+    telefono: z
+      .string()
+      .trim()
+      .regex(/^\+?[0-9 ()-]{7,20}$/, 'Escribe un teléfono válido.'),
+    negocio: esquemaDatosNegocio,
+    ubicacion: esquemaLugar.optional(),
+  })
+  .superRefine((d, ctx) => exigirLugarSegunTipo({ tipo: d.negocio.tipo, ubicacion: d.ubicacion }, ctx));
+
 export const esquemaGoogle = z.object({ idToken: z.string().min(20).max(8000) });
 export const esquemaFacebook = z.object({ accessToken: z.string().min(20).max(4000) });
 
@@ -68,7 +82,7 @@ export const esquemaInicio = z.object({
 
 export interface UsuarioSesion {
   id: string;
-  rol: 'paciente' | 'medico' | 'admin';
+  rol: 'paciente' | 'medico' | 'admin' | 'negocio';
   nombre: string;
 }
 
@@ -144,6 +158,29 @@ export class AuthService {
         );
         const token = await this.crearSesion(c, id);
         return { token, usuario: { id, rol: 'medico' as const, nombre: datos.nombre } };
+      });
+    } catch (error) {
+      if (codigoPg(error) === PG_UNICO) {
+        throw new ErrorNegocio('correo_en_uso', 'Ya existe una cuenta con ese correo.', HttpStatus.CONFLICT);
+      }
+      throw error;
+    }
+  }
+
+  /** Crea la cuenta de un negocio pendiente de revisión, con su ficha oculta, y devuelve la sesión. */
+  async registrarNegocio(datos: z.infer<typeof esquemaRegistroNegocio>) {
+    const claveHash = await argon2.hash(datos.clave, { type: argon2.argon2id });
+    try {
+      return await this.base.transaccion(async (c) => {
+        const { rows } = await c.query<{ id: string }>(
+          `insert into usuario (rol, nombre, correo, telefono, clave_hash)
+           values ('negocio', $1, $2, $3, $4) returning id`,
+          [datos.nombre, datos.correo.toLowerCase(), datos.telefono, claveHash],
+        );
+        const id = rows[0].id;
+        await crearNegocio(c, id, { ...datos.negocio, ubicacion: datos.ubicacion });
+        const token = await this.crearSesion(c, id);
+        return { token, usuario: { id, rol: 'negocio' as const, nombre: datos.nombre } };
       });
     } catch (error) {
       if (codigoPg(error) === PG_UNICO) {

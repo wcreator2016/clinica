@@ -5,7 +5,8 @@ import { Roles, Usuario } from '../auth/auth.guard';
 import type { UsuarioSesion } from '../auth/auth.service';
 import { crearAviso } from '../citas/avisos';
 import { Almacen } from '../comun/almacen';
-import { ErrorNegocio, PG_EXCLUSION, codigoPg } from '../comun/errores';
+import { ErrorNegocio } from '../comun/errores';
+import { esquemaMotivoAnulacion, esquemaPago, listarPagos, registrarPagoSuscripcion, sqlPagadoHasta } from './pagos';
 import { sqlHoyCaracas } from '../comun/suscripcion';
 import { BaseDatos } from '../db/db.module';
 
@@ -15,31 +16,7 @@ export const DIAS_PRUEBA = 30;
 const ESTADOS = ['pendiente', 'aprobado', 'rechazado', 'suspendido'] as const;
 
 const esquemaLista = z.object({ estado: z.enum(ESTADOS).default('pendiente') });
-const esquemaMotivoAnulacion = z.object({ motivo: z.string().trim().min(5, 'Explica por qué se anula el pago.').max(500) });
 const esquemaMotivo = z.object({ motivo: z.string().trim().min(5, 'Explica el motivo: el profesional lo verá.').max(500) });
-
-/** Último día cubierto por pagos de suscripción sin anular del profesional `m`. */
-const sqlPagadoHasta = (m: string) =>
-  `(select max(pa.periodo_hasta) from pago pa
-     where pa.medico_id = ${m}.usuario_id and pa.concepto = 'suscripcion' and pa.anulado_en is null)`;
-
-const fechaIso = z.iso.date('Escribe una fecha válida.');
-
-const esquemaPago = z
-  .object({
-    monto: z.number().positive('El monto debe ser mayor que cero.').max(100_000),
-    moneda: z.enum(['USD', 'VES']),
-    metodo: z.enum(['pago_movil', 'transferencia', 'zelle', 'efectivo', 'otro']),
-    referencia: z.string().trim().max(120).optional(),
-    fechaPago: fechaIso,
-    periodoDesde: fechaIso,
-    periodoHasta: fechaIso,
-  })
-  .refine((d) => d.periodoHasta >= d.periodoDesde, { message: 'El período termina antes de empezar.', path: ['periodoHasta'] })
-  .refine((d) => Date.parse(d.periodoHasta) - Date.parse(d.periodoDesde) <= 400 * 86_400_000, {
-    message: 'Un pago cubre como mucho un año.',
-    path: ['periodoHasta'],
-  });
 
 const esquemaPorVencer = z.object({ dias: z.coerce.number().int().min(0).max(90).default(14) });
 
@@ -49,8 +26,8 @@ const COLUMNAS = `
   m.documento is not null as documento, m.motivo_estado as motivo, m.revisado_en as "revisadoEn",
   to_char(m.prueba_hasta, 'YYYY-MM-DD') as "pruebaHasta",
   (select count(*)::int from medico_consultorio mc where mc.medico_id = m.usuario_id and mc.activo) as consultorios,
-  to_char(${sqlPagadoHasta('m')}, 'YYYY-MM-DD') as "pagadoHasta",
-  to_char(greatest(m.prueba_hasta, ${sqlPagadoHasta('m')}), 'YYYY-MM-DD') as "cubiertoHasta"`;
+  to_char(${sqlPagadoHasta('medico_id', 'm.usuario_id')}, 'YYYY-MM-DD') as "pagadoHasta",
+  to_char(greatest(m.prueba_hasta, ${sqlPagadoHasta('medico_id', 'm.usuario_id')}), 'YYYY-MM-DD') as "cubiertoHasta"`;
 
 /**
  * Panel del equipo de Sanu: revisar a los profesionales que se registran y aprobarlos, rechazarlos
@@ -186,20 +163,8 @@ export class AdminController {
 
   /** Pagos de suscripción del profesional, también los anulados (con su motivo). */
   @Get('profesionales/:id/pagos')
-  async pagos(@Param('id', new ParseUUIDPipe()) id: string) {
-    const { rows } = await this.base.pool.query(
-      `select pa.id, pa.monto::float8 as monto, pa.moneda, pa.metodo, pa.referencia,
-              to_char(pa.fecha_pago, 'YYYY-MM-DD') as "fechaPago",
-              to_char(pa.periodo_desde, 'YYYY-MM-DD') as "periodoDesde",
-              to_char(pa.periodo_hasta, 'YYYY-MM-DD') as "periodoHasta",
-              pa.anulado_en is not null as anulado, pa.motivo_anulacion as "motivoAnulacion",
-              r.nombre as "registradoPor", pa.creado_en as "registradoEn"
-         from pago pa left join usuario r on r.id = pa.registrado_por
-        where pa.medico_id = $1 and pa.concepto = 'suscripcion'
-        order by pa.periodo_desde desc, pa.creado_en desc`,
-      [id],
-    );
-    return rows;
+  pagos(@Param('id', new ParseUUIDPipe()) id: string) {
+    return listarPagos(this.base.pool, 'medico_id', id);
   }
 
   /**
@@ -215,29 +180,7 @@ export class AdminController {
       if (rows[0].estado === 'rechazado') {
         throw new ErrorNegocio('estado_no_valido', 'Su registro está rechazado: apruébalo antes de registrar pagos.', HttpStatus.CONFLICT);
       }
-      let pago: { id: string; hasta: string };
-      try {
-        const r = await c.query<{ id: string; hasta: string }>(
-          `insert into pago (medico_id, registrado_por, concepto, monto, moneda, metodo, referencia, fecha_pago, periodo_desde, periodo_hasta)
-           values ($1, $2, 'suscripcion', $3, $4, $5, $6, $7, $8, $9)
-           returning id, to_char(periodo_hasta, 'DD/MM/YYYY') as hasta`,
-          [id, admin.id, d.monto, d.moneda, d.metodo, d.referencia || null, d.fechaPago, d.periodoDesde, d.periodoHasta],
-        );
-        pago = r.rows[0];
-      } catch (error) {
-        if (codigoPg(error) === PG_EXCLUSION) {
-          throw new ErrorNegocio('periodo_solapado', 'Ese período se cruza con otro pago ya registrado. Revisa las fechas.', HttpStatus.CONFLICT);
-        }
-        throw error;
-      }
-      await crearAviso(c, {
-        usuarioId: id,
-        claveEvento: `pago:${pago.id}`,
-        tipo: 'suscripcion',
-        destino: 'perfil',
-        titulo: 'Recibimos tu pago',
-        cuerpo: `Tu suscripción a Sanu Pro está pagada hasta el ${pago.hasta}. ¡Gracias!`,
-      });
+      await registrarPagoSuscripcion(c, { columna: 'medico_id', id, linea: 'Sanu Pro' }, admin.id, d);
     });
     return this.pagos(id);
   }
@@ -247,14 +190,15 @@ export class AdminController {
   @HttpCode(200)
   async anularPago(@Usuario() admin: UsuarioSesion, @Param('id', new ParseUUIDPipe()) id: string, @Body() cuerpo: unknown) {
     const { motivo } = esquemaMotivoAnulacion.parse(cuerpo);
-    const { rows } = await this.base.pool.query<{ medico_id: string }>(
+    const { rows } = await this.base.pool.query<{ medico_id: string | null; negocio_id: string | null }>(
       `update pago set anulado_en = now(), anulado_por = $2, motivo_anulacion = $3
         where id = $1 and anulado_en is null and concepto = 'suscripcion'
-        returning medico_id`,
+        returning medico_id, negocio_id`,
       [id, admin.id, motivo],
     );
     if (!rows[0]) throw new ErrorNegocio('pago_no_encontrado', 'No encontramos ese pago, o ya estaba anulado.', HttpStatus.NOT_FOUND);
-    return this.pagos(rows[0].medico_id);
+    const { medico_id, negocio_id } = rows[0];
+    return medico_id ? listarPagos(this.base.pool, 'medico_id', medico_id) : listarPagos(this.base.pool, 'negocio_id', negocio_id!);
   }
 
   /**
@@ -311,7 +255,7 @@ export class AdminController {
 }
 
 /** El motivo dentro de una frase: con su punto final, sin repetirlo. */
-const conPunto = (texto: string) => (/[.!?…]$/.test(texto) ? texto : `${texto}.`);
+export const conPunto = (texto: string) => (/[.!?…]$/.test(texto) ? texto : `${texto}.`);
 
 function noEncontrado() {
   return new ErrorNegocio('profesional_no_encontrado', 'No encontramos a ese profesional.', HttpStatus.NOT_FOUND);
