@@ -43,6 +43,7 @@ function Navegacion() {
       <Stack.Screen name="medico/[id]" />
       <Stack.Screen name="clinica/[slug]" />
       <Stack.Screen name="lugar/[slug]" />
+      <Stack.Screen name="conversacion/[id]" />
     </Stack>
   );
 }

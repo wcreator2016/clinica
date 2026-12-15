@@ -21,6 +21,26 @@ export const formatoDiaMes = (iso: string) => diaMes.format(new Date(iso));
 /** AAAA-MM-DD del día en Caracas, para agrupar turnos. */
 export const claveDia = (iso: string) => clave.format(new Date(iso));
 
+const diaLargo = new Intl.DateTimeFormat('es-VE', { timeZone: ZONA, weekday: 'long', day: 'numeric', month: 'long' });
+const diaCorto = new Intl.DateTimeFormat('es-VE', { timeZone: ZONA, day: 'numeric', month: 'short' });
+
+/** «Hoy», «Ayer» o «Sábado, 12 de diciembre» (separadores de los mensajes). */
+export function nombreDia(iso: string): string {
+  const dia = claveDia(iso);
+  if (dia === claveDia(new Date().toISOString())) return 'Hoy';
+  if (dia === claveDia(new Date(Date.now() - 86_400_000).toISOString())) return 'Ayer';
+  const t = diaLargo.format(new Date(iso));
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** La hora si es de hoy, «Ayer», o el día corto (lista de conversaciones). */
+export function horaLista(iso: string): string {
+  const d = nombreDia(iso);
+  if (d === 'Hoy') return formatoHora(iso);
+  if (d === 'Ayer') return 'Ayer';
+  return diaCorto.format(new Date(iso)).replace('.', '');
+}
+
 export function distancia(metros: number | null): string | null {
   if (metros === null) return null;
   return metros < 1000 ? `${metros} m` : `${(metros / 1000).toLocaleString('es-VE', { maximumFractionDigits: 1 })} km`;

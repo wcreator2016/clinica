@@ -40,29 +40,8 @@ import {
 } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
 import { colores, fuentes, lavadoDe, tonoSombra, sombrasWeb } from '@/tema/tokens';
-import { claveDia, cuandoAmigable, formatoFechaHora, formatoHora } from '@/util/fechas';
+import { cuandoAmigable, formatoFechaHora, formatoHora, horaLista, nombreDia } from '@/util/fechas';
 import { useVentana } from '@/componentes/web/use-ventana';
-
-const ZONA = 'America/Caracas';
-const fmtDia = new Intl.DateTimeFormat('es-VE', { timeZone: ZONA, weekday: 'long', day: 'numeric', month: 'long' });
-const fmtCorto = new Intl.DateTimeFormat('es-VE', { timeZone: ZONA, day: 'numeric', month: 'short' });
-
-/** «Hoy», «Ayer» o «sábado, 12 de diciembre». */
-function nombreDia(iso: string): string {
-  const dia = claveDia(iso);
-  if (dia === claveDia(new Date().toISOString())) return 'Hoy';
-  if (dia === claveDia(new Date(Date.now() - 86_400_000).toISOString())) return 'Ayer';
-  const t = fmtDia.format(new Date(iso));
-  return t.charAt(0).toUpperCase() + t.slice(1);
-}
-
-/** La hora si es de hoy, «Ayer», o el día corto. */
-function horaLista(iso: string): string {
-  const d = nombreDia(iso);
-  if (d === 'Hoy') return formatoHora(iso);
-  if (d === 'Ayer') return 'Ayer';
-  return fmtCorto.format(new Date(iso)).replace('.', '');
-}
 
 export default function BandejaWeb() {
   return <RequiereSesion titulo="Bandeja">{(token) => <Bandeja token={token} />}</RequiereSesion>;

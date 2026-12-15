@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { Bell, CalendarDays, CalendarRange, Search, Map, UserRound } from 'lucide-react-native';
+import { CalendarDays, CalendarRange, Inbox, Search, Map, UserRound } from 'lucide-react-native';
+import { useNoLeidos } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
 import { colores, fuentes } from '@/tema/tokens';
 
@@ -8,7 +9,10 @@ import { colores, fuentes } from '@/tema/tokens';
  * de Mapa y Mis citas; el resto, al revés. `solicitudes` solo queda para llevar a la Agenda.
  */
 export default function Pestanas() {
-  const esMedico = useSesion().usuario?.rol === 'medico';
+  const { usuario, token } = useSesion();
+  const esMedico = usuario?.rol === 'medico';
+  const noLeidos = useNoLeidos(token);
+  const pendientes = noLeidos.mensajes + noLeidos.avisos;
   return (
     <Tabs
       screenOptions={{
@@ -53,7 +57,12 @@ export default function Pestanas() {
       <Tabs.Screen name="horarios" options={{ href: null, title: 'Horarios' }} />
       <Tabs.Screen
         name="avisos"
-        options={{ title: 'Avisos', tabBarIcon: ({ color }) => <Bell size={22} color={color} strokeWidth={1.9} /> }}
+        options={{
+          title: 'Bandeja',
+          tabBarIcon: ({ color }) => <Inbox size={22} color={color} strokeWidth={1.9} />,
+          tabBarBadge: pendientes > 0 ? (pendientes > 99 ? '99+' : pendientes) : undefined,
+          tabBarBadgeStyle: { backgroundColor: colores.relleno, color: colores.sobreTinta, fontFamily: fuentes.negrita, fontSize: 11 },
+        }}
       />
       <Tabs.Screen
         name="perfil"
