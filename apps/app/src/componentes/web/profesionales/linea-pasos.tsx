@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { colores, fuentes, tonoSombra } from '@/tema/tokens';
+import { colores, fuentes } from '@/tema/tokens';
 import { colorDe, useAlEntrar } from './al-entrar';
 import type { Paso } from './contenido';
 
@@ -69,12 +69,12 @@ const CSS_PASOS = `
 /* Tramo de línea hasta el siguiente paso: un riel punteado y, encima, el color que se dibuja. */
 .ps-tramo {
   position: absolute; top: ${NODO / 2 - 2}px; left: ${NODO + 12}px; width: calc(100% - ${NODO + 24 - HUECO}px); height: 4px;
-  border-radius: 4px; background-image: linear-gradient(90deg, rgba(${tonoSombra},0.2) 50%, transparent 50%);
+  border-radius: 4px; background-image: linear-gradient(90deg, rgba(255,255,255,0.35) 50%, transparent 50%);
   background-size: 10px 4px;
 }
 .ps-vertical .ps-tramo {
   top: ${NODO + 10}px; left: ${NODO / 2 - 2}px; width: 4px; height: calc(100% - ${NODO + 20 - 28}px);
-  background-image: linear-gradient(180deg, rgba(${tonoSombra},0.2) 50%, transparent 50%); background-size: 4px 10px;
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.35) 50%, transparent 50%); background-size: 4px 10px;
 }
 .ps-relleno {
   position: absolute; inset: 0; border-radius: 4px;
@@ -101,7 +101,7 @@ const CSS_PASOS = `
 .ps-numero {
   position: absolute; top: -8px; right: -8px; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px;
   display: inline-flex; align-items: center; justify-content: center;
-  background: ${colores.relleno}; border: 2px solid #FFFFFF; color: ${colores.sobreAgua};
+  background: #FFFFFF; border: 2px solid var(--ps-vivo); color: ${colores.aguaTexto};
   font-family: ${fuentes.negrita}; font-size: 13px; line-height: 1;
 }
 
@@ -110,9 +110,9 @@ const CSS_PASOS = `
   opacity: 0; transform: translateY(12px); transition: opacity 520ms ${CURVA}, transform 520ms ${CURVA};
 }
 .ps-visible .ps-cuerpo { opacity: 1; transform: none; }
-.ps-etiqueta { font-family: ${fuentes.semi}; font-size: 13px; letter-spacing: 0.4px; text-transform: uppercase; color: var(--ps-tono); }
-.ps-titulo { margin: 0; font-family: ${fuentes.semi}; font-weight: 600; font-size: 19px; line-height: 25px; color: ${colores.tinta}; }
-.ps-texto { margin: 0; font-family: ${fuentes.media}; font-size: 16px; line-height: 24px; color: ${colores.tenue}; }
+.ps-etiqueta { font-family: ${fuentes.semi}; font-size: 13px; letter-spacing: 0.4px; text-transform: uppercase; color: #E6ECFF; }
+.ps-titulo { margin: 0; font-family: ${fuentes.semi}; font-weight: 600; font-size: 19px; line-height: 25px; color: ${colores.sobreAgua}; }
+.ps-texto { margin: 0; font-family: ${fuentes.media}; font-size: 16px; line-height: 24px; color: #E6ECFF; }
 
 @media (hover: hover) {
   .ps-visible .ps-paso:hover .ps-nodo {

@@ -1,5 +1,5 @@
 import { CalendarClock, type LucideIcon, Navigation, Stethoscope } from 'lucide-react-native';
-import { colores, fuentes, tonoSombra } from '@/tema/tokens';
+import { colores, fuentes } from '@/tema/tokens';
 
 /**
  * Ilustración del panel de acceso (solo web): un plano de calles con la ruta desde tu casa hasta el
@@ -79,7 +79,7 @@ export function IlustracionAcceso() {
         {PASOS.map(({ icono: Icono, texto, clase }, i) => (
           <div key={texto} className={`ia-paso ${clase}`}>
             <span className="ia-paso-icono">
-              <Icono size={15} color={colores.sobreAgua} strokeWidth={2.2} />
+              <Icono size={15} color={colores.aguaTexto} strokeWidth={2.2} />
             </span>
             <span className="ia-paso-numero">{i + 1}</span>
             {texto}
@@ -96,7 +96,7 @@ export function IlustracionAcceso() {
 }
 
 const CURVA = 'cubic-bezier(0.22, 1, 0.36, 1)';
-const CRUCES = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cpath d='M15 11h4v4h4v4h-4v4h-4v-4h-4v-4h4z' fill='%234567F5' fill-opacity='0.08'/%3E%3C/svg%3E")`;
+const CRUCES = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cpath d='M15 11h4v4h4v4h-4v4h-4v-4h-4v-4h4z' fill='%23ffffff' fill-opacity='0.12'/%3E%3C/svg%3E")`;
 
 const CSS = `
 .ia { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding: 24px 0 52px; position: relative; }
@@ -111,38 +111,38 @@ const CSS = `
 .ia-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
   -webkit-mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, #000 55%, transparent 100%);
   mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, #000 55%, transparent 100%); }
-.ia-calle { stroke: rgba(${tonoSombra},0.072); stroke-width: 7; stroke-linecap: round; }
-.ia-avenida { stroke: rgba(${tonoSombra},0.13); stroke-width: 12; stroke-linecap: round; }
-.ia-manzana { fill: rgba(${tonoSombra},0.033); }
-.ia-parque { fill: rgba(${tonoSombra},0.065); }
-.ia-ruta-fondo { stroke: rgba(${tonoSombra},0.156); stroke-width: 4; stroke-dasharray: 2 8; stroke-linecap: round; }
-.ia-ruta { stroke: ${colores.agua}; stroke-width: 4; stroke-dasharray: 2 8; stroke-linecap: round; }
+.ia-calle { stroke: rgba(255,255,255,0.158); stroke-width: 7; stroke-linecap: round; }
+.ia-avenida { stroke: rgba(255,255,255,0.286); stroke-width: 12; stroke-linecap: round; }
+.ia-manzana { fill: rgba(255,255,255,0.073); }
+.ia-parque { fill: rgba(255,255,255,0.143); }
+.ia-ruta-fondo { stroke: rgba(255,255,255,0.3); stroke-width: 4; stroke-dasharray: 2 8; stroke-linecap: round; }
+.ia-ruta { stroke: #FFFFFF; stroke-width: 4; stroke-dasharray: 2 8; stroke-linecap: round; }
 .ia-trazo { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ia-dibujar 1.7s ${CURVA} 0.35s forwards; }
-.ia-casa { fill: ${colores.agua}; stroke: #FFFFFF; stroke-width: 3; }
-.ia-casa-halo { fill: ${colores.agua}; opacity: 0.22; }
+.ia-casa { fill: #FFFFFF; stroke: ${colores.aguaHover}; stroke-width: 3; }
+.ia-casa-halo { fill: #FFFFFF; opacity: 0.25; }
 .ia-alfiler { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; animation: ia-caer 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) 1.75s forwards; }
-.ia-alfiler-cuerpo { fill: ${colores.agua}; stroke: #FFFFFF; stroke-width: 3; }
-.ia-cruz { fill: #FFFFFF; }
-.ia-onda { fill: none; stroke: ${colores.agua}; stroke-width: 2; transform-box: fill-box; transform-origin: center; opacity: 0; animation: ia-onda 2.6s ease-out 2.4s infinite; }
+.ia-alfiler-cuerpo { fill: #FFFFFF; stroke: ${colores.aguaHover}; stroke-width: 3; }
+.ia-cruz { fill: ${colores.relleno}; }
+.ia-onda { fill: none; stroke: #FFFFFF; stroke-width: 2; transform-box: fill-box; transform-origin: center; opacity: 0; animation: ia-onda 2.6s ease-out 2.4s infinite; }
 
 .ia-paso {
   position: absolute; display: flex; align-items: center; gap: 8px; white-space: nowrap;
   padding: 6px 12px 6px 6px; border-radius: 999px;
-  background: rgba(255,255,255,0.92); border: 1px solid ${colores.linea};
+  background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  box-shadow: 0 10px 28px -12px rgba(${tonoSombra},0.35);
-  color: ${colores.tinta}; font-family: ${fuentes.semi}; font-size: 13px; line-height: 17px;
+  box-shadow: 0 10px 28px -12px rgba(20,30,90,0.35);
+  color: ${colores.sobreAgua}; font-family: ${fuentes.semi}; font-size: 13px; line-height: 17px;
   opacity: 0; animation: ia-aparecer 0.6s ${CURVA} forwards;
 }
-.ia-paso-icono { width: 28px; height: 28px; border-radius: 14px; background: ${colores.agua}; display: flex; align-items: center; justify-content: center; }
-.ia-paso-numero { font-size: 11px; color: ${colores.tenue}; margin-right: -2px; }
+.ia-paso-icono { width: 28px; height: 28px; border-radius: 14px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; }
+.ia-paso-numero { font-size: 11px; color: #E6ECFF; margin-right: -2px; }
 .ia-paso-1 { left: 17.5%; top: 91.2%; translate: -24px 18px; animation-delay: 0.45s; }
 .ia-paso-2 { left: 27.5%; top: 50%; translate: 14px -50%; animation-delay: 1s; }
 .ia-paso-3 { left: 57.5%; top: 11.8%; translate: 16px 22px; animation-delay: 2.05s; }
 
 .ia-pulso { width: 100%; max-width: 440px; height: 54px; overflow: visible; }
-.ia-pulso-base { stroke: rgba(${tonoSombra},0.16); stroke-width: 2; stroke-linejoin: round; }
-.ia-pulso-luz { stroke: ${colores.agua}; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 0.16 1; stroke-dashoffset: 0.16; animation: ia-latido 3.2s linear 2.2s infinite; filter: drop-shadow(0 0 6px ${colores.agua}); opacity: 0; }
+.ia-pulso-base { stroke: rgba(255,255,255,0.3); stroke-width: 2; stroke-linejoin: round; }
+.ia-pulso-luz { stroke: #FFFFFF; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 0.16 1; stroke-dashoffset: 0.16; animation: ia-latido 3.2s linear 2.2s infinite; filter: drop-shadow(0 0 6px ${colores.agua}); opacity: 0; }
 
 @keyframes ia-dibujar { to { stroke-dashoffset: 0; } }
 @keyframes ia-caer { from { opacity: 0; transform: translateY(-26px) scale(0.6); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }

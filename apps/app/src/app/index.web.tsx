@@ -12,7 +12,7 @@ import { MenuPortada, type SeccionPortada } from '@/componentes/web/menu-portada
 import { MuestraReserva } from '@/componentes/web/muestra-reserva';
 import { QueNecesitas } from '@/componentes/web/que-necesitas';
 import { useSesion } from '@/sesion/sesion';
-import { colores, espacios, radios, sombras, sombrasWeb, fondosWeb } from '@/tema/tokens';
+import { colores, espacios, fondosWeb, radios, sombras, tonoSombra } from '@/tema/tokens';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 
 const SECCIONES: SeccionPortada[] = ['como', 'profesionales', 'app'];
@@ -117,13 +117,27 @@ export default function Presentacion() {
 
       {/* Para profesionales */}
       <View nativeID="profesionales" style={{ paddingHorizontal: margen, paddingTop: 96 }}>
-        <View style={[estilos.columna, estilos.bloqueClaro, { padding: estrecho ? espacios.lg : espacios.xxl }]}>
+        <div
+          style={{
+            width: '100%',
+            maxWidth: 1200,
+            margin: '0 auto',
+            boxSizing: 'border-box',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: espacios.xl,
+            padding: estrecho ? espacios.lg : espacios.xxl,
+            borderRadius: radios.xl,
+            background: fondosWeb.vivo,
+            boxShadow: `0 30px 60px -30px rgba(${tonoSombra}, 0.55)`,
+          }}>
           <Encabezado
+            sobreAzul
             titulo="Para profesionales y establecimientos"
             texto="Publica tu ficha en el directorio y recibe las citas de tus pacientes. Profesionales, clínicas, farmacias, laboratorios, ambulancias y técnicos ya pueden registrarse."
           />
           <ParaProfesionales estrecho={estrecho} dosColumnas={columnas} />
-        </View>
+        </div>
       </View>
 
       {/* App móvil: el momento central de la portada */}
@@ -149,13 +163,13 @@ export default function Presentacion() {
   );
 }
 
-function Encabezado({ titulo, texto }: { titulo: string; texto: string }) {
+function Encabezado({ titulo, texto, sobreAzul }: { titulo: string; texto: string; sobreAzul?: boolean }) {
   return (
     <View style={{ gap: espacios.sm, maxWidth: 640 }}>
-      <Texto variante="display" accessibilityRole="header" aria-level={2} color={colores.tinta}>
+      <Texto variante="display" accessibilityRole="header" aria-level={2} color={sobreAzul ? colores.sobreAgua : colores.tinta}>
         {titulo}
       </Texto>
-      <Texto variante="cuerpo" color={colores.tinta2} style={{ fontSize: 17 }}>
+      <Texto variante="cuerpo" color={sobreAzul ? '#E6ECFF' : colores.tinta2} style={{ fontSize: 17 }}>
         {texto}
       </Texto>
     </View>
@@ -185,15 +199,6 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bloqueClaro: {
-    backgroundColor: colores.superficie,
-    borderWidth: 1,
-    borderColor: colores.linea,
-    borderRadius: radios.xl,
-    gap: espacios.xl,
-    boxShadow: sombrasWeb.tarjeta,
-    backgroundImage: fondosWeb.aurora,
-  } as never,
   pie: {
     flexDirection: 'row',
     justifyContent: 'space-between',

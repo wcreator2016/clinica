@@ -159,6 +159,7 @@ export default function PaginaProfesional() {
           aria-labelledby="ap-pasos"
           style={{ padding: estrecho ? 24 : 48 }}>
           <Encabezado
+            sobreAzul
             id="ap-pasos"
             titulo="Cómo empezar"
             texto={

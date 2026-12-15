@@ -43,7 +43,7 @@ export default function RegistroProfesionalWeb() {
       {ancho ? (
         <aside className="rp-panel">
           <a className="rp-marca" href="/" onClick={(e) => (e.preventDefault(), router.replace('/'))}>
-            <MarcaSanu tamano={36} />
+            <MarcaSanu tamano={36} variante="oscura" />
             <span>sanu</span>
           </a>
           <div className="rp-panel-texto">
@@ -57,7 +57,7 @@ export default function RegistroProfesionalWeb() {
               return (
               <li key={texto} className={listo ? 'rp-paso-hecho' : undefined}>
                 <span className="rp-paso-icono">
-                  <Icono size={18} color={listo ? colores.sobreAgua : colores.aguaTexto} strokeWidth={2.2} />
+                  <Icono size={18} color={listo ? colores.aguaTexto : colores.sobreAgua} strokeWidth={2.2} />
                 </span>
                 {texto}
               </li>

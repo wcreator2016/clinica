@@ -1,5 +1,5 @@
 import { MarcaSanu } from '@/componentes/marca-sanu';
-import { colores, fuentes, tonoSombra, sombrasWeb, fondosWeb } from '@/tema/tokens';
+import { colores, fondosWeb, fuentes, sombrasWeb, tonoSombra } from '@/tema/tokens';
 
 /**
  * Piezas comunes de las páginas internas de la web (áreas profesionales y planes): estilos base
@@ -22,13 +22,13 @@ export function PiePagina() {
   );
 }
 
-export function Encabezado({ id, titulo, texto }: { id: string; titulo: string; texto: string }) {
+export function Encabezado({ id, titulo, texto, sobreAzul }: { id: string; titulo: string; texto: string; sobreAzul?: boolean }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxWidth: 640 }}>
-      <h2 id={id} className="ap-h2" style={{ color: colores.tinta }}>
+      <h2 id={id} className="ap-h2" style={{ color: sobreAzul ? colores.sobreAgua : colores.tinta }}>
         {titulo}
       </h2>
-      <p className="ap-texto" style={{ fontSize: 17, color: colores.tinta2 }}>
+      <p className="ap-texto" style={{ fontSize: 17, color: sobreAzul ? '#E6ECFF' : colores.tinta2 }}>
         {texto}
       </p>
     </div>
@@ -93,8 +93,8 @@ export const CSS_PAGINA = `
   display: flex; flex-direction: column; gap: 10px;
 }
 .ap-destacada {
-  border-radius: 26px; background: ${fondosWeb.aurora};
-  border: 1px solid ${colores.linea}; box-shadow: ${sombrasWeb.tarjeta};
+  border-radius: 26px; background: ${fondosWeb.vivo};
+  box-shadow: 0 30px 60px -30px rgba(${tonoSombra}, 0.55);
 }
 .ap-pie {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;

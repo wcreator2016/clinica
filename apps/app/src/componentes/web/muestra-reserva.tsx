@@ -1,6 +1,6 @@
 import { CircleCheck } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { colores, fuentes, fondosWeb, sombrasWeb } from '@/tema/tokens';
+import { colores, fondosWeb, fuentes, tonoSombra } from '@/tema/tokens';
 
 const DIAS = [
   ['lun', '7'],
@@ -64,9 +64,8 @@ export function MuestraReserva({ estrecho }: { estrecho: boolean }) {
         maxWidth: 520,
         boxSizing: 'border-box',
         alignSelf: 'center',
-        background: fondosWeb.aurora,
-        border: `1px solid ${colores.linea}`,
-        boxShadow: sombrasWeb.tarjeta,
+        background: fondosWeb.vivo,
+        boxShadow: `0 30px 60px -30px rgba(${tonoSombra}, 0.55)`,
         borderRadius: 32,
         padding: estrecho ? '28px 16px 44px' : '40px 32px 56px',
       }}>

@@ -18,7 +18,7 @@ import {
 } from 'lucide-react-native';
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
-import { colores, fuentes, lavados, tonoSombra, sombrasWeb } from '@/tema/tokens';
+import { colores, fuentes, lavados, tonoSombra } from '@/tema/tokens';
 
 /** Las áreas que ya tienen registro y planes. */
 export type TipoProfesional = 'medico' | 'clinica' | 'farmacia' | 'laboratorio';
@@ -208,7 +208,7 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
                 <Icono size={estrecho ? 18 : 20} color={colores.tinta} strokeWidth={2} />
               </span>
               <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-                <span style={{ fontFamily: fuentes.semi, fontSize: estrecho ? 15 : 17, lineHeight: 1.2, color: colores.tinta }}>
+                <span style={{ fontFamily: fuentes.semi, fontSize: estrecho ? 15 : 17, lineHeight: 1.2, color: 'inherit' }}>
                   {p.marca}
                   {p.pronto ? <span className="pp-etiqueta-pronto">Próximamente</span> : null}
                 </span>
@@ -579,21 +579,23 @@ function VistaBiomedica() {
 const CSS_PRO = `
 .pp-etiqueta-pronto {
   display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; vertical-align: 2px;
-  background: ${colores.linea}; color: ${colores.tinta2}; font-family: ${fuentes.semi}; font-size: 11px;
+  background: rgba(255,255,255,0.22); color: ${colores.sobreAgua}; font-family: ${fuentes.semi}; font-size: 11px;
 }
-.pp-quien { font-family: ${fuentes.semi}; font-size: 12.5px; line-height: 1.3; color: ${colores.tenue}; }
+.pp-activa .pp-etiqueta-pronto { background: ${colores.linea}; color: ${colores.tinta2}; }
+.pp-quien { font-family: ${fuentes.semi}; font-size: 12.5px; line-height: 1.3; color: #E6ECFF; }
+.pp-activa .pp-quien { color: ${colores.tenue}; }
 .pp-pestana {
   position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: 14px; text-align: left;
   padding: 16px 18px; margin: 0; border-radius: 20px; cursor: pointer; font: inherit;
-  background: rgba(255,255,255,0.78); border: 1px solid ${colores.linea};
-  transition: background-color 260ms ease, border-color 260ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  color: ${colores.sobreAgua}; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22);
+  transition: color 260ms ease, box-shadow 260ms ease, background-color 260ms ease, border-color 260ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .pp-tiras .pp-pestana { align-items: center; gap: 10px; min-width: 0; min-height: 60px; padding: 8px 10px; border-radius: 18px; }
 .pp-tiras .pp-icono { width: 38px; height: 38px; flex-shrink: 0; }
-.pp-pestana:hover { background: #FFFFFF; border-color: ${colores.aguaBorde}; }
-.pp-activa { background: #FFFFFF; border-color: ${colores.agua}; box-shadow: 0 0 0 4px color-mix(in srgb, ${colores.agua} 16%, transparent), ${sombrasWeb.tarjeta}; }
-.pp-pestana:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
-.pp-texto { color: ${colores.tenue}; transition: color 260ms ease; }
+.pp-pestana:hover { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.4); }
+.pp-activa, .pp-activa:hover { color: ${colores.tinta}; background: #FFFFFF; border-color: #FFFFFF; box-shadow: 0 18px 36px -18px rgba(${tonoSombra},0.6); }
+.pp-pestana:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 2px; }
+.pp-texto { color: #E6ECFF; transition: color 260ms ease; }
 .pp-activa .pp-texto { color: ${colores.tinta2}; }
 .pp-icono {
   width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
