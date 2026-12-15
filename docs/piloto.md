@@ -98,7 +98,11 @@ Cómo se usa todo esto: `docs/operacion.md`.
 | Profesionales que renuevan la suscripción | Si la agenda les vale lo que cuesta |
 | Presupuestos: tiempo hasta la primera respuesta y servicios cumplidos | Por separado en traslados y técnica |
 
-Se ven en el panel del administrador. *Pendiente de construir.*
+Se ven en el panel del administrador, en la pestaña **Métricas** (`/admin`), filtradas por zona (ciudad) y período, con una tabla semana a semana. Notas:
+
+- **Búsquedas:** se registran desde la migración `0019`, de forma anónima. Se guardan solo los filtros elegidos de listas cerradas y cuántos resultados tenían hora libre; nunca el texto escrito, el usuario ni la ubicación. Se borran a los 180 días. Un listado sin filtros no cuenta como búsqueda.
+- **Conversión:** es aproximada (reservas ÷ búsquedas de las mismas semanas), porque no se sigue a cada persona. Se muestra a partir de 30 búsquedas.
+- **Zona:** cuenta las citas por la ciudad del consultorio, también las de domicilio.
 
 ## 6. Historial clínico
 
@@ -110,8 +114,8 @@ Mientras no exista, **la web no debe prometerlo**: en los planes y en la página
 
 1. Este documento y `PRODUCT.md` al día. *(Hecho.)*
 2. QA de R1 a R4 en navegador, y arreglar lo que falle. *(Hecho en navegador, ver sección 8.)* Falta la pasada en el teléfono físico.
-3. Operación observable (sección 4).
-4. Panel de métricas (sección 5).
+3. Operación observable (sección 4). *(Hecho lo que depende del código; faltan O4, O6 y O7.)*
+4. Panel de métricas (sección 5). *(Hecho.)*
 5. Decisiones del negocio: zona, servicio recurrente, plan y precio de la suscripción de prueba.
 
 ## 8. Resultado de la QA en navegador (15 de diciembre de 2026)

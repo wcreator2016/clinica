@@ -77,6 +77,8 @@ export class TareaVencimientos implements OnApplicationBootstrap, OnApplicationS
     }
     // Las solicitudes de Traslados y Técnica que cerraron sin elegir presupuesto: solo un aviso.
     const avisadas = await avisarSolicitudesVencidas(this.bd.pool);
+    // Las búsquedas anónimas del directorio solo se guardan 180 días.
+    await this.bd.pool.query(`delete from busqueda where creado_en < now() - interval '180 days'`);
     if (avisadas) this.log.log(`${avisadas} solicitud(es) de servicio vencida(s) avisada(s).`);
     return vencidas;
   }

@@ -44,7 +44,7 @@ const esquemaEspecialidades = z.object({
  * Condición SQL: el profesional `m` aparece en el directorio (aprobado, de una
  * profesión ya abierta y con la suscripción, o la prueba gratis, vigente hoy en Caracas; 4.2).
  */
-const sqlMedicoVisible = (m: string) => `
+export const sqlMedicoVisible = (m: string) => `
   ${m}.estado = 'aprobado'
   and exists (select 1 from profesion pf where pf.id = ${m}.profesion_id and pf.activa)
   and ${sqlSuscripcionVigente(`${m}.usuario_id`, sqlHoyCaracas())}`;
@@ -188,7 +188,17 @@ export class DirectorioController {
         ? [q ?? null, especialidad ?? null, ciudad ?? null, profesion ?? null, modalidad ?? null, area ?? null, lng, lat]
         : [q ?? null, especialidad ?? null, ciudad ?? null, profesion ?? null, modalidad ?? null, area ?? null],
     );
-    return this.agruparPorMedico(rows, conUbicacion);
+    const resultado = await this.agruparPorMedico(rows, conUbicacion);
+    // Para las métricas del piloto: solo cuando la persona buscó algo, y sin el texto ni la ubicación.
+    if (q || especialidad || profesion || area || modalidad || ciudad) {
+      this.base.pool
+        .query(
+          `insert into busqueda (ciudad, profesion, area, modalidad, con_texto, resultados, con_hora) values ($1, $2, $3, $4, $5, $6, $7)`,
+          [ciudad ?? null, profesion ?? null, area ?? null, modalidad ?? null, Boolean(q), resultado.length, resultado.filter((r) => r.proximaHora).length],
+        )
+        .catch(() => undefined);
+    }
+    return resultado;
   }
 
   /** Perfil público del médico con todos sus consultorios. */

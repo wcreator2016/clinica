@@ -1006,3 +1006,26 @@ export const mensaje = pgTable(
   },
   (t) => [index('mensaje_conversacion').on(t.conversacionId, t.creadoEn)],
 );
+
+/**
+ * Una búsqueda del directorio, para las métricas del piloto (búsquedas sin disponibilidad y conversión).
+ * Anónima: sin usuario, sin el texto escrito (puede contar un síntoma) y sin ubicación; solo los filtros
+ * elegidos de listas cerradas y cuántos resultados salieron. Se borra a los 180 días.
+ */
+export const busqueda = pgTable(
+  'busqueda',
+  {
+    id: id(),
+    creadoEn: ahora(),
+    ciudad: text(),
+    profesion: text(),
+    area: text(),
+    modalidad: text(),
+    /** Si escribieron algo en el buscador (el texto no se guarda). */
+    conTexto: boolean().notNull().default(false),
+    resultados: integer().notNull(),
+    /** Cuántos de esos resultados tenían alguna hora libre. */
+    conHora: integer().notNull(),
+  },
+  (t) => [index('busqueda_por_fecha').on(t.creadoEn)],
+);
