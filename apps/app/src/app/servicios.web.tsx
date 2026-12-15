@@ -45,6 +45,9 @@ function Lista({ token }: { token: string }) {
             Pide un traslado programado o el servicio de un equipo médico. Los proveedores verificados de la zona te envían su presupuesto y
             tú eliges con quién. Sanu no cobra por el servicio.
           </p>
+          <p className="sv-aviso" role="note">
+            Los traslados son programados o no urgentes. <strong>Ante una emergencia, llama al 911.</strong>
+          </p>
           <div className="sv-botones">
             <button type="button" className="sv-claro" onClick={() => nueva('traslados')}>
               <Ambulance size={18} color={colores.sobreAgua} strokeWidth={2.2} />

@@ -30,7 +30,7 @@ export const COMPARATIVA: Record<TipoProfesional, Fila[]> = {
     { texto: 'Reservas confirmadas al instante', valores: [true, true, true] },
     { texto: 'Agenda del día y de la semana', valores: [true, true, true] },
     { texto: 'Avisos de cada cita y cada cambio', valores: [true, true, true] },
-    { texto: 'Historial clínico privado', valores: [false, true, true] },
+    { texto: 'Historial clínico privado (próximamente)', valores: [false, true, true] },
     { texto: 'Más visibilidad en las búsquedas', valores: [false, false, true] },
   ],
   clinica: [

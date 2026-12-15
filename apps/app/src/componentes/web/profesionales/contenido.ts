@@ -120,8 +120,8 @@ export const AREAS: Record<TipoArea, AreaProfesional> = {
       },
       {
         icono: LockKeyhole,
-        titulo: 'Historial clínico privado',
-        texto: 'Tus notas de cada consulta se guardan cifradas. Solo tú las lees: ni el equipo de Sanu tiene acceso.',
+        titulo: 'Historial clínico privado (próximamente)',
+        texto: 'Llegará pronto: tus notas de cada consulta, guardadas cifradas y solo para ti. Ni el equipo de Sanu tendrá acceso.',
       },
     ],
     pasos: [
@@ -143,7 +143,7 @@ export const AREAS: Record<TipoArea, AreaProfesional> = {
       {
         pregunta: '¿Qué pasa si no renuevo?',
         respuesta:
-          'Tu perfil deja de aparecer y no recibe reservas nuevas. Conservas tus citas confirmadas, tus solicitudes pendientes siguen su curso y no pierdes tu historial.',
+          'Tu perfil deja de aparecer y no recibe reservas nuevas. Conservas tus citas confirmadas, tus solicitudes pendientes siguen su curso y no pierdes tus datos.',
       },
       {
         pregunta: '¿Puede un paciente cancelar a última hora?',
@@ -226,7 +226,7 @@ export const AREAS: Record<TipoArea, AreaProfesional> = {
       {
         pregunta: '¿La clínica ve el historial de los pacientes?',
         respuesta:
-          'No. Las notas clínicas son de cada médico y solo ese médico las lee. Así protegemos los datos de salud de tus pacientes.',
+          'No. Cuando llegue el historial clínico, las notas serán de cada médico y solo ese médico podrá leerlas. Así protegeremos los datos de salud de tus pacientes.',
       },
     ],
     campo: { etiqueta: 'Nombre de la clínica', ejemplo: 'Por ejemplo: Centro Médico Los Cedros' },

@@ -102,12 +102,48 @@ Se ven en el panel del administrador. *Pendiente de construir.*
 
 Antes de construirlo, validar que los profesionales usan Sanu para administrar su agenda durante varias semanas. El historial añade otra responsabilidad operativa: acceso por profesional, auditoría, retención y restauración de información sensible. En el piloto solo se guardan los datos necesarios para coordinar y completar la atención.
 
-Mientras no exista, **la web no debe prometerlo**: hoy los planes y la página de Sanu Pro anuncian «Historial clínico privado». Hay que quitarlo o marcarlo como «próximamente».
+Mientras no exista, **la web no debe prometerlo**: en los planes y en la página de Sanu Pro figura como «(próximamente)».
 
 ## 7. Orden de trabajo
 
 1. Este documento y `PRODUCT.md` al día. *(Hecho.)*
-2. QA de R1 a R4 en navegador, y arreglar lo que falle. Después, la pasada en el teléfono físico.
+2. QA de R1 a R4 en navegador, y arreglar lo que falle. *(Hecho en navegador, ver sección 8.)* Falta la pasada en el teléfono físico.
 3. Operación observable (sección 4).
 4. Panel de métricas (sección 5).
 5. Decisiones del negocio: zona, servicio recurrente, plan y precio de la suscripción de prueba.
+
+## 8. Resultado de la QA en navegador (15 de diciembre de 2026)
+
+Base local con datos sintéticos (`db:demo` y `db:paciente-prueba`), web en el navegador y API con sus pruebas de integración (136, todas en verde, incluidas las nuevas de `apps/api/test/piloto.test.ts`). **Falta la pasada en un Android físico.**
+
+| Criterio | Resultado | Cómo se comprobó |
+|---|---|---|
+| 1.1 Reserva en consultorio, mismo estado para los dos | Pasa | Navegador + prueba `respuestas` |
+| 1.2 Domicilio dentro de la zona, cobertura antes de confirmar | Pasa (corregido) | Navegador. El resumen antes de «Reservar» ahora dice «A domicilio · *dirección* · dentro de su zona», y la confirmación nombra la dirección en vez de «en tu casa» |
+| 1.3 Fuera de la zona no se reserva | Pasa | Navegador: «Fuera de cobertura», explicación, enlace a otros profesionales y botón bloqueado |
+| 1.4 Dirección exacta solo con la cita confirmada | Pasa | API: la agenda de la profesional muestra dirección y referencia de la cita confirmada; prueba `domicilio` |
+| 1.5 Proponer otra hora, aceptar, vencer | Pasa | Pruebas `respuestas` (15 casos); en «Mis citas» se ve la propuesta con «Aceptar nueva hora» y «Mantener mi hora» |
+| 1.6 Cancelar con más de 2 h; con menos, no | Pasa | Navegador: pasa a «Anteriores» como «Cancelado por el paciente» y libera el cupo; prueba de cancelación |
+| 1.7 Atendida / no asistió | Pasa | Prueba «marcar resultado» |
+| 1.8 Margen de traslado antes y después | Pasa | Prueba `domicilio` |
+| 2.1 Se pierde la respuesta de «Reservar»: una sola cita | Pasa | Navegador: el servidor creó la cita, la respuesta se perdió, el reintento usó la **misma** clave y existe una sola cita |
+| 2.2 Sesión y cita tras volver a abrir | Pasa | Navegador: tras recargar, la cita aparece una vez, confirmada |
+| 2.3 Nunca «confirmada» sin respuesta del servidor | Pasa | Navegador: «No hay conexión con el servidor…» y el botón sigue disponible |
+| 2.4 Reintentar la carga de direcciones | Pasa | Código y QA anterior |
+| 3.1 Aprobar → aparece y se puede reservar | Pasa | Prueba `profesionales` |
+| 3.2 Horario publicado → horas libres | Pasa | Prueba `horarios` |
+| 3.3 Pausar un consultorio | Pasa | Prueba nueva `piloto` |
+| 3.4 Suscripción vencida con citas confirmadas | Pasa | Prueba nueva `piloto` |
+| 3.5 Pago manual reactiva la suscripción | Pasa | Prueba `profesionales` |
+| 4.1 Traslado programado y canal de urgencia | Pasa (corregido) | El aviso «Ante una emergencia, llama al 911» está ahora también en la primera pantalla de Traslados y en la app nativa |
+| 4.2 Cotizar y elegir | Pasa | Prueba `servicios` |
+| 4.3 Cancelar | **Parcial** | Solo se puede cancelar mientras está abierta. Una vez elegido el presupuesto no se puede cancelar ni marcar como cumplido |
+| 4.4 Privacidad del contacto | Pasa | Prueba `servicios` |
+| 4.5 Nadie responde | **Parcial** | A los 14 días (o al pasar la fecha) la solicitud pasa a «vencida» en su lista, pero no se avisa al cliente |
+
+### Pendientes que deja la QA
+
+1. **Presupuesto elegido sin cierre** (4.3): hace falta poder cancelarlo con motivo (avisando al proveedor) y marcarlo como cumplido. Sin eso no se puede medir el cumplimiento del servicio aceptado. Es una decisión de producto antes que de código.
+2. **Aviso de solicitud vencida sin respuestas** (4.5): avisar al cliente y sugerirle ampliar la zona o llamar.
+3. **Mapa del formulario de dirección**: sigue con el estilo gris; el del directorio ya usa el de Sanu.
+4. **Teléfono físico**: repetir R1 y R2 en un Android de gama media con red lenta.

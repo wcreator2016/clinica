@@ -85,6 +85,7 @@ export default function FichaMedicoWeb() {
     );
   }
   const medico = r.perfil.datos;
+  const direccionElegida = r.direcciones?.find((d) => d.id === r.direccionId) ?? null;
 
   if (r.hecha) {
     const confirmada = r.hecha.estado === 'confirmada';
@@ -98,7 +99,7 @@ export default function FichaMedicoWeb() {
           <h1>{confirmada ? 'Tu cita está confirmada' : 'Solicitud enviada'}</h1>
           <p>
             {confirmada
-              ? `${formatoFechaHora(r.hecha.inicio)} con ${medico.nombre} ${r.aDomicilio ? 'en tu casa' : `en ${r.consultorio?.nombre ?? 'su consultorio'}`}.`
+              ? `${formatoFechaHora(r.hecha.inicio)} con ${medico.nombre} ${r.aDomicilio ? `a domicilio, en ${direccionElegida?.nombre ?? 'tu dirección'}` : `en ${r.consultorio?.nombre ?? 'su consultorio'}`}.`
               : `${medico.nombre} confirmará antes del ${formatoFechaHora(r.hecha.venceEn as string)}. Te avisaremos en la bandeja.`}
           </p>
           <div className="fm-hecha-acciones">
@@ -491,6 +492,7 @@ function Lugar({
 
 function TarjetaReserva({ r, medico }: { r: ReturnType<typeof useReservaMedico>; medico: PerfilMedico }) {
   const tira = useRef<HTMLDivElement>(null);
+  const direccionElegida = r.direcciones?.find((d) => d.id === r.direccionId) ?? null;
   const [puedeIzq, setPuedeIzq] = useState(false);
   const [puedeDer, setPuedeDer] = useState(false);
   const medir = () => {
@@ -623,6 +625,12 @@ function TarjetaReserva({ r, medico }: { r: ReturnType<typeof useReservaMedico>;
             </span>
             <span className="fm-resumen-texto">
               <b>{formatoFechaHora(r.elegido.inicio)}</b>
+              {r.aDomicilio && direccionElegida && !r.fueraDeZona ? (
+                // Antes de reservar, que quede claro dónde y que el profesional llega hasta ahí.
+                <span className="fm-resumen-donde">
+                  A domicilio · {direccionElegida.nombre} · dentro de su zona
+                </span>
+              ) : null}
               <span>{r.elegido.tipo === 'automatica' ? 'Se confirma al instante' : 'La confirma el profesional'}</span>
             </span>
           </div>
@@ -936,6 +944,7 @@ const CSS = `
 .fm-resumen-texto { display: flex; flex-direction: column; gap: 1px; }
 .fm-resumen-texto b { font-family: ${fuentes.semi}; font-weight: normal; font-size: 15.5px; color: ${colores.tinta}; }
 .fm-resumen-texto span { font-family: ${fuentes.media}; font-size: 13px; color: ${colores.tinta2}; }
+.fm-resumen-texto .fm-resumen-donde { font-family: ${fuentes.semi}; color: ${colores.aguaTexto}; }
 .fm-error { margin: 0; font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.error}; }
 .fm-reservar {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 58px; border-radius: 18px; border: 0; cursor: pointer;

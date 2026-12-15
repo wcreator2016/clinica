@@ -9,7 +9,7 @@ export function ServiciosSoloWeb() {
       <Aviso
         icono={Monitor}
         titulo="Pide traslados y técnicos desde la web"
-        texto="Las solicitudes de Sanu Traslados y Sanu Técnica se gestionan en sanu desde el navegador: allí marcas el lugar en el mapa y comparas los presupuestos."
+        texto="Las solicitudes de Sanu Traslados y Sanu Técnica se gestionan en Sanu desde el navegador: allí marcas el lugar en el mapa y comparas los presupuestos. Sanu Traslados es solo para traslados programados o no urgentes: ante una emergencia, llama al 911."
         accion={<Boton titulo="Volver" variante="secundario" onPress={() => router.back()} />}
       />
     </Pantalla>

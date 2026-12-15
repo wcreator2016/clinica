@@ -116,7 +116,7 @@ export default function PerfilMedicoPantalla() {
           }
           texto={
             hecha.estado === "confirmada"
-              ? `${formatoFechaHora(hecha.inicio)} con ${medico.nombre} ${r.aDomicilio ? "en tu casa" : `en ${consultorio?.nombre ?? "su consultorio"}`}.`
+              ? `${formatoFechaHora(hecha.inicio)} con ${medico.nombre} ${r.aDomicilio ? `a domicilio, en ${r.direcciones?.find((d) => d.id === r.direccionId)?.nombre ?? "tu dirección"}` : `en ${consultorio?.nombre ?? "su consultorio"}`}.`
               : `El profesional confirmará antes del ${formatoFechaHora(hecha.venceEn as string)}. Te avisaremos en la bandeja.`
           }
           accion={
