@@ -74,13 +74,15 @@ Se comprueban con **datos sintéticos**, con **ambos roles** (paciente y profesi
 
 | # | Pendiente | Estado |
 |---|---|---|
-| O1 | Registros con un identificador por petición, para seguir una reserva de punta a punta | Falta |
-| O2 | Los registros **nunca** guardan motivos de consulta, direcciones ni datos de salud | Revisar al hacer O1 |
-| O3 | Alertas de reservas fallidas, avisos demorados y la tarea de vencimientos detenida | Falta |
+| O1 | Registros con un identificador por petición, para seguir una reserva de punta a punta | Hecho en código (`x-request-id`, una línea JSON por petición). Falta publicarlo |
+| O2 | Los registros **nunca** guardan motivos de consulta, direcciones ni datos de salud | Hecho: ruta como patrón, sin cuerpos ni consultas; errores sin el detalle de PostgreSQL. Con prueba |
+| O3 | Alertas de reservas fallidas, avisos demorados y la tarea de vencimientos detenida | Hecho en código: `/salud` responde 503 con el problema. Los avisos demorados no aplican hasta que haya push. Falta el vigilante (O6) |
 | O4 | Quién atiende cada alerta y en qué plazo | Por decidir |
-| O5 | Restaurar una copia de seguridad en un entorno aparte y comprobar que la app funciona con ella | Falta (hay respaldo antes de cada migración, nunca se ha probado restaurarlo) |
-| O6 | `/salud` vigilado desde fuera | Por revisar |
+| O5 | Restaurar una copia de seguridad en un entorno aparte y comprobar que la app funciona con ella | Script listo (`ops/probar-restauracion.sh`). Falta ejecutarlo en el servidor |
+| O6 | `/salud` vigilado desde fuera | Falta crear la cuenta del servicio de monitoreo (lo hace el equipo) |
 | O7 | Correo de avisos activo (Resend y correo del administrador) | Pendiente |
+
+Cómo se usa todo esto: `docs/operacion.md`.
 
 ## 5. Métricas
 

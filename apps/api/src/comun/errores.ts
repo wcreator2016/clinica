@@ -52,7 +52,13 @@ export class FiltroErrores implements ExceptionFilter {
       return;
     }
 
-    this.logger.error(excepcion);
+    // Sin `detail` ni parámetros de PostgreSQL, que pueden llevar datos de la persona.
+    const peticion = host.switchToHttp().getRequest<{ id?: string }>();
+    const e = excepcion instanceof Error ? excepcion : new Error(String(excepcion));
+    this.logger.error(
+      JSON.stringify({ id: peticion?.id, error: e.name, mensaje: e.message, codigo: codigoPg(excepcion) }),
+      e.stack,
+    );
     respuesta.status(HttpStatus.INTERNAL_SERVER_ERROR).send({
       error: 'error_interno',
       mensaje: 'Algo salió mal. Inténtalo de nuevo en unos minutos.',

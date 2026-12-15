@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
+import { registrarPasadaTarea } from '../comun/observabilidad';
 import { BaseDatos } from '../db/db.module';
 import { avisarSolicitudesVencidas } from '../servicios/vencidas';
 import { vencerSiCaducada } from './vencimientos';
@@ -51,8 +52,10 @@ export class TareaVencimientos implements OnApplicationBootstrap, OnApplicationS
   private async pasarSinErrores(): Promise<void> {
     try {
       const vencidas = await this.pasar();
+      registrarPasadaTarea(true);
       if (vencidas) this.log.log(`${vencidas} cita(s) vencida(s).`);
     } catch (error) {
+      registrarPasadaTarea(false);
       this.log.error('No se pudo completar la pasada de vencimientos.', error instanceof Error ? error.stack : String(error));
     }
   }
