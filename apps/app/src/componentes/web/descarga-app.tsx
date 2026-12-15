@@ -300,8 +300,8 @@ function PantallaConfirmada() {
   return (
     <div className="da-vista" style={{ background: colores.fondo, padding: '8px 14px', alignItems: 'center', gap: 12 }}>
       <div className="da-notificacion">
-        <span className="da-avatar" style={{ background: colores.tinta, width: 26, height: 26 }}>
-          <CircleCheck size={14} color={colores.agua} strokeWidth={2.4} />
+        <span className="da-avatar" style={{ background: colores.relleno, width: 26, height: 26 }}>
+          <CircleCheck size={14} color={colores.sobreAgua} strokeWidth={2.4} />
         </span>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <span style={{ fontFamily: fuentes.semi, fontSize: 11, color: colores.tinta }}>Sanu</span>
@@ -362,8 +362,8 @@ const CSS_APP = `
 .da-punto:focus-visible { outline: 3px solid ${colores.aguaTexto}; outline-offset: 3px; }
 
 .da-telefono {
-  position: relative; padding: 10px; background: linear-gradient(150deg, #2B3A4F, #0B1626);
-  box-shadow: 0 50px 80px -40px rgba(${tonoSombra},0.8), inset 0 0 0 2px rgba(255,255,255,0.08);
+  position: relative; padding: 10px; background: linear-gradient(150deg, #FFFFFF, #DCE2F0);
+  box-shadow: 0 50px 80px -40px rgba(${tonoSombra},0.55), 0 0 0 1px ${colores.linea}, inset 0 0 0 2px rgba(255,255,255,0.9);
   animation: da-flotar 6s ease-in-out infinite;
 }
 @keyframes da-flotar { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-10px) rotate(-1.5deg); } }

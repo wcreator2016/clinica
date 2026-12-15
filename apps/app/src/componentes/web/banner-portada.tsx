@@ -371,7 +371,7 @@ function MapaIlustrado({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    background: activo ? colores.tinta : lavados[d.lavado],
+                    background: activo ? colores.relleno : lavados[d.lavado],
                     border: `3px solid ${colores.superficie}`,
                     boxShadow: activo ? `0 10px 22px -8px rgba(${tonoSombra},0.7)` : `0 6px 14px -8px rgba(${tonoSombra},0.5)`,
                     transform: activo ? 'scale(1.12)' : undefined,
@@ -385,7 +385,7 @@ function MapaIlustrado({
                     marginTop: activo ? 2 : -1,
                     borderLeft: '6px solid transparent',
                     borderRight: '6px solid transparent',
-                    borderTop: `8px solid ${activo ? colores.tinta : colores.superficie}`,
+                    borderTop: `8px solid ${activo ? colores.relleno : colores.superficie}`,
                   }}
                 />
               </span>
@@ -405,7 +405,7 @@ function MapaIlustrado({
           borderTop: `1px solid ${colores.linea}`,
           background: colores.superficie,
         }}>
-        <span style={{ ...iconoLugar, width: 38, height: 38, background: colores.tinta }}>
+        <span style={{ ...iconoLugar, width: 38, height: 38, background: colores.relleno }}>
           <IconoDestino size={18} color={colores.sobreTinta} strokeWidth={2} />
         </span>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>

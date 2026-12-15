@@ -155,12 +155,11 @@ export default function PaginaProfesional() {
 
         {/* Cómo empezar */}
         <section
-          className="ap-columna ap-seccion ap-oscuro"
+          className="ap-columna ap-seccion ap-destacada"
           aria-labelledby="ap-pasos"
           style={{ padding: estrecho ? 24 : 48 }}>
           <Encabezado
             id="ap-pasos"
-            oscuro
             titulo="Cómo empezar"
             texto={
               area.pronto

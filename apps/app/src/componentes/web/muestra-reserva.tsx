@@ -1,6 +1,6 @@
 import { CircleCheck } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, fondosWeb, sombrasWeb } from '@/tema/tokens';
 
 const DIAS = [
   ['lun', '7'],
@@ -64,7 +64,9 @@ export function MuestraReserva({ estrecho }: { estrecho: boolean }) {
         maxWidth: 520,
         boxSizing: 'border-box',
         alignSelf: 'center',
-        background: colores.tinta,
+        background: fondosWeb.aurora,
+        border: `1px solid ${colores.linea}`,
+        boxShadow: sombrasWeb.tarjeta,
         borderRadius: 32,
         padding: estrecho ? '28px 16px 44px' : '40px 32px 56px',
       }}>
@@ -126,11 +128,11 @@ export function MuestraReserva({ estrecho }: { estrecho: boolean }) {
                   padding: '0 14px',
                   minHeight: 40,
                   borderRadius: 10,
-                  border: `1px solid ${activa ? colores.tinta : colores.linea}`,
-                  background: activa ? colores.tinta : colores.superficie,
+                  border: `1px solid ${activa ? colores.relleno : colores.linea}`,
+                  background: activa ? colores.relleno : colores.superficie,
                   fontFamily: fuentes.semi,
                   fontSize: 14,
-                  color: activa ? colores.sobreTinta : colores.tinta,
+                  color: activa ? colores.sobreAgua : colores.tinta,
                 }}>
                 {h}
               </span>
@@ -165,8 +167,8 @@ export function MuestraReserva({ estrecho }: { estrecho: boolean }) {
               borderRadius: 12,
               fontFamily: fuentes.semi,
               fontSize: 15,
-              background: paso >= 2 ? colores.tinta : colores.superficie2,
-              color: paso >= 2 ? colores.sobreTinta : colores.tenue,
+              background: paso >= 2 ? colores.relleno : colores.superficie2,
+              color: paso >= 2 ? colores.sobreAgua : colores.tenue,
               transform: paso === 3 ? 'scale(0.95)' : 'none',
             }}>
             Reservar

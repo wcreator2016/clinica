@@ -578,7 +578,7 @@ function SelectorHoras(props: {
             >
               <Texto
                 variante="cuerpoSm"
-                color={activo ? colores.sobreTintaSuave : colores.tenue}
+                color={activo ? colores.sobreAgua : colores.tenue}
               >
                 {formatoDiaSemana(lista[0].inicio)}
               </Texto>
@@ -692,7 +692,7 @@ const estilos = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  diaActivo: { backgroundColor: colores.tinta, borderColor: colores.tinta },
+  diaActivo: { backgroundColor: colores.relleno, borderColor: colores.relleno },
   leyenda: { flexDirection: "row", flexWrap: "wrap", gap: espacios.md },
   horas: { flexDirection: "row", flexWrap: "wrap", gap: espacios.sm },
   hora: {

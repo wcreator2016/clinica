@@ -384,7 +384,7 @@ function DiaLibre({ fecha, pasado, semana }: { fecha?: string; pasado?: boolean;
 }
 
 const CSS = `
-.ag-resumen { margin: 0; font-family: ${fuentes.media}; font-size: 15px; color: ${colores.sobreTintaSuave}; }
+.ag-resumen { margin: 0; font-family: ${fuentes.media}; font-size: 15px; color: ${colores.tenue}; }
 .ag-barra {
   display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: 26px;
   background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 18px 40px -30px rgba(${tonoSombra}, 0.45);
@@ -427,9 +427,9 @@ const CSS = `
 .ag-dia-citas[data-vacio] { background: none; color: ${colores.tenue}; }
 .ag-dia[data-hoy] .ag-dia-nombre::after { content: ' · hoy'; color: ${colores.tinta}; }
 .ag-dia[aria-pressed="true"] { background: ${colores.relleno}; opacity: 1; }
-.ag-dia[aria-pressed="true"] .ag-dia-nombre, .ag-dia[aria-pressed="true"] .ag-dia-nombre::after { color: ${colores.sobreTintaSuave}; }
+.ag-dia[aria-pressed="true"] .ag-dia-nombre, .ag-dia[aria-pressed="true"] .ag-dia-nombre::after { color: ${colores.sobreAgua}; }
 .ag-dia[aria-pressed="true"] .ag-dia-num { color: ${colores.sobreTinta}; }
-.ag-dia[aria-pressed="true"] .ag-dia-citas[data-vacio] { color: ${colores.sobreTintaSuave}; }
+.ag-dia[aria-pressed="true"] .ag-dia-citas[data-vacio] { color: ${colores.sobreAgua}; }
 
 .ag-consultorios { display: flex; flex-wrap: wrap; gap: 8px; }
 .ag-consultorio {

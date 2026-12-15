@@ -51,6 +51,6 @@ const estilos = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 18,
     borderRadius: 14,
-    backgroundColor: colores.tinta,
+    backgroundColor: colores.relleno,
   },
 });

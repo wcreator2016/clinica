@@ -4,7 +4,7 @@ import { abrirAsistente } from '@/componentes/web/asistente/asistente';
 import type { TipoProfesional } from '@/componentes/web/para-profesionales';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
 import { AREAS, ORDEN_AREAS } from '@/componentes/web/profesionales/contenido';
-import { colores, fuentes, tonoSombra } from '@/tema/tokens';
+import { colores, fuentes, sombrasWeb, tonoSombra } from '@/tema/tokens';
 import { COMPARATIVA, type IdPlan, novedades, ORDEN_PLANES, PLANES, PRECIOS, RECOMENDADO, type Valor } from './contenido';
 
 const CURVA = 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -229,7 +229,7 @@ export function Comparativa({ actual, estrecho }: { actual: TipoProfesional; est
                     <th scope="row">{fila.texto}</th>
                     {fila.valores.map((v, i) => (
                       <td key={i} className={i === recomendada ? 'pl-col-recomendada' : undefined}>
-                        <Celda valor={v} recomendada={i === recomendada} />
+                        <Celda valor={v} />
                       </td>
                     ))}
                   </tr>
@@ -243,11 +243,11 @@ export function Comparativa({ actual, estrecho }: { actual: TipoProfesional; est
   );
 }
 
-function Celda({ valor, recomendada }: { valor: Valor; recomendada: boolean }) {
+function Celda({ valor }: { valor: Valor }) {
   if (typeof valor === 'string') return <span className="pl-limite">{valor}</span>;
   return valor ? (
     <span className="pl-si">
-      <Check size={14} color={recomendada ? colores.tinta : colores.sobreTinta} strokeWidth={3.2} />
+      <Check size={14} color={colores.sobreTinta} strokeWidth={3.2} />
       <span className="pl-oculto">Incluido</span>
     </span>
   ) : (
@@ -310,9 +310,9 @@ export const CSS_PLANES = `
 .pl-recomendada {
   color: ${colores.sobreTinta}; border: 2px solid transparent; translate: 0 -14px;
   background:
-    linear-gradient(160deg, #13365C, ${colores.tinta} 55%) padding-box,
+    linear-gradient(150deg, ${colores.rellenoHover}, ${colores.agua} 55%, color-mix(in srgb, ${colores.agua} 72%, #FFFFFF)) padding-box,
     conic-gradient(from var(--pl-angulo), var(--pl-vivo), transparent 22%, transparent 45%, color-mix(in srgb, var(--pl-vivo) 70%, #FFFFFF), transparent 72%, var(--pl-vivo)) border-box;
-  box-shadow: 0 50px 90px -40px color-mix(in srgb, var(--pl-tono) 70%, rgba(${tonoSombra},0.9));
+  box-shadow: 0 50px 90px -40px rgba(${tonoSombra},0.7);
   animation: pl-girar 6s linear infinite;
 }
 .pl-activa .pl-recomendada { animation: pl-entra 680ms ${CURVA} calc(var(--pl-i) * 100ms) both, pl-girar 6s linear infinite; }
@@ -347,7 +347,7 @@ export const CSS_PLANES = `
 .pl-nombre { margin: 0; font-family: ${fuentes.negrita}; font-weight: 700; font-size: 28px; line-height: 32px; letter-spacing: -0.5px; color: ${colores.tinta}; }
 .pl-recomendada .pl-nombre { color: ${colores.sobreTinta}; }
 .pl-para { margin: 0; font-size: 15px; line-height: 22px; color: ${colores.tinta2}; min-height: 44px; }
-.pl-recomendada .pl-para { color: ${colores.sobreTintaSuave}; }
+.pl-recomendada .pl-para { color: #E6ECFF; }
 .pl-precio { display: flex; flex-direction: column; gap: 6px; }
 .pl-cifra { font-family: ${fuentes.negrita}; font-size: 44px; line-height: 46px; letter-spacing: -1.4px; color: ${colores.tinta}; }
 .pl-recomendada .pl-cifra { color: ${colores.sobreTinta}; }
@@ -359,7 +359,7 @@ export const CSS_PLANES = `
 }
 .pl-recomendada .pl-por-anunciar { background-image: linear-gradient(100deg, #FFFFFF, var(--pl-vivo)); color: transparent; }
 .pl-moneda { font-size: 13px; color: ${colores.tenue}; }
-.pl-recomendada .pl-moneda { color: ${colores.sobreTintaSuave}; }
+.pl-recomendada .pl-moneda { color: #E6ECFF; }
 
 .pl-boton {
   display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; padding: 0 10px 0 22px;
@@ -378,7 +378,7 @@ export const CSS_PLANES = `
 .pl-contenido { display: flex; flex-direction: column; gap: 14px; padding-top: 22px; border-top: 1px dashed ${colores.linea}; }
 .pl-recomendada .pl-contenido { border-top-color: rgba(255,255,255,0.16); }
 .pl-incluye { font-family: ${fuentes.semi}; font-size: 12px; letter-spacing: 0.8px; text-transform: uppercase; color: ${colores.tenue}; }
-.pl-recomendada .pl-incluye { color: ${colores.sobreTintaSuave}; }
+.pl-recomendada .pl-incluye { color: #E6ECFF; }
 .pl-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .pl-lista li { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; line-height: 22px; color: ${colores.tinta}; }
 .pl-recomendada .pl-lista li { color: ${colores.sobreTinta}; }
@@ -414,15 +414,15 @@ export const CSS_PLANES = `
 }
 
 /* Franja recomendada */
-.pl-col-recomendada { position: relative; background: #102F52; color: ${colores.sobreTinta}; }
+.pl-col-recomendada { position: relative; background: ${colores.aguaSuave}; color: ${colores.tinta}; }
 .pl-tabla thead .pl-col-recomendada {
   border-radius: 22px 22px 0 0;
-  background: radial-gradient(160px 120px at 50% 0%, color-mix(in srgb, var(--pl-vivo) 45%, transparent), transparent 75%), #102F52;
+  background: radial-gradient(160px 120px at 50% 0%, color-mix(in srgb, var(--pl-vivo) 45%, transparent), transparent 75%), ${colores.aguaSuave};
 }
 .pl-tabla tbody tr:last-child .pl-col-recomendada { border-radius: 0 0 22px 22px; }
-.pl-col-recomendada .pl-cabecera { color: ${colores.sobreTinta}; }
+.pl-col-recomendada .pl-cabecera { color: ${colores.tinta}; }
 .pl-col-recomendada .pl-cabecera-icono { background: var(--pl-vivo); box-shadow: 0 10px 22px -10px var(--pl-vivo); }
-.pl-col-recomendada .pl-nivel > span { background: rgba(255,255,255,0.16); }
+.pl-col-recomendada .pl-nivel > span { background: rgba(${tonoSombra},0.12); }
 .pl-col-recomendada .pl-nivel > .pl-nivel-lleno { background: var(--pl-vivo); }
 /* Borde de luz de la franja: líneas a los lados que se encienden. */
 .pl-col-recomendada::before, .pl-col-recomendada::after {
@@ -436,7 +436,7 @@ export const CSS_PLANES = `
 
 .pl-si, .pl-no { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; align-items: center; justify-content: center; transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 .pl-si { background: var(--pl-tono); box-shadow: 0 6px 14px -8px var(--pl-tono); }
-.pl-col-recomendada .pl-si { background: var(--pl-vivo); box-shadow: 0 6px 16px -6px var(--pl-vivo); }
+.pl-col-recomendada .pl-si { background: ${colores.relleno}; box-shadow: ${sombrasWeb.brillo}; }
 .pl-no { width: 10px; height: 10px; border: 1.5px solid ${colores.lineaFuerte}; }
 .pl-col-recomendada .pl-no { border-color: rgba(255,255,255,0.25); }
 .pl-limite {

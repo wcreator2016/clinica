@@ -139,9 +139,9 @@ const CSS_AYUDA = `
   position: relative; isolation: isolate; display: grid; grid-template-columns: 1.05fr 0.95fr; align-items: center; gap: 48px;
   padding: 56px; border-radius: 34px; border: 1.5px solid transparent; color: ${colores.sobreTinta};
   background:
-    linear-gradient(150deg, #13365C, ${colores.tinta} 60%) padding-box,
+    linear-gradient(150deg, ${colores.rellenoHover}, ${colores.agua} 55%, color-mix(in srgb, ${colores.agua} 72%, #FFFFFF)) padding-box,
     conic-gradient(from var(--ay-angulo), var(--ay-vivo), transparent 20%, transparent 48%, color-mix(in srgb, var(--ay-vivo) 60%, #FFFFFF), transparent 75%, var(--ay-vivo)) border-box;
-  box-shadow: 0 60px 100px -60px color-mix(in srgb, var(--ay-tono) 80%, rgba(${tonoSombra},0.9));
+  box-shadow: 0 60px 100px -60px rgba(${tonoSombra},0.75);
   animation: ay-girar 8s linear infinite;
 }
 @keyframes ay-girar { to { --ay-angulo: 360deg; } }
@@ -170,25 +170,25 @@ const CSS_AYUDA = `
 @keyframes ay-latir { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ay-vivo) 60%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
 .ay-titulo { margin: 0; font-family: ${fuentes.negrita}; font-weight: 700; font-size: 46px; line-height: 50px; letter-spacing: -1.2px; color: ${colores.sobreTinta}; }
 .ay-estrecho .ay-titulo { font-size: 32px; line-height: 37px; letter-spacing: -0.6px; }
-.ay-parrafo { margin: 0; max-width: 460px; font-size: 17px; line-height: 27px; color: ${colores.sobreTintaSuave}; }
+.ay-parrafo { margin: 0; max-width: 460px; font-size: 17px; line-height: 27px; color: #E6ECFF; }
 .ay-botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .ay-boton {
   display: inline-flex; align-items: center; gap: 10px; min-height: 54px; border-radius: 999px; cursor: pointer;
   font-family: ${fuentes.semi}; font-size: 15px; transition: background-color 220ms ease, transform 180ms ${CURVA}, box-shadow 220ms ease;
 }
 .ay-boton:active { transform: scale(0.98); }
-.ay-boton:focus-visible { outline: 3px solid var(--ay-vivo); outline-offset: 3px; }
-.ay-primario { padding: 0 8px 0 20px; border: 0; background: var(--ay-vivo); color: ${colores.tinta}; box-shadow: 0 16px 34px -14px var(--ay-vivo); }
-.ay-primario:hover { background: color-mix(in srgb, var(--ay-vivo) 80%, #FFFFFF); }
+.ay-boton:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
+.ay-primario { padding: 0 8px 0 20px; border: 0; background: #FFFFFF; color: ${colores.aguaTexto}; box-shadow: 0 16px 34px -14px rgba(255,255,255,0.8); }
+.ay-primario:hover { background: ${colores.aguaSuave}; }
 .ay-flecha { width: 38px; height: 38px; margin-left: 4px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: ${colores.relleno}; transition: transform 320ms ${CURVA}; }
 .ay-primario:hover .ay-flecha { transform: translateX(3px); }
-.ay-secundario { padding: 0 20px; background: rgba(255,255,255,0.06); color: ${colores.sobreTinta}; border: 1px solid rgba(255,255,255,0.22); }
+.ay-secundario { padding: 0 20px; background: rgba(255,255,255,0.14); color: ${colores.sobreTinta}; border: 1px solid rgba(255,255,255,0.22); }
 .ay-secundario:hover { background: rgba(255,255,255,0.12); }
 
 /* Chat de muestra: cristal sobre el fondo oscuro, flotando. */
 .ay-chat {
   justify-self: end; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 16px; padding: 18px;
-  border-radius: 26px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 26px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.24);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   box-shadow: 0 30px 60px -30px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.12) inset;
 }
@@ -198,7 +198,7 @@ const CSS_AYUDA = `
 .ay-chat-barra { display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.1); }
 .ay-avatar { width: 36px; height: 36px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--ay-vivo); }
 .ay-chat-nombre { font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.sobreTinta}; }
-.ay-chat-estado { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: ${colores.sobreTintaSuave}; }
+.ay-chat-estado { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #E6ECFF; }
 .ay-chat-estado::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #6FD3A0; }
 .ay-pila { display: grid; }
 .ay-pila > * { grid-area: 1 / 1; }
@@ -208,14 +208,14 @@ const CSS_AYUDA = `
 .ay-hueco { position: relative; align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; }
 .ay-hueco > .ay-burbuja { box-sizing: border-box; max-width: 86%; }
 .ay-burbuja { box-sizing: border-box; max-width: 86%; padding: 11px 15px; font-size: 14px; line-height: 20px; border-radius: 18px; }
-.ay-suya { align-self: flex-start; background: rgba(255,255,255,0.1); color: ${colores.sobreTinta}; border-bottom-left-radius: 6px; }
-.ay-mia { align-self: flex-end; background: ${colores.sobreTinta}; color: ${colores.tinta}; border-bottom-right-radius: 6px; }
+.ay-suya { align-self: flex-start; background: rgba(255,255,255,0.18); color: ${colores.sobreTinta}; border-bottom-left-radius: 6px; }
+.ay-mia { align-self: flex-end; background: ${colores.sobreTinta}; color: ${colores.aguaTexto}; border-bottom-right-radius: 6px; }
 .ay-recomienda { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .ay-plan {
   display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
   background: var(--ay-vivo); color: ${colores.tinta}; font-family: ${fuentes.semi}; font-size: 14px;
 }
-.ay-porque { font-size: 13px; color: ${colores.sobreTintaSuave}; }
+.ay-porque { font-size: 13px; color: #E6ECFF; }
 
 /* Entradas de la conversación: cada burbuja en su momento; los puntos «escribiendo» se van al llegar la respuesta. */
 .ay-entra { opacity: 0; transform: translateY(10px) scale(0.96); transform-origin: left bottom; }
@@ -230,7 +230,7 @@ const CSS_AYUDA = `
 }
 .ay-visible .ay-escribe { animation: ay-escribiendo 1000ms ease var(--em-t) both; }
 @keyframes ay-escribiendo { 0% { opacity: 0; } 15%, 85% { opacity: 1; } 100% { opacity: 0; } }
-.ay-escribe > span { width: 7px; height: 7px; border-radius: 50%; background: ${colores.sobreTintaSuave}; }
+.ay-escribe > span { width: 7px; height: 7px; border-radius: 50%; background: #E6ECFF; }
 .ay-visible .ay-escribe > span { animation: ay-punto 900ms ease-in-out infinite; }
 .ay-escribe > span:nth-child(2) { animation-delay: 150ms !important; }
 .ay-escribe > span:nth-child(3) { animation-delay: 300ms !important; }

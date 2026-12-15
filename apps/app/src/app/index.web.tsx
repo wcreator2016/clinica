@@ -12,7 +12,7 @@ import { MenuPortada, type SeccionPortada } from '@/componentes/web/menu-portada
 import { MuestraReserva } from '@/componentes/web/muestra-reserva';
 import { QueNecesitas } from '@/componentes/web/que-necesitas';
 import { useSesion } from '@/sesion/sesion';
-import { colores, espacios, radios, sombras } from '@/tema/tokens';
+import { colores, espacios, radios, sombras, sombrasWeb, fondosWeb } from '@/tema/tokens';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 
 const SECCIONES: SeccionPortada[] = ['como', 'profesionales', 'app'];
@@ -117,9 +117,8 @@ export default function Presentacion() {
 
       {/* Para profesionales */}
       <View nativeID="profesionales" style={{ paddingHorizontal: margen, paddingTop: 96 }}>
-        <View style={[estilos.columna, estilos.bloqueOscuro, { padding: estrecho ? espacios.lg : espacios.xxl }]}>
+        <View style={[estilos.columna, estilos.bloqueClaro, { padding: estrecho ? espacios.lg : espacios.xxl }]}>
           <Encabezado
-            oscuro
             titulo="Para profesionales y establecimientos"
             texto="Publica tu ficha en el directorio y recibe las citas de tus pacientes. Profesionales, clínicas, farmacias, laboratorios, ambulancias y técnicos ya pueden registrarse."
           />
@@ -150,13 +149,13 @@ export default function Presentacion() {
   );
 }
 
-function Encabezado({ titulo, texto, oscuro }: { titulo: string; texto: string; oscuro?: boolean }) {
+function Encabezado({ titulo, texto }: { titulo: string; texto: string }) {
   return (
     <View style={{ gap: espacios.sm, maxWidth: 640 }}>
-      <Texto variante="display" accessibilityRole="header" aria-level={2} color={oscuro ? colores.sobreTinta : colores.tinta}>
+      <Texto variante="display" accessibilityRole="header" aria-level={2} color={colores.tinta}>
         {titulo}
       </Texto>
-      <Texto variante="cuerpo" color={oscuro ? colores.sobreTintaSuave : colores.tinta2} style={{ fontSize: 17 }}>
+      <Texto variante="cuerpo" color={colores.tinta2} style={{ fontSize: 17 }}>
         {texto}
       </Texto>
     </View>
@@ -186,7 +185,15 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bloqueOscuro: { backgroundColor: colores.tinta, borderRadius: radios.xl, gap: espacios.xl },
+  bloqueClaro: {
+    backgroundColor: colores.superficie,
+    borderWidth: 1,
+    borderColor: colores.linea,
+    borderRadius: radios.xl,
+    gap: espacios.xl,
+    boxShadow: sombrasWeb.tarjeta,
+    backgroundImage: fondosWeb.aurora,
+  } as never,
   pie: {
     flexDirection: 'row',
     justifyContent: 'space-between',

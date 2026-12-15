@@ -422,7 +422,7 @@ export const CSS_TARJETA_MEDICO = `
 .sl-hora { min-width: 88px; }
 .sl-chip:hover { border-color: ${colores.aguaBorde}; }
 .sl-chip[aria-pressed="true"] { background: ${colores.relleno}; border-color: ${colores.relleno}; color: ${colores.sobreTinta}; }
-.sl-chip[aria-pressed="true"] span { color: ${colores.sobreTintaSuave}; }
+.sl-chip[aria-pressed="true"] span { color: ${colores.sobreAgua}; }
 .sl-chip:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .sl-chip { transition: none; } }
 `;

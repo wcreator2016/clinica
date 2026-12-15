@@ -6,7 +6,7 @@ import { IlustracionAcceso } from '@/componentes/web/ilustracion-acceso';
 import { Cargando, Pantalla, Texto } from '@/componentes/base';
 import { destinoSeguro } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
-import { colores, espacios, fuentes, radios } from '@/tema/tokens';
+import { colores, espacios, fuentes, radios, fondosWeb, sombrasWeb } from '@/tema/tokens';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 
 const ES_WEB = Platform.OS === 'web';
@@ -55,21 +55,21 @@ export default function Entrar() {
       {ancho ? (
         <View style={estilos.panel}>
           <Pressable onPress={() => router.replace('/')} accessibilityRole="link" style={estilos.marca}>
-            <MarcaSanu tamano={38} variante="oscura" />
-            <Texto variante="titulo" color={colores.sobreTinta}>
+            <MarcaSanu tamano={38} />
+            <Texto variante="titulo" color={colores.tinta}>
               sanu
             </Texto>
           </Pressable>
           <IlustracionAcceso />
           <View style={{ gap: espacios.md, maxWidth: 420 }}>
-            <Texto variante="display" color={colores.sobreTinta} style={{ fontSize: 40, lineHeight: 46 }}>
+            <Texto variante="display" color={colores.tinta} style={{ fontSize: 40, lineHeight: 46 }}>
               Tu médico, tu hora y cómo llegar.
             </Texto>
-            <Texto variante="cuerpo" color={colores.sobreTintaSuave}>
+            <Texto variante="cuerpo" color={colores.tinta2}>
               Busca por especialidad o ciudad, reserva la hora que te conviene y recibe la ruta hasta el consultorio.
             </Texto>
           </View>
-          <Texto variante="cuerpoSm" color={colores.sobreTintaTenue}>
+          <Texto variante="cuerpoSm" color={colores.tenue}>
             Venezuela
           </Texto>
         </View>
@@ -112,7 +112,11 @@ const estilos = StyleSheet.create({
   panel: {
     width: '42%',
     maxWidth: 560,
-    backgroundColor: colores.tinta,
+    backgroundColor: colores.superficie,
+    backgroundImage: fondosWeb.aurora,
+    borderWidth: 1,
+    borderColor: colores.linea,
+    boxShadow: sombrasWeb.tarjeta,
     padding: espacios.xxl,
     justifyContent: 'space-between',
     margin: espacios.md,

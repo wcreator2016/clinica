@@ -414,5 +414,5 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  activo: { backgroundColor: colores.tinta, borderColor: colores.tinta },
+  activo: { backgroundColor: colores.relleno, borderColor: colores.relleno },
 });

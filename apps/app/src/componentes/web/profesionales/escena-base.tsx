@@ -196,7 +196,7 @@ export const CSS_ESCENA = `
 /* Teléfono */
 .em-telefono {
   position: absolute; z-index: 3; right: 2%; top: 70px; width: 236px; padding: 10px; border-radius: 40px;
-  background: ${colores.tinta}; box-shadow: 0 40px 70px -30px rgba(${tonoSombra},0.6);
+  background: linear-gradient(150deg, #FFFFFF, #DCE2F0); box-shadow: 0 40px 70px -30px rgba(${tonoSombra},0.5), 0 0 0 1px ${colores.linea};
 }
 .em-pantalla {
   display: flex; flex-direction: column; gap: 14px; padding: 26px 16px 18px; border-radius: 31px; background: ${colores.superficie};
@@ -223,7 +223,7 @@ export const CSS_ESCENA = `
 @keyframes em-elige {
   0% { background: ${colores.superficie}; color: ${colores.tinta}; transform: scale(1); }
   50% { transform: scale(0.92); }
-  100% { background: ${colores.relleno}; border-color: ${colores.relleno}; color: ${colores.sobreTinta}; transform: scale(1); }
+  100% { background: ${colores.relleno}; border-color: ${colores.relleno}; color: ${colores.sobreAgua}; transform: scale(1); }
 }
 .em-tel-boton {
   margin-top: auto; display: inline-flex; align-items: center; justify-content: center; height: 44px; border-radius: 999px;
@@ -240,9 +240,7 @@ export const CSS_ESCENA = `
 .em-estrecho .em-tarjeta { position: relative; left: auto; right: auto; top: auto; bottom: auto; align-self: flex-start; }
 .em-fuerte { font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta}; }
 .em-suave { font-size: 13px; color: ${colores.tenue}; }
-.em-aviso { left: 1%; top: 10px; align-items: center; background: ${colores.tinta}; border-color: ${colores.tinta}; }
-.em-aviso .em-fuerte { color: ${colores.sobreTinta}; }
-.em-aviso .em-suave { color: ${colores.sobreTintaSuave}; }
+.em-aviso { left: 1%; top: 10px; align-items: center; }
 .em-aviso-icono {
   width: 34px; height: 34px; border-radius: 50%; background: ${colorDe(0).tono}; display: inline-flex; align-items: center; justify-content: center;
 }
@@ -255,7 +253,7 @@ export const CSS_ESCENA = `
   display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 999px;
   border: 1px solid ${colores.lineaFuerte}; font-family: ${fuentes.semi}; font-size: 12px; color: ${colores.tinta};
 }
-.em-mini-oscuro { background: ${colores.tinta}; border-color: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.em-mini-oscuro { background: ${colores.relleno}; border-color: ${colores.relleno}; color: ${colores.sobreAgua}; }
 .em-perfil { right: 23%; bottom: -14px; align-items: center; }
 .em-barrita { display: block; height: 8px; border-radius: 4px; background: ${colores.linea}; }
 .em-publicado {

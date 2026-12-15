@@ -433,7 +433,7 @@ const CSS_MENU = `
 }
 .mp-menu-boton { transition: background-color 200ms ease, transform 200ms ease; }
 .mp-menu-boton:active { transform: scale(0.94); }
-.mp-menu-abierto { background: ${colores.tinta}; }
+.mp-menu-abierto { background: ${colores.relleno}; }
 .mp-panel {
   position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; box-sizing: border-box; padding: 8px; border-radius: 28px;
   background: ${colores.superficie}; border: 1px solid ${colores.linea};

@@ -781,7 +781,7 @@ const CSS = `
 .fm-cta-texto span { display: inline-flex; align-items: center; gap: 5px; font-family: ${fuentes.semi}; font-size: 13px; color: color-mix(in srgb, ${colores.tinta} 78%, transparent); white-space: nowrap; }
 .fm-cta-flecha {
   position: relative; width: 40px; height: 40px; flex-shrink: 0; margin-left: 10px; border-radius: 50%; display: grid; place-items: center;
-  background: ${colores.tinta}; color: #FFFFFF; transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: #FFFFFF; color: ${colores.tinta}; transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .fm-cta:hover .fm-cta-flecha { transform: translateX(4px); }
 @keyframes fm-cta-barrer { 0% { transform: translateX(-120%); } 45%, 100% { transform: translateX(120%); } }
@@ -894,7 +894,7 @@ const CSS = `
 .fm-dia b { font-family: ${fuentes.negrita}; font-weight: normal; font-size: 22px; line-height: 1.1; }
 .fm-dia-semana, .fm-dia-mes { font-family: ${fuentes.semi}; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.5px; color: ${colores.tenue}; }
 .fm-dia[aria-pressed="true"] { background: ${colores.relleno}; color: ${colores.sobreTinta}; transform: translateY(-2px); box-shadow: 0 14px 24px -14px rgba(${tonoSombra}, 0.8); }
-.fm-dia[aria-pressed="true"] .fm-dia-semana, .fm-dia[aria-pressed="true"] .fm-dia-mes { color: ${colores.sobreTintaSuave}; }
+.fm-dia[aria-pressed="true"] .fm-dia-semana, .fm-dia[aria-pressed="true"] .fm-dia-mes { color: ${colores.sobreAgua}; }
 .fm-flecha {
   position: absolute; top: 50%; z-index: 1; width: 34px; height: 34px; margin-top: -20px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
   background: ${colores.superficie}; border: 1px solid ${colores.linea}; color: ${colores.tinta}; box-shadow: 0 8px 18px -10px rgba(${tonoSombra}, 0.6);

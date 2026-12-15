@@ -18,7 +18,7 @@ import {
 } from 'lucide-react-native';
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
-import { colores, fuentes, lavados, tonoSombra } from '@/tema/tokens';
+import { colores, fuentes, lavados, tonoSombra, sombrasWeb } from '@/tema/tokens';
 
 /** Las áreas que ya tienen registro y planes. */
 export type TipoProfesional = 'medico' | 'clinica' | 'farmacia' | 'laboratorio';
@@ -208,7 +208,7 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
                 <Icono size={estrecho ? 18 : 20} color={colores.tinta} strokeWidth={2} />
               </span>
               <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-                <span style={{ fontFamily: fuentes.semi, fontSize: estrecho ? 15 : 17, lineHeight: 1.2, color: colores.sobreTinta }}>
+                <span style={{ fontFamily: fuentes.semi, fontSize: estrecho ? 15 : 17, lineHeight: 1.2, color: colores.tinta }}>
                   {p.marca}
                   {p.pronto ? <span className="pp-etiqueta-pronto">Próximamente</span> : null}
                 </span>
@@ -305,8 +305,8 @@ export function ParaProfesionales({ estrecho, dosColumnas }: { estrecho: boolean
           </span>
           Conocer más · {perfil.marca}
           <span className="pp-mas-flecha" aria-hidden>
-            <ArrowRight className="pp-mas-flecha-1" size={16} color={colores.tinta} strokeWidth={2.6} />
-            <ArrowRight className="pp-mas-flecha-2" size={16} color={colores.tinta} strokeWidth={2.6} />
+            <ArrowRight className="pp-mas-flecha-1" size={16} color={colores.aguaTexto} strokeWidth={2.6} />
+            <ArrowRight className="pp-mas-flecha-2" size={16} color={colores.aguaTexto} strokeWidth={2.6} />
           </span>
         </button>
       </div>
@@ -579,22 +579,22 @@ function VistaBiomedica() {
 const CSS_PRO = `
 .pp-etiqueta-pronto {
   display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; vertical-align: 2px;
-  background: rgba(255, 255, 255, 0.14); color: ${colores.sobreTintaSuave}; font-family: ${fuentes.semi}; font-size: 11px;
+  background: ${colores.linea}; color: ${colores.tinta2}; font-family: ${fuentes.semi}; font-size: 11px;
 }
-.pp-quien { font-family: ${fuentes.semi}; font-size: 12.5px; line-height: 1.3; color: ${colores.sobreTintaSuave}; }
+.pp-quien { font-family: ${fuentes.semi}; font-size: 12.5px; line-height: 1.3; color: ${colores.tenue}; }
 .pp-pestana {
   position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: 14px; text-align: left;
   padding: 16px 18px; margin: 0; border-radius: 20px; cursor: pointer; font: inherit;
-  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.78); border: 1px solid ${colores.linea};
   transition: background-color 260ms ease, border-color 260ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .pp-tiras .pp-pestana { align-items: center; gap: 10px; min-width: 0; min-height: 60px; padding: 8px 10px; border-radius: 18px; }
 .pp-tiras .pp-icono { width: 38px; height: 38px; flex-shrink: 0; }
-.pp-pestana:hover { background: rgba(255,255,255,0.09); }
-.pp-activa { background: rgba(255,255,255,0.13); border-color: ${colores.agua}; }
+.pp-pestana:hover { background: #FFFFFF; border-color: ${colores.aguaBorde}; }
+.pp-activa { background: #FFFFFF; border-color: ${colores.agua}; box-shadow: 0 0 0 4px color-mix(in srgb, ${colores.agua} 16%, transparent), ${sombrasWeb.tarjeta}; }
 .pp-pestana:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
-.pp-texto { color: ${colores.sobreTintaTenue}; transition: color 260ms ease; }
-.pp-activa .pp-texto { color: ${colores.sobreTintaSuave}; }
+.pp-texto { color: ${colores.tenue}; transition: color 260ms ease; }
+.pp-activa .pp-texto { color: ${colores.tinta2}; }
 .pp-icono {
   width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
 }
@@ -623,7 +623,7 @@ const CSS_PRO = `
 }
 .pp-aviso {
   position: absolute; top: -4px; right: 0; display: inline-flex; align-items: center; gap: 8px;
-  padding: 8px 14px 8px 8px; border-radius: 999px; background: ${colores.tinta}; color: ${colores.sobreTinta};
+  padding: 8px 14px 8px 8px; border-radius: 999px; background: ${colores.superficie}; color: ${colores.tinta}; border: 1px solid ${colores.linea};
   font-family: ${fuentes.semi}; font-size: 13px; box-shadow: 0 14px 28px -14px rgba(${tonoSombra},0.7);
   animation: pp-aviso 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
@@ -672,9 +672,9 @@ const CSS_PRO = `
   position: relative; isolation: isolate; overflow: hidden; align-self: flex-start; margin-top: auto;
   display: inline-flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 6px 0 6px;
   border: 1.5px solid transparent; border-radius: 999px; cursor: pointer;
-  font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.sobreTinta};
+  font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.sobreAgua};
   background:
-    linear-gradient(${colores.tinta}, ${colores.tinta}) padding-box,
+    linear-gradient(135deg, ${colores.rellenoHover}, ${colores.relleno} 60%) padding-box,
     conic-gradient(from var(--pp-angulo), var(--pp-vivo), transparent 25%, transparent 50%, var(--pp-vivo) 75%, transparent 90%, var(--pp-vivo)) border-box;
   box-shadow: 0 14px 30px -14px var(--pp-tono);
   animation: pp-mas-entra 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both, pp-mas-girar 5s linear infinite;
@@ -701,7 +701,7 @@ const CSS_PRO = `
 .pp-mas:hover .pp-mas-icono { transform: rotate(-12deg) scale(1.08); }
 .pp-mas-flecha {
   position: relative; overflow: hidden; width: 36px; height: 36px; flex-shrink: 0; margin-left: 4px; border-radius: 50%;
-  display: inline-flex; align-items: center; justify-content: center; background: ${colores.sobreTinta};
+  display: inline-flex; align-items: center; justify-content: center; background: #FFFFFF;
 }
 .pp-mas-flecha > * { position: absolute; transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1); }
 .pp-mas-flecha-2 { transform: translateX(-30px); }

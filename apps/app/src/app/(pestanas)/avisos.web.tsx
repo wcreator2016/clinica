@@ -33,7 +33,7 @@ import {
   useNoLeidos,
 } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
-import { colores, fuentes, lavadoDe, tonoSombra } from '@/tema/tokens';
+import { colores, fuentes, lavadoDe, tonoSombra, sombrasWeb } from '@/tema/tokens';
 import { claveDia, cuandoAmigable, formatoFechaHora, formatoHora } from '@/util/fechas';
 
 const ZONA = 'America/Caracas';
@@ -549,18 +549,18 @@ const CSS = `
 .bj-cabeza[data-compacta] .bj-pestana { min-height: 34px; padding: 0 10px; font-size: 13px; }
 /* Sin la cabecera grande, el chat aprovecha la pantalla (deja libres los botones flotantes de abajo). */
 :root:has(.bj-cabeza[data-compacta]) .bj-panel { height: max(380px, calc(100dvh - 285px)); }
-.bj-sub { margin: 0; max-width: 520px; font-family: ${fuentes.media}; font-size: 15px; line-height: 1.5; color: ${colores.sobreTintaSuave}; }
+.bj-sub { margin: 0; max-width: 520px; font-family: ${fuentes.media}; font-size: 15px; line-height: 1.5; color: ${colores.tenue}; }
 .bj-pestanas {
   align-self: flex-start; display: inline-flex; gap: 4px; margin-top: 6px; padding: 4px; border-radius: 16px;
-  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+  background: ${colores.superficie2}; border: 1px solid ${colores.linea};
 }
 .bj-pestana {
   display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 12px;
   background: none; border: 0; cursor: pointer;
-  font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.sobreTintaSuave}; transition: background-color 160ms ease, color 160ms ease;
+  font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.tinta2}; transition: background-color 160ms ease, color 160ms ease;
 }
-.bj-pestana:hover { color: ${colores.sobreTinta}; background: rgba(255,255,255,0.06); }
-.bj-pestana[aria-selected="true"] { background: #fff; color: ${colores.tinta}; }
+.bj-pestana:hover { color: ${colores.tinta}; background: rgba(255,255,255,0.7); }
+.bj-pestana[aria-selected="true"] { background: #fff; color: ${colores.tinta}; box-shadow: ${sombrasWeb.tarjeta}; }
 .bj-cuenta { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #FFB86B; color: ${colores.tinta}; font-size: 12px; line-height: 20px; text-align: center; }
 .bj-pestana[aria-selected="true"] .bj-cuenta { background: ${colores.relleno}; color: ${colores.sobreTinta}; }
 .bj-pestana:focus-visible, .bj-item:focus-visible, .bj-pildora:focus-visible, .bj-enviar:focus-visible, .bj-redondo:focus-visible, .bj-aviso:focus-visible, .bj-reintentar:focus-visible {

@@ -1,5 +1,5 @@
 import { MarcaSanu } from '@/componentes/marca-sanu';
-import { colores, fuentes, tonoSombra, sombrasWeb } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra, sombrasWeb, fondosWeb } from '@/tema/tokens';
 
 /**
  * Piezas comunes de las páginas internas de la web (áreas profesionales y planes): estilos base
@@ -22,13 +22,13 @@ export function PiePagina() {
   );
 }
 
-export function Encabezado({ id, titulo, texto, oscuro }: { id: string; titulo: string; texto: string; oscuro?: boolean }) {
+export function Encabezado({ id, titulo, texto }: { id: string; titulo: string; texto: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxWidth: 640 }}>
-      <h2 id={id} className="ap-h2" style={{ color: oscuro ? colores.sobreTinta : colores.tinta }}>
+      <h2 id={id} className="ap-h2" style={{ color: colores.tinta }}>
         {titulo}
       </h2>
-      <p className="ap-texto" style={{ fontSize: 17, color: oscuro ? colores.sobreTintaSuave : colores.tinta2 }}>
+      <p className="ap-texto" style={{ fontSize: 17, color: colores.tinta2 }}>
         {texto}
       </p>
     </div>
@@ -92,11 +92,9 @@ export const CSS_PAGINA = `
   background: ${colores.superficie}; border: 1px solid ${colores.linea}; border-radius: 20px; padding: 24px;
   display: flex; flex-direction: column; gap: 10px;
 }
-.ap-oscuro {
-  border-radius: 26px; background:
-    radial-gradient(520px 320px at 92% 0%, rgba(142,197,255,0.2), transparent 70%),
-    radial-gradient(480px 300px at 0% 100%, rgba(186,164,240,0.16), transparent 70%),
-    ${colores.tinta};
+.ap-destacada {
+  border-radius: 26px; background: ${fondosWeb.aurora};
+  border: 1px solid ${colores.linea}; box-shadow: ${sombrasWeb.tarjeta};
 }
 .ap-pie {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;

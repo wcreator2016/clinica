@@ -114,7 +114,7 @@ export default function Inicio() {
             onPress={() => setADomicilio((v) => !v)}
             accessibilityRole="button"
             accessibilityState={{ selected: aDomicilio }}
-            style={[estilos.chipSuave, aDomicilio && { backgroundColor: colores.tinta, borderColor: colores.tinta }]}>
+            style={[estilos.chipSuave, aDomicilio && { backgroundColor: colores.relleno, borderColor: colores.relleno }]}>
             <Texto variante="cuerpoSm" color={aDomicilio ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
               A domicilio
             </Texto>
@@ -231,7 +231,7 @@ const estilos = StyleSheet.create({
     borderColor: colores.linea,
     justifyContent: 'center',
   },
-  chipActivo: { backgroundColor: colores.tinta, borderColor: colores.tinta },
+  chipActivo: { backgroundColor: colores.relleno, borderColor: colores.relleno },
   chipSuave: {
     minHeight: 36,
     paddingHorizontal: 12,

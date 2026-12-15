@@ -396,7 +396,7 @@ function EditorBloque({
 }
 
 const CSS = `
-.hr-resumen { margin: 0; max-width: 460px; font-family: ${fuentes.media}; font-size: 15px; line-height: 1.5; color: ${colores.sobreTintaSuave}; }
+.hr-resumen { margin: 0; max-width: 460px; font-family: ${fuentes.media}; font-size: 15px; line-height: 1.5; color: ${colores.tenue}; }
 .hr-seccion-cabeza { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; }
 .hr-pista { font-family: ${fuentes.media}; font-size: 13px; color: ${colores.tenue}; }
 .hr-pista { margin: 0; }
