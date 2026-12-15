@@ -13,7 +13,7 @@ import {
   UserRound,
   X,
 } from 'lucide-react-native';
-import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 import { colores, fuentes, tonoSombra, sombrasWeb } from '@/tema/tokens';
@@ -107,7 +107,9 @@ export function MenuPortada({
 function MenuDesplegable({ enlaces, conSesion, estrecho }: { enlaces: Enlace[]; conSesion: boolean; estrecho: boolean }) {
   const [abierto, setAbierto] = useState(false);
   const ruta = usePathname();
-  const id = useId();
+  // Fijo y no `useId`: hay un solo menú por página, y el botón ya viene en el HTML generado mientras el
+  // panel se monta en el navegador; con `useId` sus ids podrían no coincidir.
+  const id = 'menu-portada';
   const caja = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
   const opciones = useRef<(HTMLButtonElement | null)[]>([]);

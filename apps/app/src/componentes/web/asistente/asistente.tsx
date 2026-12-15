@@ -1,12 +1,13 @@
 import { router, usePathname } from 'expo-router';
 import { ArrowUp, CircleCheck, MessageCircle, Sparkles, X } from 'lucide-react-native';
 import { type FormEvent, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+
 import { ErrorApi, type Especialidad, pedir } from '@/api/cliente';
 import { esRutaSinMarco } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
 import { colores, fuentes, tonoSombra, sombrasWeb, fondosWeb } from '@/tema/tokens';
 import { type IdPaso, interpretar, type MotivoContacto, type Opcion, pasos, type Respuesta } from './guion';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 type Mensaje =
   | { id: number; de: 'usuario'; texto: string }
@@ -34,7 +35,7 @@ const nuevoId = () => siguienteId++;
  * el texto libre se le envía a él y las opciones guiadas siguen disponibles.
  */
 export function Asistente() {
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   const ruta = usePathname();
   const { token, usuario } = useSesion();
   const estrecho = width < 640;

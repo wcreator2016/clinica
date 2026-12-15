@@ -1,16 +1,17 @@
 import { Check, Palette, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { elegirPaleta, type IdPaleta, paletaGuardada, paletas } from '@/tema/paletas';
 import { colores, fuentes, radios, sombras } from '@/tema/tokens';
 import { Texto } from '../base';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 const ids = Object.keys(paletas) as IdPaleta[];
 
 /** Herramienta de desarrollo: probar las paletas en la web. Se quita cuando se elija una. */
 export function SelectorPaleta() {
   const [abierto, setAbierto] = useState(false);
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   const actual = paletaGuardada();
   // A media altura, fuera del camino de los botones de abajo; el panel se abre hacia arriba.
   const abajo = '50%' as never;

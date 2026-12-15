@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Search, UserPlus } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Texto } from '@/componentes/base';
 import { BotonPortada } from '@/componentes/web/botones-portada';
 import { BannerPortada } from '@/componentes/web/banner-portada';
@@ -15,12 +15,13 @@ import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, fondosWeb, radios, sombras, tonoSombra } from '@/tema/tokens';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 import { MetaPagina } from '@/componentes/web/metadatos';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 const SECCIONES: SeccionPortada[] = ['como', 'profesionales', 'app'];
 
 /** Página pública de presentación (web). El sistema está detrás del inicio de sesión. */
 export default function Presentacion() {
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   const { token } = useSesion();
   const [desplazado, setDesplazado] = useState(false);
 

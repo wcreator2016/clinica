@@ -1,7 +1,7 @@
 import { Redirect, router } from 'expo-router';
 import { ArrowLeft, BadgeCheck, CalendarClock, CircleCheck, FileText, Hospital, UserRound } from 'lucide-react-native';
 import { type FormEvent, useEffect, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { ErrorApi, pedir, type ProfesionRegistro } from '@/api/cliente';
 import { Cargando } from '@/componentes/base';
 import { MarcaSanu } from '@/componentes/marca-sanu';
@@ -10,6 +10,7 @@ import { useSesion } from '@/sesion/sesion';
 import { colores } from '@/tema/tokens';
 import { DIAS_PRUEBA } from '@/datos/registro-profesional';
 import { CSS_REGISTRO as CSS } from '@/componentes/web/registro-estilos';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 const PASOS = [
   { icono: UserRound, texto: 'Crea tu cuenta con tus datos y tu número de registro.' },
@@ -21,7 +22,7 @@ const PASOS = [
 /** Registro de profesionales de salud (Sanu Pro): cuenta, documento y siguiente paso. */
 export default function RegistroProfesionalWeb() {
   const { cargando, token, usuario, cerrar } = useSesion();
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   const ancho = width >= 980;
   const [paso, setPaso] = useState<'datos' | 'documento' | 'listo'>('datos');
   const [documento, setDocumento] = useState(false);

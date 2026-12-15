@@ -23,7 +23,7 @@ import {
   Zap,
 } from 'lucide-react-native';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+
 import type { ConsultorioPerfil, PerfilMedico, Turno } from '@/api/cliente';
 import { Aviso, Boton, Cargando } from '@/componentes/base';
 import { fotoValida, iniciales } from '@/componentes/directorio/portada';
@@ -34,6 +34,7 @@ import { colores, fuentes, lavadoDe, tonoSombra, sombrasWeb, fondosWeb } from '@
 import { cuandoAmigable, formatoDiaMes, formatoDiaSemana, formatoFechaHora, formatoHora } from '@/util/fechas';
 import { formatoPrecio } from '@/util/precio';
 import { abrirRuta } from '@/util/ruta';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 const fmtMes = new Intl.DateTimeFormat('es-VE', {
   timeZone: 'America/Caracas',
@@ -55,7 +56,7 @@ export default function FichaMedicoWeb() {
     hora?: string;
   }>();
   const r = useReservaMedico(id, mc, hora);
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   const dosColumnas = width >= 1060;
   const estrecho = width < 640;
   const reserva = useRef<HTMLDivElement>(null);

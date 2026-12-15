@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { MenuPortada, type SeccionPortada } from '@/componentes/web/menu-portada';
 import { CSS_PAGINA, Encabezado, PiePagina } from '@/componentes/web/pagina-interna';
 import type { TipoProfesional } from '@/componentes/web/para-profesionales';
@@ -11,6 +11,7 @@ import { TitularMascara } from '@/componentes/web/profesionales/titular-mascara'
 import { useSesion } from '@/sesion/sesion';
 import { colores } from '@/tema/tokens';
 import { MetaPagina } from '@/componentes/web/metadatos';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 /**
  * Página de planes (solo web): eliges tu área (médicos, clínicas, farmacias o laboratorios) y ves
@@ -18,7 +19,7 @@ import { MetaPagina } from '@/componentes/web/metadatos';
  */
 export default function PaginaPlanes() {
   const { area: areaInicial } = useLocalSearchParams<{ area?: string }>();
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   const { token } = useSesion();
   const [desplazado, setDesplazado] = useState(false);
   const [area, setArea] = useState<TipoProfesional>(esTipoProfesional(areaInicial) ? areaInicial : 'medico');

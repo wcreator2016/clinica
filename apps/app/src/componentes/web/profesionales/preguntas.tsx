@@ -1,5 +1,5 @@
 import { MessageCircle, Sparkles } from 'lucide-react-native';
-import { type CSSProperties, useEffect, useId, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { abrirAsistente } from '@/componentes/web/asistente/asistente';
 import { colores, fuentes, tonoSombra, sombrasWeb } from '@/tema/tokens';
 import { colorDe, useAlEntrar } from './al-entrar';
@@ -13,7 +13,9 @@ import type { Pregunta } from './contenido';
 export function PreguntasFrecuentes({ preguntas, dosColumnas }: { preguntas: Pregunta[]; dosColumnas: boolean }) {
   const { ref, reducido, visible, retraso } = useAlEntrar<HTMLDivElement>(80 * preguntas.length + 2400);
   const [abierta, setAbierta] = useState<number | null>(0);
-  const base = useId();
+  // Fijo y no `useId` (una sola lista por página): las preguntas vienen en el HTML generado y los ids deben
+  // coincidir con los del navegador.
+  const base = 'pregunta';
   const lista = useRef<HTMLDivElement>(null);
   const [altoMinimo, setAltoMinimo] = useState<number | undefined>(undefined);
 

@@ -12,7 +12,7 @@ import {
   WifiOff,
 } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+
 import { useAccionCita } from '@/api/acciones';
 import { type CitaMedico, ErrorApi, pedir } from '@/api/cliente';
 import { Aviso, Boton, Cargando } from '@/componentes/base';
@@ -27,6 +27,7 @@ import { CORTO_DIA, diaSemanaDe, hoyCaracas, NOMBRE_DIA, sumarDias } from '@/dat
 import { useCitasEnEspera } from '@/datos/solicitudes';
 import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 import { claveDia } from '@/util/fechas';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
@@ -73,7 +74,7 @@ export default function AgendaWeb() {
 }
 
 function PaginaAgenda({ token }: { token: string }) {
-  const estrecho = useWindowDimensions().width < 760;
+  const estrecho = useVentana().width < 760;
   const hoy = hoyCaracas();
   const { ver } = useLocalSearchParams<{ ver?: string }>();
   const [modo, setModo] = useState<'dia' | 'semana' | 'espera'>(ver === 'espera' ? 'espera' : 'dia');

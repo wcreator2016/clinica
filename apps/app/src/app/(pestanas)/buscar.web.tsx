@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Building2, FlaskConical, Home, Pill, Stethoscope, WifiOff, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Aviso, Boton, Cargando } from '@/componentes/base';
 import { TarjetaClinica, TarjetaLugar } from '@/componentes/directorio/tarjetas';
 import { TarjetaMedico } from '@/componentes/tarjeta-medico';
@@ -11,6 +11,7 @@ import { PaginaWeb } from '@/componentes/web/marco';
 import { AREAS_BUSCADOR, esAreaBuscador, esVista, resumenDirectorio, useDirectorio, type Vista } from '@/datos/directorio';
 import { useTasa } from '@/datos/tasa';
 import { colores, fuentes } from '@/tema/tokens';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 const ANCHO_MINIMO_TARJETA = 300;
 const SEPARACION = 24;
@@ -67,7 +68,7 @@ export default function DirectorioWeb() {
     router.setParams({ profesion: p ?? undefined });
   };
   const tasa = useTasa();
-  const anchoVentana = useWindowDimensions().width;
+  const anchoVentana = useVentana().width;
   const estrecho = anchoVentana < 720;
 
   // Como mucho tres por fila, para que cada tarjeta tenga espacio.

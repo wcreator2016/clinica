@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Building2, FlaskConical, MapPin, Navigation, Pill, ScanLine, Stethoscope, WifiOff } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Aviso, Boton, Cargando, Texto } from '@/componentes/base';
 import { BotonTarjeta } from '@/componentes/boton-tarjeta';
 import { ChipsTipo } from '@/componentes/web/chips-tipo';
@@ -11,6 +11,7 @@ import { type Lugar, lugaresDeMapa, type PuntosMapa, type TipoLugar } from '@/da
 import { useDatos } from '@/datos/usar-datos';
 import { colores, espacios, radios } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 const TIPOS: { tipo: TipoLugar | null; texto: string; icono: typeof Stethoscope }[] = [
   { tipo: null, texto: 'Todos', icono: MapPin },
@@ -47,7 +48,7 @@ function textoMedicos(lugar: Lugar) {
 /** Lugares en la web: lista a la izquierda y mapa a la derecha, enlazados entre sí. */
 export default function LugaresWeb() {
   const { datos, error, recargar } = useDatos<PuntosMapa>('/mapa', 'No pudimos cargar los lugares.');
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   const [q, setQ] = useState('');
   const [tipo, setTipo] = useState<TipoLugar | null>(null);
   const [ciudad, setCiudad] = useState<string | null>(null);

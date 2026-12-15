@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+
 import type { MiCita } from '@/api/cliente';
 import { Aviso, Boton, Cargando, InsigniaEstado } from '@/componentes/base';
 import { BotonTarjeta } from '@/componentes/boton-tarjeta';
@@ -27,6 +27,7 @@ import { conPunto, MAXIMO_ACTIVAS, useMisCitas } from '@/datos/mis-citas';
 import { colores } from '@/tema/tokens';
 import { cuandoAmigable, formatoFechaHora, formatoHora } from '@/util/fechas';
 import { abrirRuta } from '@/util/ruta';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 export default function MisCitasWeb() {
   return (
@@ -43,7 +44,7 @@ export default function MisCitasWeb() {
 function PaginaCitas({ token }: { token: string }) {
   const datos = useMisCitas(token);
   const { citas, error, cargar, proximas, anteriores } = datos;
-  const estrecho = useWindowDimensions().width < 760;
+  const estrecho = useVentana().width < 760;
   const porResponder = proximas.filter((c) => c.estado === 'cambio_propuesto').length;
 
   return (

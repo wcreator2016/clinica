@@ -1,6 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, Stethoscope } from 'lucide-react-native';
-import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { FormularioAcceso } from '@/componentes/acceso';
 import { IlustracionAcceso } from '@/componentes/web/ilustracion-acceso';
 import { Cargando, Pantalla, Texto } from '@/componentes/base';
@@ -8,6 +8,7 @@ import { destinoSeguro } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, fondosWeb, fuentes, radios, tonoSombra } from '@/tema/tokens';
 import { MarcaSanu } from '@/componentes/marca-sanu';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 const ES_WEB = Platform.OS === 'web';
 
@@ -15,7 +16,7 @@ const ES_WEB = Platform.OS === 'web';
 export default function Entrar() {
   const { volver, modo } = useLocalSearchParams<{ volver?: string; modo?: string }>();
   const { cargando, token, usuario } = useSesion();
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   // Se calcula con el rol de quien entra: el médico va a su Agenda si no venía de otro sitio.
   const destino = destinoSeguro(volver, usuario?.rol);
 

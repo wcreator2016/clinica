@@ -1,6 +1,6 @@
 import { Clock, Hospital, Plus, Stethoscope, Trash2, WifiOff, Zap } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+
 import { Aviso, Boton, Cargando } from '@/componentes/base';
 import { SoloMedicos } from '@/componentes/medico/cita-medico';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
@@ -23,6 +23,7 @@ import {
   useHorarios,
 } from '@/datos/horarios';
 import { colores, fuentes, tonoSombra } from '@/tema/tokens';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 const horasSemana = (cs: ConsultorioHorario[]) =>
   cs.filter((c) => c.activo).reduce((t, c) => t + c.bloques.reduce((s, b) => s + minutosBloque(b), 0), 0) / 60;
@@ -42,7 +43,7 @@ export default function HorariosWeb() {
 function PaginaHorarios({ token }: { token: string }) {
   const datos = useHorarios(token);
   const { consultorios, error, cargar } = datos;
-  const estrecho = useWindowDimensions().width < 760;
+  const estrecho = useVentana().width < 760;
   const [vista, setVista] = useState<'calendario' | 'plantilla'>('calendario');
   // Al cambiar consultorios u horarios, el aviso de la cuenta vuelve a contar lo que falta.
   const [recargaCuenta, setRecargaCuenta] = useState(0);

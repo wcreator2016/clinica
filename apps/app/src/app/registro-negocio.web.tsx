@@ -1,7 +1,7 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, BadgeCheck, CircleCheck, FileText, MapPin, Store } from 'lucide-react-native';
 import { type FormEvent, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { type CuentaNegocio, ErrorApi, type TipoNegocio } from '@/api/cliente';
 import { Cargando } from '@/componentes/base';
 import { MarcaSanu } from '@/componentes/marca-sanu';
@@ -11,6 +11,7 @@ import { type Punto, SelectorUbicacion } from '@/componentes/web/selector-ubicac
 import { DIAS_PRUEBA } from '@/datos/registro-profesional';
 import { useSesion } from '@/sesion/sesion';
 import { colores } from '@/tema/tokens';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 type Linea = 'clinica' | 'farmacia' | 'laboratorio' | 'traslados' | 'tecnica';
 
@@ -63,7 +64,7 @@ export default function RegistroNegocioWeb() {
   const linea: Linea = esLinea(params.tipo) ? params.tipo : 'clinica';
   const info = LINEAS[linea];
   const { cargando, token, usuario, cerrar } = useSesion();
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   const ancho = width >= 980;
   const [paso, setPaso] = useState<'datos' | 'documento' | 'listo'>('datos');
   const [documento, setDocumento] = useState(false);

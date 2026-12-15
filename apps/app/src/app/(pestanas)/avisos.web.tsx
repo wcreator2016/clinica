@@ -16,7 +16,7 @@ import {
   WifiOff,
 } from 'lucide-react-native';
 import { type KeyboardEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+
 import { type AvisoBandeja, ErrorApi, pedir } from '@/api/cliente';
 import { Aviso, Boton, Cargando } from '@/componentes/base';
 import { BotonTarjeta } from '@/componentes/boton-tarjeta';
@@ -35,6 +35,7 @@ import {
 import { useSesion } from '@/sesion/sesion';
 import { colores, fuentes, lavadoDe, tonoSombra, sombrasWeb } from '@/tema/tokens';
 import { claveDia, cuandoAmigable, formatoFechaHora, formatoHora } from '@/util/fechas';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 const ZONA = 'America/Caracas';
 const fmtDia = new Intl.DateTimeFormat('es-VE', { timeZone: ZONA, weekday: 'long', day: 'numeric', month: 'long' });
@@ -67,7 +68,7 @@ function Bandeja({ token }: { token: string }) {
   const { usuario } = useSesion();
   const esMedico = usuario?.rol === 'medico';
   const noLeidos = useNoLeidos(token);
-  const estrecho = useWindowDimensions().width < 760;
+  const estrecho = useVentana().width < 760;
   // En el móvil, con un chat abierto, la cabecera se reduce para dejarle sitio.
   const compacta = estrecho && !enAvisos && Boolean(con);
 

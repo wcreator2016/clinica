@@ -1,7 +1,7 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, ChevronRight, MessageCircle, Search, UserPlus } from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { abrirAsistente } from '@/componentes/web/asistente/asistente';
 import { MenuPortada, type SeccionPortada } from '@/componentes/web/menu-portada';
 import { CSS_PAGINA, Encabezado, PiePagina } from '@/componentes/web/pagina-interna';
@@ -22,6 +22,7 @@ import { TitularMascara } from '@/componentes/web/profesionales/titular-mascara'
 import { useSesion } from '@/sesion/sesion';
 import { colores } from '@/tema/tokens';
 import { MetaPagina } from '@/componentes/web/metadatos';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 /** Se genera una página por área al construir, para que buscadores y vistas previas vean su texto. */
 export function generateStaticParams(): { tipo: string }[] {
@@ -45,7 +46,7 @@ const ESCENAS: Record<TipoArea, (p: { estrecho: boolean }) => ReactNode> = {
  */
 export default function PaginaProfesional() {
   const { tipo } = useLocalSearchParams<{ tipo: string }>();
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   const { token } = useSesion();
   const [desplazado, setDesplazado] = useState(false);
 

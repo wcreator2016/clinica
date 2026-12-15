@@ -17,7 +17,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { type ChangeEvent, type InputHTMLAttributes, type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+
 import { pedir, type PerfilCuenta, type ResumenMedico, subirFoto } from '@/api/cliente';
 import { Aviso, Boton, Cargando } from '@/componentes/base';
 import { iniciales } from '@/componentes/directorio/portada';
@@ -26,6 +26,7 @@ import { PaginaWeb } from '@/componentes/web/marco';
 import { configSocial } from '@/sesion/social/config';
 import { useSesion } from '@/sesion/sesion';
 import { colores, fuentes, lavadoDe, tonoSombra, fondosWeb, sombrasWeb } from '@/tema/tokens';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 const ESTADOS = [
   'Amazonas',
@@ -89,7 +90,7 @@ export default function PerfilWeb() {
   const [perfil, setPerfil] = useState<PerfilCuenta | null>(null);
   const [resumen, setResumen] = useState<ResumenMedico | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   const dosColumnas = width >= 1100;
   const estrecho = width < 640;
   const token = sesion.token;

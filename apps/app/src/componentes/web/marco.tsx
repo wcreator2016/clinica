@@ -13,7 +13,7 @@ import {
   UserRound,
 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useNoLeidos } from '@/datos/mensajes';
 import { rutaActual } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
@@ -21,6 +21,7 @@ import { colores, espacios, radios } from '@/tema/tokens';
 import { Texto } from '../base';
 import { BarraLateral, type Destino } from './barra-lateral';
 import { BotonCta, BotonEntrar, CSS_BOTONES_MENU } from './menu-portada';
+import { useVentana } from '@/componentes/web/use-ventana';
 
 /** `solo`: para quién es cada destino. «paciente» incluye a quien aún no ha entrado. */
 type Rol = 'medico' | 'paciente' | 'admin' | 'negocio';
@@ -73,7 +74,7 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
     })
     .map((d) => (d.ruta === '/avisos' ? { ...d, insignia: sinLeer.mensajes + sinLeer.avisos } : d));
   const entrar = () => router.push({ pathname: '/entrar', params: { volver: rutaActual(ruta) } });
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   const angosta = width < 1000;
 
   // En el navegador del teléfono, la barra lateral se come el ancho: barra inferior.
@@ -145,7 +146,7 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
 
 /** Página de la web: desplazamiento propio y columna de hasta 1200 px. */
 export function PaginaWeb({ children, ancho = 1200 }: { children: ReactNode; ancho?: number }) {
-  const { width } = useWindowDimensions();
+  const { width } = useVentana();
   const estrecho = width < ESTRECHO;
   return (
     <ScrollView
