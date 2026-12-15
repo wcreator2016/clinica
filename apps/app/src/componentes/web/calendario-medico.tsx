@@ -19,7 +19,7 @@ import {
   type Tramo,
   useCalendario,
 } from '@/datos/horarios';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const PLURAL_DIA = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
@@ -504,7 +504,7 @@ export const CSS_CALENDARIO = `
 .cal-envoltura { display: grid; gap: 16px; align-items: start; }
 .cal-tarjeta {
   display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px; border-radius: 26px;
-  background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 18px 40px -30px rgba(14, 42, 71, 0.45);
+  background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 18px 40px -30px rgba(${tonoSombra}, 0.45);
 }
 .cal-vacio { font-family: ${fuentes.media}; font-size: 14px; color: ${colores.tenue}; border-style: dashed; box-shadow: none; }
 .cal-barra { display: flex; align-items: center; gap: 8px; }
@@ -533,7 +533,7 @@ export const CSS_CALENDARIO = `
 .cal-dia:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
 .cal-num { display: flex; align-items: center; gap: 5px; font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta}; padding: 0 2px; }
 .cal-dia[data-hoy] .cal-num { color: ${colores.tinta}; }
-.cal-dia[data-hoy] .cal-num::after { content: 'Hoy'; margin-left: auto; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.cal-dia[data-hoy] .cal-num::after { content: 'Hoy'; margin-left: auto; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: ${colores.relleno}; color: ${colores.sobreTinta}; }
 .cal-ajustado { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #F2A33A; box-shadow: 0 0 0 2px #FFE7C4; }
 .cal-ajustado-leyenda { margin-left: 10px; }
 .cal-tramo {

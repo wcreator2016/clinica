@@ -303,7 +303,7 @@ const CSS = `
 .sp-sello { flex-shrink: 0; padding: 5px 10px; border-radius: 999px; background: ${colores.fondo};
   font-family: ${fuentes.semi}; font-size: 12px; color: ${colores.tinta2}; }
 .sp-sello-enviado { background: ${colores.aguaSuave}; color: ${colores.tinta}; }
-.sp-sello-elegido { background: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.sp-sello-elegido { background: ${colores.relleno}; color: ${colores.sobreTinta}; }
 .sp-mio { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px;
   border-radius: 14px; background: ${colores.fondo}; font-family: ${fuentes.media}; font-size: 15px; color: ${colores.tinta}; }
 .sp-mio strong { font-family: ${fuentes.semi}; font-weight: normal; }

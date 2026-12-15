@@ -30,7 +30,7 @@ import { fotoValida, iniciales } from '@/componentes/directorio/portada';
 import { DireccionDomicilio } from '@/componentes/web/direccion-domicilio';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { useReservaMedico } from '@/datos/reserva-medico';
-import { colores, fuentes, lavadoDe } from '@/tema/tokens';
+import { colores, fuentes, lavadoDe, tonoSombra, sombrasWeb } from '@/tema/tokens';
 import { cuandoAmigable, formatoDiaMes, formatoDiaSemana, formatoFechaHora, formatoHora } from '@/util/fechas';
 import { formatoPrecio } from '@/util/precio';
 import { abrirRuta } from '@/util/ruta';
@@ -719,7 +719,7 @@ const CSS = `
   background: ${colores.superficie}; border: 1px solid ${colores.linea}; color: ${colores.tinta}; font-family: ${fuentes.semi}; font-size: 14px;
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
-.fm-volver:hover { transform: translateX(-2px); box-shadow: 0 10px 20px -16px rgba(14, 42, 71, 0.6); }
+.fm-volver:hover { transform: translateX(-2px); box-shadow: 0 10px 20px -16px rgba(${tonoSombra}, 0.6); }
 
 .fm-cabeza {
   position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 28px; border-radius: 32px;
@@ -727,7 +727,7 @@ const CSS = `
     radial-gradient(60% 120% at 100% 0%, color-mix(in srgb, ${colores.agua} 38%, transparent) 0%, transparent 60%),
     radial-gradient(50% 90% at 0% 100%, color-mix(in srgb, #B9A2FF 26%, transparent) 0%, transparent 65%),
     linear-gradient(140deg, ${colores.tinta} 0%, color-mix(in srgb, ${colores.tinta} 82%, #000) 100%);
-  color: ${colores.sobreTinta}; box-shadow: 0 30px 60px -38px rgba(14, 42, 71, 0.7);
+  color: ${colores.sobreTinta}; box-shadow: 0 30px 60px -38px rgba(${tonoSombra}, 0.7);
   animation: fm-entrar 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .fm-brillo { position: absolute; top: -120px; right: -60px; width: 340px; height: 340px; border-radius: 50%; pointer-events: none;
@@ -800,8 +800,8 @@ const CSS = `
 }
 .fm-boton-claro { background: #FFFFFF; color: ${colores.tinta}; box-shadow: 0 14px 30px -16px rgba(255,255,255,0.6); }
 .fm-boton-claro:hover { transform: translateY(-2px); box-shadow: 0 18px 34px -14px rgba(255,255,255,0.7); }
-.fm-boton-oscuro { background: ${colores.tinta}; color: ${colores.sobreTinta}; }
-.fm-boton-oscuro:hover { transform: translateY(-1px); background: ${colores.tintaHover}; }
+.fm-boton-oscuro { background: ${colores.relleno}; color: ${colores.sobreTinta}; box-shadow: ${sombrasWeb.brillo}; }
+.fm-boton-oscuro:hover { transform: translateY(-1px); background: ${colores.rellenoHover}; }
 .fm-boton-suave { background: ${colores.superficie}; color: ${colores.tinta}; border: 1px solid ${colores.linea}; }
 .fm-boton-suave:hover { border-color: ${colores.aguaBorde}; background: ${colores.aguaSuave}; }
 
@@ -816,7 +816,7 @@ const CSS = `
 
 .fm-tarjeta {
   display: flex; flex-direction: column; gap: 16px; padding: 24px; border-radius: 28px;
-  background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 24px 50px -40px rgba(14, 42, 71, 0.45);
+  background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 24px 50px -40px rgba(${tonoSombra}, 0.45);
 }
 .fm-titulo { margin: 0; display: flex; align-items: center; gap: 12px; font-family: ${fuentes.semi}; font-weight: normal; font-size: 20px; color: ${colores.tinta}; }
 .fm-titulo-icono { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; flex-shrink: 0; }
@@ -834,7 +834,7 @@ const CSS = `
   border: 1px solid color-mix(in srgb, #9FE3C1 45%, ${colores.linea}); font-family: ${fuentes.semi}; font-size: 14.5px; color: ${colores.tinta};
   animation: fm-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) both; transition: transform 160ms ease, box-shadow 160ms ease;
 }
-.fm-habilidades li:hover { transform: translateY(-2px); box-shadow: 0 12px 22px -18px rgba(14, 42, 71, 0.6); }
+.fm-habilidades li:hover { transform: translateY(-2px); box-shadow: 0 12px 22px -18px rgba(${tonoSombra}, 0.6); }
 .fm-habilidades li svg { flex-shrink: 0; }
 
 .fm-formacion { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -852,8 +852,8 @@ const CSS = `
   display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px; border-radius: 20px; cursor: pointer;
   background: ${colores.superficie}; border: 1.5px solid ${colores.linea}; transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease, background-color 180ms ease;
 }
-.fm-lugar:hover { transform: translateY(-1px); box-shadow: 0 14px 26px -22px rgba(14, 42, 71, 0.7); }
-.fm-lugar[data-activo] { border-color: ${colores.tinta}; background: linear-gradient(135deg, ${colores.aguaSuave}, ${colores.superficie} 60%); box-shadow: 0 16px 30px -24px rgba(14, 42, 71, 0.8); }
+.fm-lugar:hover { transform: translateY(-1px); box-shadow: 0 14px 26px -22px rgba(${tonoSombra}, 0.7); }
+.fm-lugar[data-activo] { border-color: ${colores.tinta}; background: linear-gradient(135deg, ${colores.aguaSuave}, ${colores.superficie} 60%); box-shadow: 0 16px 30px -24px rgba(${tonoSombra}, 0.8); }
 .fm-lugar-mapa {
   width: 52px; height: 52px; flex-shrink: 0; border-radius: 16px; display: grid; place-items: center;
   background: linear-gradient(145deg, #FFFFFF, #FFC9A8); box-shadow: 0 10px 20px -12px #FFC9A8;
@@ -873,7 +873,7 @@ const CSS = `
 
 .fm-reserva {
   overflow: hidden; border-radius: 30px; background: ${colores.superficie}; border: 1px solid ${colores.linea};
-  box-shadow: 0 30px 60px -40px rgba(14, 42, 71, 0.6);
+  box-shadow: 0 30px 60px -40px rgba(${tonoSombra}, 0.6);
 }
 .fm-reserva-cabeza {
   position: relative; display: flex; flex-direction: column; gap: 4px; padding: 22px 24px 20px;
@@ -896,11 +896,11 @@ const CSS = `
 .fm-dia:hover { transform: translateY(-2px); border-color: ${colores.aguaBorde}; }
 .fm-dia b { font-family: ${fuentes.negrita}; font-weight: normal; font-size: 22px; line-height: 1.1; }
 .fm-dia-semana, .fm-dia-mes { font-family: ${fuentes.semi}; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.5px; color: ${colores.tenue}; }
-.fm-dia[aria-pressed="true"] { background: ${colores.tinta}; color: ${colores.sobreTinta}; transform: translateY(-2px); box-shadow: 0 14px 24px -14px rgba(14, 42, 71, 0.8); }
+.fm-dia[aria-pressed="true"] { background: ${colores.relleno}; color: ${colores.sobreTinta}; transform: translateY(-2px); box-shadow: 0 14px 24px -14px rgba(${tonoSombra}, 0.8); }
 .fm-dia[aria-pressed="true"] .fm-dia-semana, .fm-dia[aria-pressed="true"] .fm-dia-mes { color: ${colores.sobreTintaSuave}; }
 .fm-flecha {
   position: absolute; top: 50%; z-index: 1; width: 34px; height: 34px; margin-top: -20px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
-  background: ${colores.superficie}; border: 1px solid ${colores.linea}; color: ${colores.tinta}; box-shadow: 0 8px 18px -10px rgba(14, 42, 71, 0.6);
+  background: ${colores.superficie}; border: 1px solid ${colores.linea}; color: ${colores.tinta}; box-shadow: 0 8px 18px -10px rgba(${tonoSombra}, 0.6);
 }
 .fm-flecha-izq { left: -10px; }
 .fm-flecha-der { right: -10px; }
@@ -916,7 +916,7 @@ const CSS = `
 }
 .fm-hora:hover { border-color: ${colores.aguaBorde}; background: ${colores.aguaSuave}; transform: translateY(-1px); }
 .fm-hora[aria-pressed="true"] {
-  background: linear-gradient(135deg, ${colores.agua}, color-mix(in srgb, ${colores.agua} 60%, #B9A2FF)); border-color: ${colores.tinta};
+  background: linear-gradient(135deg, ${colores.agua}, color-mix(in srgb, ${colores.agua} 60%, #B9A2FF)); border-color: ${colores.agua}; color: ${colores.sobreAgua};
   box-shadow: 0 10px 20px -12px ${colores.agua}; transform: translateY(-1px);
 }
 
@@ -953,7 +953,7 @@ const CSS = `
 
 .fm-hecha {
   display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 24px; padding: 40px 28px; border-radius: 32px; text-align: center;
-  background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 30px 60px -40px rgba(14, 42, 71, 0.6);
+  background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 30px 60px -40px rgba(${tonoSombra}, 0.6);
   animation: fm-entrar 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .fm-hecha-icono { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: #FBE6BF; animation: fm-retrato 600ms cubic-bezier(0.34, 1.5, 0.64, 1) 120ms both; }

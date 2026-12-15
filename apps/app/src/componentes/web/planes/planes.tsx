@@ -4,7 +4,7 @@ import { abrirAsistente } from '@/componentes/web/asistente/asistente';
 import type { TipoProfesional } from '@/componentes/web/para-profesionales';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
 import { AREAS, ORDEN_AREAS } from '@/componentes/web/profesionales/contenido';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 import { COMPARATIVA, type IdPlan, novedades, ORDEN_PLANES, PLANES, PRECIOS, RECOMENDADO, type Valor } from './contenido';
 
 const CURVA = 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -263,7 +263,7 @@ export const CSS_PLANES = `
 /* Selector de área */
 .pl-selector {
   position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px; width: 100%; max-width: 760px;
-  background: ${colores.superficie}; border: 1px solid ${colores.linea}; border-radius: 999px; box-shadow: 0 14px 30px -24px rgba(14,42,71,0.5);
+  background: ${colores.superficie}; border: 1px solid ${colores.linea}; border-radius: 999px; box-shadow: 0 14px 30px -24px rgba(${tonoSombra},0.5);
 }
 .pl-selector-pastilla {
   position: absolute; left: 6px; top: 6px; bottom: 6px; border-radius: 999px;
@@ -289,7 +289,7 @@ export const CSS_PLANES = `
 .pl-tarjeta {
   position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 22px; padding: 30px 28px 32px;
   background: color-mix(in srgb, ${colores.superficie} 88%, transparent); border: 1px solid ${colores.linea}; border-radius: 30px;
-  box-shadow: 0 1px 0 rgba(255,255,255,0.9) inset, 0 30px 60px -44px rgba(14,42,71,0.5);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.9) inset, 0 30px 60px -44px rgba(${tonoSombra},0.5);
   transition: transform 420ms ${CURVA}, box-shadow 420ms ease, border-color 300ms ease;
 }
 .pl-capas { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
@@ -303,7 +303,7 @@ export const CSS_PLANES = `
 .pl-activa .pl-tarjeta { animation: pl-entra 680ms ${CURVA} calc(var(--pl-i) * 100ms) both; }
 @keyframes pl-entra { from { opacity: 0; transform: translateY(26px) scale(0.97); } to { opacity: 1; transform: none; } }
 @media (hover: hover) {
-  .pl-tarjeta:hover { transform: translateY(-8px); border-color: color-mix(in srgb, var(--pl-tono) 28%, ${colores.linea}); box-shadow: 0 40px 70px -40px rgba(14,42,71,0.55); }
+  .pl-tarjeta:hover { transform: translateY(-8px); border-color: color-mix(in srgb, var(--pl-tono) 28%, ${colores.linea}); box-shadow: 0 40px 70px -40px rgba(${tonoSombra},0.55); }
   .pl-tarjeta:hover .pl-foco { opacity: 1; }
 }
 
@@ -312,7 +312,7 @@ export const CSS_PLANES = `
   background:
     linear-gradient(160deg, #13365C, ${colores.tinta} 55%) padding-box,
     conic-gradient(from var(--pl-angulo), var(--pl-vivo), transparent 22%, transparent 45%, color-mix(in srgb, var(--pl-vivo) 70%, #FFFFFF), transparent 72%, var(--pl-vivo)) border-box;
-  box-shadow: 0 50px 90px -40px color-mix(in srgb, var(--pl-tono) 70%, rgba(14,42,71,0.9));
+  box-shadow: 0 50px 90px -40px color-mix(in srgb, var(--pl-tono) 70%, rgba(${tonoSombra},0.9));
   animation: pl-girar 6s linear infinite;
 }
 .pl-activa .pl-recomendada { animation: pl-entra 680ms ${CURVA} calc(var(--pl-i) * 100ms) both, pl-girar 6s linear infinite; }
@@ -388,7 +388,7 @@ export const CSS_PLANES = `
 .pl-tabla-caja {
   overflow-x: auto; padding: 10px; border-radius: 30px; border: 1px solid ${colores.linea};
   background: radial-gradient(520px 260px at 0% 0%, color-mix(in srgb, var(--pl-fondo) 80%, transparent), transparent 70%), ${colores.superficie};
-  box-shadow: 0 1px 0 rgba(255,255,255,0.9) inset, 0 40px 70px -50px rgba(14,42,71,0.5);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.9) inset, 0 40px 70px -50px rgba(${tonoSombra},0.5);
 }
 .pl-activa.pl-tabla-caja tbody tr { animation: pl-fila 520ms ${CURVA} calc(var(--pl-f) * 50ms) both; }
 @keyframes pl-fila { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

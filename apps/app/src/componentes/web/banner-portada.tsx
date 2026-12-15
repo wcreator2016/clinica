@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { FlaskConical, Hospital, type LucideIcon, MapPin, Navigation, Pill, Stethoscope, UserRound } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { colores, fuentes, lavados } from '@/tema/tokens';
+import { colores, fuentes, lavados, tonoSombra } from '@/tema/tokens';
 import { BotonPortada } from './botones-portada';
 
 /** Tarjetas bajo el mapa: cada una tiene el color de su marcador y, al tocarla, marca la ruta hasta él. */
@@ -89,7 +89,7 @@ export function BannerPortada({
         borderRadius: estrecho ? 24 : 32,
         background: `linear-gradient(135deg, ${colores.tinta} 0%, ${colores.tintaHover} 55%, ${colores.aguaTexto} 120%)`,
         padding: estrecho ? '40px 18px 20px' : dosColumnas ? '64px 56px 40px' : '56px 40px 36px',
-        boxShadow: '0 30px 60px -30px rgba(14, 42, 71, 0.55)',
+        boxShadow: `0 30px 60px -30px rgba(${tonoSombra}, 0.55)`,
       }}>
       <style>{CSS_BANNER}</style>
       <div aria-hidden style={brillo({ ancho: 520, arriba: -200, izquierda: -160, opacidad: 0.4 })} />
@@ -373,7 +373,7 @@ function MapaIlustrado({
                     justifyContent: 'center',
                     background: activo ? colores.tinta : lavados[d.lavado],
                     border: `3px solid ${colores.superficie}`,
-                    boxShadow: activo ? '0 10px 22px -8px rgba(14,42,71,0.7)' : '0 6px 14px -8px rgba(14,42,71,0.5)',
+                    boxShadow: activo ? `0 10px 22px -8px rgba(${tonoSombra},0.7)` : `0 6px 14px -8px rgba(${tonoSombra},0.5)`,
                     transform: activo ? 'scale(1.12)' : undefined,
                   }}>
                   <Icono size={estrecho ? 17 : 20} color={activo ? colores.sobreTinta : colores.tinta} strokeWidth={2.2} />
@@ -445,7 +445,7 @@ const CSS_BANNER = `
 }
 .bp-icono-lugar {
   background: linear-gradient(145deg, #FFFFFF, var(--brillo));
-  box-shadow: 0 12px 26px -10px var(--brillo), inset 0 -3px 0 rgba(14, 42, 71, 0.12);
+  box-shadow: 0 12px 26px -10px var(--brillo), inset 0 -3px 0 rgba(${tonoSombra}, 0.12);
   transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .bp-lugar:hover .bp-icono-lugar { transform: scale(1.06); }
@@ -554,7 +554,7 @@ const chipMapa: React.CSSProperties = {
   whiteSpace: 'nowrap',
   transform: 'translate(-50%, -100%)',
   border: `1px solid ${colores.linea}`,
-  boxShadow: '0 8px 20px -12px rgba(14,42,71,0.45)',
+  boxShadow: `0 8px 20px -12px rgba(${tonoSombra},0.45)`,
   pointerEvents: 'none',
 };
 

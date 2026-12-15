@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { useInsertionEffect } from 'react';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 
 /**
  * Botón de las tarjetas del directorio (web): médicos, clínicas, farmacias, laboratorios y centros de imagen.
@@ -29,7 +29,7 @@ export function BotonTarjeta({
 }) {
   useEstilos();
   const clase = `bt${claro ? ' bt-claro' : ''}${activo ? ' bt-activo' : ''}${lleno ? ' bt-lleno' : ''}`;
-  const colorFlecha = claro ? colores.sobreTinta : colores.tinta;
+  const colorFlecha = claro ? colores.sobreTinta : colores.sobreAgua;
   const contenido = (
     <>
       <span className="bt-brillo" />
@@ -74,13 +74,13 @@ const ENCENDIDO = `
   background:
     linear-gradient(135deg, #183E66, ${colores.tinta} 60%) padding-box,
     conic-gradient(from var(--bt-angulo), ${colores.agua}, transparent 25%, transparent 50%, ${colores.agua} 75%, transparent 90%, ${colores.agua}) border-box;
-  box-shadow: 0 18px 32px -16px rgba(14,42,71,0.8), 0 0 0 4px color-mix(in srgb, ${colores.agua} 22%, transparent);
+  box-shadow: 0 18px 32px -16px rgba(${tonoSombra},0.8), 0 0 0 4px color-mix(in srgb, ${colores.agua} 22%, transparent);
   animation: bt-girar 2.6s linear infinite;
 `;
 const ENCENDIDO_CLARO = `
   transform: translateY(-2px);
   background: linear-gradient(${colores.aguaSuave}, ${colores.aguaSuave}) padding-box, linear-gradient(120deg, ${colores.aguaBorde}, ${colores.tinta}) border-box;
-  box-shadow: 0 16px 28px -16px rgba(14,42,71,0.55);
+  box-shadow: 0 16px 28px -16px rgba(${tonoSombra},0.55);
   animation: none;
 `;
 const RELEVO = (s: string) => `
@@ -99,7 +99,7 @@ const CSS_BOTON_TARJETA = `
   background:
     linear-gradient(135deg, #183E66, ${colores.tinta} 60%) padding-box,
     linear-gradient(${colores.tinta}, ${colores.tinta}) border-box;
-  box-shadow: 0 12px 24px -14px rgba(14,42,71,0.7);
+  box-shadow: 0 12px 24px -14px rgba(${tonoSombra},0.7);
   transition: transform 260ms ${CURVA}, box-shadow 300ms ease;
 }
 .bt-boton { font: inherit; font-family: ${fuentes.semi}; font-size: 16px; }
@@ -128,7 +128,7 @@ const CSS_BOTON_TARJETA = `
 .bt-claro {
   color: ${colores.tinta};
   background: linear-gradient(${colores.superficie}, ${colores.superficie}) padding-box, linear-gradient(${colores.linea}, ${colores.linea}) border-box;
-  box-shadow: 0 10px 20px -16px rgba(14,42,71,0.5);
+  box-shadow: 0 10px 20px -16px rgba(${tonoSombra},0.5);
 }
 .bt-claro .bt-flecha { background: ${colores.tinta}; }
 .bt-claro .bt-brillo { display: none; }

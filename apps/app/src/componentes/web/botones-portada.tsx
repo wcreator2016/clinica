@@ -1,5 +1,5 @@
 import { ArrowRight, type LucideIcon } from 'lucide-react-native';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 
 type Variante = 'principal' | 'secundario' | 'acento' | 'cristal';
 
@@ -83,7 +83,7 @@ const CSS_BOTONES = `
   background:
     linear-gradient(135deg, #183E66, ${colores.tinta} 60%) padding-box,
     conic-gradient(from var(--bp-angulo), var(--bp-vivo), transparent 25%, transparent 50%, var(--bp-vivo) 75%, transparent 90%, var(--bp-vivo)) border-box;
-  box-shadow: 0 18px 36px -16px rgba(14,42,71,0.75);
+  box-shadow: 0 18px 36px -16px rgba(${tonoSombra},0.75);
   animation: bp-girar 5s linear infinite;
 }
 @keyframes bp-girar { to { --bp-angulo: 360deg; } }
@@ -97,14 +97,14 @@ const CSS_BOTONES = `
   background:
     linear-gradient(${colores.superficie}, ${colores.superficie}) padding-box,
     linear-gradient(120deg, ${colores.aguaBorde}, color-mix(in srgb, var(--bp-tono) 35%, ${colores.linea}), ${colores.linea}) border-box;
-  box-shadow: 0 14px 30px -20px rgba(14,42,71,0.45);
+  box-shadow: 0 14px 30px -20px rgba(${tonoSombra},0.45);
 }
 .bp-secundario .bp-fondo { background: ${colores.aguaSuave}; transform: scaleX(0); transform-origin: left center; transition: transform 460ms ${CURVA}; }
 .bp-secundario .bp-icono { background: ${colores.aguaSuave}; }
 
 /* Acento (fondo oscuro): aguamarina luminoso con un halo que late. */
 .bp-acento {
-  padding: 0 8px; color: ${colores.tinta}; border: 0;
+  padding: 0 8px; color: ${colores.sobreAgua}; border: 0;
   background: linear-gradient(135deg, color-mix(in srgb, var(--bp-vivo) 75%, #FFFFFF), var(--bp-vivo) 55%, color-mix(in srgb, var(--bp-vivo) 85%, var(--bp-tono)));
   box-shadow: 0 18px 40px -14px color-mix(in srgb, var(--bp-vivo) 80%, transparent);
   animation: bp-halo 2.6s ease-out 0.8s infinite;
@@ -137,9 +137,9 @@ const CSS_BOTONES = `
   .bp:hover { transform: translateY(-2px); }
   .bp:hover .bp-flecha-1 { transform: translateX(32px); }
   .bp:hover .bp-flecha-2 { transform: none; }
-  .bp-principal:hover { box-shadow: 0 24px 44px -18px rgba(14,42,71,0.8), 0 0 0 5px color-mix(in srgb, var(--bp-vivo) 22%, transparent); }
+  .bp-principal:hover { box-shadow: 0 24px 44px -18px rgba(${tonoSombra},0.8), 0 0 0 5px color-mix(in srgb, var(--bp-vivo) 22%, transparent); }
   .bp-principal:hover .bp-icono, .bp-acento:hover .bp-icono { transform: rotate(-14deg) scale(1.08); }
-  .bp-secundario:hover { box-shadow: 0 20px 36px -20px rgba(14,42,71,0.5); }
+  .bp-secundario:hover { box-shadow: 0 20px 36px -20px rgba(${tonoSombra},0.5); }
   .bp-secundario:hover .bp-fondo, .bp-cristal:hover .bp-fondo { transform: scaleX(1); }
   .bp-secundario:hover .bp-icono { transform: scale(1.1) rotate(8deg); background-color: ${colores.superficie}; }
   .bp-cristal:hover { color: ${colores.tinta}; border-color: ${colores.superficie}; }

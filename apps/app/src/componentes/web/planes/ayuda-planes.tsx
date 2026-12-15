@@ -6,7 +6,7 @@ import type { TipoProfesional } from '@/componentes/web/para-profesionales';
 import { colorDe, useAlEntrar } from '@/componentes/web/profesionales/al-entrar';
 import { AREAS } from '@/componentes/web/profesionales/contenido';
 import { t, useVueltas } from '@/componentes/web/profesionales/escena-base';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 import { PLANES, RECOMENDADO } from './contenido';
 
 /** Una conversación de muestra por área: lo que cuenta el profesional y por qué le conviene el plan. */
@@ -141,7 +141,7 @@ const CSS_AYUDA = `
   background:
     linear-gradient(150deg, #13365C, ${colores.tinta} 60%) padding-box,
     conic-gradient(from var(--ay-angulo), var(--ay-vivo), transparent 20%, transparent 48%, color-mix(in srgb, var(--ay-vivo) 60%, #FFFFFF), transparent 75%, var(--ay-vivo)) border-box;
-  box-shadow: 0 60px 100px -60px color-mix(in srgb, var(--ay-tono) 80%, rgba(14,42,71,0.9));
+  box-shadow: 0 60px 100px -60px color-mix(in srgb, var(--ay-tono) 80%, rgba(${tonoSombra},0.9));
   animation: ay-girar 8s linear infinite;
 }
 @keyframes ay-girar { to { --ay-angulo: 360deg; } }
@@ -180,7 +180,7 @@ const CSS_AYUDA = `
 .ay-boton:focus-visible { outline: 3px solid var(--ay-vivo); outline-offset: 3px; }
 .ay-primario { padding: 0 8px 0 20px; border: 0; background: var(--ay-vivo); color: ${colores.tinta}; box-shadow: 0 16px 34px -14px var(--ay-vivo); }
 .ay-primario:hover { background: color-mix(in srgb, var(--ay-vivo) 80%, #FFFFFF); }
-.ay-flecha { width: 38px; height: 38px; margin-left: 4px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: ${colores.tinta}; transition: transform 320ms ${CURVA}; }
+.ay-flecha { width: 38px; height: 38px; margin-left: 4px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: ${colores.relleno}; transition: transform 320ms ${CURVA}; }
 .ay-primario:hover .ay-flecha { transform: translateX(3px); }
 .ay-secundario { padding: 0 20px; background: rgba(255,255,255,0.06); color: ${colores.sobreTinta}; border: 1px solid rgba(255,255,255,0.22); }
 .ay-secundario:hover { background: rgba(255,255,255,0.12); }

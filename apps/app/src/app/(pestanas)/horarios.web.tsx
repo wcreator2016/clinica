@@ -22,7 +22,7 @@ import {
   SEMANA,
   useHorarios,
 } from '@/datos/horarios';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 
 const horasSemana = (cs: ConsultorioHorario[]) =>
   cs.filter((c) => c.activo).reduce((t, c) => t + c.bloques.reduce((s, b) => s + minutosBloque(b), 0), 0) / 60;
@@ -407,7 +407,7 @@ const CSS = `
   min-height: 40px; padding: 0 16px; border-radius: 12px; border: 0; background: none; cursor: pointer;
   font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta2};
 }
-.hr-vista[aria-selected="true"] { background: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.hr-vista[aria-selected="true"] { background: ${colores.relleno}; color: ${colores.sobreTinta}; }
 .hr-vista:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
 .hr-seccion-cabeza { align-items: center; }
 .hr-consultorios { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -417,7 +417,7 @@ const CSS = `
   font-family: ${fuentes.semi}; font-size: 14px; transition: background-color 160ms ease, color 160ms ease;
 }
 .hr-consultorio em { font-style: normal; color: ${colores.tenue}; }
-.hr-consultorio[aria-selected="true"] { background: ${colores.tinta}; border-color: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.hr-consultorio[aria-selected="true"] { background: ${colores.relleno}; border-color: ${colores.relleno}; color: ${colores.sobreTinta}; }
 
 .hr-semana { display: grid; gap: 10px; }
 .hr-dia {
@@ -432,7 +432,7 @@ const CSS = `
 .hr-bloque b { font-family: ${fuentes.semi}; font-weight: normal; font-size: 13.5px; color: ${colores.tinta}; white-space: nowrap; }
 .hr-bloque span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hr-bloque-auto { background: linear-gradient(160deg, #FFFFFF -30%, #CFE6FF 120%); border-color: #B7D8FF; }
-.hr-bloque:hover { transform: translateY(-1px); box-shadow: 0 10px 20px -16px rgba(14,42,71,0.6); }
+.hr-bloque:hover { transform: translateY(-1px); box-shadow: 0 10px 20px -16px rgba(${tonoSombra},0.6); }
 .hr-bloque[aria-pressed="true"] { outline: 2px solid ${colores.tinta}; outline-offset: 1px; }
 .hr-bloque-ajeno { cursor: default; background: repeating-linear-gradient(135deg, ${colores.superficie2}, ${colores.superficie2} 6px, ${colores.superficie} 6px, ${colores.superficie} 12px); border: 1px dashed ${colores.linea}; }
 .hr-bloque-ajeno:hover { transform: none; box-shadow: none; }
@@ -447,7 +447,7 @@ const CSS = `
 
 .hr-editor {
   display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 26px;
-  background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 18px 40px -30px rgba(14, 42, 71, 0.45);
+  background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 18px 40px -30px rgba(${tonoSombra}, 0.45);
 }
 .hr-editor { border-color: ${colores.aguaBorde}; }
 .hr-editor-cabeza { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -477,7 +477,7 @@ const CSS = `
   font-family: ${fuentes.semi}; transition: background-color 160ms ease, border-color 160ms ease;
 }
 .hr-chip:hover { border-color: ${colores.aguaBorde}; }
-.hr-chip[aria-pressed="true"] { background: ${colores.tinta}; border-color: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.hr-chip[aria-pressed="true"] { background: ${colores.relleno}; border-color: ${colores.relleno}; color: ${colores.sobreTinta}; }
 .hr-chip:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {

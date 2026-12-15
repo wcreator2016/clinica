@@ -8,6 +8,18 @@ const paleta = paletas[paletaGuardada()];
 
 export const colores = paleta.colores;
 
+/** Tono de las sombras («r, g, b») para usar en CSS, dentro de rgba(). */
+export const tonoSombra = paleta.sombra;
+
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ');
+
+/** Sombras para la web: tarjetas suaves y el brillo de color debajo de los botones principales. */
+export const sombrasWeb = {
+  tarjeta: `0 1px 2px rgba(${paleta.sombra}, 0.05), 0 14px 34px -18px rgba(${paleta.sombra}, 0.28)`,
+  elevada: `0 2px 8px rgba(${paleta.sombra}, 0.08), 0 34px 70px -26px rgba(${paleta.sombra}, 0.36)`,
+  brillo: `0 10px 24px -12px rgba(${rgb(paleta.colores.relleno)}, 0.55)`,
+};
+
 /** Lavados pastel: solo detrás de la foto o las iniciales de cada médico. */
 export const lavados = paleta.lavados;
 
@@ -66,8 +78,8 @@ export const TOQUE_MINIMO = 48;
 
 export const sombras = {
   tarjeta: {
-    shadowColor: colores.tinta,
-    shadowOpacity: 0.08,
+    shadowColor: `rgb(${paleta.sombra})`,
+    shadowOpacity: 0.1,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 2,

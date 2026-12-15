@@ -2,7 +2,7 @@ import { Home } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ErrorApi, pedir } from '@/api/cliente';
 import { type Punto, SelectorUbicacion } from '@/componentes/web/selector-ubicacion';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, sombrasWeb } from '@/tema/tokens';
 
 interface Zona {
   medicoConsultorioId: string;
@@ -220,12 +220,13 @@ const CSS = `
   min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1.5px solid ${colores.linea}; background: ${colores.superficie};
   font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta}; cursor: pointer;
 }
-.zd-ficha[aria-checked="true"] { background: ${colores.tinta}; border-color: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.zd-ficha[aria-checked="true"] { background: ${colores.relleno}; border-color: ${colores.relleno}; color: ${colores.sobreTinta}; }
 .zd-ficha:focus-visible, .zd-boton:focus-visible, .zd-guardar:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
 .zd-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
 .zd-guardar {
   min-height: 44px; padding: 0 22px; border-radius: 999px; border: none; cursor: pointer;
-  background: ${colores.tinta}; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 15px;
+  background: ${colores.relleno}; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 15px;
+  box-shadow: ${sombrasWeb.brillo};
 }
 .zd-guardar:disabled { opacity: 0.6; cursor: default; }
 .zd-error { margin: 0; font-family: ${fuentes.media}; font-size: 14px; color: ${colores.error}; }

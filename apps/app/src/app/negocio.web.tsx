@@ -690,7 +690,7 @@ const CSS = `
 .ng-cabeza h1 { margin: 4px 0 0; font-family: ${fuentes.semi}; font-weight: normal; font-size: 40px; line-height: 1.1;
   letter-spacing: -0.5px; color: ${colores.sobreTinta}; }
 .ng-cabeza p { margin: 0; font-family: ${fuentes.media}; font-size: 15px; color: ${colores.sobreTintaSuave}; }
-.ng-sello { display: inline-flex; align-items: center; gap: 6px; font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.agua}; }
+.ng-sello { display: inline-flex; align-items: center; gap: 6px; font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.aguaBorde}; }
 .ng-ver { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px;
   border: 1px solid ${colores.sobreTintaTenue}; text-decoration: none; font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.sobreTinta}; }
 .ng-titulo { display: flex; align-items: center; gap: 12px; }
@@ -708,7 +708,7 @@ const CSS = `
 .ng-pestanas { display: inline-flex; gap: 4px; margin-top: 10px; padding: 4px; border-radius: 999px; background: ${colores.sobreTintaTenue}; }
 .ng-pestana { min-height: 40px; padding: 0 18px; border-radius: 999px; border: none; background: none; cursor: pointer;
   font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.sobreTinta}; }
-.ng-pestana[aria-selected="true"] { background: ${colores.agua}; color: ${colores.tinta}; }
+.ng-pestana[aria-selected="true"] { background: ${colores.agua}; color: ${colores.sobreAgua}; }
 .ng-pestana:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
 .ng-ok { align-self: center; font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.aguaTexto}; }
 .rp-campo textarea { padding: 12px 14px; border-radius: 14px; border: 1px solid ${colores.lineaFuerte}; background: ${colores.superficie};

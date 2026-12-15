@@ -7,6 +7,7 @@ import {
   type AccionesFicha,
   CeldaCiudades,
   CeldaDocumento,
+  CeldaNombre,
   CeldaSuscripcion,
   type Columna,
   type FilaBase,
@@ -14,13 +15,14 @@ import {
   fechaRegistro,
   Listado,
   type OpcionFiltro,
+  Pildora,
 } from '@/componentes/web/admin-listado';
 import { RevisionNegocios } from '@/componentes/web/admin-negocios';
 import { Suscripcion } from '@/componentes/web/admin-pagos';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { DIAS_PRUEBA, fechaCorta } from '@/datos/registro-profesional';
 import { useSesion } from '@/sesion/sesion';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra, sombrasWeb } from '@/tema/tokens';
 
 interface FilaProfesional extends FilaBase {
   id: string;
@@ -52,12 +54,7 @@ const COLUMNAS: Columna<FilaProfesional>[] = [
     id: 'nombre',
     titulo: 'Profesional',
     orden: ['nombre'],
-    celda: (p) => (
-      <>
-        <span className="ad-nombre">{p.nombre}</span>
-        <span className="ad-tenue">{p.correo}</span>
-      </>
-    ),
+    celda: (p) => <CeldaNombre id={p.id} nombre={p.nombre} debajo={p.correo} />,
   },
   { id: 'profesion', titulo: 'Profesión', celda: (p) => p.titulo },
   { id: 'matricula', secundaria: true, titulo: 'Registro profesional', celda: (p) => <span className="ad-cifra">{p.matricula ?? '—'}</span> },
@@ -67,7 +64,7 @@ const COLUMNAS: Columna<FilaProfesional>[] = [
     id: 'lugares',
     secundaria: true,
     titulo: 'Lugares',
-    celda: (p) => (p.consultorios > 0 ? p.consultorios : <span className="ad-estado ad-estado-ojo">Ninguno</span>),
+    celda: (p) => (p.consultorios > 0 ? p.consultorios : <Pildora tono="ojo">Ninguno</Pildora>),
   },
   { id: 'suscripcion', titulo: 'Suscripción', orden: ['vence'], estados: ['aprobado', 'suspendido'], celda: (p) => <CeldaSuscripcion f={p} /> },
   { id: 'registro', titulo: 'Registro', orden: ['reciente', 'antiguo'], celda: (p) => fechaRegistro(p.registradoEn) },
@@ -119,6 +116,7 @@ function PanelAdmin({ token }: { token: string }) {
     <PaginaWeb ancho={1280}>
       <style>{CSS}</style>
       <header className="ad-cabeza">
+        <div className="ad-cabeza-texto">
         <span className="ad-etiqueta">
           <ShieldCheck size={14} color={colores.agua} strokeWidth={2.4} />
           Equipo de Sanu
@@ -130,6 +128,7 @@ function PanelAdmin({ token }: { token: string }) {
             : 'Comprueba que la razón social y el RIF del documento coinciden con los datos, y que sus lugares están bien marcados.'}{' '}
           Al aprobar, la ficha se publica con {DIAS_PRUEBA} días de prueba gratis.
         </p>
+        </div>
         <div className="ad-grupos" role="tablist" aria-label="Qué revisar">
           {(
             [
@@ -362,16 +361,18 @@ function Ficha({
 }
 
 const CSS = `
-.ad-grupos { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; padding: 4px; border-radius: 999px;
-  background: ${colores.superficie}; border: 1px solid ${colores.linea}; justify-self: start; }
+.ad-grupos { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px;
+  background: ${colores.superficie2}; box-shadow: inset 0 0 0 1px rgba(${tonoSombra}, 0.08); }
 .ad-grupo { min-height: 40px; padding: 0 18px; border-radius: 999px; border: none; background: none; cursor: pointer;
   font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.tinta2}; }
-.ad-grupo[aria-selected="true"] { background: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.ad-grupo[aria-selected="true"] { background: ${colores.superficie}; color: ${colores.tinta};
+  box-shadow: 0 1px 2px rgba(${tonoSombra}, 0.08), 0 4px 12px -6px rgba(${tonoSombra}, 0.25); }
 .ad-grupo:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
-.ad-cabeza { padding: 28px 0 18px; display: grid; gap: 8px; }
+.ad-cabeza { padding: 28px 0 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.ad-cabeza-texto { display: grid; gap: 6px; }
 .ad-cifra { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ad-etiqueta { display: inline-flex; align-items: center; gap: 6px; font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.aguaTexto}; }
-.ad-cabeza h1 { margin: 0; font-family: ${fuentes.semi}; font-weight: normal; font-size: 34px; letter-spacing: -0.4px; color: ${colores.tinta}; }
+.ad-cabeza h1 { margin: 0; font-family: ${fuentes.semi}; font-weight: normal; font-size: 32px; letter-spacing: -0.8px; color: ${colores.tinta}; }
 .ad-cabeza p { margin: 0; max-width: 720px; font-family: ${fuentes.media}; font-size: 15px; line-height: 1.5; color: ${colores.tinta2}; }
 .ad-ficha { padding: 24px; border-radius: 24px; background: ${colores.superficie}; border: 1px solid ${colores.linea};
   display: grid; gap: 18px; margin-top: 8px; }
@@ -398,7 +399,7 @@ const CSS = `
 .ad-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
 .ad-primario, .ad-secundario, .ad-peligro { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px;
   border-radius: 999px; cursor: pointer; font-family: ${fuentes.semi}; font-size: 15px; }
-.ad-primario { border: none; background: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.ad-primario { border: none; background: ${colores.relleno}; color: ${colores.sobreTinta}; box-shadow: ${sombrasWeb.brillo}; }
 .ad-peligro { border: none; background: #9B2C1F; color: #FFFFFF; }
 .ad-secundario { border: 1px solid ${colores.lineaFuerte}; background: ${colores.superficie}; color: ${colores.tinta}; }
 .ad-primario:disabled, .ad-peligro:disabled { opacity: 0.5; cursor: default; }

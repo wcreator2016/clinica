@@ -16,7 +16,7 @@ import {
 import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
 import { MarcaSanu } from '@/componentes/marca-sanu';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 
 export type SeccionPortada = 'como' | 'profesionales' | 'app';
 
@@ -343,7 +343,7 @@ export const CSS_BOTONES_MENU = `
 .mp-cta-texto { padding: 0 2px; }
 .mp-cta-flecha {
   position: relative; overflow: hidden; width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-  background: ${colores.tinta}; box-shadow: 0 4px 10px -4px rgba(14,42,71,0.6);
+  background: ${colores.relleno}; box-shadow: 0 4px 10px -4px rgba(${tonoSombra},0.6);
 }
 .mp-cta-flecha > * { position: absolute; transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1); }
 .mp-cta-flecha-2 { transform: translateX(-30px); }
@@ -390,13 +390,13 @@ const CSS_MENU = `
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
   backdrop-filter: blur(16px) saturate(1.4);
   border: 1px solid color-mix(in srgb, ${colores.linea} 80%, transparent);
-  box-shadow: 0 10px 30px -22px rgba(14, 42, 71, 0.45);
+  box-shadow: 0 10px 30px -22px rgba(${tonoSombra}, 0.45);
   transition: box-shadow 260ms ease, background-color 260ms ease, border-color 260ms ease;
 }
 .mp-flotante {
   background: color-mix(in srgb, ${colores.superficie} 90%, transparent);
   border-color: ${colores.linea};
-  box-shadow: 0 18px 40px -20px rgba(14, 42, 71, 0.4);
+  box-shadow: 0 18px 40px -20px rgba(${tonoSombra}, 0.4);
 }
 .mp-marca, .mp-enlace, .mp-icono {
   display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; font: inherit; white-space: nowrap;
@@ -411,7 +411,7 @@ const CSS_MENU = `
 .mp-pastilla {
   position: absolute; left: 0; top: 4px; bottom: 4px; border-radius: 999px; pointer-events: none;
   background: ${colores.superficie};
-  box-shadow: 0 6px 16px -8px rgba(14,42,71,0.35), inset 0 0 0 1px color-mix(in srgb, var(--mp-tono) 22%, transparent), inset 0 -2px 0 color-mix(in srgb, var(--mp-tono) 55%, transparent);
+  box-shadow: 0 6px 16px -8px rgba(${tonoSombra},0.35), inset 0 0 0 1px color-mix(in srgb, var(--mp-tono) 22%, transparent), inset 0 -2px 0 color-mix(in srgb, var(--mp-tono) 55%, transparent);
   transition: transform 460ms cubic-bezier(0.34, 1.3, 0.64, 1), width 460ms cubic-bezier(0.34, 1.3, 0.64, 1), box-shadow 300ms ease;
 }
 .mp-enlace {
@@ -437,7 +437,7 @@ const CSS_MENU = `
 .mp-panel {
   position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; box-sizing: border-box; padding: 8px; border-radius: 28px;
   background: ${colores.superficie}; border: 1px solid ${colores.linea};
-  box-shadow: 0 30px 60px -24px rgba(14, 42, 71, 0.45);
+  box-shadow: 0 30px 60px -24px rgba(${tonoSombra}, 0.45);
   transform-origin: top right; animation: mp-panel-entrar 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes mp-panel-entrar { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }

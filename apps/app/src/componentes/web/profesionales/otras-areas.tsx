@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
 import type { CSSProperties } from 'react';
 import type { TipoArea } from '@/componentes/web/para-profesionales';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 import { colorDe, useAlEntrar } from './al-entrar';
 import { AREAS, ORDEN_TODAS } from './contenido';
 
@@ -98,7 +98,7 @@ const CSS_OTRAS = `
 @media (hover: hover) {
   .oa-visible .oa-tarjeta:hover {
     transform: translateY(-4px); transition-delay: 0ms;
-    border-color: color-mix(in srgb, var(--oa-tono) 30%, ${colores.linea}); box-shadow: 0 20px 40px -24px rgba(14,42,71,0.4);
+    border-color: color-mix(in srgb, var(--oa-tono) 30%, ${colores.linea}); box-shadow: 0 20px 40px -24px rgba(${tonoSombra},0.4);
   }
   .oa-tarjeta:hover::before { transform: scaleX(1); }
   .oa-tarjeta:hover .oa-icono { transform: rotate(-10deg) scale(1.06); background-color: ${colores.superficie}; }

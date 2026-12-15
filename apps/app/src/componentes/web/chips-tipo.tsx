@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { type KeyboardEvent, useRef } from 'react';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 
 export type ChipTipo<T> = { valor: T; texto: string; icono: LucideIcon; color: string; cuantos: number | null };
 
@@ -82,7 +82,7 @@ const CSS_CHIPS = `
   display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 5px 0 4px; box-sizing: border-box;
   border-radius: 999px; border: 1.5px solid ${colores.linea}; background: ${colores.superficie}; cursor: pointer;
   font: inherit; font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta}; white-space: nowrap;
-  box-shadow: 0 6px 14px -12px rgba(14,42,71,0.5);
+  box-shadow: 0 6px 14px -12px rgba(${tonoSombra},0.5);
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, box-shadow 240ms ease, background-color 200ms ease;
 }
 .ct-icono {
@@ -97,7 +97,7 @@ const CSS_CHIPS = `
   font-variant-numeric: tabular-nums;
 }
 @media (hover: hover) {
-  .ct-chip:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ct-color) 45%, ${colores.linea}); box-shadow: 0 14px 22px -16px rgba(14,42,71,0.55); }
+  .ct-chip:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ct-color) 45%, ${colores.linea}); box-shadow: 0 14px 22px -16px rgba(${tonoSombra},0.55); }
   .ct-chip:hover .ct-icono { transform: rotate(-10deg) scale(1.08); }
 }
 .ct-chip:active { transform: scale(0.97); }
@@ -105,11 +105,11 @@ const CSS_CHIPS = `
 .ct-activo, .ct-activo:hover {
   color: ${colores.sobreTinta}; border-color: ${colores.tinta};
   background: linear-gradient(135deg, #183E66, ${colores.tinta} 60%);
-  box-shadow: 0 14px 26px -14px rgba(14,42,71,0.75), 0 0 0 3px color-mix(in srgb, ${colores.agua} 28%, transparent);
+  box-shadow: 0 14px 26px -14px rgba(${tonoSombra},0.75), 0 0 0 3px color-mix(in srgb, ${colores.agua} 28%, transparent);
 }
 .ct-activo .ct-icono { background: ${colores.agua}; }
-.ct-activo .ct-icono svg { stroke: ${colores.tinta}; }
-.ct-activo .ct-cifra { background: color-mix(in srgb, ${colores.agua} 22%, transparent); color: ${colores.agua}; }
+.ct-activo .ct-icono svg { stroke: ${colores.sobreAgua}; }
+.ct-activo .ct-cifra { background: color-mix(in srgb, ${colores.agua} 22%, transparent); color: ${colores.aguaBorde}; }
 @media (prefers-reduced-motion: reduce) {
   .ct-chip, .ct-icono { transition: none; }
   .ct-chip:hover, .ct-chip:active, .ct-chip:hover .ct-icono { transform: none; }

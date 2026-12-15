@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Ambulance, ArrowRight, FlaskConical, HandHeart, Home, type LucideIcon, Pill, Stethoscope, Syringe } from 'lucide-react-native';
-import { colores, fuentes, lavados } from '@/tema/tokens';
+import { colores, fuentes, lavados, tonoSombra } from '@/tema/tokens';
 
 type Area = {
   icono: LucideIcon;
@@ -115,7 +115,7 @@ const CSS = `
   border-radius: 24px; border: 1px solid ${colores.linea}; background: ${colores.superficie}; cursor: pointer;
   transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
-.qn-tarjeta:not(.qn-inactiva):hover { border-color: ${colores.lineaFuerte}; transform: translateY(-2px); box-shadow: 0 14px 30px -20px rgba(14, 42, 71, 0.35); }
+.qn-tarjeta:not(.qn-inactiva):hover { border-color: ${colores.lineaFuerte}; transform: translateY(-2px); box-shadow: 0 14px 30px -20px rgba(${tonoSombra}, 0.35); }
 .qn-tarjeta:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
 .qn-inactiva { cursor: default; background: ${colores.superficie2}; }
 .qn-inactiva .qn-icono { opacity: 0.6; }

@@ -101,7 +101,7 @@ const CSS_PASOS = `
 .ps-numero {
   position: absolute; top: -8px; right: -8px; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px;
   display: inline-flex; align-items: center; justify-content: center;
-  background: ${colores.tinta}; border: 2px solid var(--ps-vivo); color: ${colores.sobreTinta};
+  background: ${colores.relleno}; border: 2px solid var(--ps-vivo); color: ${colores.sobreTinta};
   font-family: ${fuentes.negrita}; font-size: 13px; line-height: 1;
 }
 

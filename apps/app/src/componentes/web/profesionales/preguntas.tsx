@@ -1,7 +1,7 @@
 import { MessageCircle, Sparkles } from 'lucide-react-native';
 import { type CSSProperties, useEffect, useId, useRef, useState } from 'react';
 import { abrirAsistente } from '@/componentes/web/asistente/asistente';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra, sombrasWeb } from '@/tema/tokens';
 import { colorDe, useAlEntrar } from './al-entrar';
 import type { Pregunta } from './contenido';
 
@@ -136,7 +136,7 @@ const CSS_PREGUNTAS = `
   display: inline-flex; align-items: center; max-width: 85%; padding: 11px 15px; border-radius: 18px;
   font-family: ${fuentes.media}; font-size: 15px; line-height: 21px;
 }
-.pf-usuario { align-self: flex-end; background: ${colores.tinta}; color: ${colores.sobreTinta}; border-bottom-right-radius: 6px; }
+.pf-usuario { align-self: flex-end; background: ${colores.relleno}; color: ${colores.sobreTinta}; border-bottom-right-radius: 6px; }
 .pf-respuesta { display: flex; align-items: flex-end; gap: 8px; }
 .pf-avatar {
   width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; background: ${colores.aguaSuave};
@@ -167,10 +167,11 @@ const CSS_PREGUNTAS = `
 .pf-boton {
   display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; min-height: 52px; padding: 0 24px; margin: 0;
   border-radius: 999px; border: 1px solid ${colores.tinta}; cursor: pointer;
-  background: ${colores.tinta}; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 16px;
+  background: ${colores.relleno}; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 16px;
+  box-shadow: ${sombrasWeb.brillo};
   transition: background-color 180ms ease, transform 180ms ${CURVA};
 }
-.pf-boton:hover { background: ${colores.tintaHover}; }
+.pf-boton:hover { background: ${colores.rellenoHover}; }
 .pf-boton:active { transform: scale(0.98); }
 
 /* Acordeón. */
@@ -184,7 +185,7 @@ const CSS_PREGUNTAS = `
 .pf-abierto {
   border-color: color-mix(in srgb, var(--pf-tono) 28%, ${colores.linea});
   background: color-mix(in srgb, var(--pf-fondo) 45%, ${colores.superficie});
-  box-shadow: 0 18px 40px -28px rgba(14,42,71,0.4);
+  box-shadow: 0 18px 40px -28px rgba(${tonoSombra},0.4);
 }
 .pf-pregunta {
   display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; margin: 0; padding: 12px 14px 12px 12px;

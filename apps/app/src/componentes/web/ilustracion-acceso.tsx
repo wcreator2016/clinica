@@ -79,7 +79,7 @@ export function IlustracionAcceso() {
         {PASOS.map(({ icono: Icono, texto, clase }, i) => (
           <div key={texto} className={`ia-paso ${clase}`}>
             <span className="ia-paso-icono">
-              <Icono size={15} color={colores.tinta} strokeWidth={2.2} />
+              <Icono size={15} color={colores.sobreAgua} strokeWidth={2.2} />
             </span>
             <span className="ia-paso-numero">{i + 1}</span>
             {texto}

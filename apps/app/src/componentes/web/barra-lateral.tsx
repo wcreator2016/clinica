@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { colores, fuentes, lavadoDe } from '@/tema/tokens';
+import { colores, fuentes, lavadoDe, tonoSombra } from '@/tema/tokens';
 import { iniciales } from '../directorio/portada';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 
@@ -311,7 +311,7 @@ export function BarraLateral({
         </nav>
         <span className="bl-bola" ref={bola} aria-hidden>
           <span ref={iconoBola} style={{ display: 'grid' }}>
-            {IconoBola ? <IconoBola size={23} color={colores.tinta} strokeWidth={1.9} /> : null}
+            {IconoBola ? <IconoBola size={23} color={colores.sobreAgua} strokeWidth={1.9} /> : null}
           </span>
         </span>
         <div className="bl-pie">
@@ -361,7 +361,7 @@ const CSS_BARRA = `
 .bl { position: relative; height: 100%; width: var(--bl-w); display: flex; flex-direction: column; gap: 14px; }
 .bl-logo {
   width: var(--bl-w); height: var(--bl-w); flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center;
-  background: ${colores.tinta}; box-shadow: 0 1px 2px rgba(29,34,50,0.05), 0 14px 30px -20px rgba(29,34,50,0.32);
+  background: ${colores.tinta}; box-shadow: 0 1px 2px rgba(${tonoSombra},0.05), 0 14px 30px -20px rgba(${tonoSombra},0.32);
   animation: bl-logo 700ms cubic-bezier(0.34, 2.2, 0.5, 1) both;
 }
 .bl-logo:focus-visible, .bl-item:focus-visible, .bl-yo:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
@@ -370,7 +370,7 @@ const CSS_BARRA = `
   animation: bl-cuerpo 750ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
 }
 .bl-silueta { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.bl-silueta path { fill: ${colores.tinta}; filter: drop-shadow(0 18px 24px rgba(29, 34, 50, 0.18)); }
+.bl-silueta path { fill: ${colores.tinta}; filter: drop-shadow(0 18px 24px rgba(${tonoSombra}, 0.18)); }
 .bl-nav { position: relative; z-index: 1; flex: 1 1 0%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 10px 0; }
 .bl-item {
   position: relative; z-index: 1; width: 52px; height: clamp(42px, 6.2vh, 60px); max-height: 56px; border-radius: 16px;
@@ -379,7 +379,7 @@ const CSS_BARRA = `
 }
 .bl-insignia {
   position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
-  border-radius: 999px; background: ${colores.agua}; color: ${colores.tinta}; border: 2px solid ${colores.tinta};
+  border-radius: 999px; background: ${colores.agua}; color: ${colores.sobreAgua}; border: 2px solid ${colores.tinta};
   font-family: ${fuentes.negrita}; font-size: 10px; line-height: 14px; text-align: center;
 }
 .bl-item:hover { color: #fff; background: rgba(255,255,255,0.07); }
@@ -401,7 +401,7 @@ const CSS_BARRA = `
 .bl-burbuja {
   position: fixed; z-index: 90; transform: translateY(-50%); pointer-events: none; white-space: pre;
   padding: 6px 10px; border-radius: 8px; background: ${colores.tinta}; color: #fff;
-  font-family: ${fuentes.semi}; font-size: 14px; box-shadow: 0 1px 2px rgba(29,34,50,0.05), 0 14px 30px -20px rgba(29,34,50,0.32);
+  font-family: ${fuentes.semi}; font-size: 14px; box-shadow: 0 1px 2px rgba(${tonoSombra},0.05), 0 14px 30px -20px rgba(${tonoSombra},0.32);
   animation: bl-burbuja 250ms cubic-bezier(0.215, 0.61, 0.355, 1) both;
 }
 @keyframes bl-logo { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }

@@ -26,13 +26,49 @@ export interface Paleta {
     aguaSuave: string;
     aguaBorde: string;
     aguaTexto: string;
+    /** Texto e iconos encima del acento. */
+    sobreAgua: string;
+    /** Relleno de los botones principales y de lo elegido (pestañas, chips, días). */
+    relleno: string;
+    rellenoHover: string;
     error: string;
   };
+  /** Tono de las sombras, en «r, g, b»: azulado en las paletas brillantes. */
+  sombra: string;
   /** Lavados pastel detrás de las iniciales de cada médico. */
   lavados: readonly [string, string, string, string, string];
 }
 
 export const paletas = {
+  indigo: {
+    nombre: 'Índigo (nueva)',
+    descripcion: 'Blanco luminoso, azul marino y azul intenso con texto blanco. Sombras azuladas.',
+    colores: {
+      fondo: '#F3F5FA',
+      superficie: '#FCFDFF',
+      superficie2: '#F3F5FD',
+      linea: '#E3E6EF',
+      lineaFuerte: '#C9CEDC',
+      tinta: '#1A1F36',
+      tintaHover: '#2A3150',
+      tinta2: '#3A4160',
+      tenue: '#5F6684',
+      sobreTinta: '#FFFFFF',
+      sobreTintaSuave: '#C9CEE0',
+      sobreTintaTenue: '#9AA1BD',
+      agua: '#4567F5',
+      aguaHover: '#3157F5',
+      aguaSuave: '#E6EBFE',
+      aguaBorde: '#B9C7FB',
+      aguaTexto: '#2E48C7',
+      sobreAgua: '#FFFFFF',
+      relleno: '#4567F5',
+      rellenoHover: '#3157F5',
+      error: '#C92F43',
+    },
+    sombra: '40, 56, 120',
+    lavados: ['#DDE5FD', '#D5EEF2', '#F6E7C9', '#D6F0E0', '#F8DDD3'],
+  },
   menta: {
     nombre: 'Menta (anterior)',
     descripcion: 'Crema, azul noche y verde menta.',
@@ -54,12 +90,16 @@ export const paletas = {
       aguaSuave: '#DAF1EC',
       aguaBorde: '#BFE5DD',
       aguaTexto: '#0A6557',
+      sobreAgua: '#1B2233',
+      relleno: '#1B2233',
+      rellenoHover: '#2E3650',
       error: '#B42318',
     },
+    sombra: '27, 34, 51',
     lavados: ['#FCDFCB', '#FBE6BF', '#D4EEDB', '#D7E4F8', '#CCEDEE'],
   },
   oceano: {
-    nombre: 'Océano (elegida)',
+    nombre: 'Océano (anterior)',
     descripcion: 'Blanco frío, azul marino y celeste. La más «clínica».',
     colores: {
       fondo: '#F3F6FA',
@@ -79,8 +119,12 @@ export const paletas = {
       aguaSuave: '#E1EFFF',
       aguaBorde: '#BCD9FB',
       aguaTexto: '#0B5394',
+      sobreAgua: '#0E2A47',
+      relleno: '#0E2A47',
+      rellenoHover: '#1C3D63',
       error: '#B42318',
     },
+    sombra: '14, 42, 71',
     lavados: ['#DCEBFF', '#E3F4EC', '#FFF1D6', '#EDE7FB', '#FDE4E1'],
   },
   coral: {
@@ -104,8 +148,12 @@ export const paletas = {
       aguaSuave: '#FDE5DB',
       aguaBorde: '#F7C9B6',
       aguaTexto: '#9A3A1A',
+      sobreAgua: '#2A2522',
+      relleno: '#2A2522',
+      rellenoHover: '#433A35',
       error: '#B42318',
     },
+    sombra: '42, 37, 34',
     lavados: ['#FDE1D3', '#FBEBC4', '#DCEFDF', '#E2E6F7', '#F6DDE8'],
   },
   salvia: {
@@ -129,8 +177,12 @@ export const paletas = {
       aguaSuave: '#E6F2DC',
       aguaBorde: '#CCE5B9',
       aguaTexto: '#3A661D',
+      sobreAgua: '#1E2B22',
+      relleno: '#1E2B22',
+      rellenoHover: '#2F4134',
       error: '#B42318',
     },
+    sombra: '30, 43, 34',
     lavados: ['#E3F0D5', '#F7E8C8', '#DDEBF2', '#F2DFD6', '#E9E2F2'],
   },
   ciruela: {
@@ -154,15 +206,19 @@ export const paletas = {
       aguaSuave: '#F8ECD5',
       aguaBorde: '#EFD7AC',
       aguaTexto: '#7F520A',
+      sobreAgua: '#2D1B33',
+      relleno: '#2D1B33',
+      rellenoHover: '#45304D',
       error: '#B42318',
     },
+    sombra: '45, 27, 51',
     lavados: ['#F6E3C3', '#EBDDF0', '#DDEBE2', '#F7DCD6', '#DCE5F4'],
   },
 } satisfies Record<string, Paleta>;
 
 export type IdPaleta = keyof typeof paletas;
 
-export const PALETA_POR_DEFECTO: IdPaleta = 'oceano';
+export const PALETA_POR_DEFECTO: IdPaleta = 'indigo';
 const CLAVE = 'clinic.paleta';
 
 const esIdPaleta = (v: unknown): v is IdPaleta => typeof v === 'string' && v in paletas;

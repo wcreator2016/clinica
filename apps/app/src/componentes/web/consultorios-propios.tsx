@@ -2,7 +2,7 @@ import { Hospital, MapPin, Plus } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { type ConsultorioPropio, ErrorApi, pedir } from '@/api/cliente';
 import { type Punto, SelectorUbicacion } from '@/componentes/web/selector-ubicacion';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, sombrasWeb } from '@/tema/tokens';
 
 /**
  * «Mis consultorios» en Horarios (solo web): el profesional añade los lugares donde atiende, con la
@@ -232,7 +232,8 @@ const CSS = `
 .cp-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
 .cp-guardar {
   min-height: 44px; padding: 0 22px; border-radius: 999px; border: none; cursor: pointer;
-  background: ${colores.tinta}; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 15px;
+  background: ${colores.relleno}; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 15px;
+  box-shadow: ${sombrasWeb.brillo};
 }
 .cp-guardar:disabled { opacity: 0.6; cursor: default; }
 .cp-boton:focus-visible, .cp-guardar:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }

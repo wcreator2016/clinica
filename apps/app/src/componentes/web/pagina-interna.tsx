@@ -1,5 +1,5 @@
 import { MarcaSanu } from '@/componentes/marca-sanu';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra, sombrasWeb } from '@/tema/tokens';
 
 /**
  * Piezas comunes de las páginas internas de la web (áreas profesionales y planes): estilos base
@@ -44,7 +44,7 @@ export const CSS_PAGINA = `
 .ap-ruta {
   list-style: none; margin: 0; padding: 5px 16px 5px 5px; display: inline-flex; align-items: center; gap: 6px;
   background: ${colores.superficie}; border: 1px solid ${colores.linea}; border-radius: 999px;
-  box-shadow: 0 10px 24px -18px rgba(14,42,71,0.45); font-size: 14px;
+  box-shadow: 0 10px 24px -18px rgba(${tonoSombra},0.45); font-size: 14px;
   animation: ap-ruta-entra 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes ap-ruta-entra { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
@@ -81,8 +81,8 @@ export const CSS_PAGINA = `
   transition: background-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ap-boton:active { transform: scale(0.98); }
-.ap-primario { background: ${colores.tinta}; color: ${colores.sobreTinta}; border: 1px solid ${colores.tinta}; }
-.ap-primario:hover { background: ${colores.tintaHover}; }
+.ap-primario { background: ${colores.relleno}; color: ${colores.sobreTinta}; border: 1px solid ${colores.relleno}; box-shadow: ${sombrasWeb.brillo}; }
+.ap-primario:hover { background: ${colores.rellenoHover}; }
 .ap-secundario { background: ${colores.superficie}; color: ${colores.tinta}; border: 1px solid ${colores.lineaFuerte}; }
 .ap-secundario:hover { background: ${colores.superficie2}; }
 .ap-h2 { margin: 0; font-family: ${fuentes.semi}; font-weight: 600; font-size: 34px; line-height: 40px; letter-spacing: -0.4px; }
@@ -103,7 +103,7 @@ export const CSS_PAGINA = `
   margin-top: 96px; padding: 24px 0 48px; border-top: 1px solid ${colores.linea};
 }
 .ap-logo {
-  width: 32px; height: 32px; border-radius: 50%; background: ${colores.tinta}; display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 50%; background: ${colores.relleno}; display: inline-flex; align-items: center; justify-content: center;
 }
 @media (max-width: 767px) {
   .ap-seccion { margin-top: 64px; }

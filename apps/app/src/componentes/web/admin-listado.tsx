@@ -3,7 +3,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { type EstadoProfesional, ErrorApi, pedir } from '@/api/cliente';
 import { Aviso, Boton } from '@/componentes/base';
 import { fechaCorta } from '@/datos/registro-profesional';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, lavadoDe, tonoSombra } from '@/tema/tokens';
 
 /**
  * Lista del panel del equipo (profesionales o negocios): pestañas por estado, buscador, filtros,
@@ -73,12 +73,48 @@ const PESTANAS: { estado: EstadoProfesional; texto: string }[] = [
   { estado: 'suspendido', texto: 'Suspendidos' },
 ];
 
-export const SITUACION: Record<Situacion, { texto: string; clase: string }> = {
-  vencida: { texto: 'Vencida', clase: 'ad-estado-mal' },
-  vence_pronto: { texto: 'Vence pronto', clase: 'ad-estado-ojo' },
-  prueba: { texto: 'En prueba', clase: 'ad-estado-info' },
-  pagada: { texto: 'Pagada', clase: 'ad-estado-bien' },
+/** `tono` es el color del punto (y de la fecha, si llama la atención). */
+export const SITUACION: Record<Situacion, { texto: string; tono: Tono }> = {
+  vencida: { texto: 'Vencida', tono: 'mal' },
+  vence_pronto: { texto: 'Vence pronto', tono: 'ojo' },
+  prueba: { texto: 'En prueba', tono: 'info' },
+  pagada: { texto: 'Pagada', tono: 'bien' },
 };
+
+type Tono = 'bien' | 'ojo' | 'mal' | 'info';
+
+/** Estado en una píldora gris con un punto de color. */
+export function Pildora({ tono, children }: { tono: Tono; children: ReactNode }) {
+  return (
+    <span className="ad-pildora">
+      <span className={`ad-punto ad-punto-${tono}`} aria-hidden />
+      {children}
+    </span>
+  );
+}
+
+const iniciales = (nombre: string) =>
+  nombre
+    .split(/\s+/)
+    .filter((p) => /^\p{L}/u.test(p))
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('');
+
+/** Primera columna: iniciales en un cuadrado pastel, el nombre y un dato debajo. */
+export function CeldaNombre({ id, nombre, debajo }: { id: string; nombre: string; debajo: string }) {
+  return (
+    <span className="ad-quien">
+      <span className="ad-iniciales" style={{ background: lavadoDe(id) }} aria-hidden>
+        {iniciales(nombre)}
+      </span>
+      <span className="ad-quien-texto">
+        <span className="ad-nombre">{nombre}</span>
+        <span className="ad-tenue">{debajo}</span>
+      </span>
+    </span>
+  );
+}
 
 const POR_PAGINA = 25;
 
@@ -87,15 +123,17 @@ export const fechaRegistro = (iso: string) => fecha.format(new Date(iso));
 
 /** Celdas que comparten las dos listas. */
 export function CeldaDocumento({ si }: { si: boolean }) {
-  return <span className={si ? 'ad-estado ad-estado-bien' : 'ad-estado ad-estado-ojo'}>{si ? 'Subido' : 'Falta'}</span>;
+  return <Pildora tono={si ? 'bien' : 'ojo'}>{si ? 'Subido' : 'Falta'}</Pildora>;
 }
 
 export function CeldaSuscripcion({ f }: { f: FilaBase }) {
   const s = SITUACION[f.situacion];
   return (
     <span className="ad-celda-doble">
-      <span className={`ad-estado ${s.clase}`}>{s.texto}</span>
-      <span className="ad-tenue">{f.cubiertoHasta ? `hasta el ${fechaCorta(f.cubiertoHasta)}` : 'sin suscripción'}</span>
+      <Pildora tono={s.tono}>{s.texto}</Pildora>
+      <span className={f.situacion === 'vencida' ? 'ad-fecha-mal' : f.situacion === 'vence_pronto' ? 'ad-fecha-ojo' : 'ad-tenue'}>
+        {f.cubiertoHasta ? `hasta el ${fechaCorta(f.cubiertoHasta)}` : 'sin suscripción'}
+      </span>
     </span>
   );
 }
@@ -256,21 +294,8 @@ export function Listado<F extends FilaBase>({
         { valor: 'no', texto: 'Falta el documento', n: -1 },
       ],
     },
-    ...(conSuscripcion
-      ? [
-          {
-            clave: 'suscripcion',
-            etiqueta: 'Suscripción',
-            todas: 'Todas las suscripciones',
-            opciones: (Object.keys(SITUACION) as Situacion[]).map((s) => ({
-              valor: s,
-              texto: SITUACION[s].texto,
-              n: opciones?.situaciones[s] ?? 0,
-            })),
-          },
-        ]
-      : []),
   ];
+  const elegirSituacion = (v: string) => filtrar(() => setValores((anteriores) => ({ ...anteriores, suscripcion: v })));
 
   const ordenar = (c: Columna<F>) => {
     if (!c.orden) return;
@@ -293,15 +318,16 @@ export function Listado<F extends FilaBase>({
   return (
     <>
       <style>{CSS_LISTADO}</style>
-      <div className="ad-pestanas" role="tablist" aria-label="Estado">
+      <div className="ad-segmentos" role="tablist" aria-label="Estado">
         {PESTANAS.map((p) => (
-          <button key={p.estado} type="button" role="tab" aria-selected={estado === p.estado} className="ad-pestana" onClick={() => cambiarEstado(p.estado)}>
+          <button key={p.estado} type="button" role="tab" aria-selected={estado === p.estado} className="ad-segmento" onClick={() => cambiarEstado(p.estado)}>
             {p.texto}
             {datos ? <span className="ad-cuenta">{datos.totales[p.estado]}</span> : null}
           </button>
         ))}
       </div>
 
+      <section className="ad-tarjeta" aria-busy={cargando}>
       <div className="ad-herramientas">
         <label className="ad-buscador">
           <Search size={18} color={colores.tenue} strokeWidth={2.2} />
@@ -354,12 +380,28 @@ export function Listado<F extends FilaBase>({
             </button>
           ) : null}
         </div>
+        {conSuscripcion ? (
+          <div className="ad-chips" role="group" aria-label="Suscripción">
+            {(['', ...Object.keys(SITUACION)] as ('' | Situacion)[]).map((sit) => (
+              <button
+                key={sit || 'todas'}
+                type="button"
+                className="ad-chip"
+                aria-pressed={(valores.suscripcion ?? '') === sit}
+                onClick={() => elegirSituacion(sit)}>
+                {sit ? <span className={`ad-punto ad-punto-${SITUACION[sit].tono}`} aria-hidden /> : null}
+                {sit ? SITUACION[sit].texto : 'Todas'}
+                {sit && opciones ? <span className="ad-chip-n">{opciones.situaciones[sit] ?? 0}</span> : null}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {error && !datos ? (
         <Aviso icono={WifiOff} titulo="No pudimos cargar los registros" texto={error} accion={<Boton titulo="Reintentar" variante="secundario" onPress={recargar} />} />
       ) : (
-        <div className="ad-tabla-marco" aria-busy={cargando}>
+        <div className="ad-tabla-marco">
           <table className="ad-tabla" aria-label={etiqueta}>
             <thead>
               <tr>
@@ -465,6 +507,7 @@ export function Listado<F extends FilaBase>({
           ) : null}
         </div>
       )}
+      </section>
 
       {elegido && indice >= 0 ? (
         <Cajon
@@ -562,83 +605,108 @@ function Cajon({
   );
 }
 
-const CSS_LISTADO = `
-.ad-pestanas { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid ${colores.linea}; }
-.ad-pestana { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; margin-bottom: -1px;
-  border: none; border-bottom: 2.5px solid transparent; background: none; font-family: ${fuentes.semi}; font-size: 15px;
-  color: ${colores.tenue}; cursor: pointer; }
-.ad-pestana:hover { color: ${colores.tinta}; }
-.ad-pestana[aria-selected="true"] { color: ${colores.tinta}; border-bottom-color: ${colores.tinta}; }
-.ad-cuenta { min-width: 24px; padding: 0 7px; border-radius: 999px; background: ${colores.superficie2}; color: ${colores.tinta2};
-  font-size: 12px; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
-.ad-pestana[aria-selected="true"] .ad-cuenta { background: ${colores.tinta}; color: ${colores.sobreTinta}; }
+/** Líneas con negro transparente: se ven igual sobre cualquier paleta. */
+const LINEA = `rgba(${tonoSombra}, 0.1)`;
+const LINEA_FUERTE = `rgba(${tonoSombra}, 0.2)`;
+const SOMBRA = `0 1px 2px rgba(${tonoSombra}, 0.05), 0 14px 30px -22px rgba(${tonoSombra}, 0.32)`;
 
-.ad-herramientas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
-.ad-buscador { flex: 1 1 280px; max-width: 420px; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px;
-  border-radius: 12px; border: 1px solid ${colores.lineaFuerte}; background: ${colores.superficie}; }
-.ad-buscador:focus-within { border-color: ${colores.tinta}; box-shadow: 0 0 0 3px ${colores.aguaSuave}; }
+const CSS_LISTADO = `
+.ad-segmentos { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; margin-bottom: 14px; border-radius: 999px;
+  background: ${colores.superficie}; box-shadow: ${SOMBRA}; }
+.ad-segmento { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: none; border-radius: 999px;
+  background: none; font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta2}; cursor: pointer; }
+.ad-segmento:hover { background: ${colores.superficie2}; }
+.ad-segmento[aria-selected="true"] { background: ${colores.relleno}; color: ${colores.sobreTinta}; }
+.ad-cuenta { min-width: 22px; padding: 0 7px; border-radius: 999px; background: ${colores.superficie2}; color: ${colores.tinta2};
+  font-size: 12px; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
+.ad-segmento[aria-selected="true"] .ad-cuenta { background: rgba(255, 255, 255, 0.16); color: ${colores.sobreTinta}; }
+
+.ad-tarjeta { border-radius: 24px; background: ${colores.superficie}; box-shadow: ${SOMBRA}; padding: 18px 20px 8px;
+  transition: opacity 120ms ease-out; }
+.ad-tarjeta[aria-busy="true"] .ad-tabla-marco { opacity: 0.6; }
+.ad-herramientas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+.ad-buscador { flex: 1 1 280px; max-width: 420px; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px;
+  border-radius: 14px; background: ${colores.superficie2}; box-shadow: inset 0 0 0 1px ${LINEA}; }
+.ad-buscador:focus-within { background: ${colores.superficie}; box-shadow: inset 0 0 0 1.5px ${colores.tinta}, 0 0 0 4px ${colores.aguaSuave}; }
 .ad-buscador input { flex: 1; min-width: 0; border: none; outline: none; background: none; font-family: ${fuentes.media};
-  font-size: 15px; color: ${colores.tinta}; }
+  font-size: 14px; color: ${colores.tinta}; }
+.ad-buscador input::placeholder { color: ${colores.tenue}; }
 .ad-buscador input::-webkit-search-cancel-button { display: none; }
 .ad-limpiar-busqueda { display: grid; place-items: center; width: 26px; height: 26px; border: none; border-radius: 999px;
-  background: ${colores.superficie2}; cursor: pointer; }
+  background: ${colores.superficie}; cursor: pointer; }
 .ad-filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.ad-filtro { height: 42px; max-width: 220px; padding: 0 12px; border-radius: 12px; border: 1px solid ${colores.linea};
+.ad-filtro { height: 42px; max-width: 220px; padding: 0 12px; border-radius: 14px; border: none; box-shadow: inset 0 0 0 1px ${LINEA_FUERTE};
   background: ${colores.superficie}; font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta2}; cursor: pointer; }
-.ad-filtro[data-activo="si"] { border-color: ${colores.tinta}; color: ${colores.tinta}; background: ${colores.aguaSuave}; }
-.ad-quitar-filtros { height: 42px; padding: 0 12px; border: none; background: none; font-family: ${fuentes.semi}; font-size: 14px;
+.ad-filtro[data-activo="si"] { box-shadow: inset 0 0 0 1.5px ${colores.tinta}; color: ${colores.tinta}; }
+.ad-quitar-filtros { height: 42px; padding: 0 8px; border: none; background: none; font-family: ${fuentes.semi}; font-size: 14px;
   color: ${colores.tinta}; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ad-chips { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.ad-chip { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: none; border-radius: 999px;
+  background: none; box-shadow: inset 0 0 0 1px ${LINEA_FUERTE}; font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.tinta2};
+  cursor: pointer; }
+.ad-chip:hover { background: ${colores.superficie2}; }
+.ad-chip[aria-pressed="true"] { background: ${colores.relleno}; color: ${colores.sobreTinta}; box-shadow: none; }
+.ad-chip-n { font-variant-numeric: tabular-nums; opacity: 0.7; }
 
-.ad-tabla-marco { border-radius: 16px; border: 1px solid ${colores.linea}; background: ${colores.superficie}; overflow: hidden;
-  transition: opacity 120ms ease-out; }
-.ad-tabla-marco[aria-busy="true"] { opacity: 0.6; }
+.ad-tabla-marco { margin: 0 -20px; transition: opacity 120ms ease-out; }
 .ad-tabla { width: 100%; border-collapse: collapse; font-family: ${fuentes.media}; font-size: 14px; color: ${colores.tinta2}; }
-.ad-tabla th { position: sticky; top: 0; padding: 0 14px; height: 42px; text-align: left; background: ${colores.superficie2};
-  border-bottom: 1px solid ${colores.linea}; font-family: ${fuentes.semi}; font-weight: normal; font-size: 12px;
-  letter-spacing: 0.3px; text-transform: uppercase; color: ${colores.tenue}; white-space: nowrap; }
+.ad-tabla th { padding: 0 12px; height: 40px; text-align: left; border-bottom: 1px solid ${LINEA}; font-family: ${fuentes.media};
+  font-weight: normal; font-size: 13px; color: ${colores.tenue}; white-space: nowrap; }
+.ad-tabla th:first-child, .ad-tabla td:first-child { padding-left: 20px; }
+.ad-tabla th:last-child, .ad-tabla td:last-child { padding-right: 20px; }
 .ad-orden { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: none; background: none; cursor: pointer;
-  font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+  font: inherit; color: inherit; }
 .ad-orden:hover, .ad-orden[data-activa="si"] { color: ${colores.tinta}; }
-.ad-tabla td { padding: 10px 14px; border-bottom: 1px solid ${colores.linea}; vertical-align: middle; }
-.ad-tabla tbody tr { cursor: pointer; }
+.ad-tabla td { padding: 10px 12px; border-bottom: 1px solid ${LINEA}; vertical-align: middle; }
+.ad-tabla tbody tr { cursor: pointer; transition: background-color 120ms ease-out; }
 .ad-tabla tbody tr:last-child td { border-bottom: none; }
 .ad-tabla tbody tr:hover { background: ${colores.superficie2}; }
 .ad-tabla tbody tr[aria-selected="true"] { background: ${colores.aguaSuave}; }
-.ad-abrir { display: grid; gap: 1px; padding: 0; border: none; background: none; text-align: left; cursor: pointer; font: inherit; color: inherit; }
-.ad-abrir:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 4px; border-radius: 6px; }
-.ad-nombre { font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.tinta}; }
-.ad-tenue { color: ${colores.tenue}; font-size: 13px; }
-.ad-celda-doble { display: grid; gap: 3px; justify-items: start; }
-.ad-celda-doble .ad-tenue { white-space: nowrap; }
-.ad-estado { display: inline-block; padding: 2px 9px; border-radius: 999px; font-family: ${fuentes.semi}; font-size: 12px; white-space: nowrap; }
-.ad-estado-bien { background: #D4EEDB; color: #1D6B3A; }
-.ad-estado-ojo { background: #FBE6BF; color: #7A4F00; }
-.ad-estado-mal { background: #F6DAD5; color: #9B2C1F; }
-.ad-estado-info { background: ${colores.aguaSuave}; color: ${colores.tinta}; }
+.ad-abrir { display: block; padding: 0; border: none; background: none; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.ad-abrir:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 4px; border-radius: 10px; }
+.ad-quien { display: flex; align-items: center; gap: 12px; }
+.ad-iniciales { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px;
+  font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta}; }
+.ad-quien-texto { display: grid; gap: 1px; min-width: 0; }
+.ad-nombre { font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta}; }
+.ad-tenue { color: ${colores.tenue}; font-size: 12.5px; }
+.ad-celda-doble { display: grid; gap: 4px; justify-items: start; }
+.ad-celda-doble > span:last-child { white-space: nowrap; font-size: 12.5px; }
+.ad-fecha-ojo { color: #8A5A00; font-family: ${fuentes.semi}; }
+.ad-fecha-mal { color: #B3261E; font-family: ${fuentes.semi}; }
+.ad-pildora { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: ${colores.superficie2};
+  box-shadow: inset 0 0 0 1px ${LINEA}; font-family: ${fuentes.semi}; font-size: 12px; color: ${colores.tinta2}; white-space: nowrap; }
+.ad-punto { width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0; }
+.ad-punto-bien { background: #1FA05A; }
+.ad-punto-ojo { background: #F2B417; }
+.ad-punto-mal { background: #E5484D; }
+.ad-punto-info { background: ${colores.agua}; }
+.ad-chip[aria-pressed="true"] .ad-punto { box-shadow: 0 0 0 2px ${colores.tinta}; }
 .ad-sin-filas { display: grid; justify-items: center; gap: 8px; padding: 40px 20px; text-align: center; }
 .ad-sin-filas p { margin: 0; font-family: ${fuentes.media}; font-size: 15px; color: ${colores.tenue}; }
-.ad-paginas { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px;
-  border-top: 1px solid ${colores.linea}; background: ${colores.superficie2}; font-family: ${fuentes.media}; font-size: 14px;
-  color: ${colores.tinta2}; font-variant-numeric: tabular-nums; }
+.ad-paginas { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0 10px;
+  border-top: 1px solid ${LINEA}; margin: 0 20px; font-family: ${fuentes.media}; font-size: 13px; color: ${colores.tenue};
+  font-variant-numeric: tabular-nums; }
 .ad-paginas > div { display: flex; align-items: center; gap: 10px; }
-.ad-pagina { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid ${colores.linea};
-  background: ${colores.superficie}; cursor: pointer; }
+.ad-pagina { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; border: none;
+  box-shadow: inset 0 0 0 1px ${LINEA_FUERTE}; background: ${colores.superficie}; cursor: pointer; }
+.ad-pagina:hover:not(:disabled) { background: ${colores.superficie2}; }
 .ad-pagina:disabled { opacity: 0.4; cursor: default; }
-.ad-pestana:focus-visible, .ad-pagina:focus-visible, .ad-filtro:focus-visible, .ad-orden:focus-visible, .ad-quitar-filtros:focus-visible {
-  outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
+.ad-segmento:focus-visible, .ad-chip:focus-visible, .ad-pagina:focus-visible, .ad-filtro:focus-visible, .ad-orden:focus-visible,
+.ad-quitar-filtros:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
 
-.ad-velo { position: fixed; inset: 0; z-index: 40; background: rgba(15, 23, 42, 0.28); animation: ad-aparece 160ms ease-out; }
-.ad-cajon { position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; width: min(640px, 100vw); overflow-y: auto;
-  background: ${colores.superficie}; box-shadow: -24px 0 48px -24px rgba(15, 23, 42, 0.35); outline: none;
-  animation: ad-entra 220ms cubic-bezier(0.32, 0.72, 0, 1); }
+.ad-velo { position: fixed; inset: 0; z-index: 40; background: rgba(${tonoSombra}, 0.28); animation: ad-aparece 160ms ease-out; }
+.ad-cajon { position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 41; width: min(640px, calc(100vw - 24px)); overflow-y: auto;
+  border-radius: 24px; background: ${colores.superficie}; box-shadow: 0 2px 6px rgba(${tonoSombra}, 0.08), 0 34px 64px -26px rgba(${tonoSombra}, 0.42);
+  outline: none; animation: ad-entra 220ms cubic-bezier(0.32, 0.72, 0, 1); }
 .ad-cajon-barra { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  padding: 12px 20px; background: ${colores.superficie}; border-bottom: 1px solid ${colores.linea}; }
+  padding: 12px 20px; background: ${colores.superficie}; border-bottom: 1px solid ${LINEA}; }
 .ad-cajon-navegar { display: flex; align-items: center; gap: 8px; font-family: ${fuentes.media}; font-size: 14px; color: ${colores.tenue};
   font-variant-numeric: tabular-nums; }
 .ad-cajon .ad-ficha { margin: 0; border: none; border-radius: 0; background: none; }
 @keyframes ad-entra { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes ad-aparece { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .ad-velo, .ad-cajon { animation: none; } .ad-tabla-marco { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ad-velo, .ad-cajon { animation: none; } .ad-tabla-marco, .ad-tabla tbody tr { transition: none; } }
 
 @media (max-width: 1100px) { .ad-tabla .ad-secundaria { display: none; } }
 @media (max-width: 760px) {
@@ -647,7 +715,9 @@ const CSS_LISTADO = `
   .ad-filtro { flex: 1 1 calc(50% - 8px); min-width: 0; max-width: none; height: 40px; font-size: 13px; }
   .ad-tabla thead { display: none; }
   .ad-tabla, .ad-tabla tbody, .ad-tabla tr, .ad-tabla td { display: block; }
-  .ad-tabla tr { padding: 12px 14px; border-bottom: 1px solid ${colores.linea}; }
+  .ad-tabla-marco { margin: 0 -20px; }
+  .ad-tabla tr { padding: 12px 20px; border-bottom: 1px solid ${LINEA}; }
+  .ad-tabla td:first-child, .ad-tabla td:last-child { padding-left: 0; padding-right: 0; }
   .ad-tabla td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border: none; }
   .ad-tabla td::before { content: attr(data-columna); font-family: ${fuentes.semi}; font-size: 12px; color: ${colores.tenue}; }
   .ad-tabla td:first-child { padding-bottom: 6px; }

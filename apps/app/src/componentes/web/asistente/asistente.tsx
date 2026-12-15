@@ -5,7 +5,7 @@ import { useWindowDimensions } from 'react-native';
 import { ErrorApi, type Especialidad, pedir } from '@/api/cliente';
 import { esRutaSinMarco } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra, sombrasWeb } from '@/tema/tokens';
 import { type IdPaso, interpretar, type MotivoContacto, type Opcion, pasos, type Respuesta } from './guion';
 
 type Mensaje =
@@ -187,7 +187,7 @@ export function Asistente() {
           aria-haspopup="dialog"
           onClick={() => abrir()}>
           <span className="as-burbuja-icono">
-            <MessageCircle size={22} color={colores.tinta} strokeWidth={2.2} />
+            <MessageCircle size={22} color={colores.sobreAgua} strokeWidth={2.2} />
           </span>
           {!estrecho ? <span>¿Te ayudo?</span> : null}
         </button>
@@ -199,7 +199,7 @@ export function Asistente() {
           style={estrecho ? undefined : { bottom: abajo }}>
           <header className="as-cabecera">
             <span className="as-avatar">
-              <Sparkles size={18} color={colores.tinta} strokeWidth={2.2} />
+              <Sparkles size={18} color={colores.sobreAgua} strokeWidth={2.2} />
             </span>
             <span style={{ display: 'flex', flexDirection: 'column', gap: 1, flex: 1, minWidth: 0 }}>
               <span id="as-titulo" style={{ fontFamily: fuentes.negrita, fontSize: 16, color: colores.sobreTinta }}>
@@ -352,13 +352,13 @@ const CSS_ASISTENTE = `
 .as-burbuja {
   position: fixed; right: 20px; z-index: 1100; display: inline-flex; align-items: center; gap: 10px;
   padding: 7px 18px 7px 7px; border: 0; border-radius: 999px; cursor: pointer;
-  background: ${colores.tinta}; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 15px;
-  box-shadow: 0 18px 36px -14px rgba(14,42,71,0.75);
+  background: ${colores.relleno}; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 15px;
+  box-shadow: 0 18px 36px -14px rgba(${tonoSombra},0.75);
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
   animation: as-aparecer 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 .as-burbuja-redonda { padding: 7px; }
-.as-burbuja:hover { transform: translateY(-2px); box-shadow: 0 24px 40px -16px rgba(14,42,71,0.85); }
+.as-burbuja:hover { transform: translateY(-2px); box-shadow: 0 24px 40px -16px rgba(${tonoSombra},0.85); }
 .as-burbuja-icono { width: 42px; height: 42px; border-radius: 50%; background: ${colores.agua}; display: inline-flex; align-items: center; justify-content: center; }
 @keyframes as-aparecer { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
 
@@ -366,7 +366,7 @@ const CSS_ASISTENTE = `
   position: fixed; right: 20px; z-index: 1100; width: 380px; height: min(600px, calc(100vh - 40px));
   display: flex; flex-direction: column; overflow: hidden; border-radius: 26px;
   background: ${colores.fondo}; border: 1px solid ${colores.linea};
-  box-shadow: 0 40px 80px -30px rgba(14,42,71,0.6);
+  box-shadow: 0 40px 80px -30px rgba(${tonoSombra},0.6);
   transform-origin: bottom right; animation: as-abrir 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .as-panel-movil { left: 8px; right: 8px; bottom: 8px; top: 8px; width: auto; height: auto; border-radius: 22px; transform-origin: bottom center; }
@@ -383,7 +383,7 @@ const CSS_ASISTENTE = `
 }
 @keyframes as-mensaje { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .as-bot { align-self: flex-start; background: ${colores.superficie}; color: ${colores.tinta}; border: 1px solid ${colores.linea}; border-bottom-left-radius: 6px; }
-.as-usuario { align-self: flex-end; background: ${colores.tinta}; color: ${colores.sobreTinta}; border-bottom-right-radius: 6px; }
+.as-usuario { align-self: flex-end; background: ${colores.relleno}; color: ${colores.sobreTinta}; border-bottom-right-radius: 6px; }
 .as-listo { display: flex; gap: 8px; align-items: flex-start; background: #E7F5EB; border-color: #CBE8D3; color: #1D4D2E; }
 .as-escribiendo { display: inline-flex; gap: 4px; padding: 14px 16px; }
 .as-escribiendo span { width: 7px; height: 7px; border-radius: 50%; background: ${colores.tenue}; animation: as-punto 1s ease-in-out infinite; }
@@ -408,7 +408,7 @@ const CSS_ASISTENTE = `
   font-family: ${fuentes.media}; font-size: 16px; resize: vertical;
 }
 .as-campo:focus { outline: 2px solid ${colores.aguaTexto}; outline-offset: 1px; border-color: transparent; }
-.as-enviar { width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 14px; background: ${colores.tinta}; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.as-enviar { width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 14px; background: ${colores.relleno}; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .as-enviar:disabled { opacity: 0.35; cursor: default; }
 
 .as-formulario {
@@ -421,7 +421,8 @@ const CSS_ASISTENTE = `
 .as-error { font-family: ${fuentes.media}; font-size: 14px; color: #A3271B; }
 .as-mandar {
   margin-top: 8px; min-height: 44px; border: 0; border-radius: 14px; cursor: pointer;
-  background: ${colores.tinta}; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 15px;
+  background: ${colores.relleno}; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 15px;
+  box-shadow: ${sombrasWeb.brillo};
 }
 .as-mandar:disabled { opacity: 0.6; cursor: default; }
 .as-burbuja:focus-visible, .as-cerrar:focus-visible, .as-opcion:focus-visible, .as-enviar:focus-visible, .as-mandar:focus-visible {

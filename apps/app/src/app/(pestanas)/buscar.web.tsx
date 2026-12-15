@@ -208,7 +208,7 @@ const CSS_CASA = `
   font-family: ${fuentes.semi}; font-size: 14px; transition: background-color 150ms ease, border-color 150ms ease;
 }
 .bw-casa:hover { border-color: ${colores.lineaFuerte}; }
-.bw-casa[aria-pressed="true"] { background: ${colores.tinta}; border-color: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.bw-casa[aria-pressed="true"] { background: ${colores.relleno}; border-color: ${colores.relleno}; color: ${colores.sobreTinta}; }
 .bw-casa:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .bw-casa { transition: none; } }
 `;

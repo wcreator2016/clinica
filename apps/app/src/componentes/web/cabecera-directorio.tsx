@@ -1,7 +1,7 @@
 import { FlaskConical, Hospital, type LucideIcon, MapPin, Pill, Stethoscope } from 'lucide-react-native';
 import { type KeyboardEvent, useRef } from 'react';
 import type { Vista } from '@/datos/directorio';
-import { colores, fuentes, lavados } from '@/tema/tokens';
+import { colores, fuentes, lavados, tonoSombra } from '@/tema/tokens';
 
 const opciones: {
   id: Vista;
@@ -203,7 +203,7 @@ const CSS_CABECERA = `
   background:
     radial-gradient(70% 120% at 100% 0%, color-mix(in srgb, ${colores.agua} 35%, transparent) 0%, transparent 60%),
     linear-gradient(135deg, ${colores.tinta} 0%, ${colores.tintaHover} 100%);
-  box-shadow: 0 30px 60px -36px rgba(14, 42, 71, 0.7);
+  box-shadow: 0 30px 60px -36px rgba(${tonoSombra}, 0.7);
 }
 .cd-mapa { position: absolute; z-index: -1; top: 0; right: 0; height: 100%; width: min(55%, 520px); opacity: 0.9;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%); mask-image: linear-gradient(90deg, transparent, #000 40%); }
@@ -241,7 +241,7 @@ const CSS_CABECERA = `
 }
 .cd-icono { width: 48px; height: 48px; flex-shrink: 0; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center;
   background: linear-gradient(145deg, #FFFFFF, var(--brillo));
-  box-shadow: 0 12px 26px -10px var(--brillo), inset 0 -3px 0 rgba(14, 42, 71, 0.12);
+  box-shadow: 0 12px 26px -10px var(--brillo), inset 0 -3px 0 rgba(${tonoSombra}, 0.12);
   transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 .cd-opcion:hover .cd-icono { transform: rotate(-6deg) scale(1.06); }
 .cd-nombre { font-family: ${fuentes.negrita}; color: ${colores.sobreTinta}; }

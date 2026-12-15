@@ -1,6 +1,6 @@
 import { Bell, CircleCheck, type LucideIcon, MapPin, Navigation, Search, Smartphone, Stethoscope, UserRound } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { colores, fuentes, lavados } from '@/tema/tokens';
+import { colores, fuentes, lavados, tonoSombra } from '@/tema/tokens';
 
 /** Logo de Android (la cabeza del robot), dibujado a mano. */
 function LogoAndroid() {
@@ -85,7 +85,7 @@ export function DescargaApp({ estrecho, dosColumnas }: { estrecho: boolean; dosC
         background: `radial-gradient(120% 90% at 100% 0%, ${colores.agua} 0%, transparent 55%),
           radial-gradient(90% 80% at 0% 100%, ${lavados[1]} 0%, transparent 60%),
           linear-gradient(160deg, ${colores.aguaSuave} 0%, ${colores.superficie} 100%)`,
-        boxShadow: '0 40px 80px -50px rgba(14, 42, 71, 0.55)',
+        boxShadow: `0 40px 80px -50px rgba(${tonoSombra}, 0.55)`,
       }}>
       <style>{CSS_APP}</style>
       {/* Anillos decorativos detrás del teléfono */}
@@ -263,7 +263,7 @@ function PantallaMapa() {
           <span className="da-linea" style={{ width: '70%' }} />
         </span>
         <span className="da-mini-boton">
-          <Navigation size={13} color={colores.tinta} strokeWidth={2.4} />
+          <Navigation size={13} color={colores.sobreAgua} strokeWidth={2.4} />
         </span>
       </div>
     </div>
@@ -315,7 +315,7 @@ function PantallaConfirmada() {
       <span className="da-linea" style={{ width: '70%' }} />
       <span className="da-linea" style={{ width: '50%' }} />
       <span className="da-reservar" style={{ background: colores.agua, color: colores.tinta, display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-        <Navigation size={13} color={colores.tinta} strokeWidth={2.4} /> Cómo llegar
+        <Navigation size={13} color={colores.sobreAgua} strokeWidth={2.4} /> Cómo llegar
       </span>
     </div>
   );
@@ -331,7 +331,7 @@ const CSS_APP = `
 .da-etiqueta {
   display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
   background: ${colores.superficie}; color: ${colores.aguaTexto}; font-family: ${fuentes.semi}; font-size: 13px;
-  box-shadow: 0 8px 20px -14px rgba(14,42,71,0.5);
+  box-shadow: 0 8px 20px -14px rgba(${tonoSombra},0.5);
 }
 .da-ventaja {
   display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 18px;
@@ -363,7 +363,7 @@ const CSS_APP = `
 
 .da-telefono {
   position: relative; padding: 10px; background: linear-gradient(150deg, #2B3A4F, #0B1626);
-  box-shadow: 0 50px 80px -40px rgba(14,42,71,0.8), inset 0 0 0 2px rgba(255,255,255,0.08);
+  box-shadow: 0 50px 80px -40px rgba(${tonoSombra},0.8), inset 0 0 0 2px rgba(255,255,255,0.08);
   animation: da-flotar 6s ease-in-out infinite;
 }
 @keyframes da-flotar { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-10px) rotate(-1.5deg); } }
@@ -383,7 +383,7 @@ const CSS_APP = `
 }
 .da-hoja {
   position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 10px; padding: 10px;
-  border-radius: 16px; background: ${colores.superficie}; box-shadow: 0 14px 26px -16px rgba(14,42,71,0.6);
+  border-radius: 16px; background: ${colores.superficie}; box-shadow: 0 14px 26px -16px rgba(${tonoSombra},0.6);
   animation: da-subir 520ms cubic-bezier(0.22, 1, 0.36, 1) 1200ms both;
 }
 @keyframes da-subir { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
@@ -401,21 +401,21 @@ const CSS_APP = `
   background: ${colores.superficie}; font-family: ${fuentes.semi}; font-size: 12px; color: ${colores.tinta};
 }
 .da-dia { flex: 1; min-height: 40px; }
-.da-dia-activo { background: ${colores.agua}; border-color: ${colores.agua}; }
+.da-dia-activo { background: ${colores.agua}; border-color: ${colores.agua}; color: ${colores.sobreAgua}; }
 .da-hora { animation: da-aparecer 360ms ease both; }
 @keyframes da-aparecer { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .da-hora-activa { animation: da-elegir 3400ms ease both; }
 @keyframes da-elegir {
   0%, 30% { background: ${colores.superficie}; color: ${colores.tinta}; border-color: ${colores.linea}; }
-  38%, 100% { background: ${colores.tinta}; color: ${colores.sobreTinta}; border-color: ${colores.tinta}; }
+  38%, 100% { background: ${colores.relleno}; color: ${colores.sobreTinta}; border-color: ${colores.relleno}; }
 }
 .da-reservar {
   margin-top: auto; margin-bottom: 4px; align-self: stretch; text-align: center; justify-content: center; padding: 11px; border-radius: 12px;
-  background: ${colores.tinta}; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 13px;
+  background: ${colores.relleno}; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 13px;
 }
 .da-notificacion {
   align-self: stretch; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px;
-  background: color-mix(in srgb, ${colores.superficie} 92%, transparent); box-shadow: 0 12px 24px -14px rgba(14,42,71,0.6);
+  background: color-mix(in srgb, ${colores.superficie} 92%, transparent); box-shadow: 0 12px 24px -14px rgba(${tonoSombra},0.6);
   animation: da-notificar 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 500ms both;
 }
 @keyframes da-notificar { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: none; } }
@@ -424,14 +424,14 @@ const CSS_APP = `
 .da-flotante {
   position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 999px; white-space: nowrap;
   background: ${colores.superficie}; color: ${colores.tinta}; font-family: ${fuentes.semi}; font-size: 13px;
-  box-shadow: 0 16px 30px -16px rgba(14,42,71,0.55); animation: da-flotar-chip 5s ease-in-out infinite;
+  box-shadow: 0 16px 30px -16px rgba(${tonoSombra},0.55); animation: da-flotar-chip 5s ease-in-out infinite;
 }
 .da-flotante-2 { animation-delay: -1.6s; }
 .da-flotante-3 { animation-delay: -3.2s; }
 @keyframes da-flotar-chip { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 .da-punto { width: 44px; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .da-punto span { display: block; width: 10px; height: 10px; border-radius: 999px; background: color-mix(in srgb, ${colores.tinta} 25%, transparent); transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1), background-color 300ms ease; }
-.da-punto-activo span { width: 28px; background: ${colores.tinta}; }
+.da-punto-activo span { width: 28px; background: ${colores.relleno}; }
 
 .da-quieto *, .da-quieto { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {

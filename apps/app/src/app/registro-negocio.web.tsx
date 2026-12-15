@@ -111,7 +111,7 @@ export default function RegistroNegocioWeb() {
             {pasos.map(({ icono: Icono, texto }, i) => (
               <li key={texto} className={i <= hecho ? 'rp-paso-hecho' : undefined}>
                 <span className="rp-paso-icono">
-                  <Icono size={18} color={colores.tinta} strokeWidth={2.2} />
+                  <Icono size={18} color={colores.sobreAgua} strokeWidth={2.2} />
                 </span>
                 {texto}
               </li>

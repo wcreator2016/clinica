@@ -1,5 +1,5 @@
 import type { CSSProperties, MouseEvent } from 'react';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 import { colorDe, useAlEntrar } from './al-entrar';
 import type { Beneficio } from './contenido';
 
@@ -94,7 +94,7 @@ const CSS_BENEFICIOS = `
 @media (hover: hover) {
   .bn-visible .bn-tarjeta:hover {
     transform: translateY(-4px);
-    border-color: color-mix(in srgb, var(--bn-tono) 30%, ${colores.linea}); box-shadow: 0 22px 44px -24px rgba(14,42,71,0.35);
+    border-color: color-mix(in srgb, var(--bn-tono) 30%, ${colores.linea}); box-shadow: 0 22px 44px -24px rgba(${tonoSombra},0.35);
   }
   .bn-tarjeta:hover::before { opacity: 1; }
   .bn-tarjeta:hover::after { transform: scaleX(1); }

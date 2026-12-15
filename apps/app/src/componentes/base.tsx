@@ -20,6 +20,7 @@ import {
   type EstadoCita,
   radios,
   sombras,
+  sombrasWeb,
   TOQUE_MINIMO,
   tipografia,
   type VarianteTexto,
@@ -116,6 +117,7 @@ export function Boton({
         estilos.boton,
         compacto && estilos.botonCompacto,
         { backgroundColor: pressed ? v.fondoPulsado : v.fondo, borderColor: v.borde },
+        variante === 'primario' && !inactivo && { boxShadow: sombrasWeb.brillo },
         inactivo && { opacity: 0.55 },
         style,
       ]}>
@@ -134,9 +136,9 @@ export function Boton({
 }
 
 const variantesBoton: Record<VarianteBoton, { fondo: string; fondoPulsado: string; texto: string; borde: string }> = {
-  primario: { fondo: colores.tinta, fondoPulsado: colores.tintaHover, texto: colores.sobreTinta, borde: colores.tinta },
+  primario: { fondo: colores.relleno, fondoPulsado: colores.rellenoHover, texto: colores.sobreTinta, borde: colores.relleno },
   secundario: { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.tinta, borde: colores.linea },
-  acento: { fondo: colores.agua, fondoPulsado: colores.aguaHover, texto: colores.tinta, borde: colores.agua },
+  acento: { fondo: colores.agua, fondoPulsado: colores.aguaHover, texto: colores.sobreAgua, borde: colores.agua },
   peligro: { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.error, borde: colores.linea },
 };
 

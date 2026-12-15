@@ -128,7 +128,7 @@ export default function Inicio() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: activo }}
                 style={[estilos.chipSuave, activo && { backgroundColor: colores.agua, borderColor: colores.agua }]}>
-                <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
+                <Texto variante="cuerpoSm" color={activo ? colores.sobreAgua : undefined} style={{ fontFamily: fuentes.semi }}>
                   {p.plural}
                 </Texto>
               </Pressable>
@@ -149,7 +149,9 @@ export default function Inicio() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: activo }}
                 style={[estilos.chipSuave, activo && { backgroundColor: colores.agua, borderColor: colores.agua }]}>
-                <Texto variante="cuerpoSm">{e.nombre}</Texto>
+                <Texto variante="cuerpoSm" color={activo ? colores.sobreAgua : undefined}>
+                  {e.nombre}
+                </Texto>
               </Pressable>
             );
           })}

@@ -18,7 +18,7 @@ import {
 } from 'lucide-react-native';
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
-import { colores, fuentes, lavados } from '@/tema/tokens';
+import { colores, fuentes, lavados, tonoSombra } from '@/tema/tokens';
 
 /** Las áreas que ya tienen registro y planes. */
 export type TipoProfesional = 'medico' | 'clinica' | 'farmacia' | 'laboratorio';
@@ -624,7 +624,7 @@ const CSS_PRO = `
 .pp-aviso {
   position: absolute; top: -4px; right: 0; display: inline-flex; align-items: center; gap: 8px;
   padding: 8px 14px 8px 8px; border-radius: 999px; background: ${colores.tinta}; color: ${colores.sobreTinta};
-  font-family: ${fuentes.semi}; font-size: 13px; box-shadow: 0 14px 28px -14px rgba(14,42,71,0.7);
+  font-family: ${fuentes.semi}; font-size: 13px; box-shadow: 0 14px 28px -14px rgba(${tonoSombra},0.7);
   animation: pp-aviso 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 @media (max-width: 640px) { .pp-aviso { position: static; align-self: flex-start; } }
@@ -654,7 +654,7 @@ const CSS_PRO = `
 @keyframes pp-ruta { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .pp-boton {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px;
-  background: ${colores.agua}; color: ${colores.tinta}; font-family: ${fuentes.semi}; font-size: 14px;
+  background: ${colores.agua}; color: ${colores.sobreAgua}; font-family: ${fuentes.semi}; font-size: 14px;
 }
 .pp-punto-ficha {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px;

@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 import { colorDe } from './al-entrar';
 
 /**
@@ -137,7 +137,7 @@ export const CSS_ESCENA = `
 .em-ventana {
   position: absolute; z-index: 1; left: 50%; top: 40px; width: min(720px, 64%); margin-left: calc(min(720px, 64%) / -2 - 40px);
   background: ${colores.superficie}; border: 1px solid ${colores.linea}; border-radius: 26px; padding: 18px 20px 16px;
-  box-shadow: 0 40px 80px -40px rgba(14,42,71,0.45), 0 2px 0 rgba(255,255,255,0.8) inset;
+  box-shadow: 0 40px 80px -40px rgba(${tonoSombra},0.45), 0 2px 0 rgba(255,255,255,0.8) inset;
 }
 .em-estrecho .em-ventana { position: relative; left: auto; top: auto; width: 100%; margin: 0; padding: 14px; }
 .em-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
@@ -145,7 +145,7 @@ export const CSS_ESCENA = `
 .em-icono { width: 36px; height: 36px; flex-shrink: 0; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; }
 .em-segmento { display: inline-flex; padding: 3px; border-radius: 999px; background: ${colores.superficie2}; font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.tenue}; }
 .em-segmento > span { padding: 6px 14px; border-radius: 999px; }
-.em-segmento-activo { background: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.em-segmento-activo { background: ${colores.relleno}; color: ${colores.sobreTinta}; }
 
 .em-rejilla { position: relative; display: grid; grid-template-rows: 30px repeat(10, ${FILA}px); column-gap: 6px; }
 .em-dia { font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.tenue}; text-align: center; align-self: center; }
@@ -196,7 +196,7 @@ export const CSS_ESCENA = `
 /* Teléfono */
 .em-telefono {
   position: absolute; z-index: 3; right: 2%; top: 70px; width: 236px; padding: 10px; border-radius: 40px;
-  background: ${colores.tinta}; box-shadow: 0 40px 70px -30px rgba(14,42,71,0.6);
+  background: ${colores.tinta}; box-shadow: 0 40px 70px -30px rgba(${tonoSombra},0.6);
 }
 .em-pantalla {
   display: flex; flex-direction: column; gap: 14px; padding: 26px 16px 18px; border-radius: 31px; background: ${colores.superficie};
@@ -223,19 +223,19 @@ export const CSS_ESCENA = `
 @keyframes em-elige {
   0% { background: ${colores.superficie}; color: ${colores.tinta}; transform: scale(1); }
   50% { transform: scale(0.92); }
-  100% { background: ${colores.tinta}; border-color: ${colores.tinta}; color: ${colores.sobreTinta}; transform: scale(1); }
+  100% { background: ${colores.relleno}; border-color: ${colores.relleno}; color: ${colores.sobreTinta}; transform: scale(1); }
 }
 .em-tel-boton {
   margin-top: auto; display: inline-flex; align-items: center; justify-content: center; height: 44px; border-radius: 999px;
   background: ${colores.superficie2}; color: ${colores.tenue}; font-family: ${fuentes.semi}; font-size: 14px;
 }
 .em-visible .em-tel-boton { animation: em-listo 420ms ease var(--em-t) both; }
-@keyframes em-listo { to { background: ${colores.agua}; color: ${colores.tinta}; } }
+@keyframes em-listo { to { background: ${colores.agua}; color: ${colores.sobreAgua}; } }
 
 /* Tarjetas flotantes */
 .em-tarjeta {
   position: absolute; z-index: 4; display: flex; gap: 12px; padding: 14px 16px; border-radius: 18px;
-  background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 24px 50px -24px rgba(14,42,71,0.45);
+  background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 24px 50px -24px rgba(${tonoSombra},0.45);
 }
 .em-estrecho .em-tarjeta { position: relative; left: auto; right: auto; top: auto; bottom: auto; align-self: flex-start; }
 .em-fuerte { font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta}; }
@@ -274,14 +274,14 @@ export const CSS_ESCENA = `
 .em-quieto .em-tel-boton, .em-quieto .em-aviso-icono, .em-quieto .em-latido { opacity: 1; transform: none; animation: none !important; }
 .em-quieto .em-ahora-linea { opacity: 1; animation: none !important; top: 40%; }
 .em-quieto .em-chip-elegida::after { animation: none !important; }
-.em-quieto .em-chip-elegida { background: ${colores.tinta}; border-color: ${colores.tinta}; color: ${colores.sobreTinta}; }
-.em-quieto .em-tel-boton { background: ${colores.agua}; color: ${colores.tinta}; }
+.em-quieto .em-chip-elegida { background: ${colores.relleno}; border-color: ${colores.relleno}; color: ${colores.sobreTinta}; }
+.em-quieto .em-tel-boton { background: ${colores.agua}; color: ${colores.sobreAgua}; }
 @media (prefers-reduced-motion: reduce) {
   .em-entra, .em-flota, .em-cita-nueva, .em-aviso-icono, .em-latido, .em-chip-elegida::after { opacity: 1 !important; transform: none !important; animation: none !important; }
   .em-chip-elegida::after { opacity: 0 !important; }
   .em-ahora-linea { opacity: 1 !important; animation: none !important; top: 40%; }
-  .em-chip-elegida { animation: none !important; background: ${colores.tinta}; color: ${colores.sobreTinta}; }
-  .em-tel-boton { animation: none !important; background: ${colores.agua}; color: ${colores.tinta}; }
+  .em-chip-elegida { animation: none !important; background: ${colores.relleno}; color: ${colores.sobreTinta}; }
+  .em-tel-boton { animation: none !important; background: ${colores.agua}; color: ${colores.sobreAgua}; }
 }
 /* Plano: el SVG llena la caja, que guarda su proporción, y las chinchetas se colocan en %. */
 .em-mapa { position: relative; overflow: hidden; border-radius: 18px; border: 1px solid ${colores.linea}; background: #EEF2F6; }
@@ -290,11 +290,11 @@ export const CSS_ESCENA = `
 .em-pin-escala { position: absolute; left: 0; top: 0; }
 .em-pin-chico { transform: scale(0.72); }
 .em-pin-salto { position: absolute; left: 0; top: 0; }
-.em-pin-sombra { position: absolute; left: -9px; top: -3px; width: 18px; height: 6px; border-radius: 50%; background: rgba(14,42,71,0.22); }
+.em-pin-sombra { position: absolute; left: -9px; top: -3px; width: 18px; height: 6px; border-radius: 50%; background: rgba(${tonoSombra},0.22); }
 .em-pin-cabeza {
   position: absolute; left: -17px; top: -41px; width: 34px; height: 34px; box-sizing: border-box;
   display: flex; align-items: center; justify-content: center; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
-  background: var(--em-tono); border: 2px solid #FFFFFF; box-shadow: 0 8px 16px -8px rgba(14,42,71,0.7);
+  background: var(--em-tono); border: 2px solid #FFFFFF; box-shadow: 0 8px 16px -8px rgba(${tonoSombra},0.7);
 }
 .em-pin-cabeza > * { transform: rotate(45deg); }
 .em-visible .em-pin-salta { animation: em-saltar 900ms ${CURVA} var(--em-t) both; }
@@ -310,7 +310,7 @@ export const CSS_ESCENA = `
 .em-yo { position: absolute; z-index: 3; width: 0; height: 0; }
 .em-yo::before {
   content: ''; position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box;
-  background: ${colorDe(0).tono}; border: 3px solid #FFFFFF; box-shadow: 0 2px 6px rgba(14,42,71,0.4);
+  background: ${colorDe(0).tono}; border: 3px solid #FFFFFF; box-shadow: 0 2px 6px rgba(${tonoSombra},0.4);
 }
 .em-yo::after {
   content: ''; position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%;

@@ -25,7 +25,7 @@ import { PaginaWeb } from '@/componentes/web/marco';
 import { CSS_TARJETA_MEDICO, TarjetaCitaMedicoWeb } from '@/componentes/web/tarjeta-cita-medico';
 import { CORTO_DIA, diaSemanaDe, hoyCaracas, NOMBRE_DIA, sumarDias } from '@/datos/horarios';
 import { useCitasEnEspera } from '@/datos/solicitudes';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 import { claveDia } from '@/util/fechas';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -387,7 +387,7 @@ const CSS = `
 .ag-resumen { margin: 0; font-family: ${fuentes.media}; font-size: 15px; color: ${colores.sobreTintaSuave}; }
 .ag-barra {
   display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: 26px;
-  background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 18px 40px -30px rgba(14, 42, 71, 0.45);
+  background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 18px 40px -30px rgba(${tonoSombra}, 0.45);
 }
 .ag-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ag-modos { display: inline-flex; padding: 4px; border-radius: 15px; background: ${colores.superficie2}; }
@@ -395,7 +395,7 @@ const CSS = `
   min-height: 38px; padding: 0 16px; border-radius: 11px; border: 0; background: none; cursor: pointer;
   font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta2};
 }
-.ag-modo[aria-selected="true"] { background: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.ag-modo[aria-selected="true"] { background: ${colores.relleno}; color: ${colores.sobreTinta}; }
 .ag-modo { display: inline-flex; align-items: center; gap: 7px; }
 .ag-modo-n {
   min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center;
@@ -426,7 +426,7 @@ const CSS = `
 }
 .ag-dia-citas[data-vacio] { background: none; color: ${colores.tenue}; }
 .ag-dia[data-hoy] .ag-dia-nombre::after { content: ' · hoy'; color: ${colores.tinta}; }
-.ag-dia[aria-pressed="true"] { background: ${colores.tinta}; opacity: 1; }
+.ag-dia[aria-pressed="true"] { background: ${colores.relleno}; opacity: 1; }
 .ag-dia[aria-pressed="true"] .ag-dia-nombre, .ag-dia[aria-pressed="true"] .ag-dia-nombre::after { color: ${colores.sobreTintaSuave}; }
 .ag-dia[aria-pressed="true"] .ag-dia-num { color: ${colores.sobreTinta}; }
 .ag-dia[aria-pressed="true"] .ag-dia-citas[data-vacio] { color: ${colores.sobreTintaSuave}; }
@@ -436,7 +436,7 @@ const CSS = `
   min-height: 38px; padding: 0 14px; border-radius: 999px; cursor: pointer;
   background: ${colores.superficie}; border: 1px solid ${colores.linea}; font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.tinta2};
 }
-.ag-consultorio[aria-pressed="true"] { background: ${colores.tinta}; border-color: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.ag-consultorio[aria-pressed="true"] { background: ${colores.relleno}; border-color: ${colores.relleno}; color: ${colores.sobreTinta}; }
 
 .ag-seccion { gap: 12px; }
 .ag-seccion-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }

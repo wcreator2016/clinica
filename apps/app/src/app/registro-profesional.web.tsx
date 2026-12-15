@@ -55,7 +55,7 @@ export default function RegistroProfesionalWeb() {
             {PASOS.map(({ icono: Icono, texto }, i) => (
               <li key={texto} className={i <= (paso === 'datos' ? 0 : paso === 'documento' ? 1 : 2) ? 'rp-paso-hecho' : undefined}>
                 <span className="rp-paso-icono">
-                  <Icono size={18} color={colores.tinta} strokeWidth={2.2} />
+                  <Icono size={18} color={colores.sobreAgua} strokeWidth={2.2} />
                 </span>
                 {texto}
               </li>

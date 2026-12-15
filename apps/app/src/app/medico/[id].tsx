@@ -624,11 +624,11 @@ function SelectorHoras(props: {
               {hayFlexibles ? (
                 <Icono
                   size={15}
-                  color={activo ? colores.tinta : colores.tenue}
+                  color={activo ? colores.sobreAgua : colores.tenue}
                   strokeWidth={2}
                 />
               ) : null}
-              <Texto variante="encabezado" style={{ fontSize: 15.5 }}>
+              <Texto variante="encabezado" color={activo ? colores.sobreAgua : undefined} style={{ fontSize: 15.5 }}>
                 {formatoHora(t.inicio)}
               </Texto>
             </Pressable>
@@ -710,7 +710,7 @@ const estilos = StyleSheet.create({
   },
   horaActiva: {
     backgroundColor: colores.agua,
-    borderColor: colores.tinta,
+    borderColor: colores.agua,
     borderWidth: 1.5,
   },
   resumen: { flexDirection: "row", alignItems: "center", gap: 6 },

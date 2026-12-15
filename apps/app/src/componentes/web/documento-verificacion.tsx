@@ -1,7 +1,7 @@
 import { FileCheck2, Upload } from 'lucide-react-native';
 import { type ChangeEvent, useRef, useState } from 'react';
 import { type CuentaProfesional, ErrorApi, subirJpeg } from '@/api/cliente';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, sombrasWeb } from '@/tema/tokens';
 
 /**
  * Reduce la foto del documento a 1600 px por el lado mayor y la pasa a JPEG: se lee bien, pesa poco
@@ -88,7 +88,8 @@ const CSS = `
 .dv { display: grid; gap: 8px; }
 .dv-boton {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 20px;
-  border-radius: 999px; border: none; cursor: pointer; background: ${colores.tinta}; color: ${colores.sobreTinta};
+  border-radius: 999px; border: none; cursor: pointer; background: ${colores.relleno}; color: ${colores.sobreTinta};
+  box-shadow: ${sombrasWeb.brillo};
   font-family: ${fuentes.semi}; font-size: 15px; justify-self: start;
 }
 .dv-boton.dv-listo { background: ${colores.aguaSuave}; color: ${colores.tinta}; border: 1px solid ${colores.aguaBorde}; }

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { Direccion } from '@/api/cliente';
 import { type Punto, SelectorUbicacion } from '@/componentes/web/selector-ubicacion';
 import { dentroDeZona } from '@/datos/reserva-logica';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, sombrasWeb } from '@/tema/tokens';
 
 /**
  * Paso «¿Dónde te atienden?» de la reserva a domicilio (solo web): elegir una dirección guardada o
@@ -242,7 +242,8 @@ const CSS = `
 .dd-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
 .dd-guardar {
   min-height: 42px; padding: 0 18px; border-radius: 999px; border: none; cursor: pointer;
-  background: ${colores.tinta}; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 14.5px;
+  background: ${colores.relleno}; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 14.5px;
+  box-shadow: ${sombrasWeb.brillo};
 }
 .dd-guardar:disabled { opacity: 0.6; cursor: default; }
 .dd-error { margin: 0; font-family: ${fuentes.media}; font-size: 13.5px; color: ${colores.error}; }

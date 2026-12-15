@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 import { formatoHora } from '@/util/fechas';
 
 /**
@@ -73,7 +73,7 @@ export const CSS_CITAS = `
   background:
     radial-gradient(70% 120% at 100% 0%, color-mix(in srgb, ${colores.agua} 35%, transparent) 0%, transparent 60%),
     linear-gradient(135deg, ${colores.tinta} 0%, ${colores.tintaHover} 100%);
-  box-shadow: 0 30px 60px -36px rgba(14, 42, 71, 0.7);
+  box-shadow: 0 30px 60px -36px rgba(${tonoSombra}, 0.7);
 }
 .mc-cabeza-texto { display: flex; flex-direction: column; gap: 10px; }
 .mc-cabeza-lado { display: flex; flex-direction: column; align-items: flex-end; gap: 16px; }
@@ -108,16 +108,16 @@ export const CSS_CITAS = `
 .mc-tarjeta {
   display: flex; flex-direction: column; gap: 14px; padding: 14px 14px 16px; border-radius: 28px;
   background: ${colores.superficie}; border: 1px solid ${colores.linea};
-  box-shadow: 0 18px 40px -30px rgba(14, 42, 71, 0.45);
+  box-shadow: 0 18px 40px -30px rgba(${tonoSombra}, 0.45);
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
 }
-.mc-tarjeta:hover { transform: translateY(-3px); border-color: ${colores.aguaBorde}; box-shadow: 0 26px 50px -30px rgba(14, 42, 71, 0.55); }
+.mc-tarjeta:hover { transform: translateY(-3px); border-color: ${colores.aguaBorde}; box-shadow: 0 26px 50px -30px rgba(${tonoSombra}, 0.55); }
 .mc-tarjeta-cuerpo { display: flex; gap: 16px; }
 
 .mc-fecha {
   flex-shrink: 0; width: 96px; min-height: 120px; padding: 12px 8px; box-sizing: border-box; border-radius: 22px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
-  box-shadow: inset 0 -3px 0 rgba(14, 42, 71, 0.08);
+  box-shadow: inset 0 -3px 0 rgba(${tonoSombra}, 0.08);
   font-family: ${fuentes.semi};
 }
 .mc-fecha-semana { font-size: 13px; opacity: 0.8; text-transform: capitalize; }

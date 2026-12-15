@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ErrorApi, pedir } from '@/api/cliente';
 import { Cargando } from '@/componentes/base';
 import { fechaCorta } from '@/datos/registro-profesional';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, sombrasWeb } from '@/tema/tokens';
 
 interface Pago {
   id: string;
@@ -406,13 +406,13 @@ const CSS = `
 .ap-fichas { display: flex; flex-wrap: wrap; gap: 8px; }
 .ap-ficha { min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1.5px solid ${colores.linea}; background: ${colores.superficie};
   font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta}; cursor: pointer; }
-.ap-ficha[aria-checked="true"] { background: ${colores.tinta}; border-color: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.ap-ficha[aria-checked="true"] { background: ${colores.relleno}; border-color: ${colores.relleno}; color: ${colores.sobreTinta}; }
 .ap-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
 .ap-boton { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 999px;
   border: 1px solid ${colores.lineaFuerte}; background: ${colores.superficie}; font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta}; cursor: pointer; }
 .ap-guardar, .ap-peligro { min-height: 44px; padding: 0 20px; border-radius: 999px; border: none; cursor: pointer;
   font-family: ${fuentes.semi}; font-size: 15px; }
-.ap-guardar { background: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.ap-guardar { background: ${colores.relleno}; color: ${colores.sobreTinta}; box-shadow: ${sombrasWeb.brillo}; }
 .ap-peligro { background: #9B2C1F; color: #FFFFFF; }
 .ap-guardar:disabled, .ap-peligro:disabled { opacity: 0.5; cursor: default; }
 .ap-boton:focus-visible, .ap-guardar:focus-visible, .ap-peligro:focus-visible, .ap-ficha:focus-visible, .ap-enlace:focus-visible {

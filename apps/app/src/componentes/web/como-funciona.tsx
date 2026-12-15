@@ -1,6 +1,6 @@
 import { CalendarCheck, type LucideIcon, Navigation, Search } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { colores, fuentes, lavados } from '@/tema/tokens';
+import { colores, fuentes, lavados, tonoSombra } from '@/tema/tokens';
 
 const pasos: { icono: LucideIcon; titulo: string; texto: string; lavado: number; Ilustracion: () => React.ReactElement }[] =
   [
@@ -269,7 +269,7 @@ const CSS_PASOS = `
 .cf-tarjeta {
   display: flex; flex-direction: column; padding: 0; margin: 0; text-align: left; cursor: pointer; font: inherit;
   background: ${colores.superficie}; border: 1px solid ${colores.linea}; border-radius: 26px; overflow: hidden;
-  box-shadow: 0 14px 34px -26px rgba(14, 42, 71, 0.45);
+  box-shadow: 0 14px 34px -26px rgba(${tonoSombra}, 0.45);
   opacity: 0; transform: translateY(18px);
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease, border-color 320ms ease;
 }
@@ -277,7 +277,7 @@ const CSS_PASOS = `
 @keyframes cf-entrar { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 .cf-visible .cf-tarjeta.cf-activa, .cf-tarjeta.cf-activa {
   border-color: ${colores.aguaBorde};
-  box-shadow: 0 28px 50px -28px rgba(14, 42, 71, 0.55);
+  box-shadow: 0 28px 50px -28px rgba(${tonoSombra}, 0.55);
 }
 .cf-tarjeta:hover { border-color: ${colores.aguaBorde}; }
 .cf-tarjeta:focus-visible { outline: 3px solid ${colores.aguaTexto}; outline-offset: 3px; }
@@ -287,7 +287,7 @@ const CSS_PASOS = `
   width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
   background: ${colores.aguaSuave}; transition: background-color 260ms ease;
 }
-.cf-activa .cf-icono { background: ${colores.tinta}; }
+.cf-activa .cf-icono { background: ${colores.relleno}; }
 .cf-progreso {
   position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: ${colores.aguaTexto};
   transform-origin: left center; animation: cf-progreso ${INTERVALO_MS}ms linear both;
@@ -305,7 +305,7 @@ const CSS_PASOS = `
   transition: background-color 300ms ease, border-color 300ms ease, color 300ms ease, transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .cf-numero-hecho { border-color: ${colores.aguaTexto}; color: ${colores.aguaTexto}; }
-.cf-numero-activo { background: ${colores.tinta}; border-color: ${colores.tinta}; color: ${colores.sobreTinta}; transform: scale(1.12); }
+.cf-numero-activo { background: ${colores.relleno}; border-color: ${colores.relleno}; color: ${colores.sobreTinta}; transform: scale(1.12); }
 
 /* Busca: la lupa barre y aparecen los lugares */
 .cf-pin { transform-box: fill-box; transform-origin: 50% 100%; }

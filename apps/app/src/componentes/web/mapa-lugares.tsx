@@ -3,7 +3,7 @@ import type { GeoJSONSource, Map as MapaMaplibre, Marker, Popup } from 'maplibre
 import type { FeatureCollection, Point } from 'geojson';
 import { useEffect, useRef, useState } from 'react';
 import type { Lugar, TipoLugar } from '@/datos/lugares';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 
 /**
  * Mapa de la web con MapLibre. Mientras llega el mapa de Venezuela servido desde nuestro VPS
@@ -464,11 +464,11 @@ export function MapaLugares({
 const CSS = `
 .ml-marco { position: relative; width: 100%; height: 100%; border-radius: 26px; overflow: hidden; background: ${colores.superficie2}; border: 1px solid ${colores.linea}; }
 .ml-mapa { position: absolute; inset: 0; }
-.ml-mapa .maplibregl-ctrl-group { border-radius: 14px; overflow: hidden; box-shadow: 0 6px 18px rgba(14,42,71,0.14); }
+.ml-mapa .maplibregl-ctrl-group { border-radius: 14px; overflow: hidden; box-shadow: 0 6px 18px rgba(${tonoSombra},0.14); }
 .ml-mapa .maplibregl-ctrl-group button { width: 36px; height: 36px; }
-.ml-alfiler { filter: drop-shadow(0 6px 10px rgba(14,42,71,0.3)); }
+.ml-alfiler { filter: drop-shadow(0 6px 10px rgba(${tonoSombra},0.3)); }
 .ml-alfiler svg { display: block; animation: ml-caer 520ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-.ml-globo .maplibregl-popup-content { border-radius: 999px; padding: 8px 14px; box-shadow: 0 10px 26px rgba(14,42,71,0.18); }
+.ml-globo .maplibregl-popup-content { border-radius: 999px; padding: 8px 14px; box-shadow: 0 10px 26px rgba(${tonoSombra},0.18); }
 .ml-globo .maplibregl-popup-tip { display: none; }
 .ml-pista { pointer-events: none; }
 .ml-pista .maplibregl-popup-content { border-radius: 16px; padding: 8px 13px; max-width: 280px; }
@@ -478,11 +478,11 @@ const CSS = `
 .ml-pista span { font-family: ${fuentes.media}; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ml-globo-texto { font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.tinta}; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
 .ml-leyenda { position: absolute; left: 14px; top: 14px; display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 14px; border-radius: 999px;
-  background: rgba(255,255,255,0.92); box-shadow: 0 6px 18px rgba(14,42,71,0.12); font-family: ${fuentes.media}; font-size: 12px; color: ${colores.tinta2}; }
+  background: rgba(255,255,255,0.92); box-shadow: 0 6px 18px rgba(${tonoSombra},0.12); font-family: ${fuentes.media}; font-size: 12px; color: ${colores.tinta2}; }
 .ml-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
-.ml-leyenda i { width: 20px; height: 20px; border-radius: 10px; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(14,42,71,0.25); display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.ml-leyenda i { width: 20px; height: 20px; border-radius: 10px; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(${tonoSombra},0.25); display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
 .ml-aviso { position: absolute; inset: auto 16px 16px 16px; padding: 12px 16px; border-radius: 14px; background: #fff; color: ${colores.tinta2};
-  font-family: ${fuentes.media}; font-size: 14px; box-shadow: 0 6px 18px rgba(14,42,71,0.12); }
+  font-family: ${fuentes.media}; font-size: 14px; box-shadow: 0 6px 18px rgba(${tonoSombra},0.12); }
 @keyframes ml-caer { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ml-alfiler svg { animation: none; } }
 `;

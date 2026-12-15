@@ -1,7 +1,7 @@
 import { Check, ChevronDown, HeartPulse, MapPin, Search, Stethoscope, X, type LucideIcon } from 'lucide-react-native';
 import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 
 type Opcion = { valor: string; nombre: string };
 
@@ -290,7 +290,7 @@ const CSS_FILTROS = `
   background:
     linear-gradient(${colores.superficie}, ${colores.superficie}) padding-box,
     linear-gradient(120deg, ${colores.aguaBorde}, ${colores.linea} 45%, ${colores.linea}) border-box;
-  box-shadow: 0 22px 44px -28px rgba(14,42,71,0.45), 0 2px 6px -2px rgba(14,42,71,0.08);
+  box-shadow: 0 22px 44px -28px rgba(${tonoSombra},0.45), 0 2px 6px -2px rgba(${tonoSombra},0.08);
   transition: box-shadow 320ms ease;
 }
 .fd:focus-within {
@@ -316,7 +316,7 @@ const CSS_FILTROS = `
   transition: opacity 200ms ease;
 }
 .fd-segmento:hover, .fd-segmento:focus-within { background: ${colores.superficie2}; }
-.fd-segmento:focus-within { background: ${colores.superficie}; box-shadow: 0 10px 24px -14px rgba(14,42,71,0.45), inset 0 0 0 1px color-mix(in srgb, var(--fd-tono) 30%, transparent); }
+.fd-segmento:focus-within { background: ${colores.superficie}; box-shadow: 0 10px 24px -14px rgba(${tonoSombra},0.45), inset 0 0 0 1px color-mix(in srgb, var(--fd-tono) 30%, transparent); }
 .fd-segmento:hover::before, .fd-segmento:focus-within::before,
 .fd-segmento:hover + .fd-segmento::before, .fd-segmento:focus-within + .fd-segmento::before { opacity: 0; }
 
@@ -368,7 +368,7 @@ const CSS_FILTROS = `
 .fd-panel {
   position: absolute; left: 0; right: 0; top: calc(100% + 12px); min-width: 240px; padding: 8px; border-radius: 22px;
   background: ${colores.superficie}; border: 1px solid ${colores.linea};
-  box-shadow: 0 30px 60px -24px rgba(14,42,71,0.45), 0 0 0 4px color-mix(in srgb, var(--fd-tono) 8%, transparent);
+  box-shadow: 0 30px 60px -24px rgba(${tonoSombra},0.45), 0 0 0 4px color-mix(in srgb, var(--fd-tono) 8%, transparent);
   transform-origin: top center; animation: fd-abrir 300ms ${REBOTE};
 }
 @keyframes fd-abrir { from { opacity: 0; transform: translateY(-8px) scale(0.96); } }

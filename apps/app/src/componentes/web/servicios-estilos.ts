@@ -10,10 +10,10 @@ export const CSS_SERVICIOS =
 .sv-cabeza h1 { margin: 4px 0 0; font-family: ${fuentes.semi}; font-weight: normal; font-size: 40px; line-height: 1.1;
   letter-spacing: -0.5px; color: ${colores.sobreTinta}; }
 .sv-cabeza p { margin: 0; max-width: 640px; font-family: ${fuentes.media}; font-size: 15px; line-height: 1.5; color: ${colores.sobreTintaSuave}; }
-.sv-sello { display: inline-flex; align-items: center; gap: 6px; font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.agua}; }
+.sv-sello { display: inline-flex; align-items: center; gap: 6px; font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.aguaBorde}; }
 .sv-cabeza .sv-botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .sv-claro { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 999px; border: none;
-  cursor: pointer; background: ${colores.agua}; color: ${colores.tinta}; font-family: ${fuentes.semi}; font-size: 15px; }
+  cursor: pointer; background: ${colores.agua}; color: ${colores.sobreAgua}; font-family: ${fuentes.semi}; font-size: 15px; }
 .sv-borde { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 999px; cursor: pointer;
   border: 1px solid ${colores.sobreTintaTenue}; background: none; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 15px; }
 .sv-claro:focus-visible, .sv-borde:focus-visible, .sv-fila:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
@@ -28,7 +28,7 @@ export const CSS_SERVICIOS =
 .sv-estado { flex-shrink: 0; padding: 5px 10px; border-radius: 999px; background: ${colores.fondo};
   font-family: ${fuentes.semi}; font-size: 12px; color: ${colores.tinta2}; }
 .sv-estado-abierta { background: ${colores.aguaSuave}; color: ${colores.tinta}; }
-.sv-estado-asignada { background: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.sv-estado-asignada { background: ${colores.relleno}; color: ${colores.sobreTinta}; }
 .sv-vacio { padding: 22px; border-radius: 22px; border: 1px dashed ${colores.lineaFuerte};
   font-family: ${fuentes.media}; font-size: 15px; line-height: 1.5; color: ${colores.tinta2}; }
 .sv-aviso { padding: 12px 14px; border-radius: 14px; background: ${colores.aguaSuave};

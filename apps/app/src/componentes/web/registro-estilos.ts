@@ -1,4 +1,4 @@
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, sombrasWeb } from '@/tema/tokens';
 
 /** Estilos de las páginas de registro (Sanu Pro y negocios): panel oscuro a un lado, formulario al otro. */
 export const CSS_REGISTRO = `
@@ -14,7 +14,7 @@ export const CSS_REGISTRO = `
   letter-spacing: -0.5px; color: ${colores.sobreTinta}; }
 .rp-panel-texto p { margin: 0; font-family: ${fuentes.media}; font-size: 16px; line-height: 1.5; color: ${colores.sobreTintaSuave}; }
 .rp-sello { display: inline-block; padding: 6px 12px; border-radius: 999px; background: ${colores.agua};
-  font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.tinta}; }
+  font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.sobreAgua}; }
 .rp-pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .rp-pasos li { display: flex; align-items: center; gap: 12px; font-family: ${fuentes.media}; font-size: 15px; line-height: 1.4;
   color: ${colores.sobreTintaTenue}; }
@@ -47,7 +47,7 @@ export const CSS_REGISTRO = `
 .rp-fichas { display: flex; flex-wrap: wrap; gap: 8px; }
 .rp-ficha { min-height: 42px; padding: 0 16px; border-radius: 999px; border: 1.5px solid ${colores.linea}; background: ${colores.superficie};
   font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.tinta}; cursor: pointer; }
-.rp-ficha[aria-checked="true"] { background: ${colores.tinta}; border-color: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.rp-ficha[aria-checked="true"] { background: ${colores.relleno}; border-color: ${colores.relleno}; color: ${colores.sobreTinta}; }
 .rp-acepta { display: flex; gap: 10px; align-items: flex-start; font-family: ${fuentes.media}; font-size: 14px; line-height: 1.45;
   color: ${colores.tinta2}; cursor: pointer; }
 .rp-acepta input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: ${colores.tinta}; flex-shrink: 0; }
@@ -56,8 +56,8 @@ export const CSS_REGISTRO = `
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 22px;
   border-radius: 999px; cursor: pointer; font-family: ${fuentes.semi}; font-size: 16px;
 }
-.rp-primario { border: none; background: ${colores.tinta}; color: ${colores.sobreTinta}; }
-.rp-primario:hover:not(:disabled) { background: ${colores.tintaHover}; }
+.rp-primario { border: none; background: ${colores.relleno}; color: ${colores.sobreTinta}; box-shadow: ${sombrasWeb.brillo}; }
+.rp-primario:hover:not(:disabled) { background: ${colores.rellenoHover}; }
 .rp-primario:disabled { opacity: 0.55; cursor: default; }
 .rp-secundario { border: 1px solid ${colores.linea}; background: ${colores.superficie}; color: ${colores.tinta}; }
 .rp-ancho { width: 100%; }

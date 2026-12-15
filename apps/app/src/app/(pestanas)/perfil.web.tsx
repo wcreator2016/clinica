@@ -25,7 +25,7 @@ import { EstadoCuenta } from '@/componentes/web/estado-cuenta';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { configSocial } from '@/sesion/social/config';
 import { useSesion } from '@/sesion/sesion';
-import { colores, fuentes, lavadoDe } from '@/tema/tokens';
+import { colores, fuentes, lavadoDe, tonoSombra } from '@/tema/tokens';
 
 const ESTADOS = [
   'Amazonas',
@@ -976,7 +976,7 @@ const CSS = `
 .pf-cabeza {
   position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px;
   background: radial-gradient(120% 140% at 100% 0%, #24507F 0%, ${colores.tinta} 55%); color: ${colores.sobreTinta};
-  box-shadow: 0 30px 60px -40px rgba(14, 42, 71, 0.8);
+  box-shadow: 0 30px 60px -40px rgba(${tonoSombra}, 0.8);
 }
 .pf-brillo {
   position: absolute; right: -80px; top: -120px; width: 360px; height: 360px; border-radius: 50%; pointer-events: none;
@@ -999,7 +999,7 @@ const CSS = `
 .pf-iniciales { font-family: ${fuentes.negrita}; color: ${colores.tinta}; }
 .pf-avatar-velo {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  background: rgba(14, 42, 71, 0.55); backdrop-filter: blur(2px); color: #fff; font-family: ${fuentes.semi}; font-size: 13px;
+  background: rgba(${tonoSombra}, 0.55); backdrop-filter: blur(2px); color: #fff; font-family: ${fuentes.semi}; font-size: 13px;
   opacity: 0; transition: opacity 200ms ease;
 }
 .pf-avatar:hover .pf-avatar-velo, .pf-avatar:focus-visible .pf-avatar-velo, .pf-avatar[aria-busy="true"] .pf-avatar-velo { opacity: 1; }
@@ -1043,7 +1043,7 @@ const CSS = `
 .pf-columna { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .pf-tarjeta {
   display: flex; flex-direction: column; gap: 18px; padding: 24px; border-radius: 28px;
-  background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 18px 40px -32px rgba(14, 42, 71, 0.45);
+  background: ${colores.superficie}; border: 1px solid ${colores.linea}; box-shadow: 0 18px 40px -32px rgba(${tonoSombra}, 0.45);
 }
 .pf-seccion-cabeza { display: flex; align-items: center; gap: 14px; }
 .pf-icono { width: 46px; height: 46px; flex-shrink: 0; border-radius: 15px; display: grid; place-items: center; }
@@ -1092,7 +1092,7 @@ const CSS = `
   animation: pf-chip 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 .pf-chip button { width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer; background: rgba(255,255,255,0.7); color: ${colores.tinta2}; }
-.pf-chip button:hover { background: ${colores.tinta}; color: ${colores.sobreTinta}; }
+.pf-chip button:hover { background: ${colores.relleno}; color: ${colores.sobreTinta}; }
 @keyframes pf-chip { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
 .pf-sugerencias { display: flex; flex-wrap: wrap; gap: 6px; }
 .pf-sugerencias button {

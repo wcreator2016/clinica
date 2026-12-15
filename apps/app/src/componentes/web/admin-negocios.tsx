@@ -6,6 +6,7 @@ import {
   type AccionesFicha,
   CeldaCiudades,
   CeldaDocumento,
+  CeldaNombre,
   CeldaSuscripcion,
   type Columna,
   type FilaBase,
@@ -66,12 +67,7 @@ const COLUMNAS: Columna<FilaNegocio>[] = [
     id: 'nombre',
     titulo: 'Negocio',
     orden: ['nombre'],
-    celda: (n) => (
-      <>
-        <span className="ad-nombre">{n.nombre}</span>
-        <span className="ad-tenue">{n.responsable}</span>
-      </>
-    ),
+    celda: (n) => <CeldaNombre id={n.id} nombre={n.nombre} debajo={n.responsable} />,
   },
   { id: 'tipo', titulo: 'Tipo', celda: (n) => TIPO[n.tipo] },
   { id: 'rif', secundaria: true, titulo: 'RIF', celda: (n) => <span className="ad-cifra">{n.rif}</span> },
