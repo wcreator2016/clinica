@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import { BaseDatos } from '../db/db.module';
+import { avisarSolicitudesVencidas } from '../servicios/vencidas';
 import { vencerSiCaducada } from './vencimientos';
 
 /** Cada cuántos segundos pasa la tarea. `CITAS_VENCIMIENTOS_SEGUNDOS=0` la detiene (lo usan las pruebas). */
@@ -71,6 +72,9 @@ export class TareaVencimientos implements OnApplicationBootstrap, OnApplicationS
     for (const { id } of rows) {
       if (await this.bd.transaccion((c) => vencerSiCaducada(c, id))) vencidas++;
     }
+    // Las solicitudes de Traslados y Técnica que cerraron sin elegir presupuesto: solo un aviso.
+    const avisadas = await avisarSolicitudesVencidas(this.bd.pool);
+    if (avisadas) this.log.log(`${avisadas} solicitud(es) de servicio vencida(s) avisada(s).`);
     return vencidas;
   }
 }

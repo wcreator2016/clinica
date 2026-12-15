@@ -139,11 +139,11 @@ Base local con datos sintéticos (`db:demo` y `db:paciente-prueba`), web en el n
 | 4.2 Cotizar y elegir | Pasa | Prueba `servicios` |
 | 4.3 Cancelar o cumplir | Pasa (corregido) | Con el presupuesto elegido, el cliente marca el servicio como cumplido o lo cancela con motivo. El proveedor recibe un aviso y ve el motivo; si se cancela, deja de ver la dirección y el teléfono. Prueba en `servicios` y comprobado en el navegador |
 | 4.4 Privacidad del contacto | Pasa | Prueba `servicios` |
-| 4.5 Nadie responde | **Parcial** | A los 14 días (o al pasar la fecha) la solicitud pasa a «vencida» en su lista, pero no se avisa al cliente |
+| 4.5 Nadie responde | Pasa (corregido) | A los 14 días (o al pasar la fecha) la solicitud pasa a «vencida» y el cliente recibe un aviso, uno solo: si nadie respondió o si no eligió presupuesto. La ficha le ofrece publicarla de nuevo. Prueba en `servicios` y comprobado con la tarea local |
 
 ### Pendientes que deja la QA
 
 1. ~~Presupuesto elegido sin cierre~~ (4.3): resuelto con el estado «cumplida» y la cancelación con motivo (migración `0018`). Con eso ya se puede medir el cumplimiento de los servicios aceptados.
-2. **Aviso de solicitud vencida sin respuestas** (4.5): avisar al cliente y sugerirle ampliar la zona o llamar.
+2. ~~Aviso de solicitud vencida sin respuestas~~ (4.5): resuelto. La tarea de vencimientos avisa una sola vez a quien la pidió, y la ficha ofrece publicarla de nuevo.
 3. **Mapa del formulario de dirección**: sigue con el estilo gris; el del directorio ya usa el de Sanu.
 4. **Teléfono físico**: repetir R1 y R2 en un Android de gama media con red lenta.

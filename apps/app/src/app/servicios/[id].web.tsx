@@ -122,7 +122,9 @@ function Detalle({ token, id }: { token: string; id: string }) {
           <p className="sv-vacio">
             {abierta
               ? 'Avisamos a los proveedores verificados de la zona. Te llegará un aviso a tu bandeja con cada presupuesto.'
-              : 'Esta solicitud se cerró sin presupuestos.'}
+              : s.estado === 'vencida'
+                ? 'Ningún proveedor de la zona respondió a tiempo.'
+                : 'Esta solicitud se cerró sin presupuestos.'}
           </p>
         ) : (
           s.presupuestos.map((p) => (
@@ -201,6 +203,27 @@ function Detalle({ token, id }: { token: string; id: string }) {
                 </div>
               </>
             )}
+          </section>
+        ) : null}
+
+        {s.estado === 'vencida' ? (
+          <section className="sv-cierre" aria-labelledby="sv-vencida-titulo">
+            <h2 id="sv-vencida-titulo">Esta solicitud ya cerró</h2>
+            <p>
+              {s.presupuestos.length
+                ? 'Pasó el plazo sin que eligieras un presupuesto. Si aún lo necesitas, publícala de nuevo.'
+                : 'Pasó el plazo sin respuestas. Si aún lo necesitas, publícala de nuevo con más detalles o con otra fecha.'}
+              {s.linea === 'traslados' ? ' Ante una emergencia, llama al 911.' : ''}
+            </p>
+            <div className="rp-acciones">
+              <button
+                type="button"
+                className="rp-primario"
+                onClick={() => router.push({ pathname: '/servicios/nueva', params: { linea: s.linea } })}
+              >
+                Publicar una nueva solicitud
+              </button>
+            </div>
           </section>
         ) : null}
 

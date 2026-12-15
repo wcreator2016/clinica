@@ -5,6 +5,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { TareaVencimientos } from '../src/citas/tarea-vencimientos';
 import { Entorno, prepararEntorno } from './utilidades';
 
 let entorno: Entorno;
@@ -228,6 +229,43 @@ describe('solicitudes y presupuestos', () => {
     const lista = (await pedir('GET', '/servicios/solicitudes', p.token)).cuerpo as { estado: string }[];
     expect(lista).toHaveLength(6);
     expect(lista.filter((s) => s.estado === 'cancelada')).toHaveLength(1);
+  });
+
+  it('avisa una sola vez cuando una solicitud vence sin elegir presupuesto', async () => {
+    const prov = await proveedor('tecnica', VALENCIA, 50);
+    const p = await paciente();
+    const tecnica = (extra = {}) => ({
+      linea: 'tecnica',
+      categoria: 'esterilizacion',
+      descripcion: 'El autoclave no llega a temperatura.',
+      lugar: { direccion: 'Consultorio 4, Torre Médica', ciudad: 'Valencia', ...VALENCIA },
+      telefono: '0414 555 66 77',
+      ...extra,
+    });
+    const sinRespuestas = (await pedir('POST', '/servicios/solicitudes', p.token, tecnica())).cuerpo.id as string;
+    const conPresupuesto = (await pedir('POST', '/servicios/solicitudes', p.token, tecnica())).cuerpo.id as string;
+    const vigente = (await pedir('POST', '/servicios/solicitudes', p.token, tecnica())).cuerpo.id as string;
+    await pedir('PUT', `/proveedor/solicitudes/${conPresupuesto}/presupuesto`, prov.token, { monto: 25, moneda: 'USD' });
+    // Dos vencen por antigüedad; la tercera sigue abierta.
+    await entorno.pool.query(`update solicitud set creado_en = now() - interval '15 days' where id = any($1)`, [[sinRespuestas, conPresupuesto]]);
+
+    const avisos = async () =>
+      (
+        await entorno.pool.query<{ clave_evento: string; titulo: string; cuerpo: string }>(
+          `select clave_evento, titulo, cuerpo from aviso where usuario_id = $1 and clave_evento like '%:vencida' order by titulo`,
+          [p.id],
+        )
+      ).rows;
+    const tarea = entorno.app.get(TareaVencimientos);
+    await tarea.pasar();
+    await tarea.pasar();
+    const lista = await avisos();
+    expect(lista.map((a) => a.clave_evento).sort()).toEqual([`solicitud:${conPresupuesto}:vencida`, `solicitud:${sinRespuestas}:vencida`].sort());
+    expect(lista.find((a) => a.clave_evento.includes(sinRespuestas))).toMatchObject({ titulo: 'Nadie respondió a tu solicitud' });
+    expect(lista.find((a) => a.clave_evento.includes(conPresupuesto))?.cuerpo).toContain('recibiste 1 presupuesto');
+    expect(lista.some((a) => a.clave_evento.includes(vigente))).toBe(false);
+    // Para quien la pidió aparece como vencida.
+    expect((await pedir('GET', `/servicios/solicitudes/${sinRespuestas}`, p.token)).cuerpo.estado).toBe('vencida');
   });
 
   it('un proveedor sin aprobar no presupuesta, y no puede pedir', async () => {
