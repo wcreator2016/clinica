@@ -61,11 +61,15 @@ Hace lo siguiente:
 4. Comprueba `/salud` y el directorio.
 5. Lo borra todo al terminar, salga bien o mal.
 
+**Lo que enseñó la primera prueba:** el respaldo no se restaura tal cual. PostGIS y `btree_gist` solo los puede crear el superusuario, y la tabla `spatial_ref_sys` viene con la extensión. Para restaurar a mano en una emergencia hay que seguir los mismos pasos que el script:
+1. Crear la base y, como `postgres`, sus extensiones.
+2. Ejecutar `pg_restore --no-owner --role=<usuario de la API>`, con una lista (`pg_restore -l`) sin las entradas de extensiones ni `TABLE DATA public spatial_ref_sys`.
+
 Conviene ejecutarlo una vez antes de abrir el piloto, y después una vez al mes y tras cada migración. Anota aquí la fecha y el resultado.
 
 | Fecha | Respaldo | Resultado |
 |---|---|---|
-| — | — | Aún no se ha ejecutado |
+| 2026-12-15 | `clinic_staging-antes-bbd7a62-20261215-0550.dump` y uno nuevo | Correcta: mismas filas en las 8 tablas, `/salud` 200 y directorio con 60 profesionales en la primera página |
 
 ## Correo (O7)
 

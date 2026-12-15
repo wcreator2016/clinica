@@ -25,9 +25,11 @@ fallo() { printf '\nFALLÓ: %s\n' "$1"; exit 1; }
 PID_API=""
 DUMP_TEMPORAL=""
 limpiar() {
-  [ -n "$PID_API" ] && kill "$PID_API" 2>/dev/null || true
+  local estado=$?
+  if [ -n "$PID_API" ]; then kill "$PID_API" 2>/dev/null || true; fi
   sudo -u postgres dropdb --if-exists "$PRUEBA" >/dev/null 2>&1 || true
-  [ -n "$DUMP_TEMPORAL" ] && rm -f "$DUMP_TEMPORAL"
+  if [ -n "$DUMP_TEMPORAL" ]; then rm -f "$DUMP_TEMPORAL"; fi
+  exit "$estado"
 }
 trap limpiar EXIT
 
@@ -51,7 +53,18 @@ URL_PRUEBA=$(printf '%s' "$URL" | sed -E "s#/[^/?]+(\?|$)#/$PRUEBA\1#")
 paso "Restaurar en $PRUEBA"
 sudo -u postgres dropdb --if-exists "$PRUEBA"
 sudo -u postgres createdb -O "$ROL" "$PRUEBA"
-sudo -u postgres pg_restore --no-owner --role="$ROL" -d "$PRUEBA" "$DUMP" || fallo "pg_restore terminó con errores"
+# Las extensiones (PostGIS) solo las crea el superusuario: antes de restaurar, las mismas que la base real.
+for ext in $(sudo -u postgres psql -tAq -d "$BASE" -c "select extname from pg_extension where extname <> 'plpgsql'"); do
+  sudo -u postgres psql -q -d "$PRUEBA" -c "create extension if not exists \"$ext\"" >/dev/null
+  echo "  extensión: $ext"
+done
+# Una copia legible por postgres y la lista de lo que se restaura, sin las extensiones (ya creadas) ni la tabla de referencia de PostGIS, que trae la extensión.
+COPIA=$(mktemp /tmp/restauracion-XXXXXX.dump); LISTA=$(mktemp /tmp/restauracion-XXXXXX.lista)
+cp "$DUMP" "$COPIA"; chmod 644 "$COPIA" "$LISTA"
+sudo -u postgres pg_restore -l "$COPIA" | grep -v -E ' EXTENSION | COMMENT - EXTENSION |TABLE DATA public spatial_ref_sys ' > "$LISTA"
+sudo -u postgres pg_restore --no-owner --role="$ROL" --exit-on-error -L "$LISTA" -d "$PRUEBA" "$COPIA" 2>/tmp/restauracion-pg.log \
+  || { grep -v '^$' /tmp/restauracion-pg.log | head -8; rm -f "$COPIA" "$LISTA"; fallo "pg_restore terminó con errores"; }
+rm -f /tmp/restauracion-pg.log "$COPIA" "$LISTA"
 
 paso "Filas por tabla (respaldo / base de ahora)"
 for t in $TABLAS; do
