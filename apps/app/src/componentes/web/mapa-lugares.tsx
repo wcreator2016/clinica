@@ -139,7 +139,7 @@ function geojson(lugares: Lugar[]): FeatureCollection<Point> {
     features: lugares.map((l) => ({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [l.lng, l.lat] },
-      properties: { clave: l.clave, tipo: l.tipo, titulo: l.titulo, ...pista(l) },
+      properties: { clave: l.clave, tipo: l.tipo, titulo: l.titulo, ciudad: l.ciudad ?? '', ...pista(l) },
     })),
   };
 }
@@ -266,6 +266,85 @@ function elementoAlfiler(tipo: TipoLugar) {
     <g transform="translate(-10.5 -41.5) scale(0.875)">${svgIcono(tipo, TRAZO_TIPO[tipo], 2.4)}</g>
   </svg>`;
   return el;
+}
+
+/** Lo que guarda cada punto del mapa (las propiedades de su GeoJSON). */
+type DatosPunto = { clave: string; tipo: TipoLugar; nombre: string; ciudad: string };
+
+const PLURAL_TIPO: Record<TipoLugar, [string, string]> = {
+  consultorio: ['médico', 'médicos'],
+  clinica: ['clínica', 'clínicas'],
+  farmacia: ['farmacia', 'farmacias'],
+  laboratorio: ['laboratorio', 'laboratorios'],
+  imagen: ['centro de imagen', 'centros de imagen'],
+};
+
+/** Clases de nombre del mapa que sirven para decir en qué sector está un grupo. */
+const CLASES_SECTOR = new Set(['suburb', 'neighbourhood', 'quarter', 'village', 'hamlet', 'town']);
+
+/**
+ * El nombre de la zona de un grupo. De cerca, el sector o la urbanización más cercana según el propio
+ * mapa (sin pedir nada a otro servicio), con su ciudad; de lejos, o si no hay sector cerca, las ciudades
+ * de los lugares del grupo.
+ */
+function zonaDelGrupo(m: MapaMaplibre, [lng, lat]: [number, number], puntos: DatosPunto[]): string {
+  const cuenta = new Map<string, number>();
+  for (const p of puntos) if (p.ciudad) cuenta.set(p.ciudad, (cuenta.get(p.ciudad) ?? 0) + 1);
+  const ciudades = [...cuenta.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  const textoCiudades =
+    ciudades.length <= 1
+      ? (ciudades[0] ?? '')
+      : ciudades.length === 2
+        ? `${ciudades[0]} y ${ciudades[1]}`
+        : `${ciudades[0]}, ${ciudades[1]} y ${ciudades.length - 2} más`;
+
+  if (m.getZoom() >= 9) {
+    let sector: string | null = null;
+    let distancia = Infinity;
+    const coseno = Math.cos((lat * Math.PI) / 180);
+    for (const f of m.querySourceFeatures('openmaptiles', { sourceLayer: 'place' })) {
+      if (f.geometry.type !== 'Point' || !CLASES_SECTOR.has(String(f.properties.class))) continue;
+      const nombre = (f.properties['name:es'] ?? f.properties.name) as string | undefined;
+      if (!nombre) continue;
+      const [x, y] = f.geometry.coordinates;
+      const d = Math.hypot((x - lng) * coseno, y - lat);
+      if (d < distancia) {
+        distancia = d;
+        sector = nombre;
+      }
+    }
+    // Unos 3 km: más lejos, el sector ya no describe dónde está el grupo.
+    if (sector && distancia < 0.028) {
+      return ciudades.length === 1 && ciudades[0] !== sector ? `${sector} · ${ciudades[0]}` : sector;
+    }
+  }
+  return textoCiudades || 'Esta zona';
+}
+
+/** La ficha de un grupo: su zona, cuántos lugares hay de cada tipo y los primeros nombres. */
+function fichaDeGrupo(zona: string, puntos: DatosPunto[], total: number) {
+  const caja = document.createElement('div');
+  const titulo = document.createElement('b');
+  titulo.textContent = zona;
+  const tipos = document.createElement('div');
+  tipos.className = 'ml-grupo-tipos';
+  const porTipo = new Map<TipoLugar, number>();
+  for (const p of puntos) porTipo.set(p.tipo, (porTipo.get(p.tipo) ?? 0) + 1);
+  for (const [tipo, n] of [...porTipo.entries()].sort((a, b) => b[1] - a[1])) {
+    const item = document.createElement('span');
+    const icono = document.createElement('i');
+    icono.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24">${svgIcono(tipo, TINTA_TIPO[tipo], 2.6)}</svg>`;
+    item.append(icono, `${n} ${PLURAL_TIPO[tipo][n === 1 ? 0 : 1]}`);
+    tipos.append(item);
+  }
+  const nombres = [...new Set(puntos.map((p) => p.nombre))].slice(0, 3);
+  const resto = total - nombres.length;
+  const lista = document.createElement('em');
+  lista.textContent = resto > 0 ? `${nombres.join(', ')} y ${resto} más` : nombres.join(', ');
+  const pie = document.createElement('small');
+  pie.textContent = 'Haz clic para acercarte';
+  caja.append(titulo, tipos, lista, pie);
+  return caja;
 }
 
 export function MapaLugares({
@@ -456,6 +535,45 @@ export function MapaLugares({
           pistaFlotante.remove();
           pistaDe = null;
         });
+        // Al pasar el cursor por un grupo: en qué zona está y qué hay dentro, sin tener que acercarse.
+        const fichaGrupo = new maplibregl.Popup({
+          closeButton: false,
+          closeOnClick: false,
+          offset: 30,
+          maxWidth: '320px',
+          className: 'ml-globo ml-pista ml-grupo',
+        });
+        let grupoDe: number | null = null;
+        let turno = 0;
+        const cerrarFichaGrupo = () => {
+          turno += 1;
+          grupoDe = null;
+          fichaGrupo.remove();
+        };
+        mapaNuevo.on('mousemove', 'grupos', (e) => {
+          const grupo = e.features?.[0];
+          if (!grupo) return;
+          const id = grupo.properties.cluster_id as number;
+          if (id === grupoDe) return;
+          grupoDe = id;
+          const mio = ++turno;
+          const centro = (grupo.geometry as Point).coordinates as [number, number];
+          const total = grupo.properties.point_count as number;
+          const fuente = mapaNuevo.getSource('lugares') as GeoJSONSource;
+          void fuente
+            .getClusterLeaves(id, Math.min(total, 500), 0)
+            .then((hojas) => {
+              if (mio !== turno) return;
+              const puntos = hojas.map((h) => h.properties as DatosPunto);
+              fichaGrupo
+                .setLngLat(centro)
+                .setDOMContent(fichaDeGrupo(zonaDelGrupo(mapaNuevo, centro, puntos), puntos, total))
+                .addTo(mapaNuevo);
+            })
+            .catch(() => undefined);
+        });
+        mapaNuevo.on('mouseleave', 'grupos', cerrarFichaGrupo);
+        mapaNuevo.on('movestart', cerrarFichaGrupo);
         for (const capa of ['grupos', 'puntos']) {
           mapaNuevo.on('mouseenter', capa, () => (mapaNuevo.getCanvas().style.cursor = 'pointer'));
           mapaNuevo.on('mouseleave', capa, () => (mapaNuevo.getCanvas().style.cursor = ''));
@@ -571,6 +689,12 @@ const CSS = `
 .ml-pista em { font-style: normal; font-family: ${fuentes.media}; font-size: 12px; color: ${colores.tenue}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ml-pista b { font-family: ${fuentes.semi}; font-weight: normal; font-size: 14px; color: ${colores.tinta}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ml-pista span { font-family: ${fuentes.media}; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ml-grupo .maplibregl-popup-content { max-width: 300px; }
+.ml-grupo-tipos { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0 5px; }
+.ml-pista .ml-grupo-tipos span { display: inline-flex; align-items: center; gap: 5px; font-family: ${fuentes.media}; font-size: 12.5px; color: ${colores.tinta2}; overflow: visible; }
+.ml-grupo-tipos i { width: 18px; height: 18px; border-radius: 9px; background: #fff; border: 1px solid ${colores.linea}; display: inline-flex; align-items: center; justify-content: center; }
+.ml-grupo em { white-space: normal; line-height: 1.35; }
+.ml-grupo small { display: block; margin-top: 6px; font-family: ${fuentes.semi}; font-size: 11.5px; color: ${colores.aguaTexto}; }
 .ml-globo-texto { font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.tinta}; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
 .ml-leyenda { position: absolute; left: 14px; top: 14px; display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 14px; border-radius: 999px;
   background: rgba(255,255,255,0.92); box-shadow: 0 6px 18px rgba(${tonoSombra},0.12); font-family: ${fuentes.media}; font-size: 12px; color: ${colores.tinta2}; }
