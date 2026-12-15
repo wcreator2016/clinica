@@ -36,6 +36,14 @@
         {
           "locationWhenInUsePermission": "Sanu usa tu ubicación para marcar la dirección donde te atenderán a domicilio y mostrarte lo que tienes cerca."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Sanu usa tus fotos para que subas la foto de tu carnet profesional, tu título o tu RIF.",
+          "cameraPermission": "Sanu usa la cámara para que fotografíes tu carnet profesional, tu título o tu RIF.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

@@ -6,6 +6,7 @@ import { useAccionCita } from '@/api/acciones';
 import { type CitaMedico, ErrorApi, pedir } from '@/api/cliente';
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { SoloMedicos, TarjetaCitaMedico } from '@/componentes/medico/cita-medico';
+import { EstadoCuentaMovil } from '@/componentes/medico/estado-cuenta';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { useCitasEnEspera } from '@/datos/solicitudes';
 import { colores, espacios, radios, TOQUE_MINIMO } from '@/tema/tokens';
@@ -107,6 +108,7 @@ function VistaAgenda({ token }: { token: string }) {
       <Texto variante="display" accessibilityRole="header" style={{ marginTop: espacios.sm }}>
         Agenda
       </Texto>
+      <EstadoCuentaMovil token={token} />
 
       <View style={estilos.fila}>
         {(['dia', 'semana', 'espera'] as const).map((m) => (

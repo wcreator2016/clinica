@@ -46,6 +46,7 @@ export default function Entrar() {
           <Texto variante="titulo">sanu</Texto>
         </View>
         {formulario}
+        <EnlaceProfesional />
       </Pantalla>
     );
   }
@@ -93,18 +94,24 @@ export default function Entrar() {
             </Texto>
           </Pressable>
           {formulario}
-          <Pressable
-            onPress={() => router.push('/registro-profesional')}
-            accessibilityRole="link"
-            style={({ hovered }) => [estilos.profesional, hovered && { borderColor: colores.lineaFuerte }]}>
-            <Stethoscope size={20} color={colores.tinta} strokeWidth={2} />
-            <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
-              ¿Eres profesional de salud? <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>Crea tu cuenta de Sanu Pro</Texto>
-            </Texto>
-          </Pressable>
+          <EnlaceProfesional />
         </View>
       </ScrollView>
     </View>
+  );
+}
+
+function EnlaceProfesional() {
+  return (
+    <Pressable
+      onPress={() => router.push('/registro-profesional')}
+      accessibilityRole="link"
+      style={({ hovered }) => [estilos.profesional, hovered && { borderColor: colores.lineaFuerte }]}>
+      <Stethoscope size={20} color={colores.tinta} strokeWidth={2} />
+      <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
+        ¿Eres profesional de salud? <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>Crea tu cuenta de Sanu Pro</Texto>
+      </Texto>
+    </Pressable>
   );
 }
 

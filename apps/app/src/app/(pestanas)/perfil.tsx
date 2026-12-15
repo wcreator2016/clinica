@@ -1,7 +1,9 @@
 import { Redirect, router } from 'expo-router';
-import { UserRound } from 'lucide-react-native';
+import { MessagesSquare, Store, UserRound } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import { Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
+import { EstadoCuentaMovil } from '@/componentes/medico/estado-cuenta';
+import { EQUIPO_ID } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios } from '@/tema/tokens';
 
@@ -33,6 +35,16 @@ export default function Perfil() {
           </Texto>
         </View>
       </Tarjeta>
+      {sesion.usuario.rol === 'medico' && sesion.token ? <EstadoCuentaMovil token={sesion.token} siempre /> : null}
+      {sesion.usuario.rol === 'negocio' ? <Boton titulo="Mi negocio" icono={Store} onPress={() => router.push('/negocio')} /> : null}
+      {sesion.usuario.rol !== 'admin' ? (
+        <Boton
+          titulo="Escribir al equipo de Sanu"
+          icono={MessagesSquare}
+          variante="secundario"
+          onPress={() => router.push({ pathname: '/conversacion/[id]', params: { id: EQUIPO_ID } })}
+        />
+      ) : null}
       <Boton
         titulo="Cerrar sesión"
         variante="secundario"
