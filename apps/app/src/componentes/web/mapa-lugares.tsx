@@ -321,8 +321,8 @@ function zonaDelGrupo(m: MapaMaplibre, [lng, lat]: [number, number], puntos: Dat
   return textoCiudades || 'Esta zona';
 }
 
-/** La ficha de un grupo: su zona, cuántos lugares hay de cada tipo y los primeros nombres. */
-function fichaDeGrupo(zona: string, puntos: DatosPunto[], total: number) {
+/** La ficha de un grupo: su zona y, en grande, cuántos lugares hay de cada tipo. */
+function fichaDeGrupo(zona: string, puntos: DatosPunto[]) {
   const caja = document.createElement('div');
   const titulo = document.createElement('b');
   titulo.textContent = zona;
@@ -331,19 +331,24 @@ function fichaDeGrupo(zona: string, puntos: DatosPunto[], total: number) {
   const porTipo = new Map<TipoLugar, number>();
   for (const p of puntos) porTipo.set(p.tipo, (porTipo.get(p.tipo) ?? 0) + 1);
   for (const [tipo, n] of [...porTipo.entries()].sort((a, b) => b[1] - a[1])) {
-    const item = document.createElement('span');
+    const item = document.createElement('div');
+    item.className = 'ml-grupo-tipo';
+    item.style.setProperty('--ml-tono', COLOR_TIPO[tipo]);
     const icono = document.createElement('i');
-    icono.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24">${svgIcono(tipo, TINTA_TIPO[tipo], 2.6)}</svg>`;
-    item.append(icono, `${n} ${PLURAL_TIPO[tipo][n === 1 ? 0 : 1]}`);
+    icono.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24">${svgIcono(tipo, TINTA_TIPO[tipo], 2.2)}</svg>`;
+    const cifra = document.createElement('strong');
+    cifra.textContent = String(n);
+    const nombre = document.createElement('small');
+    nombre.textContent = PLURAL_TIPO[tipo][n === 1 ? 0 : 1];
+    const textos = document.createElement('div');
+    textos.append(cifra, nombre);
+    item.append(icono, textos);
     tipos.append(item);
   }
-  const nombres = [...new Set(puntos.map((p) => p.nombre))].slice(0, 3);
-  const resto = total - nombres.length;
-  const lista = document.createElement('em');
-  lista.textContent = resto > 0 ? `${nombres.join(', ')} y ${resto} más` : nombres.join(', ');
-  const pie = document.createElement('small');
+  const pie = document.createElement('p');
+  pie.className = 'ml-grupo-pie';
   pie.textContent = 'Haz clic para acercarte';
-  caja.append(titulo, tipos, lista, pie);
+  caja.append(titulo, tipos, pie);
   return caja;
 }
 
@@ -567,7 +572,7 @@ export function MapaLugares({
               const puntos = hojas.map((h) => h.properties as DatosPunto);
               fichaGrupo
                 .setLngLat(centro)
-                .setDOMContent(fichaDeGrupo(zonaDelGrupo(mapaNuevo, centro, puntos), puntos, total))
+                .setDOMContent(fichaDeGrupo(zonaDelGrupo(mapaNuevo, centro, puntos), puntos))
                 .addTo(mapaNuevo);
             })
             .catch(() => undefined);
@@ -689,12 +694,14 @@ const CSS = `
 .ml-pista em { font-style: normal; font-family: ${fuentes.media}; font-size: 12px; color: ${colores.tenue}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ml-pista b { font-family: ${fuentes.semi}; font-weight: normal; font-size: 14px; color: ${colores.tinta}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ml-pista span { font-family: ${fuentes.media}; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ml-grupo .maplibregl-popup-content { max-width: 300px; }
-.ml-grupo-tipos { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0 5px; }
-.ml-pista .ml-grupo-tipos span { display: inline-flex; align-items: center; gap: 5px; font-family: ${fuentes.media}; font-size: 12.5px; color: ${colores.tinta2}; overflow: visible; }
-.ml-grupo-tipos i { width: 18px; height: 18px; border-radius: 9px; background: #fff; border: 1px solid ${colores.linea}; display: inline-flex; align-items: center; justify-content: center; }
-.ml-grupo em { white-space: normal; line-height: 1.35; }
-.ml-grupo small { display: block; margin-top: 6px; font-family: ${fuentes.semi}; font-size: 11.5px; color: ${colores.aguaTexto}; }
+.ml-grupo .maplibregl-popup-content { max-width: 320px; padding: 12px 14px; }
+.ml-grupo-tipos { display: grid; grid-template-columns: repeat(2, minmax(124px, 1fr)); gap: 8px; margin: 10px 0 8px; }
+.ml-grupo-tipo { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: ${colores.superficie2}; }
+.ml-grupo-tipo i { width: 36px; height: 36px; flex-shrink: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--ml-tono) 14%, #FFFFFF); }
+.ml-grupo-tipo strong { display: block; font-family: ${fuentes.negrita}; font-weight: 700; font-size: 20px; line-height: 22px; color: ${colores.tinta}; }
+.ml-grupo-tipo small { display: block; font-family: ${fuentes.media}; font-size: 12px; line-height: 15px; color: ${colores.tenue}; }
+.ml-grupo-pie { margin: 0; font-family: ${fuentes.semi}; font-size: 11.5px; color: ${colores.aguaTexto}; }
 .ml-globo-texto { font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.tinta}; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
 .ml-leyenda { position: absolute; left: 14px; top: 14px; display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 14px; border-radius: 999px;
   background: rgba(255,255,255,0.92); box-shadow: 0 6px 18px rgba(${tonoSombra},0.12); font-family: ${fuentes.media}; font-size: 12px; color: ${colores.tinta2}; }
