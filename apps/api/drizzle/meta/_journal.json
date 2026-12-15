@@ -127,6 +127,13 @@
       "when": 1797291408746,
       "tag": "0017_servicios",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797312376397,
+      "tag": "0018_servicio_cumplido",
+      "breakpoints": true
     }
   ]
 }

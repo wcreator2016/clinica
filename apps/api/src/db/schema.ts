@@ -429,7 +429,7 @@ export const proveedor = pgTable(
 );
 
 export const lineaServicio = pgEnum('linea_servicio', ['traslados', 'tecnica']);
-export const estadoSolicitud = pgEnum('estado_solicitud', ['abierta', 'asignada', 'cancelada']);
+export const estadoSolicitud = pgEnum('estado_solicitud', ['abierta', 'asignada', 'cancelada', 'cumplida']);
 export const estadoPresupuesto = pgEnum('estado_presupuesto', ['enviado', 'elegido', 'descartado', 'retirado']);
 
 /**
@@ -459,6 +459,8 @@ export const solicitud = pgTable(
     telefono: text().notNull(),
     estado: estadoSolicitud().notNull().default('abierta'),
     cerradaEn: timestamp({ withTimezone: true }),
+    /** Por qué se canceló una solicitud con presupuesto ya elegido (se le muestra al proveedor). */
+    motivoCierre: text(),
     creadoEn: ahora(),
   },
   (t) => [

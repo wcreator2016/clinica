@@ -154,7 +154,7 @@ export interface ZonaProveedor {
 }
 
 export type LineaServicio = 'traslados' | 'tecnica';
-export type EstadoSolicitud = 'abierta' | 'asignada' | 'cancelada' | 'vencida';
+export type EstadoSolicitud = 'abierta' | 'asignada' | 'cumplida' | 'cancelada' | 'vencida';
 
 /** Una solicitud propia en la lista de `/servicios`. */
 export interface SolicitudResumen {
@@ -190,6 +190,9 @@ export interface SolicitudDetalle extends Omit<SolicitudResumen, 'presupuestos'>
   destinoLng: number | null;
   idaYVuelta: boolean;
   telefono: string;
+  cerradaEn: string | null;
+  /** Por qué se canceló (obligatorio si ya había proveedor elegido). */
+  motivoCierre: string | null;
   presupuestos: PresupuestoRecibido[];
 }
 
@@ -208,6 +211,8 @@ export interface SolicitudProveedor {
   trayectoKm: number | null;
   estado: EstadoSolicitud;
   presupuestos: number;
+  /** Si cancelaron después de elegir su presupuesto: el motivo que dio quien lo pidió. */
+  motivoCancelacion: string | null;
   miPresupuesto: { id: string; monto: number; moneda: 'USD' | 'VES'; mensaje: string | null; estado: 'enviado' | 'elegido' | 'descartado' | 'retirado' } | null;
   contacto: {
     nombre: string;

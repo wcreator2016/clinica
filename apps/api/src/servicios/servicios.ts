@@ -81,3 +81,8 @@ export const esquemaPresupuesto = z.object({
 });
 
 export const esquemaElegir = z.object({ presupuestoId: z.uuid() });
+
+/** Cancelar: con presupuesto ya elegido el motivo es obligatorio, porque se le cuenta al proveedor. */
+export const esquemaCancelar = z.object({
+  motivo: z.string().trim().max(300).optional(),
+});

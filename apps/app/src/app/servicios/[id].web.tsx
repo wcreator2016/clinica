@@ -22,6 +22,8 @@ function Detalle({ token, id }: { token: string; id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [eligiendo, setEligiendo] = useState<string | null>(null);
   const [cancelando, setCancelando] = useState(false);
+  const [cumpliendo, setCumpliendo] = useState(false);
+  const [motivo, setMotivo] = useState('');
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
@@ -42,6 +44,7 @@ function Detalle({ token, id }: { token: string; id: string }) {
       setS(await pedir<SolicitudDetalle>(ruta, { metodo: 'POST', token, cuerpo }));
       setEligiendo(null);
       setCancelando(false);
+      setCumpliendo(false);
     } catch (e) {
       setError(mensaje(e, 'No pudimos guardar el cambio.'));
     } finally {
@@ -66,6 +69,7 @@ function Detalle({ token, id }: { token: string; id: string }) {
 
   const Icono = s.linea === 'traslados' ? Ambulance : Wrench;
   const abierta = s.estado === 'abierta';
+  const asignada = s.estado === 'asignada';
 
   return (
     <PaginaWeb ancho={820}>
@@ -138,6 +142,76 @@ function Detalle({ token, id }: { token: string; id: string }) {
         {error ? (
           <p className="rp-error" role="alert">
             {error}
+          </p>
+        ) : null}
+
+        {asignada ? (
+          <section className="sv-cierre" aria-labelledby="sv-cierre-titulo">
+            <h2 id="sv-cierre-titulo">¿Cómo salió el servicio?</h2>
+            {cancelando ? (
+              <>
+                <label className="rp-campo">
+                  ¿Por qué lo cancelas?
+                  <small>Se lo contamos al proveedor, que deja de ver tu dirección y tu teléfono.</small>
+                  <textarea
+                    className="sv-area"
+                    rows={3}
+                    maxLength={300}
+                    value={motivo}
+                    onChange={(e) => setMotivo(e.target.value)}
+                    placeholder="Por ejemplo: cambiaron la fecha del alta."
+                  />
+                </label>
+                <div className="rp-acciones">
+                  <button
+                    type="button"
+                    className="rp-primario"
+                    disabled={enviando || motivo.trim().length < 5}
+                    onClick={() => void accion(`/servicios/solicitudes/${id}/cancelar`, { motivo: motivo.trim() })}
+                  >
+                    {enviando ? 'Cancelando…' : 'Cancelar el servicio'}
+                  </button>
+                  <button type="button" className="rp-secundario" onClick={() => setCancelando(false)}>
+                    Volver
+                  </button>
+                </div>
+              </>
+            ) : cumpliendo ? (
+              <>
+                <p>Confírmalo solo si el proveedor ya hizo el servicio. Le avisaremos.</p>
+                <div className="rp-acciones">
+                  <button type="button" className="rp-primario" disabled={enviando} onClick={() => void accion(`/servicios/solicitudes/${id}/cumplida`)}>
+                    {enviando ? 'Guardando…' : 'Sí, se hizo el servicio'}
+                  </button>
+                  <button type="button" className="rp-secundario" onClick={() => setCumpliendo(false)}>
+                    Volver
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>Cuando el proveedor haga el servicio, márcalo como cumplido. Si ya no lo necesitas, puedes cancelarlo.</p>
+                <div className="rp-acciones">
+                  <button type="button" className="rp-primario" onClick={() => setCumpliendo(true)}>
+                    Marcar como cumplido
+                  </button>
+                  <button type="button" className="rp-secundario" onClick={() => setCancelando(true)}>
+                    Cancelar el servicio
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+        ) : null}
+
+        {s.estado === 'cumplida' ? (
+          <p className="sv-aviso" role="status">
+            Marcaste este servicio como cumplido. ¡Gracias por contárnoslo!
+          </p>
+        ) : null}
+        {s.estado === 'cancelada' && s.motivoCierre ? (
+          <p className="sv-aviso" role="status">
+            Cancelaste el servicio. Motivo: {s.motivoCierre}
           </p>
         ) : null}
 

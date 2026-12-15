@@ -142,7 +142,63 @@ describe('solicitudes y presupuestos', () => {
 
     // Cerrada: ni presupuestos nuevos ni otra elección.
     expect((await pedir('PUT', `/proveedor/solicitudes/${id}/presupuesto`, otro.token, { monto: 10, moneda: 'USD' })).estado).toBe(409);
-    expect((await pedir('POST', `/servicios/solicitudes/${id}/cancelar`, p.token)).cuerpo.error).toBe('solicitud_cerrada');
+    // Ya asignada: cancelar exige motivo.
+    expect((await pedir('POST', `/servicios/solicitudes/${id}/cancelar`, p.token)).cuerpo.error).toBe('motivo_requerido');
+  });
+
+  it('un servicio asignado se marca como cumplido o se cancela con motivo', async () => {
+    const prov = await proveedor('traslados', VALENCIA, 50);
+    const p = await paciente();
+    const asignar = async () => {
+      const s = await pedir('POST', '/servicios/solicitudes', p.token, traslado());
+      await pedir('PUT', `/proveedor/solicitudes/${s.cuerpo.id}/presupuesto`, prov.token, { monto: 40, moneda: 'USD' });
+      const d = (await pedir('GET', `/servicios/solicitudes/${s.cuerpo.id}`, p.token)).cuerpo;
+      await pedir('POST', `/servicios/solicitudes/${s.cuerpo.id}/elegir`, p.token, { presupuestoId: d.presupuestos[0].id });
+      return s.cuerpo.id as string;
+    };
+    const verProveedor = async (id: string) =>
+      (await pedir('GET', '/proveedor/solicitudes', prov.token)).cuerpo.solicitudes.find((x: { id: string }) => x.id === id);
+
+    // Una abierta no se marca como cumplida.
+    const abierta = await pedir('POST', '/servicios/solicitudes', p.token, traslado());
+    expect((await pedir('POST', `/servicios/solicitudes/${abierta.cuerpo.id}/cumplida`, p.token)).cuerpo.error).toBe('solicitud_no_asignada');
+
+    // Cumplida: el proveedor recibe el aviso y conserva el contacto.
+    const hecha = await asignar();
+    const cumplida = await pedir('POST', `/servicios/solicitudes/${hecha}/cumplida`, p.token);
+    expect(cumplida.estado).toBe(200);
+    expect(cumplida.cuerpo).toMatchObject({ estado: 'cumplida', motivoCierre: null });
+    expect(await verProveedor(hecha)).toMatchObject({ estado: 'cumplida', contacto: { telefono: '0414 555 66 77' } });
+    const { rows: avisoCumplida } = await entorno.pool.query(`select 1 from aviso where clave_evento = $1 and usuario_id = $2`, [
+      `solicitud:${hecha}:cumplida`,
+      prov.id,
+    ]);
+    expect(avisoCumplida).toHaveLength(1);
+    // Ya cerrada: ni otra vez cumplida ni cancelar.
+    expect((await pedir('POST', `/servicios/solicitudes/${hecha}/cumplida`, p.token)).estado).toBe(409);
+    expect((await pedir('POST', `/servicios/solicitudes/${hecha}/cancelar`, p.token, { motivo: 'Ya no lo necesito' })).cuerpo.error).toBe(
+      'solicitud_cerrada',
+    );
+
+    // Cancelada con motivo: el proveedor lo ve, recibe el aviso y deja de ver dirección y teléfono.
+    const cancelable = await asignar();
+    expect((await pedir('POST', `/servicios/solicitudes/${cancelable}/cancelar`, p.token, { motivo: 'no' })).estado).toBe(400);
+    const cancelada = await pedir('POST', `/servicios/solicitudes/${cancelable}/cancelar`, p.token, { motivo: 'Me dieron el alta otro día' });
+    expect(cancelada.cuerpo).toMatchObject({ estado: 'cancelada', motivoCierre: 'Me dieron el alta otro día' });
+    expect(await verProveedor(cancelable)).toMatchObject({
+      estado: 'cancelada',
+      contacto: null,
+      motivoCancelacion: 'Me dieron el alta otro día',
+    });
+    const { rows: avisoCancelada } = await entorno.pool.query<{ cuerpo: string }>(
+      `select cuerpo from aviso where clave_evento = $1 and usuario_id = $2`,
+      [`solicitud:${cancelable}:cancelada-asignada`, prov.id],
+    );
+    expect(avisoCancelada[0].cuerpo).toContain('Me dieron el alta otro día');
+
+    // Otro paciente no puede tocarla.
+    const ajeno = await paciente();
+    expect((await pedir('POST', `/servicios/solicitudes/${hecha}/cumplida`, ajeno.token)).estado).toBe(404);
   });
 
   it('valida la solicitud y limita las abiertas', async () => {

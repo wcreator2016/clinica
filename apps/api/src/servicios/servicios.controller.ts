@@ -9,6 +9,7 @@ import { ZONA_HORARIA } from '../config';
 import { BaseDatos } from '../db/db.module';
 import {
   CATEGORIAS,
+  esquemaCancelar,
   esquemaElegir,
   esquemaPresupuesto,
   esquemaSolicitud,
@@ -140,6 +141,7 @@ export class SolicitudesController {
               s.destino_direccion as "destinoDireccion", s.destino_ciudad as "destinoCiudad",
               st_y(s.destino_ubicacion::geometry) as "destinoLat", st_x(s.destino_ubicacion::geometry) as "destinoLng",
               s.ida_y_vuelta as "idaYVuelta", s.fecha_deseada as "fechaDeseada", s.telefono, s.creado_en as "creadoEn",
+              s.cerrada_en as "cerradaEn", s.motivo_cierre as "motivoCierre",
               case when s.estado = 'abierta' and not ${sqlSolicitudVigente('s')} then 'vencida' else s.estado::text end as estado,
               coalesce((
                 select json_agg(json_build_object(
@@ -203,13 +205,36 @@ export class SolicitudesController {
     return this.detalle(usuario, id);
   }
 
+  /**
+   * Cancela una solicitud abierta o, con motivo, una ya asignada: en ese caso se avisa al proveedor
+   * elegido y deja de ver la dirección y el teléfono.
+   */
   @Post(':id/cancelar')
   @HttpCode(200)
-  async cancelar(@Usuario() usuario: UsuarioSesion, @Param('id', new ParseUUIDPipe()) id: string) {
+  async cancelar(@Usuario() usuario: UsuarioSesion, @Param('id', new ParseUUIDPipe()) id: string, @Body() cuerpo: unknown) {
+    const { motivo } = esquemaCancelar.parse(cuerpo ?? {});
     await this.base.transaccion(async (c) => {
       const s = await bloquearMia(c, id, usuario.id);
+      if (s.estado === 'asignada') {
+        if (!motivo || motivo.length < 5) {
+          throw new ErrorNegocio('motivo_requerido', 'Cuéntale al proveedor por qué cancelas: al menos 5 caracteres.', HttpStatus.BAD_REQUEST);
+        }
+        await c.query(`update solicitud set estado = 'cancelada', cerrada_en = now(), motivo_cierre = $2 where id = $1`, [id, motivo]);
+        const elegido = await proveedorElegido(c, id);
+        if (elegido) {
+          await crearAviso(c, {
+            usuarioId: elegido,
+            claveEvento: `solicitud:${id}:cancelada-asignada`,
+            tipo: 'servicio',
+            destino: 'servicio',
+            titulo: 'Cancelaron un servicio que te habían asignado',
+            cuerpo: `${CATEGORIAS[s.linea][s.categoria]} en ${s.ciudad}: ${usuario.nombre} lo canceló. Motivo: ${motivo}`,
+          });
+        }
+        return;
+      }
       if (s.estado !== 'abierta') throw new ErrorNegocio('solicitud_cerrada', 'Esta solicitud ya no está abierta.', HttpStatus.CONFLICT);
-      await c.query(`update solicitud set estado = 'cancelada', cerrada_en = now() where id = $1`, [id]);
+      await c.query(`update solicitud set estado = 'cancelada', cerrada_en = now(), motivo_cierre = $2 where id = $1`, [id, motivo || null]);
       const { rows } = await c.query<{ proveedor_id: string }>(
         `update presupuesto set estado = 'descartado', actualizado_en = now()
           where solicitud_id = $1 and estado = 'enviado' returning proveedor_id`,
@@ -228,6 +253,39 @@ export class SolicitudesController {
     });
     return this.detalle(usuario, id);
   }
+
+  /** Quien pidió confirma que el proveedor elegido hizo el servicio: así se mide el cumplimiento. */
+  @Post(':id/cumplida')
+  @HttpCode(200)
+  async cumplida(@Usuario() usuario: UsuarioSesion, @Param('id', new ParseUUIDPipe()) id: string) {
+    await this.base.transaccion(async (c) => {
+      const s = await bloquearMia(c, id, usuario.id);
+      if (s.estado !== 'asignada') {
+        throw new ErrorNegocio('solicitud_no_asignada', 'Solo se marca como cumplido un servicio con proveedor elegido.', HttpStatus.CONFLICT);
+      }
+      await c.query(`update solicitud set estado = 'cumplida', cerrada_en = now() where id = $1`, [id]);
+      const elegido = await proveedorElegido(c, id);
+      if (elegido) {
+        await crearAviso(c, {
+          usuarioId: elegido,
+          claveEvento: `solicitud:${id}:cumplida`,
+          tipo: 'servicio',
+          destino: 'servicio',
+          titulo: 'Servicio marcado como cumplido',
+          cuerpo: `${CATEGORIAS[s.linea][s.categoria]} en ${s.ciudad}: ${usuario.nombre} confirmó que lo hiciste. ¡Gracias!`,
+        });
+      }
+    });
+    return this.detalle(usuario, id);
+  }
+}
+
+async function proveedorElegido(c: PoolClient, solicitudId: string) {
+  const { rows } = await c.query<{ proveedor_id: string }>(
+    `select proveedor_id from presupuesto where solicitud_id = $1 and estado = 'elegido'`,
+    [solicitudId],
+  );
+  return rows[0]?.proveedor_id ?? null;
 }
 
 /** Quien puede pedir: pacientes, médicos y negocios que no son proveedores. */
@@ -272,7 +330,8 @@ export class ProveedorController {
               (select count(*)::int from presupuesto o where o.solicitud_id = s.id and o.estado in ('enviado', 'elegido')) as presupuestos,
               case when p.id is null then null
                    else json_build_object('id', p.id, 'monto', p.monto::float8, 'moneda', p.moneda, 'mensaje', p.mensaje, 'estado', p.estado) end as "miPresupuesto",
-              case when p.estado = 'elegido' then json_build_object(
+              case when p.estado = 'elegido' and s.estado = 'cancelada' then s.motivo_cierre end as "motivoCancelacion",
+              case when p.estado = 'elegido' and s.estado <> 'cancelada' then json_build_object(
                      'nombre', u.nombre, 'telefono', s.telefono, 'direccion', s.direccion,
                      'lat', st_y(s.ubicacion::geometry), 'lng', st_x(s.ubicacion::geometry),
                      'destinoDireccion', s.destino_direccion,

@@ -51,6 +51,7 @@ export function enlaceWhatsapp(telefono: string): string {
 export const ESTADO_SOLICITUD = {
   abierta: 'Recibiendo presupuestos',
   asignada: 'Proveedor elegido',
+  cumplida: 'Cumplida',
   cancelada: 'Cancelada',
   vencida: 'Vencida',
 } as const;

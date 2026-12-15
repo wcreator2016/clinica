@@ -52,8 +52,8 @@ export function SolicitudesProveedor({ token }: { token: string }) {
   if (!datos) return <Cargando />;
 
   const abiertas = datos.solicitudes.filter((s) => s.estado === 'abierta' && s.miPresupuesto?.estado !== 'elegido');
-  const elegidas = datos.solicitudes.filter((s) => s.miPresupuesto?.estado === 'elegido');
-  const cerradas = datos.solicitudes.filter((s) => s.estado !== 'abierta' && s.miPresupuesto?.estado !== 'elegido');
+  const elegidas = datos.solicitudes.filter((s) => s.miPresupuesto?.estado === 'elegido' && s.estado === 'asignada');
+  const cerradas = datos.solicitudes.filter((s) => s.estado !== 'abierta' && !elegidas.includes(s));
 
   return (
     <div className="sp">
@@ -131,7 +131,13 @@ function Tarjeta({ s, token, onDatos }: { s: SolicitudProveedor; token: string; 
             )}
           </p>
         </div>
-        {mio ? <span className={`sp-sello sp-sello-${mio.estado}`}>{ESTADO_PRESUPUESTO[mio.estado]}</span> : null}
+        {mio?.estado === 'elegido' && s.estado === 'cumplida' ? (
+          <span className="sp-sello sp-sello-elegido">Cumplido</span>
+        ) : mio?.estado === 'elegido' && s.estado === 'cancelada' ? (
+          <span className="sp-sello sp-sello-descartado">Cancelado</span>
+        ) : mio ? (
+          <span className={`sp-sello sp-sello-${mio.estado}`}>{ESTADO_PRESUPUESTO[mio.estado]}</span>
+        ) : null}
       </div>
       <p className="sp-texto">{s.descripcion}</p>
       <ul className="sp-datos">
@@ -146,6 +152,11 @@ function Tarjeta({ s, token, onDatos }: { s: SolicitudProveedor; token: string; 
         <li>{s.presupuestos === 1 ? '1 presupuesto' : `${s.presupuestos} presupuestos`}</li>
       </ul>
 
+      {s.motivoCancelacion ? (
+        <p className="sp-texto" role="note">
+          <strong>Quien lo pidió canceló el servicio.</strong> Motivo: {s.motivoCancelacion}
+        </p>
+      ) : null}
       {s.contacto ? (
         <div className="sp-contacto">
           <p className="sp-contacto-titulo">

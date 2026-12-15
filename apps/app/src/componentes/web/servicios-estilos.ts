@@ -1,4 +1,4 @@
-import { colores, fuentes, fondosWeb, sombrasWeb } from '@/tema/tokens';
+import { colores, estadosCita, fuentes, fondosWeb, sombrasWeb } from '@/tema/tokens';
 import { CSS_REGISTRO } from './registro-estilos';
 
 /** Estilos de las páginas de solicitudes (`/servicios`): los de los formularios de registro y unos propios. */
@@ -31,6 +31,11 @@ export const CSS_SERVICIOS =
   font-family: ${fuentes.semi}; font-size: 12px; color: ${colores.tinta2}; }
 .sv-estado-abierta { background: ${colores.aguaSuave}; color: ${colores.tinta}; }
 .sv-estado-asignada { background: ${colores.relleno}; color: ${colores.sobreTinta}; }
+.sv-estado-cumplida { background: ${estadosCita.confirmada.fondo}; color: ${estadosCita.confirmada.texto}; }
+.sv-cierre { display: grid; gap: 12px; padding: 18px; border-radius: 22px; background: ${colores.superficie};
+  border: 1px solid ${colores.linea}; }
+.sv-cierre h2 { margin: 0; font-family: ${fuentes.semi}; font-weight: normal; font-size: 18px; color: ${colores.tinta}; }
+.sv-cierre p { margin: 0; font-family: ${fuentes.media}; font-size: 14.5px; line-height: 1.5; color: ${colores.tinta2}; }
 .sv-vacio { padding: 22px; border-radius: 22px; border: 1px dashed ${colores.lineaFuerte};
   font-family: ${fuentes.media}; font-size: 15px; line-height: 1.5; color: ${colores.tinta2}; }
 .sv-aviso { padding: 12px 14px; border-radius: 14px; background: ${colores.aguaSuave};
