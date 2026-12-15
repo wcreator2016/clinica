@@ -25,7 +25,7 @@ import { EstadoCuenta } from '@/componentes/web/estado-cuenta';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { configSocial } from '@/sesion/social/config';
 import { useSesion } from '@/sesion/sesion';
-import { colores, fuentes, lavadoDe, tonoSombra } from '@/tema/tokens';
+import { colores, fuentes, lavadoDe, tonoSombra, fondosWeb, sombrasWeb } from '@/tema/tokens';
 
 const ESTADOS = [
   'Amazonas',
@@ -307,12 +307,12 @@ function CabeceraPerfil({
             {perfil.nombre}
           </h1>
           <span className="pf-correo">
-            <Mail size={15} color={colores.sobreTintaTenue} strokeWidth={2} />
+            <Mail size={15} color={colores.tenue} strokeWidth={2} />
             {perfil.correo}
           </span>
           <div className="pf-foto-acciones">
             <button type="button" className="pf-boton-claro" disabled={subiendo} onClick={() => entrada.current?.click()}>
-              <Camera size={16} color={colores.tinta} strokeWidth={2.2} />
+              <Camera size={16} color={colores.sobreAgua} strokeWidth={2.2} />
               {subiendo ? 'Subiendo…' : perfil.fotoUrl ? 'Cambiar foto' : 'Subir foto'}
             </button>
             {perfil.fotoUrl ? (
@@ -975,8 +975,8 @@ const CSS = `
 /* Cabecera */
 .pf-cabeza {
   position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px;
-  background: radial-gradient(120% 140% at 100% 0%, #24507F 0%, ${colores.tinta} 55%); color: ${colores.sobreTinta};
-  box-shadow: 0 30px 60px -40px rgba(${tonoSombra}, 0.8);
+  background: ${fondosWeb.aurora}; color: ${colores.tinta};
+  border: 1px solid ${colores.linea}; box-shadow: ${sombrasWeb.tarjeta};
 }
 .pf-brillo {
   position: absolute; right: -80px; top: -120px; width: 360px; height: 360px; border-radius: 50%; pointer-events: none;
@@ -987,13 +987,13 @@ const CSS = `
 .pf-avatar {
   position: relative; flex-shrink: 0; padding: 9px; border: 0; border-radius: 50%; cursor: pointer;
   filter: drop-shadow(0 0 14px rgba(142, 197, 255, 0.35));
-  background: conic-gradient(#8EC5FF 0, #B9A2FF var(--pf-giro), rgba(255,255,255,0.14) var(--pf-giro));
+  background: conic-gradient(#8EC5FF 0, #B9A2FF var(--pf-giro), ${colores.aguaSuave} var(--pf-giro));
   animation: pf-llenar 1100ms 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --pf-giro: var(--pf-progreso);
 }
 .pf-avatar-dentro {
   position: relative; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
-  box-shadow: 0 0 0 3px ${colores.tinta};
+  box-shadow: 0 0 0 3px #FFFFFF;
 }
 .pf-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pf-iniciales { font-family: ${fuentes.negrita}; color: ${colores.tinta}; }
@@ -1006,36 +1006,36 @@ const CSS = `
 .pf-avatar:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 3px; }
 .pf-identidad { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
 .pf-rol {
-  padding: 4px 11px; border-radius: 999px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.16);
+  padding: 4px 11px; border-radius: 999px; background: ${colores.aguaSuave}; border: 1px solid ${colores.linea};
   font-family: ${fuentes.semi}; font-size: 12px; letter-spacing: 0.3px;
 }
-.pf-nombre { margin: 0; font-family: ${fuentes.negrita}; font-weight: normal; line-height: 1.1; color: ${colores.sobreTinta}; overflow-wrap: anywhere; }
-.pf-correo { display: inline-flex; align-items: center; gap: 7px; font-family: ${fuentes.media}; font-size: 15px; color: ${colores.sobreTintaSuave}; overflow-wrap: anywhere; }
+.pf-nombre { margin: 0; font-family: ${fuentes.negrita}; font-weight: normal; line-height: 1.1; color: ${colores.tinta}; overflow-wrap: anywhere; }
+.pf-correo { display: inline-flex; align-items: center; gap: 7px; font-family: ${fuentes.media}; font-size: 15px; color: ${colores.tenue}; overflow-wrap: anywhere; }
 .pf-foto-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .pf-boton-claro, .pf-boton-vidrio {
   display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 18px; border-radius: 999px; cursor: pointer;
   font-family: ${fuentes.semi}; font-size: 14px; transition: transform 160ms ease, background-color 160ms ease;
 }
-.pf-boton-claro { background: #fff; color: ${colores.tinta}; border: 0; }
-.pf-boton-vidrio { background: rgba(255,255,255,0.1); color: ${colores.sobreTinta}; border: 1px solid rgba(255,255,255,0.22); }
+.pf-boton-claro { background: ${colores.relleno}; color: ${colores.sobreAgua}; border: 0; box-shadow: ${sombrasWeb.brillo}; }
+.pf-boton-vidrio { background: #FFFFFF; color: ${colores.tinta}; border: 1px solid ${colores.lineaFuerte}; }
 .pf-boton-claro:hover:not(:disabled), .pf-boton-vidrio:hover:not(:disabled) { transform: translateY(-1px); }
-.pf-boton-vidrio:hover:not(:disabled) { background: rgba(255,255,255,0.18); }
+.pf-boton-vidrio:hover:not(:disabled) { background: ${colores.aguaSuave}; }
 .pf-boton-claro:disabled, .pf-boton-vidrio:disabled { opacity: 0.6; cursor: progress; }
-.pf-foto-nota { max-width: 460px; font-family: ${fuentes.media}; font-size: 13px; line-height: 1.45; color: ${colores.sobreTintaTenue}; }
-.pf-foto-error { color: #FFD2CC; }
+.pf-foto-nota { max-width: 460px; font-family: ${fuentes.media}; font-size: 13px; line-height: 1.45; color: ${colores.tenue}; }
+.pf-foto-error { color: ${colores.error}; }
 
 .pf-progreso {
   position: relative; display: flex; flex-direction: column; gap: 10px; width: 270px; padding: 18px; border-radius: 22px;
-  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(6px);
+  background: rgba(255,255,255,0.78); border: 1px solid ${colores.linea}; box-shadow: 0 1px 2px rgba(${tonoSombra},0.04);
 }
 .pf-progreso-cabeza { display: flex; align-items: baseline; justify-content: space-between; font-family: ${fuentes.semi}; font-size: 14px; }
 .pf-progreso-cabeza b { font-family: ${fuentes.negrita}; font-weight: normal; font-size: 24px; }
-.pf-barra { display: block; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; }
+.pf-barra { display: block; height: 8px; border-radius: 999px; background: ${colores.aguaSuave}; overflow: hidden; }
 .pf-barra span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8EC5FF, #B9A2FF); animation: pf-barra 1100ms 250ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .pf-progreso ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.pf-progreso li { display: flex; align-items: center; gap: 9px; font-family: ${fuentes.media}; font-size: 13px; color: ${colores.sobreTintaTenue}; }
-.pf-progreso li[data-hecho] { color: ${colores.sobreTinta}; }
-.pf-marca { width: 18px; height: 18px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; border: 1.5px dashed rgba(255,255,255,0.35); }
+.pf-progreso li { display: flex; align-items: center; gap: 9px; font-family: ${fuentes.media}; font-size: 13px; color: ${colores.tenue}; }
+.pf-progreso li[data-hecho] { color: ${colores.tinta}; }
+.pf-marca { width: 18px; height: 18px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; border: 1.5px dashed ${colores.lineaFuerte}; }
 .pf-progreso li[data-hecho] .pf-marca { border: 0; background: #8EC5FF; }
 
 /* Columnas y tarjetas */
@@ -1129,7 +1129,7 @@ const CSS = `
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 22px; border-radius: 999px; cursor: pointer;
   font-family: ${fuentes.semi}; font-size: 15px; transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
 }
-.pf-boton-oscuro { background: linear-gradient(145deg, ${colores.tintaHover}, ${colores.tinta}); color: ${colores.sobreTinta}; border: 0; }
+.pf-boton-oscuro { background: ${colores.relleno}; color: ${colores.sobreTinta}; border: 0; }
 .pf-boton-oscuro:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 22px -14px ${colores.tinta}; }
 .pf-boton-oscuro:disabled { opacity: 0.4; cursor: default; }
 .pf-boton-suave { background: ${colores.superficie}; color: ${colores.tinta}; border: 1px solid ${colores.linea}; }

@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { colores, fuentes, lavadoDe, tonoSombra } from '@/tema/tokens';
+import { colores, fuentes, lavadoDe, tonoSombra, sombrasWeb } from '@/tema/tokens';
 import { iniciales } from '../directorio/portada';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 
@@ -278,7 +278,7 @@ export function BarraLateral({
     <aside className="bl" aria-label="Barra lateral" style={{ '--bl-w': `${ancho}px` } as CSSProperties}>
       <style>{CSS_BARRA}</style>
       <a className="bl-logo" href="/buscar" aria-label="Sanu, ir al directorio" onClick={ir('/buscar')}>
-        <MarcaSanu tamano={angosta ? 38 : 42} variante="oscura" />
+        <MarcaSanu tamano={angosta ? 38 : 42} variante="clara" />
       </a>
       <div className="bl-cuerpo" ref={cuerpo}>
         <svg className="bl-silueta" ref={lienzo} aria-hidden preserveAspectRatio="none">
@@ -361,7 +361,7 @@ const CSS_BARRA = `
 .bl { position: relative; height: 100%; width: var(--bl-w); display: flex; flex-direction: column; gap: 14px; }
 .bl-logo {
   width: var(--bl-w); height: var(--bl-w); flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center;
-  background: ${colores.tinta}; box-shadow: 0 1px 2px rgba(${tonoSombra},0.05), 0 14px 30px -20px rgba(${tonoSombra},0.32);
+  background: ${colores.superficie}; box-shadow: 0 0 0 1px ${colores.linea}, ${sombrasWeb.tarjeta};
   animation: bl-logo 700ms cubic-bezier(0.34, 2.2, 0.5, 1) both;
 }
 .bl-logo:focus-visible, .bl-item:focus-visible, .bl-yo:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
@@ -370,19 +370,19 @@ const CSS_BARRA = `
   animation: bl-cuerpo 750ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
 }
 .bl-silueta { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.bl-silueta path { fill: ${colores.tinta}; filter: drop-shadow(0 18px 24px rgba(${tonoSombra}, 0.18)); }
+.bl-silueta path { fill: ${colores.superficie}; stroke: ${colores.linea}; stroke-width: 1; filter: drop-shadow(0 18px 24px rgba(${tonoSombra}, 0.14)); }
 .bl-nav { position: relative; z-index: 1; flex: 1 1 0%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 10px 0; }
 .bl-item {
   position: relative; z-index: 1; width: 52px; height: clamp(42px, 6.2vh, 60px); max-height: 56px; border-radius: 16px;
-  display: grid; place-items: center; color: rgba(255,255,255,0.62); background: transparent; border: 0; padding: 0; cursor: pointer;
+  display: grid; place-items: center; color: ${colores.tenue}; background: transparent; border: 0; padding: 0; cursor: pointer;
   transition: color 180ms ease, background-color 180ms ease; animation: bl-aparecer 450ms ease-out both;
 }
 .bl-insignia {
   position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
-  border-radius: 999px; background: ${colores.agua}; color: ${colores.sobreAgua}; border: 2px solid ${colores.tinta};
+  border-radius: 999px; background: ${colores.agua}; color: ${colores.sobreAgua}; border: 2px solid ${colores.superficie};
   font-family: ${fuentes.negrita}; font-size: 10px; line-height: 14px; text-align: center;
 }
-.bl-item:hover { color: #fff; background: rgba(255,255,255,0.07); }
+.bl-item:hover { color: ${colores.aguaTexto}; background: ${colores.aguaSuave}; }
 .bl-item[aria-current="page"], .bl-item[aria-current="page"]:hover { background: transparent; }
 .bl-item[aria-current="page"] svg { opacity: 0; }
 .bl-boton { height: 48px; flex: 0 0 auto; }
@@ -396,7 +396,7 @@ const CSS_BARRA = `
 .bl-av {
   width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
   font-family: ${fuentes.negrita}; font-size: 14px; color: ${colores.tinta};
-  box-shadow: 0 0 0 2px ${colores.tinta}, 0 0 0 4px rgba(255,255,255,0.7);
+  box-shadow: 0 0 0 2px ${colores.superficie}, 0 0 0 4px ${colores.aguaBorde};
 }
 .bl-burbuja {
   position: fixed; z-index: 90; transform: translateY(-50%); pointer-events: none; white-space: pre;

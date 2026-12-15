@@ -16,7 +16,7 @@ import {
 import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
 import { MarcaSanu } from '@/componentes/marca-sanu';
-import { colores, fuentes, tonoSombra } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra, sombrasWeb } from '@/tema/tokens';
 
 export type SeccionPortada = 'como' | 'profesionales' | 'app';
 
@@ -456,7 +456,7 @@ const CSS_MENU = `
 .mp-panel-pie { margin-top: 6px; padding: 8px 4px 4px; border-top: 1px solid ${colores.linea}; }
 .mp-panel-cuenta {
   width: 100%; min-height: 50px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-family: ${fuentes.semi}; font-size: 16px;
-  color: ${colores.sobreTinta}; background: linear-gradient(135deg, #183E66, ${colores.tinta} 60%);
+  color: ${colores.sobreAgua}; background: ${colores.relleno}; box-shadow: ${sombrasWeb.brillo};
 }
 @media (prefers-reduced-motion: reduce) {
   .mp-panel, .mp-panel-fila { animation: none; }

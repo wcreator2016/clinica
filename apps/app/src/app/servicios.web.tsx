@@ -47,11 +47,11 @@ function Lista({ token }: { token: string }) {
           </p>
           <div className="sv-botones">
             <button type="button" className="sv-claro" onClick={() => nueva('traslados')}>
-              <Ambulance size={18} color={colores.tinta} strokeWidth={2.2} />
+              <Ambulance size={18} color={colores.sobreAgua} strokeWidth={2.2} />
               Pedir un traslado
             </button>
             <button type="button" className="sv-borde" onClick={() => nueva('tecnica')}>
-              <Wrench size={18} color={colores.sobreTinta} strokeWidth={2.2} />
+              <Wrench size={18} color={colores.tinta} strokeWidth={2.2} />
               Pedir un técnico
             </button>
           </div>

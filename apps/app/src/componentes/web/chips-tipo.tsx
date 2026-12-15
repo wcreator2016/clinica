@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { type KeyboardEvent, useRef } from 'react';
-import { colores, fuentes, tonoSombra } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra, sombrasWeb } from '@/tema/tokens';
 
 export type ChipTipo<T> = { valor: T; texto: string; icono: LucideIcon; color: string; cuantos: number | null };
 
@@ -103,13 +103,13 @@ const CSS_CHIPS = `
 .ct-chip:active { transform: scale(0.97); }
 .ct-chip:focus-visible { outline: 3px solid ${colores.aguaTexto}; outline-offset: 2px; }
 .ct-activo, .ct-activo:hover {
-  color: ${colores.sobreTinta}; border-color: ${colores.tinta};
-  background: linear-gradient(135deg, #183E66, ${colores.tinta} 60%);
-  box-shadow: 0 14px 26px -14px rgba(${tonoSombra},0.75), 0 0 0 3px color-mix(in srgb, ${colores.agua} 28%, transparent);
+  color: ${colores.sobreAgua}; border-color: ${colores.relleno};
+  background: ${colores.relleno};
+  box-shadow: ${sombrasWeb.brillo}, 0 0 0 3px color-mix(in srgb, ${colores.agua} 22%, transparent);
 }
-.ct-activo .ct-icono { background: ${colores.agua}; }
-.ct-activo .ct-icono svg { stroke: ${colores.sobreAgua}; }
-.ct-activo .ct-cifra { background: color-mix(in srgb, ${colores.agua} 22%, transparent); color: ${colores.aguaBorde}; }
+.ct-activo .ct-icono { background: #FFFFFF; }
+.ct-activo .ct-icono svg { stroke: ${colores.aguaTexto}; }
+.ct-activo .ct-cifra { background: rgba(255,255,255,0.22); color: ${colores.sobreAgua}; }
 @media (prefers-reduced-motion: reduce) {
   .ct-chip, .ct-icono { transition: none; }
   .ct-chip:hover, .ct-chip:active, .ct-chip:hover .ct-icono { transform: none; }

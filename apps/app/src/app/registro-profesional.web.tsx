@@ -43,7 +43,7 @@ export default function RegistroProfesionalWeb() {
       {ancho ? (
         <aside className="rp-panel">
           <a className="rp-marca" href="/" onClick={(e) => (e.preventDefault(), router.replace('/'))}>
-            <MarcaSanu tamano={36} variante="oscura" />
+            <MarcaSanu tamano={36} />
             <span>sanu</span>
           </a>
           <div className="rp-panel-texto">
@@ -52,14 +52,17 @@ export default function RegistroProfesionalWeb() {
             <p>Para médicos, odontólogos, psicólogos, fisioterapeutas, terapeutas ocupacionales y enfermería.</p>
           </div>
           <ol className="rp-pasos">
-            {PASOS.map(({ icono: Icono, texto }, i) => (
-              <li key={texto} className={i <= (paso === 'datos' ? 0 : paso === 'documento' ? 1 : 2) ? 'rp-paso-hecho' : undefined}>
+            {PASOS.map(({ icono: Icono, texto }, i) => {
+              const listo = i <= (paso === 'datos' ? 0 : paso === 'documento' ? 1 : 2);
+              return (
+              <li key={texto} className={listo ? 'rp-paso-hecho' : undefined}>
                 <span className="rp-paso-icono">
-                  <Icono size={18} color={colores.sobreAgua} strokeWidth={2.2} />
+                  <Icono size={18} color={listo ? colores.sobreAgua : colores.aguaTexto} strokeWidth={2.2} />
                 </span>
                 {texto}
               </li>
-            ))}
+              );
+            })}
           </ol>
         </aside>
       ) : null}
@@ -132,7 +135,7 @@ export default function RegistroProfesionalWeb() {
               </p>
               <div className="rp-acciones">
                 <button type="button" className="rp-primario" onClick={() => router.replace('/horarios')}>
-                  <CalendarClock size={18} color={colores.sobreTinta} strokeWidth={2.2} />
+                  <CalendarClock size={18} color={colores.sobreAgua} strokeWidth={2.2} />
                   Preparar consultorios y horarios
                 </button>
                 <button type="button" className="rp-secundario" onClick={() => router.replace('/agenda')}>

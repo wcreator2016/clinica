@@ -42,12 +42,12 @@ export interface Paleta {
 export const paletas = {
   indigo: {
     nombre: 'Índigo (nueva)',
-    descripcion: 'Blanco luminoso, azul marino y azul intenso con texto blanco. Sombras azuladas.',
+    descripcion: 'Fondo casi blanco, tarjetas blancas, cabeceras claras con halos y azul intenso con texto blanco.',
     colores: {
-      fondo: '#F3F5FA',
-      superficie: '#FCFDFF',
-      superficie2: '#F3F5FD',
-      linea: '#E3E6EF',
+      fondo: '#F7F9FE',
+      superficie: '#FFFFFF',
+      superficie2: '#F3F6FE',
+      linea: '#E6E9F3',
       lineaFuerte: '#C9CEDC',
       tinta: '#1A1F36',
       tintaHover: '#2A3150',

@@ -1,7 +1,7 @@
 import { FlaskConical, Hospital, type LucideIcon, MapPin, Pill, Stethoscope } from 'lucide-react-native';
 import { type KeyboardEvent, useRef } from 'react';
 import type { Vista } from '@/datos/directorio';
-import { colores, fuentes, lavados, tonoSombra } from '@/tema/tokens';
+import { colores, fuentes, lavados, tonoSombra, fondosWeb, sombrasWeb } from '@/tema/tokens';
 
 const opciones: {
   id: Vista;
@@ -96,7 +96,7 @@ export function CabeceraDirectorio({
       {/* Decoración: pines que laten sobre una cuadrícula de calles. Solo cuando hay sitio a la derecha del título. */}
       {cuatroColumnas ? (
         <svg aria-hidden className="cd-mapa" viewBox="0 0 400 220" preserveAspectRatio="xMaxYMid slice">
-          <g stroke="rgba(255,255,255,0.07)" strokeWidth={10} fill="none">
+          <g stroke={colores.aguaSuave} strokeWidth={10} fill="none">
             <path d="M0 70 H400 M0 160 H400 M120 0 V220 M260 0 V220 M340 0 V220" />
           </g>
           <path
@@ -200,10 +200,8 @@ export function CabeceraDirectorio({
 const CSS_CABECERA = `
 .cd {
   position: relative; overflow: hidden; isolation: isolate;
-  background:
-    radial-gradient(70% 120% at 100% 0%, color-mix(in srgb, ${colores.agua} 35%, transparent) 0%, transparent 60%),
-    linear-gradient(135deg, ${colores.tinta} 0%, ${colores.tintaHover} 100%);
-  box-shadow: 0 30px 60px -36px rgba(${tonoSombra}, 0.7);
+  background: ${fondosWeb.aurora};
+  border: 1px solid ${colores.linea}; box-shadow: ${sombrasWeb.tarjeta};
 }
 .cd-mapa { position: absolute; z-index: -1; top: 0; right: 0; height: 100%; width: min(55%, 520px); opacity: 0.9;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%); mask-image: linear-gradient(90deg, transparent, #000 40%); }
@@ -213,27 +211,27 @@ const CSS_CABECERA = `
 @keyframes cd-pulso { 0% { transform: scale(0.4); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
 .cd-etiqueta {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
-  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.14);
-  color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 13px;
+  background: ${colores.aguaSuave}; border: 1px solid ${colores.linea};
+  color: ${colores.tinta}; font-family: ${fuentes.semi}; font-size: 13px;
 }
 .cd-titulo {
-  margin: 0; font-family: ${fuentes.negrita}; font-weight: normal; line-height: 1.04; letter-spacing: -1px; color: ${colores.sobreTinta};
+  margin: 0; font-family: ${fuentes.negrita}; font-weight: normal; line-height: 1.04; letter-spacing: -1px; color: ${colores.tinta};
   animation: cd-entrar 420ms cubic-bezier(0.22, 1, 0.36, 1) both; text-wrap: balance;
 }
 @keyframes cd-entrar { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.cd-resumen { margin: 0; min-height: 22px; font-family: ${fuentes.media}; font-size: 16px; color: ${colores.sobreTintaSuave}; }
+.cd-resumen { margin: 0; min-height: 22px; font-family: ${fuentes.media}; font-size: 16px; color: ${colores.tenue}; }
 .cd-opciones { position: relative; display: grid; gap: 12px; }
 .cd-opcion {
   position: relative; display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px; border-radius: 20px;
   text-align: left; cursor: pointer; font: inherit;
-  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.78); border: 1px solid ${colores.linea};
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 }
-.cd-opcion:hover { transform: translateY(-3px); background: rgba(255,255,255,0.13); border-color: rgba(255,255,255,0.26); }
+.cd-opcion:hover { transform: translateY(-3px); background: #FFFFFF; border-color: ${colores.aguaBorde}; }
 .cd-opcion:active { transform: scale(0.98); }
 .cd-opcion:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 3px; }
 .cd-activa, .cd-activa:hover {
-  background: rgba(255,255,255,0.15); border-color: var(--brillo);
+  background: #FFFFFF; border-color: var(--brillo);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--brillo) 25%, transparent), 0 24px 40px -22px var(--brillo);
 }
 .cd-activa::after {
@@ -244,8 +242,8 @@ const CSS_CABECERA = `
   box-shadow: 0 12px 26px -10px var(--brillo), inset 0 -3px 0 rgba(${tonoSombra}, 0.12);
   transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 .cd-opcion:hover .cd-icono { transform: rotate(-6deg) scale(1.06); }
-.cd-nombre { font-family: ${fuentes.negrita}; color: ${colores.sobreTinta}; }
-.cd-texto { font-family: ${fuentes.media}; font-size: 13px; color: ${colores.sobreTintaSuave}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd-nombre { font-family: ${fuentes.negrita}; color: ${colores.tinta}; }
+.cd-texto { font-family: ${fuentes.media}; font-size: 13px; color: ${colores.tenue}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 640px) { .cd-opcion { min-height: 64px; padding: 10px; gap: 10px; border-radius: 16px; } .cd-icono { width: 40px; height: 40px; border-radius: 12px; } }
 @media (prefers-reduced-motion: reduce) {
   .cd *, .cd { animation: none !important; transition: none !important; }

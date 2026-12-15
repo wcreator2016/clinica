@@ -30,7 +30,7 @@ import { fotoValida, iniciales } from '@/componentes/directorio/portada';
 import { DireccionDomicilio } from '@/componentes/web/direccion-domicilio';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { useReservaMedico } from '@/datos/reserva-medico';
-import { colores, fuentes, lavadoDe, tonoSombra, sombrasWeb } from '@/tema/tokens';
+import { colores, fuentes, lavadoDe, tonoSombra, sombrasWeb, fondosWeb } from '@/tema/tokens';
 import { cuandoAmigable, formatoDiaMes, formatoDiaSemana, formatoFechaHora, formatoHora } from '@/util/fechas';
 import { formatoPrecio } from '@/util/precio';
 import { abrirRuta } from '@/util/ruta';
@@ -270,7 +270,7 @@ function Dato({ icono: Icono, valor, texto }: { icono: typeof Award; valor: stri
   return (
     <div className="fm-dato">
       <span className="fm-dato-icono">
-        <Icono size={18} color={colores.sobreTinta} strokeWidth={2} />
+        <Icono size={18} color={colores.aguaTexto} strokeWidth={2} />
       </span>
       <span className="fm-dato-texto">
         <b>{valor}</b>
@@ -723,11 +723,8 @@ const CSS = `
 
 .fm-cabeza {
   position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 28px; border-radius: 32px;
-  background:
-    radial-gradient(60% 120% at 100% 0%, color-mix(in srgb, ${colores.agua} 38%, transparent) 0%, transparent 60%),
-    radial-gradient(50% 90% at 0% 100%, color-mix(in srgb, #B9A2FF 26%, transparent) 0%, transparent 65%),
-    linear-gradient(140deg, ${colores.tinta} 0%, color-mix(in srgb, ${colores.tinta} 82%, #000) 100%);
-  color: ${colores.sobreTinta}; box-shadow: 0 30px 60px -38px rgba(${tonoSombra}, 0.7);
+  background: ${fondosWeb.aurora};
+  color: ${colores.tinta}; border: 1px solid ${colores.linea}; box-shadow: ${sombrasWeb.tarjeta};
   animation: fm-entrar 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .fm-brillo { position: absolute; top: -120px; right: -60px; width: 340px; height: 340px; border-radius: 50%; pointer-events: none;
@@ -737,32 +734,32 @@ const CSS = `
 .fm-retrato {
   position: relative; flex-shrink: 0; border-radius: 36px; padding: 5px; box-sizing: border-box;
   background: conic-gradient(from 210deg, ${colores.agua}, #B9A2FF, #9FE3C1, ${colores.agua});
-  box-shadow: 0 20px 40px -20px rgba(0,0,0,0.6); animation: fm-retrato 620ms cubic-bezier(0.34, 1.4, 0.64, 1) 80ms both;
+  box-shadow: 0 20px 40px -20px rgba(${tonoSombra},0.45); animation: fm-retrato 620ms cubic-bezier(0.34, 1.4, 0.64, 1) 80ms both;
 }
-.fm-retrato img, .fm-iniciales { width: 100%; height: 100%; border-radius: 31px; object-fit: cover; display: grid; place-items: center; box-sizing: border-box; border: 3px solid ${colores.tinta}; }
+.fm-retrato img, .fm-iniciales { width: 100%; height: 100%; border-radius: 31px; object-fit: cover; display: grid; place-items: center; box-sizing: border-box; border: 3px solid #FFFFFF; }
 .fm-iniciales { font-family: ${fuentes.negrita}; color: ${colores.tinta}; }
-.fm-disponible { position: absolute; right: -4px; bottom: -4px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: ${colores.tinta}; }
+.fm-disponible { position: absolute; right: -4px; bottom: -4px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #FFFFFF; box-shadow: 0 4px 10px -4px rgba(${tonoSombra},0.4); }
 .fm-disponible i { width: 14px; height: 14px; border-radius: 50%; background: #54D68C; animation: fm-latir 2s ease-out infinite; }
 .fm-cabeza-texto { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 10px; }
 .fm-profesion {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
-  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.14); font-family: ${fuentes.semi}; font-size: 13px;
+  background: ${colores.aguaSuave}; border: 1px solid ${colores.linea}; font-family: ${fuentes.semi}; font-size: 13px;
 }
-.fm-nombre { margin: 0; font-family: ${fuentes.negrita}; font-weight: normal; line-height: 1.04; letter-spacing: -1px; color: ${colores.sobreTinta}; }
+.fm-nombre { margin: 0; font-family: ${fuentes.negrita}; font-weight: normal; line-height: 1.04; letter-spacing: -1px; color: ${colores.tinta}; }
 .fm-especialidades { display: flex; flex-wrap: wrap; gap: 8px; }
 .fm-especialidades span {
   padding: 6px 14px; border-radius: 999px; font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta};
   background: linear-gradient(135deg, #FFFFFF, color-mix(in srgb, ${colores.agua} 55%, #FFFFFF));
 }
-.fm-datos { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,0.12); }
+.fm-datos { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 22px; border-top: 1px solid ${colores.linea}; }
 .fm-dato {
   display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 18px;
-  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); backdrop-filter: blur(6px);
+  background: rgba(255,255,255,0.78); border: 1px solid ${colores.linea}; box-shadow: 0 1px 2px rgba(${tonoSombra},0.04);
 }
-.fm-dato-icono { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,255,255,0.1); }
+.fm-dato-icono { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: ${colores.aguaSuave}; }
 .fm-dato-texto { display: flex; flex-direction: column; gap: 1px; }
-.fm-dato-texto b { font-family: ${fuentes.semi}; font-weight: normal; font-size: 15.5px; color: ${colores.sobreTinta}; }
-.fm-dato-texto span { font-family: ${fuentes.media}; font-size: 12.5px; color: ${colores.sobreTintaSuave}; }
+.fm-dato-texto b { font-family: ${fuentes.semi}; font-weight: normal; font-size: 15.5px; color: ${colores.tinta}; }
+.fm-dato-texto span { font-family: ${fuentes.media}; font-size: 12.5px; color: ${colores.tenue}; }
 .fm-datos-cta { margin-left: auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .fm-cta {
   position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 14px; min-height: 72px; padding: 8px 10px 8px 10px; border: 0; border-radius: 24px; cursor: pointer;
@@ -798,8 +795,8 @@ const CSS = `
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; cursor: pointer;
   font-family: ${fuentes.semi}; font-size: 15px; border: 0; transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
-.fm-boton-claro { background: #FFFFFF; color: ${colores.tinta}; box-shadow: 0 14px 30px -16px rgba(255,255,255,0.6); }
-.fm-boton-claro:hover { transform: translateY(-2px); box-shadow: 0 18px 34px -14px rgba(255,255,255,0.7); }
+.fm-boton-claro { background: #FFFFFF; color: ${colores.tinta}; box-shadow: 0 0 0 1px ${colores.linea}, ${sombrasWeb.tarjeta}; }
+.fm-boton-claro:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px ${colores.aguaBorde}, ${sombrasWeb.tarjeta}; }
 .fm-boton-oscuro { background: ${colores.relleno}; color: ${colores.sobreTinta}; box-shadow: ${sombrasWeb.brillo}; }
 .fm-boton-oscuro:hover { transform: translateY(-1px); background: ${colores.rellenoHover}; }
 .fm-boton-suave { background: ${colores.superficie}; color: ${colores.tinta}; border: 1px solid ${colores.linea}; }
@@ -877,10 +874,10 @@ const CSS = `
 }
 .fm-reserva-cabeza {
   position: relative; display: flex; flex-direction: column; gap: 4px; padding: 22px 24px 20px;
-  background: linear-gradient(120deg, ${colores.tinta}, color-mix(in srgb, ${colores.tinta} 70%, ${colores.agua}));
+  background: ${fondosWeb.aurora}; border-bottom: 1px solid ${colores.linea};
 }
-.fm-reserva-cabeza h2 { margin: 0; font-family: ${fuentes.negrita}; font-weight: normal; font-size: 23px; letter-spacing: -0.4px; color: ${colores.sobreTinta}; }
-.fm-reserva-cabeza span { font-family: ${fuentes.media}; font-size: 13.5px; color: ${colores.sobreTintaSuave}; }
+.fm-reserva-cabeza h2 { margin: 0; font-family: ${fuentes.negrita}; font-weight: normal; font-size: 23px; letter-spacing: -0.4px; color: ${colores.tinta}; }
+.fm-reserva-cabeza span { font-family: ${fuentes.media}; font-size: 13.5px; color: ${colores.tenue}; }
 .fm-reserva-cuerpo { display: flex; flex-direction: column; gap: 14px; padding: 20px 22px 22px; }
 .fm-paso { display: flex; align-items: center; gap: 9px; font-family: ${fuentes.semi}; font-size: 14.5px; color: ${colores.tinta}; }
 .fm-paso-num { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: ${colores.aguaSuave}; color: ${colores.aguaTexto}; font-size: 12.5px; }

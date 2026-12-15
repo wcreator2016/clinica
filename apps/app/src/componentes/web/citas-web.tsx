@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { colores, fuentes, tonoSombra } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra, fondosWeb, sombrasWeb } from '@/tema/tokens';
 import { formatoHora } from '@/util/fechas';
 
 /**
@@ -70,34 +70,32 @@ export function FichaFecha({ iso, estado, apagada, compacta }: { iso: string; es
 export const CSS_CITAS = `
 .mc-cabeza {
   position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px;
-  background:
-    radial-gradient(70% 120% at 100% 0%, color-mix(in srgb, ${colores.agua} 35%, transparent) 0%, transparent 60%),
-    linear-gradient(135deg, ${colores.tinta} 0%, ${colores.tintaHover} 100%);
-  box-shadow: 0 30px 60px -36px rgba(${tonoSombra}, 0.7);
+  background: ${fondosWeb.aurora};
+  border: 1px solid ${colores.linea}; box-shadow: ${sombrasWeb.tarjeta};
 }
 .mc-cabeza-texto { display: flex; flex-direction: column; gap: 10px; }
 .mc-cabeza-lado { display: flex; flex-direction: column; align-items: flex-end; gap: 16px; }
 .mc-etiqueta {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
-  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.14);
-  color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 13px;
+  background: ${colores.aguaSuave}; border: 1px solid ${colores.linea};
+  color: ${colores.tinta}; font-family: ${fuentes.semi}; font-size: 13px;
 }
-.mc-titulo { margin: 0; font-family: ${fuentes.negrita}; font-weight: normal; line-height: 1.04; letter-spacing: -1px; color: ${colores.sobreTinta}; }
-.mc-cupo { display: inline-flex; align-items: center; gap: 10px; font-family: ${fuentes.media}; font-size: 15px; color: ${colores.sobreTintaSuave}; }
+.mc-titulo { margin: 0; font-family: ${fuentes.negrita}; font-weight: normal; line-height: 1.04; letter-spacing: -1px; color: ${colores.tinta}; }
+.mc-cupo { display: inline-flex; align-items: center; gap: 10px; font-family: ${fuentes.media}; font-size: 15px; color: ${colores.tenue}; }
 .mc-cupo-puntos { display: inline-flex; gap: 5px; }
-.mc-cupo-puntos i { width: 22px; height: 7px; border-radius: 4px; background: rgba(255,255,255,0.18); }
+.mc-cupo-puntos i { width: 22px; height: 7px; border-radius: 4px; background: ${colores.aguaSuave}; }
 .mc-cupo-puntos i.mc-lleno { background: ${colores.agua}; box-shadow: 0 0 12px -2px ${colores.agua}; }
 .mc-cifras { display: flex; flex-wrap: wrap; gap: 10px; }
 .mc-cifra {
   display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 16px;
-  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
-  font-family: ${fuentes.media}; font-size: 13px; color: ${colores.sobreTintaSuave};
+  background: rgba(255,255,255,0.78); border: 1px solid ${colores.linea};
+  font-family: ${fuentes.media}; font-size: 13px; color: ${colores.tenue};
 }
-.mc-cifra strong { font-family: ${fuentes.negrita}; font-weight: normal; font-size: 20px; color: ${colores.sobreTinta}; }
-.mc-cifra-alerta { border-color: rgba(255,184,107,0.55); background: rgba(255,184,107,0.12); }
+.mc-cifra strong { font-family: ${fuentes.negrita}; font-weight: normal; font-size: 20px; color: ${colores.tinta}; }
+.mc-cifra-alerta { border-color: #F2C48A; background: #FFF6EA; }
 .mc-cifra-boton { cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
-.mc-cifra-boton:hover { border-color: rgba(255,255,255,0.45); }
-.mc-cifra-boton[aria-pressed="true"] { border-color: ${colores.agua}; background: rgba(255,255,255,0.14); }
+.mc-cifra-boton:hover { border-color: ${colores.aguaBorde}; }
+.mc-cifra-boton[aria-pressed="true"] { border-color: ${colores.agua}; background: #FFFFFF; }
 .mc-cifra-boton:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .mc-cifra-boton { transition: none; } }
 
@@ -170,7 +168,7 @@ export const CSS_CITAS = `
 .mc-cancelar:hover { border-color: color-mix(in srgb, ${colores.error} 40%, transparent); background: color-mix(in srgb, ${colores.error} 7%, white); }
 .mc-boton-oscuro {
   display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 20px; border-radius: 999px; cursor: pointer;
-  background: linear-gradient(145deg, ${colores.tintaHover}, ${colores.tinta}); color: ${colores.sobreTinta}; border: 0;
+  background: ${colores.relleno}; color: ${colores.sobreAgua}; border: 0; box-shadow: ${sombrasWeb.brillo};
   font-family: ${fuentes.semi}; font-size: 15px;
 }
 .mc-boton-oscuro:disabled { opacity: 0.5; cursor: default; }

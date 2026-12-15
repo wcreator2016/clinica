@@ -1,26 +1,27 @@
-import { colores, fuentes, sombrasWeb } from '@/tema/tokens';
+import { colores, fuentes, sombrasWeb, fondosWeb } from '@/tema/tokens';
 
 /** Estilos de las páginas de registro (Sanu Pro y negocios): panel oscuro a un lado, formulario al otro. */
 export const CSS_REGISTRO = `
 .rp { display: flex; min-height: 100vh; flex-shrink: 0; background: ${colores.fondo}; }
 .rp-panel {
-  width: 42%; max-width: 540px; margin: 16px; padding: 44px; border-radius: 26px; background: ${colores.tinta};
+  width: 42%; max-width: 540px; margin: 16px; padding: 44px; border-radius: 26px;
+  background: ${fondosWeb.aurora}; border: 1px solid ${colores.linea}; box-shadow: ${sombrasWeb.tarjeta};
   display: flex; flex-direction: column; justify-content: space-between; gap: 32px; position: sticky; top: 16px;
   height: calc(100vh - 32px); box-sizing: border-box; overflow: hidden;
 }
 .rp-marca { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; align-self: flex-start;
-  font-family: ${fuentes.semi}; font-size: 24px; color: ${colores.sobreTinta}; }
+  font-family: ${fuentes.semi}; font-size: 24px; color: ${colores.tinta}; }
 .rp-panel-texto h1 { margin: 12px 0 10px; font-family: ${fuentes.semi}; font-weight: normal; font-size: 40px; line-height: 1.12;
-  letter-spacing: -0.5px; color: ${colores.sobreTinta}; }
-.rp-panel-texto p { margin: 0; font-family: ${fuentes.media}; font-size: 16px; line-height: 1.5; color: ${colores.sobreTintaSuave}; }
+  letter-spacing: -0.5px; color: ${colores.tinta}; }
+.rp-panel-texto p { margin: 0; font-family: ${fuentes.media}; font-size: 16px; line-height: 1.5; color: ${colores.tenue}; }
 .rp-sello { display: inline-block; padding: 6px 12px; border-radius: 999px; background: ${colores.agua};
   font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.sobreAgua}; }
 .rp-pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .rp-pasos li { display: flex; align-items: center; gap: 12px; font-family: ${fuentes.media}; font-size: 15px; line-height: 1.4;
-  color: ${colores.sobreTintaTenue}; }
-.rp-pasos li.rp-paso-hecho { color: ${colores.sobreTinta}; }
+  color: ${colores.tenue}; }
+.rp-pasos li.rp-paso-hecho { color: ${colores.tinta}; }
 .rp-paso-icono { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0;
-  background: ${colores.sobreTintaTenue}; }
+  background: ${colores.aguaSuave}; }
 .rp-paso-hecho .rp-paso-icono { background: ${colores.agua}; }
 .rp-lado { flex: 1; display: flex; justify-content: center; padding: 32px 20px 56px; }
 .rp-columna { width: 100%; max-width: 560px; display: grid; gap: 18px; align-content: start; }

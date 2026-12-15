@@ -5,7 +5,7 @@ import { useWindowDimensions } from 'react-native';
 import { ErrorApi, type Especialidad, pedir } from '@/api/cliente';
 import { esRutaSinMarco } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
-import { colores, fuentes, tonoSombra, sombrasWeb } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra, sombrasWeb, fondosWeb } from '@/tema/tokens';
 import { type IdPaso, interpretar, type MotivoContacto, type Opcion, pasos, type Respuesta } from './guion';
 
 type Mensaje =
@@ -202,15 +202,15 @@ export function Asistente() {
               <Sparkles size={18} color={colores.sobreAgua} strokeWidth={2.2} />
             </span>
             <span style={{ display: 'flex', flexDirection: 'column', gap: 1, flex: 1, minWidth: 0 }}>
-              <span id="as-titulo" style={{ fontFamily: fuentes.negrita, fontSize: 16, color: colores.sobreTinta }}>
+              <span id="as-titulo" style={{ fontFamily: fuentes.negrita, fontSize: 16, color: colores.tinta }}>
                 Asistente de Sanu
               </span>
-              <span style={{ fontFamily: fuentes.media, fontSize: 12, color: colores.sobreTintaSuave }}>
+              <span style={{ fontFamily: fuentes.media, fontSize: 12, color: colores.tenue }}>
                 {ia ? 'Escribe tu pregunta o elige una opción' : 'Te guío por la web'}
               </span>
             </span>
             <button type="button" className="as-cerrar" aria-label="Cerrar el asistente" onClick={cerrar}>
-              <X size={20} color={colores.sobreTinta} strokeWidth={2.2} />
+              <X size={20} color={colores.tinta} strokeWidth={2.2} />
             </button>
           </header>
 
@@ -371,10 +371,11 @@ const CSS_ASISTENTE = `
 }
 .as-panel-movil { left: 8px; right: 8px; bottom: 8px; top: 8px; width: auto; height: auto; border-radius: 22px; transform-origin: bottom center; }
 @keyframes as-abrir { from { opacity: 0; transform: translateY(12px) scale(0.96); } to { opacity: 1; transform: none; } }
-.as-cabecera { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; background: linear-gradient(135deg, ${colores.tinta}, ${colores.tintaHover}); }
+.as-cabecera { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px;
+  background: ${fondosWeb.aurora}; border-bottom: 1px solid ${colores.linea}; }
 .as-avatar { width: 38px; height: 38px; flex-shrink: 0; border-radius: 12px; background: ${colores.agua}; display: inline-flex; align-items: center; justify-content: center; }
 .as-cerrar { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-.as-cerrar:hover { background: rgba(255,255,255,0.12); }
+.as-cerrar:hover { background: ${colores.aguaSuave}; }
 
 .as-lista { flex: 1; overflow-y: auto; padding: 16px 14px 8px; display: flex; flex-direction: column; gap: 8px; overscroll-behavior: contain; }
 .as-burbuja-msg {
@@ -383,7 +384,7 @@ const CSS_ASISTENTE = `
 }
 @keyframes as-mensaje { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .as-bot { align-self: flex-start; background: ${colores.superficie}; color: ${colores.tinta}; border: 1px solid ${colores.linea}; border-bottom-left-radius: 6px; }
-.as-usuario { align-self: flex-end; background: ${colores.relleno}; color: ${colores.sobreTinta}; border-bottom-right-radius: 6px; }
+.as-usuario { align-self: flex-end; background: ${colores.relleno}; color: ${colores.sobreAgua}; border-bottom-right-radius: 6px; }
 .as-listo { display: flex; gap: 8px; align-items: flex-start; background: #E7F5EB; border-color: #CBE8D3; color: #1D4D2E; }
 .as-escribiendo { display: inline-flex; gap: 4px; padding: 14px 16px; }
 .as-escribiendo span { width: 7px; height: 7px; border-radius: 50%; background: ${colores.tenue}; animation: as-punto 1s ease-in-out infinite; }

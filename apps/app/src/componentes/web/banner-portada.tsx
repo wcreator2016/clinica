@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { FlaskConical, Hospital, type LucideIcon, MapPin, Navigation, Pill, Stethoscope, UserRound } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { colores, fuentes, lavados, tonoSombra } from '@/tema/tokens';
+import { colores, fuentes, lavados, tonoSombra, fondosWeb } from '@/tema/tokens';
 import { BotonPortada } from './botones-portada';
 
 /** Tarjetas bajo el mapa: cada una tiene el color de su marcador y, al tocarla, marca la ruta hasta él. */
@@ -87,7 +87,7 @@ export function BannerPortada({
         position: 'relative',
         overflow: 'hidden',
         borderRadius: estrecho ? 24 : 32,
-        background: `linear-gradient(135deg, ${colores.tinta} 0%, ${colores.tintaHover} 55%, ${colores.aguaTexto} 120%)`,
+        background: fondosWeb.vivo,
         padding: estrecho ? '40px 18px 20px' : dosColumnas ? '64px 56px 40px' : '56px 40px 36px',
         boxShadow: `0 30px 60px -30px rgba(${tonoSombra}, 0.55)`,
       }}>
@@ -113,7 +113,7 @@ export function BannerPortada({
             gap: 20,
           }}>
           <span style={etiqueta}>
-            <MapPin size={14} color={colores.agua} strokeWidth={2.2} />
+            <MapPin size={14} color={colores.sobreAgua} strokeWidth={2.2} />
             Consultorios en el mapa, con ruta
           </span>
 
@@ -126,7 +126,7 @@ export function BannerPortada({
               fontSize: estrecho ? 42 : dosColumnas ? 60 : 64,
               lineHeight: 1.04,
               letterSpacing: estrecho ? -1 : -2,
-              color: colores.sobreTinta,
+              color: colores.sobreAgua,
               textWrap: 'balance',
             }}>
             <Linea palabras={['Llega', 'a', 'tu', 'médico']} inicio={0} />{' '}
@@ -141,7 +141,7 @@ export function BannerPortada({
               fontFamily: fuentes.media,
               fontSize: estrecho ? 17 : 19,
               lineHeight: 1.55,
-              color: colores.sobreTintaSuave,
+              color: '#EEF2FF',
             }}>
             Ubicar un consultorio no debería ser una aventura. Sanu te muestra en el mapa dónde atiende cada profesional de salud y te
             guía con la ruta desde donde estés, en tu teléfono.
@@ -191,8 +191,8 @@ export function BannerPortada({
             <span className="bp-icono-lugar" style={{ ...iconoLugar, ...(estrecho ? { width: 44, height: 44, borderRadius: 14 } : null) }}>
               <Icono size={estrecho ? 21 : 24} color={colores.tinta} strokeWidth={2} />
             </span>
-            <span style={{ fontFamily: fuentes.semi, fontSize: 17, color: colores.sobreTinta }}>{titulo}</span>
-            <span style={{ fontFamily: fuentes.media, fontSize: 14, lineHeight: 1.4, color: colores.sobreTintaSuave }}>
+            <span style={{ fontFamily: fuentes.semi, fontSize: 17, color: colores.tinta }}>{titulo}</span>
+            <span style={{ fontFamily: fuentes.media, fontSize: 14, lineHeight: 1.4, color: colores.tenue }}>
               {texto}
             </span>
             {automatico && id === elegido ? (
@@ -455,8 +455,8 @@ const CSS_BANNER = `
   animation: bp-progreso ${INTERVALO_MS}ms linear both;
 }
 @keyframes bp-progreso { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.bp-lugar:hover { background-color: rgba(255,255,255,0.11) !important; transform: translateY(-4px); }
-.bp-lugar:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
+.bp-lugar:hover { background-color: #FFFFFF !important; transform: translateY(-4px); }
+.bp-lugar:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 2px; }
 .bp-marcador:focus-visible .bp-cabeza { outline: 3px solid ${colores.aguaTexto}; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .mr-palabra, .bp-caer, .bp-pulso { animation: none; }
@@ -482,7 +482,7 @@ function Linea({ palabras, inicio, degradado }: { palabras: string[]; inicio: nu
                 animationDelay: `${RETRASO_MS + (inicio + i) * PASO_MS}ms`,
                 ...(degradado
                   ? {
-                      background: `linear-gradient(90deg, ${colores.agua}, ${colores.aguaBorde})`,
+                      background: 'linear-gradient(90deg, #FFFFFF, #D6DFFF)',
                       WebkitBackgroundClip: 'text',
                       backgroundClip: 'text',
                       color: 'transparent',
@@ -505,9 +505,9 @@ const etiqueta: React.CSSProperties = {
   gap: 8,
   padding: '7px 14px',
   borderRadius: 999,
-  background: 'rgba(255,255,255,0.08)',
-  border: '1px solid rgba(255,255,255,0.16)',
-  color: colores.sobreTintaSuave,
+  background: 'rgba(255,255,255,0.18)',
+  border: '1px solid rgba(255,255,255,0.3)',
+  color: colores.sobreAgua,
   fontFamily: fuentes.semi,
   fontSize: 13,
   letterSpacing: 0.2,
@@ -533,8 +533,9 @@ const tarjetaLugar = (estrecho: boolean, activo: boolean): React.CSSProperties =
   margin: 0,
   padding: estrecho ? 14 : 20,
   borderRadius: 22,
-  background: activo ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.06)',
-  border: '1px solid rgba(255,255,255,0.14)',
+  background: activo ? '#FFFFFF' : 'rgba(255,255,255,0.9)',
+  border: '1px solid rgba(255,255,255,0.6)',
+  boxShadow: activo ? `0 0 0 4px rgba(255,255,255,0.35), 0 18px 30px -18px rgba(${tonoSombra},0.6)` : `0 14px 28px -20px rgba(${tonoSombra},0.5)`,
   textAlign: 'left',
   cursor: 'pointer',
   font: 'inherit',
@@ -582,8 +583,8 @@ function brillo({
     left: izquierda,
     right: derecha,
     borderRadius: '50%',
-    background: colores.agua,
-    opacity: opacidad,
+    background: '#FFFFFF',
+    opacity: opacidad * 0.5,
     filter: 'blur(90px)',
     pointerEvents: 'none',
   };

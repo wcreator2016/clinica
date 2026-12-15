@@ -618,7 +618,7 @@ const CSS = `
 .bj-mia { align-self: flex-end; align-items: flex-end; }
 .bj-suya { align-self: flex-start; align-items: flex-start; }
 .bj-burbuja { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px 7px; border-radius: 20px; font-family: ${fuentes.media}; font-size: 15px; line-height: 1.45; }
-.bj-mia .bj-burbuja { background: linear-gradient(145deg, ${colores.tintaHover}, ${colores.tinta}); color: ${colores.sobreTinta}; border-bottom-right-radius: 6px; }
+.bj-mia .bj-burbuja { background: ${colores.relleno}; color: ${colores.sobreAgua}; border-bottom-right-radius: 6px; }
 .bj-suya .bj-burbuja { background: ${colores.superficie}; color: ${colores.tinta}; border: 1px solid ${colores.linea}; border-bottom-left-radius: 6px; }
 .bj-junta.bj-mia .bj-burbuja { border-top-right-radius: 8px; }
 .bj-junta.bj-suya .bj-burbuja { border-top-left-radius: 8px; }

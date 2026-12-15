@@ -1,12 +1,12 @@
 import { ArrowRight, type LucideIcon } from 'lucide-react-native';
-import { colores, fuentes, tonoSombra } from '@/tema/tokens';
+import { colores, fuentes, tonoSombra, sombrasWeb } from '@/tema/tokens';
 
 type Variante = 'principal' | 'secundario' | 'acento' | 'cristal';
 
 /**
  * Botones destacados de la portada (solo web). Sobre fondo claro: `principal` (pastilla oscura con
- * borde de luz que gira, destello y flecha que se releva) y `secundario` (clara, borde en degradado,
- * se tiñe desde la izquierda). Sobre fondo oscuro: `acento` (aguamarina con halo que late, destello
+ * azul intenso con borde de luz que gira, destello y flecha que se releva) y `secundario` (clara, borde en degradado,
+ * se tiñe desde la izquierda). Sobre fondo oscuro o azul: `acento` (blanca con texto azul y halo que late, destello
  * y flecha) y `cristal` (translúcida, se llena de blanco desde la izquierda). Con movimiento
  * reducido quedan quietos.
  */
@@ -25,8 +25,8 @@ export function BotonPortada({
   compacto?: boolean;
 }) {
   const conFlecha = variante === 'principal' || variante === 'acento';
-  const colorIcono = { principal: colores.tinta, secundario: colores.aguaTexto, acento: colores.agua, cristal: colores.sobreTinta }[variante];
-  const colorFlecha = variante === 'acento' ? colores.sobreTinta : colores.tinta;
+  const colorIcono = { principal: colores.aguaTexto, secundario: colores.aguaTexto, acento: colores.sobreAgua, cristal: colores.sobreTinta }[variante];
+  const colorFlecha = variante === 'acento' ? colores.sobreAgua : colores.aguaTexto;
   return (
     <>
       <style>{CSS_BOTONES}</style>
@@ -77,19 +77,19 @@ const CSS_BOTONES = `
 }
 @keyframes bp-destello { 0% { transform: translateX(-120%); } 30%, 100% { transform: translateX(120%); } }
 
-/* Principal (fondo claro): oscuro con borde de luz que gira. */
+/* Principal (fondo claro): azul intenso con borde de luz que gira. */
 .bp-principal {
-  padding: 0 8px; color: ${colores.sobreTinta}; border: 1.5px solid transparent;
+  padding: 0 8px; color: ${colores.sobreAgua}; border: 1.5px solid transparent;
   background:
-    linear-gradient(135deg, #183E66, ${colores.tinta} 60%) padding-box,
+    linear-gradient(135deg, ${colores.rellenoHover}, ${colores.relleno} 60%) padding-box,
     conic-gradient(from var(--bp-angulo), var(--bp-vivo), transparent 25%, transparent 50%, var(--bp-vivo) 75%, transparent 90%, var(--bp-vivo)) border-box;
-  box-shadow: 0 18px 36px -16px rgba(${tonoSombra},0.75);
+  box-shadow: ${sombrasWeb.brillo};
   animation: bp-girar 5s linear infinite;
 }
 @keyframes bp-girar { to { --bp-angulo: 360deg; } }
-.bp-principal .bp-fondo { background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--bp-vivo) 40%, transparent) 50%, transparent 65%); }
-.bp-principal .bp-icono { background: var(--bp-vivo); box-shadow: 0 8px 18px -8px var(--bp-vivo); }
-.bp-principal .bp-flecha { background: ${colores.sobreTinta}; }
+.bp-principal .bp-fondo { background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.35) 50%, transparent 65%); }
+.bp-principal .bp-icono { background: #FFFFFF; }
+.bp-principal .bp-flecha { background: #FFFFFF; }
 
 /* Secundario (fondo claro): claro con borde en degradado; se tiñe desde la izquierda. */
 .bp-secundario {
@@ -102,10 +102,11 @@ const CSS_BOTONES = `
 .bp-secundario .bp-fondo { background: ${colores.aguaSuave}; transform: scaleX(0); transform-origin: left center; transition: transform 460ms ${CURVA}; }
 .bp-secundario .bp-icono { background: ${colores.aguaSuave}; }
 
-/* Acento (fondo oscuro): aguamarina luminoso con un halo que late. */
+/* Acento (sobre la portada azul): blanco con texto azul y un halo blanco que late. */
 .bp-acento {
-  padding: 0 8px; color: ${colores.sobreAgua}; border: 0;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--bp-vivo) 75%, #FFFFFF), var(--bp-vivo) 55%, color-mix(in srgb, var(--bp-vivo) 85%, var(--bp-tono)));
+  --bp-vivo: #FFFFFF;
+  padding: 0 8px; color: ${colores.aguaTexto}; border: 0;
+  background: #FFFFFF;
   box-shadow: 0 18px 40px -14px color-mix(in srgb, var(--bp-vivo) 80%, transparent);
   animation: bp-halo 2.6s ease-out 0.8s infinite;
 }
@@ -113,9 +114,9 @@ const CSS_BOTONES = `
   0% { box-shadow: 0 18px 40px -14px color-mix(in srgb, var(--bp-vivo) 80%, transparent), 0 0 0 0 color-mix(in srgb, var(--bp-vivo) 55%, transparent); }
   70%, 100% { box-shadow: 0 18px 40px -14px color-mix(in srgb, var(--bp-vivo) 80%, transparent), 0 0 0 12px transparent; }
 }
-.bp-acento .bp-fondo { background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.65) 50%, transparent 65%); }
-.bp-acento .bp-icono { background: ${colores.tinta}; }
-.bp-acento .bp-flecha { background: ${colores.tinta}; }
+.bp-acento .bp-fondo { background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, ${colores.agua} 18%, transparent) 50%, transparent 65%); }
+.bp-acento .bp-icono { background: ${colores.relleno}; }
+.bp-acento .bp-flecha { background: ${colores.relleno}; }
 
 /* Cristal (fondo oscuro): translúcido; se llena de blanco desde la izquierda. */
 .bp-cristal {
@@ -137,7 +138,7 @@ const CSS_BOTONES = `
   .bp:hover { transform: translateY(-2px); }
   .bp:hover .bp-flecha-1 { transform: translateX(32px); }
   .bp:hover .bp-flecha-2 { transform: none; }
-  .bp-principal:hover { box-shadow: 0 24px 44px -18px rgba(${tonoSombra},0.8), 0 0 0 5px color-mix(in srgb, var(--bp-vivo) 22%, transparent); }
+  .bp-principal:hover { box-shadow: ${sombrasWeb.brillo}, 0 0 0 5px color-mix(in srgb, ${colores.agua} 22%, transparent); }
   .bp-principal:hover .bp-icono, .bp-acento:hover .bp-icono { transform: rotate(-14deg) scale(1.08); }
   .bp-secundario:hover { box-shadow: 0 20px 36px -20px rgba(${tonoSombra},0.5); }
   .bp-secundario:hover .bp-fondo, .bp-cristal:hover .bp-fondo { transform: scaleX(1); }

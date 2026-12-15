@@ -20,6 +20,23 @@ export const sombrasWeb = {
   brillo: `0 10px 24px -12px rgba(${rgb(paleta.colores.relleno)}, 0.55)`,
 };
 
+/**
+ * Fondos de las cabeceras. «aurora»: superficie clara con halos de color (cabeceras de página).
+ * «vivo»: degradado del acento para la pieza principal, con texto blanco encima.
+ */
+export const fondosWeb = {
+  aurora: [
+    `radial-gradient(55% 95% at 100% 0%, rgba(${rgb(paleta.colores.agua)}, 0.22) 0%, transparent 70%)`,
+    'radial-gradient(45% 85% at 72% 115%, rgba(80, 200, 220, 0.16) 0%, transparent 70%)',
+    'radial-gradient(40% 70% at 0% 0%, rgba(180, 160, 255, 0.16) 0%, transparent 70%)',
+    paleta.colores.superficie,
+  ].join(', '),
+  vivo: [
+    'radial-gradient(60% 90% at 100% 0%, rgba(255, 255, 255, 0.28) 0%, transparent 65%)',
+    `linear-gradient(135deg, ${paleta.colores.aguaHover} 0%, ${paleta.colores.agua} 50%, color-mix(in srgb, ${paleta.colores.agua} 62%, #FFFFFF) 100%)`,
+  ].join(', '),
+};
+
 /** Lavados pastel: solo detrás de la foto o las iniciales de cada médico. */
 export const lavados = paleta.lavados;
 

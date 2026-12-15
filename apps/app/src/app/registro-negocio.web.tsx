@@ -99,7 +99,7 @@ export default function RegistroNegocioWeb() {
       {ancho ? (
         <aside className="rp-panel">
           <a className="rp-marca" href="/" onClick={(e) => (e.preventDefault(), router.replace('/'))}>
-            <MarcaSanu tamano={36} variante="oscura" />
+            <MarcaSanu tamano={36} />
             <span>sanu</span>
           </a>
           <div className="rp-panel-texto">
@@ -111,7 +111,7 @@ export default function RegistroNegocioWeb() {
             {pasos.map(({ icono: Icono, texto }, i) => (
               <li key={texto} className={i <= hecho ? 'rp-paso-hecho' : undefined}>
                 <span className="rp-paso-icono">
-                  <Icono size={18} color={colores.sobreAgua} strokeWidth={2.2} />
+                  <Icono size={18} color={i <= hecho ? colores.sobreAgua : colores.aguaTexto} strokeWidth={2.2} />
                 </span>
                 {texto}
               </li>
@@ -204,7 +204,7 @@ export default function RegistroNegocioWeb() {
               </p>
               <div className="rp-acciones">
                 <button type="button" className="rp-primario" onClick={() => router.replace('/negocio')}>
-                  <Store size={18} color={colores.sobreTinta} strokeWidth={2.2} />
+                  <Store size={18} color={colores.sobreAgua} strokeWidth={2.2} />
                   {linea === 'clinica' ? 'Marcar mis sedes' : 'Ir a mi panel'}
                 </button>
               </div>

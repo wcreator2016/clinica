@@ -1,4 +1,4 @@
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, fondosWeb, sombrasWeb } from '@/tema/tokens';
 import { CSS_REGISTRO } from './registro-estilos';
 
 /** Estilos de las páginas de solicitudes (`/servicios`): los de los formularios de registro y unos propios. */
@@ -6,17 +6,19 @@ export const CSS_SERVICIOS =
   CSS_REGISTRO +
   `
 .sv { display: grid; gap: 18px; padding: 8px 0 48px; }
-.sv-cabeza { display: grid; gap: 8px; justify-items: start; padding: 30px 32px; border-radius: 32px; background: ${colores.tinta}; }
+.sv-cabeza { display: grid; gap: 8px; justify-items: start; padding: 30px 32px; border-radius: 32px;
+  background: ${fondosWeb.aurora}; border: 1px solid ${colores.linea}; box-shadow: ${sombrasWeb.tarjeta}; }
 .sv-cabeza h1 { margin: 4px 0 0; font-family: ${fuentes.semi}; font-weight: normal; font-size: 40px; line-height: 1.1;
-  letter-spacing: -0.5px; color: ${colores.sobreTinta}; }
-.sv-cabeza p { margin: 0; max-width: 640px; font-family: ${fuentes.media}; font-size: 15px; line-height: 1.5; color: ${colores.sobreTintaSuave}; }
-.sv-sello { display: inline-flex; align-items: center; gap: 6px; font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.aguaBorde}; }
+  letter-spacing: -0.5px; color: ${colores.tinta}; }
+.sv-cabeza p { margin: 0; max-width: 640px; font-family: ${fuentes.media}; font-size: 15px; line-height: 1.5; color: ${colores.tenue}; }
+.sv-sello { display: inline-flex; align-items: center; gap: 6px; font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.aguaTexto}; }
 .sv-cabeza .sv-botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .sv-claro { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 999px; border: none;
-  cursor: pointer; background: ${colores.agua}; color: ${colores.sobreAgua}; font-family: ${fuentes.semi}; font-size: 15px; }
+  cursor: pointer; background: ${colores.relleno}; color: ${colores.sobreAgua}; font-family: ${fuentes.semi}; font-size: 15px;
+  box-shadow: ${sombrasWeb.brillo}; }
 .sv-borde { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 999px; cursor: pointer;
-  border: 1px solid ${colores.sobreTintaTenue}; background: none; color: ${colores.sobreTinta}; font-family: ${fuentes.semi}; font-size: 15px; }
-.sv-claro:focus-visible, .sv-borde:focus-visible, .sv-fila:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
+  border: 1px solid ${colores.lineaFuerte}; background: ${colores.superficie}; color: ${colores.tinta}; font-family: ${fuentes.semi}; font-size: 15px; }
+.sv-claro:focus-visible, .sv-borde:focus-visible, .sv-fila:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
 .sv-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .sv-fila { width: 100%; display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 20px; cursor: pointer; text-align: left;
   background: ${colores.superficie}; border: 1px solid ${colores.linea}; }

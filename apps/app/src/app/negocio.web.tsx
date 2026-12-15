@@ -11,7 +11,7 @@ import { SolicitudesProveedor } from '@/componentes/web/solicitudes-proveedor';
 import { type Punto, SelectorUbicacion } from '@/componentes/web/selector-ubicacion';
 import { fechaCorta } from '@/datos/registro-profesional';
 import { useSesion } from '@/sesion/sesion';
-import { colores, fuentes } from '@/tema/tokens';
+import { colores, fuentes, fondosWeb, sombrasWeb } from '@/tema/tokens';
 
 const MARCA: Record<CuentaNegocio['tipo'], string> = {
   clinica: 'Sanu Clínica',
@@ -106,7 +106,7 @@ function Panel({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaNe
           </div>
         ) : c.visible ? (
           <a className="ng-ver" href={rutaFicha} onClick={(e) => (e.preventDefault(), router.push(rutaFicha as never))}>
-            <ExternalLink size={16} color={colores.sobreTinta} strokeWidth={2.2} />
+            <ExternalLink size={16} color={colores.tinta} strokeWidth={2.2} />
             Ver mi ficha pública
           </a>
         ) : null}
@@ -686,13 +686,14 @@ function Franja({ icono: Icono, tono, children }: { icono: typeof Store; tono: '
 
 const CSS = `
 .ng { display: grid; gap: 18px; padding: 8px 0 48px; }
-.ng-cabeza { display: grid; gap: 8px; justify-items: start; padding: 30px 32px; border-radius: 32px; background: ${colores.tinta}; }
+.ng-cabeza { display: grid; gap: 8px; justify-items: start; padding: 30px 32px; border-radius: 32px;
+  background: ${fondosWeb.aurora}; border: 1px solid ${colores.linea}; box-shadow: ${sombrasWeb.tarjeta}; }
 .ng-cabeza h1 { margin: 4px 0 0; font-family: ${fuentes.semi}; font-weight: normal; font-size: 40px; line-height: 1.1;
-  letter-spacing: -0.5px; color: ${colores.sobreTinta}; }
-.ng-cabeza p { margin: 0; font-family: ${fuentes.media}; font-size: 15px; color: ${colores.sobreTintaSuave}; }
-.ng-sello { display: inline-flex; align-items: center; gap: 6px; font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.aguaBorde}; }
+  letter-spacing: -0.5px; color: ${colores.tinta}; }
+.ng-cabeza p { margin: 0; font-family: ${fuentes.media}; font-size: 15px; color: ${colores.tenue}; }
+.ng-sello { display: inline-flex; align-items: center; gap: 6px; font-family: ${fuentes.semi}; font-size: 13px; color: ${colores.aguaTexto}; }
 .ng-ver { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px;
-  border: 1px solid ${colores.sobreTintaTenue}; text-decoration: none; font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.sobreTinta}; }
+  border: 1px solid ${colores.lineaFuerte}; text-decoration: none; font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.tinta}; }
 .ng-titulo { display: flex; align-items: center; gap: 12px; }
 .ng-titulo h2 { margin: 0; font-family: ${fuentes.semi}; font-weight: normal; font-size: 24px; color: ${colores.tinta}; }
 .ng-titulo-icono { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; background: ${colores.aguaSuave}; flex-shrink: 0; }
@@ -705,11 +706,11 @@ const CSS = `
 .ng-franja a { color: ${colores.tinta}; font-family: ${fuentes.semi}; }
 .ng-franja-agua { background: ${colores.aguaSuave}; border: 1px solid ${colores.aguaBorde}; }
 .ng-franja-alerta { background: ${colores.superficie}; border: 1px solid ${colores.error}; }
-.ng-pestanas { display: inline-flex; gap: 4px; margin-top: 10px; padding: 4px; border-radius: 999px; background: ${colores.sobreTintaTenue}; }
+.ng-pestanas { display: inline-flex; gap: 4px; margin-top: 10px; padding: 4px; border-radius: 999px; background: ${colores.superficie2}; border: 1px solid ${colores.linea}; }
 .ng-pestana { min-height: 40px; padding: 0 18px; border-radius: 999px; border: none; background: none; cursor: pointer;
-  font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.sobreTinta}; }
+  font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.tinta}; }
 .ng-pestana[aria-selected="true"] { background: ${colores.agua}; color: ${colores.sobreAgua}; }
-.ng-pestana:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
+.ng-pestana:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; }
 .ng-ok { align-self: center; font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.aguaTexto}; }
 .rp-campo textarea { padding: 12px 14px; border-radius: 14px; border: 1px solid ${colores.lineaFuerte}; background: ${colores.superficie};
   font-family: ${fuentes.media}; font-size: 16px; color: ${colores.tinta}; box-sizing: border-box; width: 100%; resize: vertical; }
