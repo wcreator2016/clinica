@@ -1,9 +1,20 @@
-import { BadgeCheck, FileText, Inbox, MapPin, ShieldOff, WifiOff, X } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { BadgeCheck, FileText, MapPin, ShieldOff } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import { type EstadoProfesional, ErrorApi, imagenPrivada, pedir, type TipoNegocio } from '@/api/cliente';
-import { Aviso, Boton, Cargando } from '@/componentes/base';
-import { Suscripcion, textoVencimiento } from '@/componentes/web/admin-pagos';
+import { Cargando } from '@/componentes/base';
+import {
+  type AccionesFicha,
+  CeldaCiudades,
+  CeldaDocumento,
+  CeldaSuscripcion,
+  type Columna,
+  type FilaBase,
+  type FiltroExtra,
+  fechaRegistro,
+  Listado,
+  type OpcionFiltro,
+} from '@/componentes/web/admin-listado';
+import { Suscripcion } from '@/componentes/web/admin-pagos';
 import { fechaCorta } from '@/datos/registro-profesional';
 import { colores } from '@/tema/tokens';
 
@@ -12,7 +23,7 @@ import { colores } from '@/tema/tokens';
  * decisiones que con los profesionales. Usa los estilos `ad-*` de la página del panel.
  */
 
-interface FilaNegocio {
+interface FilaNegocio extends FilaBase {
   id: string;
   responsable: string;
   correo: string;
@@ -41,19 +52,7 @@ interface DetalleNegocio extends FilaNegocio {
   sedes: { nombre: string; direccion: string | null; ciudad: string | null; lat: number | null; lng: number | null }[];
 }
 
-type Pestana = EstadoProfesional | 'vencen';
-
-const DIAS_AVISO = 14;
-
-const PESTANAS: { estado: Pestana; texto: string }[] = [
-  { estado: 'pendiente', texto: 'Por revisar' },
-  { estado: 'aprobado', texto: 'Aprobados' },
-  { estado: 'rechazado', texto: 'Rechazados' },
-  { estado: 'suspendido', texto: 'Suspendidos' },
-  { estado: 'vencen', texto: 'Por vencer' },
-];
-
-const TIPO: Record<TipoNegocio, string> = {
+export const TIPO: Record<TipoNegocio, string> = {
   clinica: 'Clínica',
   farmacia: 'Farmacia',
   laboratorio: 'Laboratorio',
@@ -62,159 +61,66 @@ const TIPO: Record<TipoNegocio, string> = {
   tecnica: 'Servicio técnico',
 };
 
-const fecha = new Intl.DateTimeFormat('es-VE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Caracas' });
+const COLUMNAS: Columna<FilaNegocio>[] = [
+  {
+    id: 'nombre',
+    titulo: 'Negocio',
+    orden: ['nombre'],
+    celda: (n) => (
+      <>
+        <span className="ad-nombre">{n.nombre}</span>
+        <span className="ad-tenue">{n.responsable}</span>
+      </>
+    ),
+  },
+  { id: 'tipo', titulo: 'Tipo', celda: (n) => TIPO[n.tipo] },
+  { id: 'rif', secundaria: true, titulo: 'RIF', celda: (n) => <span className="ad-cifra">{n.rif}</span> },
+  { id: 'ciudad', titulo: 'Ciudad', celda: (n) => <CeldaCiudades ciudades={n.ciudades} /> },
+  { id: 'documento', titulo: 'Documento', celda: (n) => <CeldaDocumento si={n.documento} /> },
+  { id: 'suscripcion', titulo: 'Suscripción', orden: ['vence'], estados: ['aprobado', 'suspendido'], celda: (n) => <CeldaSuscripcion f={n} /> },
+  { id: 'registro', titulo: 'Registro', orden: ['reciente', 'antiguo'], celda: (n) => fechaRegistro(n.registradoEn) },
+];
 
-async function traerLista(p: Pestana, token: string): Promise<{ negocios: FilaNegocio[]; totales?: Record<EstadoProfesional, number> }> {
-  if (p === 'vencen') return { negocios: await pedir<FilaNegocio[]>(`/admin/negocios/por-vencer?dias=${DIAS_AVISO}`, { token }) };
-  return pedir(`/admin/negocios?estado=${p}`, { token });
-}
+const FILTROS: FiltroExtra[] = [
+  {
+    clave: 'tipo',
+    etiqueta: 'Tipo',
+    todas: 'Todos los tipos',
+    opciones: (o) => ((o.tipos as OpcionFiltro[] | undefined) ?? []).map((t) => ({ ...t, texto: TIPO[t.valor as TipoNegocio] })),
+  },
+];
+
+const VACIO = {
+  pendiente: 'No hay negocios esperando revisión.',
+  aprobado: 'Todavía no hay negocios aprobados.',
+  rechazado: 'No hay negocios rechazados.',
+  suspendido: 'No hay negocios suspendidos.',
+};
 
 export function RevisionNegocios({ token }: { token: string }) {
-  const ancho = useWindowDimensions().width >= 1100;
-  const [estado, setEstado] = useState<Pestana>('pendiente');
-  const [lista, setLista] = useState<FilaNegocio[] | null>(null);
-  const [totales, setTotales] = useState<Record<EstadoProfesional, number> | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [elegido, setElegido] = useState<string | null>(null);
-
-  const cargar = useCallback(
-    async (e: Pestana) => {
-      try {
-        const r = await traerLista(e, token);
-        setLista(r.negocios);
-        if (r.totales) setTotales(r.totales);
-        setError(null);
-      } catch (err) {
-        setError(err instanceof ErrorApi ? err.message : 'No pudimos cargar los registros.');
-      }
-    },
-    [token],
-  );
-
-  useEffect(() => {
-    let vigente = true;
-    traerLista(estado, token).then(
-      (r) => {
-        if (!vigente) return;
-        setLista(r.negocios);
-        if (r.totales) setTotales(r.totales);
-        setError(null);
-      },
-      (err: unknown) => {
-        if (vigente) setError(err instanceof ErrorApi ? err.message : 'No pudimos cargar los registros.');
-      },
-    );
-    return () => {
-      vigente = false;
-    };
-  }, [estado, token]);
-
-  const cambiarPestana = (e: Pestana) => {
-    setEstado(e);
-    setLista(null);
-    setElegido(null);
-  };
-
-  const ficha = (id: string) => (
-    <FichaNegocio
-      key={id}
-      token={token}
-      id={id}
-      onCerrar={() => setElegido(null)}
-      onCambio={() => {
-        setElegido(null);
-        void cargar(estado);
-      }}
-      onRefrescar={() => void cargar(estado)}
-    />
-  );
-
   return (
-    <>
-      <div className="ad-pestanas" role="tablist" aria-label="Estado">
-        {PESTANAS.map((p) => (
-          <button key={p.estado} type="button" role="tab" aria-selected={estado === p.estado} className="ad-pestana" onClick={() => cambiarPestana(p.estado)}>
-            {p.texto}
-            {p.estado === 'vencen' ? (
-              estado === 'vencen' && lista ? <span className="ad-cuenta">{lista.length}</span> : null
-            ) : totales ? (
-              <span className="ad-cuenta">{totales[p.estado]}</span>
-            ) : null}
-          </button>
-        ))}
-      </div>
-
-      {error && !lista ? (
-        <Aviso
-          icono={WifiOff}
-          titulo="No pudimos cargar los registros"
-          texto={error}
-          accion={<Boton titulo="Reintentar" variante="secundario" onPress={() => void cargar(estado)} />}
-        />
-      ) : !lista ? (
-        <Cargando />
-      ) : lista.length === 0 ? (
-        <Aviso
-          icono={Inbox}
-          titulo="Nada por aquí"
-          texto={
-            estado === 'pendiente'
-              ? 'No hay negocios esperando revisión.'
-              : estado === 'vencen'
-                ? `Ninguna suscripción vence en los próximos ${DIAS_AVISO} días.`
-                : 'No hay negocios en este estado.'
-          }
-        />
-      ) : (
-        <div className="ad-cuerpo" style={{ gridTemplateColumns: ancho ? 'minmax(0, 2fr) minmax(0, 3fr)' : '1fr' }}>
-          <ul className="ad-lista" aria-label="Negocios">
-            {lista.map((n) => (
-              <li key={n.id}>
-                <button type="button" className="ad-fila" aria-current={elegido === n.id} onClick={() => setElegido(n.id)}>
-                  <span className="ad-fila-nombre">{n.nombre}</span>
-                  <span className="ad-fila-datos">
-                    {TIPO[n.tipo]}
-                    {n.ciudad ? ` en ${n.ciudad}` : ''} ·{' '}
-                    {estado === 'vencen' || estado === 'aprobado'
-                      ? textoVencimiento(n.cubiertoHasta)
-                      : `registrado el ${fecha.format(new Date(n.registradoEn))}`}
-                  </span>
-                  {estado === 'vencen' ? (
-                    <span className="ad-fila-datos">
-                      {n.telefono ?? 'Sin teléfono'} · {n.correo}
-                    </span>
-                  ) : null}
-                  <span className="ad-fila-sellos">
-                    <span className={n.documento ? 'ad-sello ad-sello-si' : 'ad-sello'}>{n.documento ? 'Con documento' : 'Sin documento'}</span>
-                    {n.tipo === 'clinica' ? (
-                      <span className={n.lugares > 0 ? 'ad-sello ad-sello-si' : 'ad-sello'}>{n.lugares === 1 ? '1 sede' : `${n.lugares} sedes`}</span>
-                    ) : null}
-                  </span>
-                </button>
-                {!ancho && elegido === n.id ? ficha(n.id) : null}
-              </li>
-            ))}
-          </ul>
-          {ancho ? elegido ? ficha(elegido) : <div className="ad-vacio">Elige un registro para revisarlo.</div> : null}
-        </div>
-      )}
-    </>
+    <Listado<FilaNegocio>
+      token={token}
+      ruta="/admin/negocios"
+      etiqueta="negocios"
+      pista="Buscar por nombre, responsable, RIF, correo o teléfono"
+      columnas={COLUMNAS}
+      filtros={FILTROS}
+      vacio={VACIO}
+      ficha={(id, acciones) => <FichaNegocio key={id} token={token} id={id} {...acciones} />}
+    />
   );
 }
 
 function FichaNegocio({
   token,
   id,
-  onCerrar,
   onCambio,
   onRefrescar,
 }: {
   token: string;
   id: string;
-  onCerrar: () => void;
-  onCambio: () => void;
-  onRefrescar: () => void;
-}) {
+} & AccionesFicha) {
   const [n, setN] = useState<DetalleNegocio | null>(null);
   const [imagen, setImagen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -277,9 +183,6 @@ function FichaNegocio({
             {n.ciudad ? ` · ${n.ciudad}` : ''}
           </p>
         </div>
-        <button type="button" className="ad-cerrar" aria-label="Cerrar" onClick={onCerrar}>
-          <X size={18} color={colores.tinta} strokeWidth={2.2} />
-        </button>
       </div>
 
       <dl className="ad-datos">
@@ -311,7 +214,7 @@ function FichaNegocio({
         ) : null}
         <div>
           <dt>Registrado</dt>
-          <dd>{fecha.format(new Date(n.registradoEn))}</dd>
+          <dd>{fechaRegistro(n.registradoEn)}</dd>
         </div>
         {n.pruebaHasta ? (
           <div>

@@ -9,16 +9,23 @@ import { ErrorNegocio } from '../comun/errores';
 import { esquemaMotivoAnulacion, esquemaPago, listarPagos, registrarPagoSuscripcion, sqlPagadoHasta } from './pagos';
 import { sqlHoyCaracas } from '../comun/suscripcion';
 import { BaseDatos } from '../db/db.module';
+import {
+  type EstadoRegistro,
+  consultaListado,
+  esquemaListado,
+  esquemaOpciones,
+  sinInternas,
+  sqlDigitos,
+  sqlNormalizar,
+  sqlSituaciones,
+  totalesPorEstado,
+} from './listado';
 
 /** Días de prueba gratis que recibe un profesional la primera vez que lo aprueban. */
 export const DIAS_PRUEBA = 30;
 
-const ESTADOS = ['pendiente', 'aprobado', 'rechazado', 'suspendido'] as const;
-
-const esquemaLista = z.object({ estado: z.enum(ESTADOS).default('pendiente') });
+const esquemaListaProfesionales = esquemaListado.extend({ profesion: z.string().trim().min(1).max(60).optional() });
 const esquemaMotivo = z.object({ motivo: z.string().trim().min(5, 'Explica el motivo: el profesional lo verá.').max(500) });
-
-const esquemaPorVencer = z.object({ dias: z.coerce.number().int().min(0).max(90).default(14) });
 
 const COLUMNAS = `
   u.id, u.nombre, u.correo, u.telefono, u.creado_en as "registradoEn",
@@ -27,7 +34,16 @@ const COLUMNAS = `
   to_char(m.prueba_hasta, 'YYYY-MM-DD') as "pruebaHasta",
   (select count(*)::int from medico_consultorio mc where mc.medico_id = m.usuario_id and mc.activo) as consultorios,
   to_char(${sqlPagadoHasta('medico_id', 'm.usuario_id')}, 'YYYY-MM-DD') as "pagadoHasta",
-  to_char(greatest(m.prueba_hasta, ${sqlPagadoHasta('medico_id', 'm.usuario_id')}), 'YYYY-MM-DD') as "cubiertoHasta"`;
+  to_char(greatest(m.prueba_hasta, ${sqlPagadoHasta('medico_id', 'm.usuario_id')}), 'YYYY-MM-DD') as "cubiertoHasta",
+  array(select distinct co.ciudad from medico_consultorio mc join consultorio co on co.id = mc.consultorio_id
+         where mc.medico_id = m.usuario_id and mc.activo and co.ciudad is not null order by co.ciudad) as ciudades`;
+
+const DESDE = `from medico m join usuario u on u.id = m.usuario_id join profesion pf on pf.id = m.profesion_id`;
+
+/** Lo que encuentra el buscador: nombre, correo, profesión, cédula, número de registro y teléfono. */
+const BUSQUEDA = `
+  ${sqlNormalizar(`concat_ws(' ', u.nombre, u.correo, pf.nombre, m.profesion, m.cedula, m.matricula, u.telefono)`)} as _texto,
+  ${sqlDigitos('m.cedula', 'm.matricula', 'u.telefono')} as _digitos`;
 
 /**
  * Panel del equipo de Sanu: revisar a los profesionales que se registran y aprobarlos, rechazarlos
@@ -43,23 +59,42 @@ export class AdminController {
 
   @Get('profesionales')
   async lista(@Query() consulta: unknown) {
-    const { estado } = esquemaLista.parse(consulta);
-    const [lista, cuentas] = await Promise.all([
+    const f = esquemaListaProfesionales.parse(consulta);
+    const interna = `select ${COLUMNAS}, ${BUSQUEDA} ${DESDE} where m.estado = $1 and ($2::text is null or pf.slug = $2)`;
+    const c = consultaListado(interna, [f.estado, f.profesion ?? null], f);
+    const [lista, total, cuentas] = await Promise.all([
+      this.base.pool.query(c.sql, c.valores),
+      this.base.pool.query<{ total: number }>(c.sqlTotal, c.valoresTotal),
+      this.base.pool.query<{ estado: EstadoRegistro; n: number }>(`select estado, count(*)::int as n from medico group by estado`),
+    ]);
+    return { filas: sinInternas(lista.rows), total: total.rows[0].total, pagina: f.pagina, porPagina: f.porPagina, orden: c.orden, totales: totalesPorEstado(cuentas.rows) };
+  }
+
+  /** Con qué se puede filtrar la lista de un estado: profesiones, ciudades y situación de la suscripción. */
+  @Get('profesionales/opciones')
+  async opciones(@Query() consulta: unknown) {
+    const { estado } = esquemaOpciones.parse(consulta);
+    const [profesiones, ciudades, situaciones] = await Promise.all([
       this.base.pool.query(
-        `select ${COLUMNAS}
-           from medico m join usuario u on u.id = m.usuario_id join profesion pf on pf.id = m.profesion_id
-          where m.estado = $1
-          order by case when $1 = 'pendiente' then u.creado_en end asc, coalesce(m.revisado_en, u.creado_en) desc, u.nombre
-          limit 200`,
+        `select pf.slug as valor, pf.nombre as texto, count(*)::int as n
+           from medico m join profesion pf on pf.id = m.profesion_id
+          where m.estado = $1 group by pf.slug, pf.nombre, pf.orden order by pf.orden`,
         [estado],
       ),
-      this.base.pool.query<{ estado: (typeof ESTADOS)[number]; n: number }>(
-        `select estado, count(*)::int as n from medico group by estado`,
+      this.base.pool.query(
+        `select co.ciudad as valor, co.ciudad as texto, count(distinct m.usuario_id)::int as n
+           from medico m join medico_consultorio mc on mc.medico_id = m.usuario_id and mc.activo
+           join consultorio co on co.id = mc.consultorio_id
+          where m.estado = $1 and co.ciudad is not null group by co.ciudad order by n desc, co.ciudad limit 100`,
+        [estado],
       ),
+      this.base.pool.query<{ situacion: string; n: number }>(sqlSituaciones(`select ${COLUMNAS} ${DESDE} where m.estado = $1`), [estado]),
     ]);
-    const totales = Object.fromEntries(ESTADOS.map((e) => [e, 0])) as Record<(typeof ESTADOS)[number], number>;
-    for (const fila of cuentas.rows) totales[fila.estado] = fila.n;
-    return { profesionales: lista.rows, totales };
+    return {
+      profesiones: profesiones.rows,
+      ciudades: ciudades.rows,
+      situaciones: Object.fromEntries(situaciones.rows.map((r) => [r.situacion, r.n])),
+    };
   }
 
   @Get('profesionales/:id')
@@ -199,26 +234,6 @@ export class AdminController {
     if (!rows[0]) throw new ErrorNegocio('pago_no_encontrado', 'No encontramos ese pago, o ya estaba anulado.', HttpStatus.NOT_FOUND);
     const { medico_id, negocio_id } = rows[0];
     return medico_id ? listarPagos(this.base.pool, 'medico_id', medico_id) : listarPagos(this.base.pool, 'negocio_id', negocio_id!);
-  }
-
-  /**
-   * Profesionales aprobados cuya suscripción (pagada o de prueba) vence en los próximos `dias` días
-   * o ya venció: a quién hay que recordarle que pague.
-   */
-  @Get('suscripciones')
-  async porVencer(@Query() consulta: unknown) {
-    const { dias } = esquemaPorVencer.parse(consulta);
-    const { rows } = await this.base.pool.query(
-      `select * from (
-         select ${COLUMNAS}
-           from medico m join usuario u on u.id = m.usuario_id join profesion pf on pf.id = m.profesion_id
-          where m.estado = 'aprobado') t
-        where t."cubiertoHasta" is null or t."cubiertoHasta"::date < ${sqlHoyCaracas()} + $1::int
-        order by t."cubiertoHasta" nulls first, t.nombre
-        limit 200`,
-      [dias],
-    );
-    return rows;
   }
 
   private async cambiarEstado(

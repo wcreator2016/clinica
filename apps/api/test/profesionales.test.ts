@@ -149,7 +149,7 @@ describe('revisión por el equipo de Sanu', () => {
     expect(Buffer.from(await doc.arrayBuffer()).includes(Buffer.from('Exif'))).toBe(false);
 
     const lista = await pedir('GET', '/admin/profesionales?estado=pendiente', tokenAdmin);
-    const fila = (lista.cuerpo.profesionales as { id: string; documento: boolean }[]).find((p) => p.id === pro.id);
+    const fila = (lista.cuerpo.filas as { id: string; documento: boolean }[]).find((p) => p.id === pro.id);
     expect(fila?.documento).toBe(true);
     expect(lista.cuerpo.totales.pendiente).toBeGreaterThan(0);
   });
@@ -265,9 +265,9 @@ describe('pagos de la suscripción', () => {
     await entorno.pool.query(`update medico set prueba_hasta = current_date - 40 where usuario_id = $1`, [pro.id]);
     expect(await visible(pro.token)).toBe(false);
 
-    // Sale en «por vencer», también ya vencido.
-    const vencen = await pedir('GET', '/admin/suscripciones?dias=7', tokenAdmin);
-    expect((vencen.cuerpo as { id: string }[]).some((p) => p.id === pro.id)).toBe(true);
+    // Sale entre las suscripciones vencidas.
+    const vencen = await pedir('GET', '/admin/profesionales?estado=aprobado&suscripcion=vencida&porPagina=100', tokenAdmin);
+    expect((vencen.cuerpo.filas as { id: string }[]).some((p) => p.id === pro.id)).toBe(true);
 
     const pago = {
       monto: 15,
@@ -287,9 +287,14 @@ describe('pagos de la suscripción', () => {
     const { rows } = await entorno.pool.query<{ titulo: string }>(`select titulo from aviso where usuario_id = $1 and tipo = 'suscripcion'`, [pro.id]);
     expect(rows[0].titulo).toBe('Recibimos tu pago');
 
-    // Ya no vence en los próximos 7 días.
-    const despues = await pedir('GET', '/admin/suscripciones?dias=7', tokenAdmin);
-    expect((despues.cuerpo as { id: string }[]).some((p) => p.id === pro.id)).toBe(false);
+    // Ya está pagada, y no vence en los próximos días.
+    const buscar = async (situacion: string) =>
+      ((await pedir('GET', `/admin/profesionales?estado=aprobado&suscripcion=${situacion}&porPagina=100`, tokenAdmin)).cuerpo.filas as { id: string }[]).some(
+        (p) => p.id === pro.id,
+      );
+    expect(await buscar('vencida')).toBe(false);
+    expect(await buscar('vence_pronto')).toBe(false);
+    expect(await buscar('pagada')).toBe(true);
 
     // Un período que se cruza no entra; uno pegado, sí.
     const cruzado = await pedir('POST', `/admin/profesionales/${pro.id}/pagos`, tokenAdmin, { ...pago, periodoDesde: fechaCaracas(20), periodoHasta: fechaCaracas(50) });
@@ -309,5 +314,48 @@ describe('pagos de la suscripción', () => {
 
     // Solo el administrador.
     expect((await pedir('GET', `/admin/profesionales/${pro.id}/pagos`, pro.token)).estado).toBe(403);
+  });
+});
+
+describe('lista del equipo', () => {
+  it('busca sin tildes y por cédula con o sin puntos, filtra y pagina', async () => {
+    const marca = randomUUID().slice(0, 8);
+    const cedula = String(10_000_000 + Math.floor(Math.random() * 80_000_000));
+    const conPuntos = cedula.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const pro = await registrar({ nombre: `Ángela Búsqueda ${marca}`, cedula });
+    const otros = await Promise.all([1, 2].map(() => registrar({ nombre: `Otro Búsqueda ${marca}` })));
+    await subirDocumento(otros[0].token);
+
+    const lista = async (consulta: string) => {
+      const r = await pedir('GET', `/admin/profesionales?estado=pendiente&${consulta}`, tokenAdmin);
+      expect(r.estado).toBe(200);
+      return r.cuerpo as { filas: { id: string; nombre: string; _texto?: string }[]; total: number; pagina: number };
+    };
+    const ids = (l: { filas: { id: string }[] }) => l.filas.map((f) => f.id);
+
+    // Por nombre, sin tildes ni mayúsculas y en cualquier orden.
+    const porNombre = await lista(`q=${encodeURIComponent(`busqueda ANGELA ${marca}`)}`);
+    expect(ids(porNombre)).toEqual([pro.id]);
+    expect(porNombre.filas[0]._texto).toBeUndefined();
+    // Por cédula, escrita con letra y puntos.
+    expect(ids(await lista(`q=${encodeURIComponent(`V-${conPuntos}`)}`))).toContain(pro.id);
+    // Filtros: documento y profesión.
+    const todos = await lista(`q=${marca}`);
+    expect(todos.total).toBe(3);
+    expect(ids(await lista(`q=${marca}&documento=si`))).toEqual([otros[0].id]);
+    expect((await lista(`q=${marca}&documento=no`)).total).toBe(2);
+    expect((await lista(`q=${marca}&profesion=psicologia`)).total).toBe(0);
+    // Páginas: el total no cambia y no se repiten filas.
+    const primera = await lista(`q=${marca}&porPagina=10&orden=nombre`);
+    expect(primera.filas.map((f) => f.nombre)).toEqual([...primera.filas.map((f) => f.nombre)].sort((a, b) => a.localeCompare(b)));
+    const segunda = await lista(`q=${marca}&porPagina=10&pagina=2`);
+    expect(segunda).toMatchObject({ total: 3, pagina: 2, filas: [] });
+
+    // Opciones de filtro con sus cuentas.
+    const opciones = await pedir('GET', '/admin/profesionales/opciones?estado=pendiente', tokenAdmin);
+    expect(opciones.cuerpo.profesiones).toEqual(expect.arrayContaining([expect.objectContaining({ valor: 'fisioterapia' })]));
+
+    // Solo el equipo.
+    expect((await pedir('GET', '/admin/profesionales', pro.token)).estado).toBe(403);
   });
 });

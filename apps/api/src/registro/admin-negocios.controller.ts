@@ -11,13 +11,21 @@ import { sqlHoyCaracas } from '../comun/suscripcion';
 import { BaseDatos } from '../db/db.module';
 import { DIAS_PRUEBA, conPunto } from './admin.controller';
 import { LINEA_NEGOCIO, TIPOS_NEGOCIO, type TipoNegocio, esProveedor, sincronizarFicha } from './negocios';
+import {
+  type EstadoRegistro,
+  consultaListado,
+  esquemaListado,
+  esquemaOpciones,
+  sinInternas,
+  sqlDigitos,
+  sqlNormalizar,
+  sqlSituaciones,
+  totalesPorEstado,
+} from './listado';
 import { esquemaPago, listarPagos, registrarPagoSuscripcion, sqlPagadoHasta } from './pagos';
 
-const ESTADOS = ['pendiente', 'aprobado', 'rechazado', 'suspendido'] as const;
-
-const esquemaLista = z.object({ estado: z.enum(ESTADOS).default('pendiente'), tipo: z.enum(TIPOS_NEGOCIO).optional() });
+const esquemaLista = esquemaListado.extend({ tipo: z.enum(TIPOS_NEGOCIO).optional() });
 const esquemaMotivo = z.object({ motivo: z.string().trim().min(5, 'Explica el motivo: el negocio lo verá.').max(500) });
-const esquemaPorVencer = z.object({ dias: z.coerce.number().int().min(0).max(90).default(14) });
 
 const COLUMNAS = `
   u.id, u.nombre as responsable, u.correo, u.telefono, u.creado_en as "registradoEn",
@@ -30,13 +38,21 @@ const COLUMNAS = `
   pv.radio_km as "radioKm",
   case when n.clinica_id is not null then (select count(*)::int from consultorio co where co.clinica_id = n.clinica_id) else 1 end as lugares,
   to_char(${sqlPagadoHasta('negocio_id', 'n.usuario_id')}, 'YYYY-MM-DD') as "pagadoHasta",
-  to_char(greatest(n.prueba_hasta, ${sqlPagadoHasta('negocio_id', 'n.usuario_id')}), 'YYYY-MM-DD') as "cubiertoHasta"`;
+  to_char(greatest(n.prueba_hasta, ${sqlPagadoHasta('negocio_id', 'n.usuario_id')}), 'YYYY-MM-DD') as "cubiertoHasta",
+  case when n.clinica_id is not null then
+    array(select distinct co.ciudad from consultorio co where co.clinica_id = n.clinica_id and co.ciudad is not null order by co.ciudad)
+  else array_remove(array[coalesce(e.ciudad, pv.ciudad)], null) end as ciudades`;
 
 const DESDE = `
   from negocio n join usuario u on u.id = n.usuario_id
   left join clinica cl on cl.id = n.clinica_id
   left join establecimiento e on e.id = n.establecimiento_id
   left join proveedor pv on pv.usuario_id = n.usuario_id`;
+
+/** Lo que encuentra el buscador: nombre del negocio, responsable, correo, RIF y teléfonos. */
+const BUSQUEDA = `
+  ${sqlNormalizar(`concat_ws(' ', cl.nombre, e.nombre, pv.nombre, u.nombre, u.correo, n.rif, u.telefono, cl.telefono, e.telefono, pv.telefono)`)} as _texto,
+  ${sqlDigitos('n.rif', 'u.telefono', 'cl.telefono', 'e.telefono', 'pv.telefono')} as _digitos`;
 
 /**
  * Revisión de los negocios (Sanu Clínica, Farma y Lab): aprobar, rechazar o suspender con motivo, y
@@ -52,37 +68,39 @@ export class AdminNegociosController {
 
   @Get()
   async lista(@Query() consulta: unknown) {
-    const { estado, tipo } = esquemaLista.parse(consulta);
-    const [lista, cuentas] = await Promise.all([
-      this.base.pool.query(
-        `select ${COLUMNAS} ${DESDE}
-          where n.estado = $1 and ($2::tipo_negocio is null or n.tipo = $2)
-          order by case when $1 = 'pendiente' then u.creado_en end asc, coalesce(n.revisado_en, u.creado_en) desc, nombre
-          limit 200`,
-        [estado, tipo ?? null],
-      ),
-      this.base.pool.query<{ estado: (typeof ESTADOS)[number]; n: number }>(
-        `select estado, count(*)::int as n from negocio where ($1::tipo_negocio is null or tipo = $1) group by estado`,
-        [tipo ?? null],
-      ),
+    const f = esquemaLista.parse(consulta);
+    const interna = `select ${COLUMNAS}, ${BUSQUEDA} ${DESDE} where n.estado = $1 and ($2::tipo_negocio is null or n.tipo = $2)`;
+    const c = consultaListado(interna, [f.estado, f.tipo ?? null], f);
+    const [lista, total, cuentas] = await Promise.all([
+      this.base.pool.query(c.sql, c.valores),
+      this.base.pool.query<{ total: number }>(c.sqlTotal, c.valoresTotal),
+      this.base.pool.query<{ estado: EstadoRegistro; n: number }>(`select estado, count(*)::int as n from negocio group by estado`),
     ]);
-    const totales = Object.fromEntries(ESTADOS.map((e) => [e, 0])) as Record<(typeof ESTADOS)[number], number>;
-    for (const fila of cuentas.rows) totales[fila.estado] = fila.n;
-    return { negocios: lista.rows, totales };
+    return { filas: sinInternas(lista.rows), total: total.rows[0].total, pagina: f.pagina, porPagina: f.porPagina, orden: c.orden, totales: totalesPorEstado(cuentas.rows) };
   }
 
-  /** Negocios aprobados cuya suscripción (pagada o de prueba) vence en los próximos `dias` días o ya venció. */
-  @Get('por-vencer')
-  async porVencer(@Query() consulta: unknown) {
-    const { dias } = esquemaPorVencer.parse(consulta);
-    const { rows } = await this.base.pool.query(
-      `select * from (select ${COLUMNAS} ${DESDE} where n.estado = 'aprobado') t
-        where t."cubiertoHasta" is null or t."cubiertoHasta"::date < ${sqlHoyCaracas()} + $1::int
-        order by t."cubiertoHasta" nulls first, t.nombre
-        limit 200`,
-      [dias],
-    );
-    return rows;
+  /** Con qué se puede filtrar la lista de un estado: tipos, ciudades y situación de la suscripción. */
+  @Get('opciones')
+  async opciones(@Query() consulta: unknown) {
+    const { estado } = esquemaOpciones.parse(consulta);
+    const [tipos, ciudades, situaciones] = await Promise.all([
+      this.base.pool.query<{ valor: TipoNegocio; n: number }>(
+        `select tipo::text as valor, count(*)::int as n from negocio where estado = $1 group by tipo order by tipo`,
+        [estado],
+      ),
+      this.base.pool.query(
+        `select c as valor, c as texto, count(*)::int as n
+           from (select unnest(ciudades) as c from (select ${COLUMNAS} ${DESDE} where n.estado = $1) t) x
+          group by c order by n desc, c limit 100`,
+        [estado],
+      ),
+      this.base.pool.query<{ situacion: string; n: number }>(sqlSituaciones(`select ${COLUMNAS} ${DESDE} where n.estado = $1`), [estado]),
+    ]);
+    return {
+      tipos: tipos.rows,
+      ciudades: ciudades.rows,
+      situaciones: Object.fromEntries(situaciones.rows.map((r) => [r.situacion, r.n])),
+    };
   }
 
   @Get(':id')

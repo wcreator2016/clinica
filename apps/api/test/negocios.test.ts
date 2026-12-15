@@ -115,7 +115,11 @@ describe('registro de negocios', () => {
 
     // En la lista del equipo, pendiente.
     const lista = await pedir('GET', '/admin/negocios?estado=pendiente', tokenAdmin);
-    expect((lista.cuerpo.negocios as { id: string }[]).some((n) => n.id === f.id)).toBe(true);
+    expect((lista.cuerpo.filas as { id: string }[]).some((n) => n.id === f.id)).toBe(true);
+    const buscada = await pedir('GET', `/admin/negocios?estado=pendiente&tipo=farmacia&q=${encodeURIComponent(f.nombre.toUpperCase())}`, tokenAdmin);
+    expect(buscada.cuerpo).toMatchObject({ total: 1, filas: [{ id: f.id }] });
+    const opciones = await pedir('GET', '/admin/negocios/opciones?estado=pendiente', tokenAdmin);
+    expect(opciones.cuerpo.tipos).toEqual(expect.arrayContaining([expect.objectContaining({ valor: 'farmacia' })]));
 
     // Sin documento no se aprueba; con él, sí, y recibe la prueba.
     expect((await pedir('POST', `/admin/negocios/${f.id}/aprobar`, tokenAdmin)).cuerpo.error).toBe('sin_documento');
@@ -137,8 +141,8 @@ describe('registro de negocios', () => {
     // Se acaba la prueba: se oculta y sale en «por vencer». Un pago la devuelve; anularlo, no.
     await entorno.pool.query(`update negocio set prueba_hasta = current_date - 5 where usuario_id = $1`, [f.id]);
     expect(await farmaciaVisible(f.nombre)).toBe(false);
-    const vencen = await pedir('GET', '/admin/negocios/por-vencer?dias=7', tokenAdmin);
-    expect((vencen.cuerpo as { id: string }[]).some((n) => n.id === f.id)).toBe(true);
+    const vencen = await pedir('GET', '/admin/negocios?estado=aprobado&suscripcion=vencida&porPagina=100', tokenAdmin);
+    expect((vencen.cuerpo.filas as { id: string }[]).some((n) => n.id === f.id)).toBe(true);
     const pago = { monto: 10, moneda: 'USD', metodo: 'zelle', fechaPago: fechaCaracas(0), periodoDesde: fechaCaracas(0), periodoHasta: fechaCaracas(30) };
     const pagado = await pedir('POST', `/admin/negocios/${f.id}/pagos`, tokenAdmin, pago);
     expect(pagado.estado).toBe(201);
