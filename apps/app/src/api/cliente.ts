@@ -273,6 +273,27 @@ export interface ConsultorioPropio {
   activo: boolean;
   /** Lo comparte con otros profesionales o es sede de una clínica: el lugar no se cambia desde aquí. */
   compartido: boolean;
+  /** Si es la sede de una clínica, su nombre. */
+  clinica: string | null;
+  /** La clínica lo quitó de la sede: solo vuelve si lo invita de nuevo. */
+  quitado: boolean;
+}
+
+/** Invitación pendiente de una clínica para atender en una de sus sedes. */
+export interface InvitacionSede {
+  id: string;
+  clinica: string;
+  sede: string;
+  direccion: string;
+  ciudad: string | null;
+  creadaEn: string;
+}
+
+/** Médicos e invitaciones pendientes de una sede, para el panel de la clínica. */
+export interface EquipoSede {
+  sedeId: string;
+  medicos: { medicoConsultorioId: string; medicoId: string; nombre: string; profesion: string; activo: boolean; quitado: boolean }[];
+  invitaciones: { id: string; nombre: string; correo: string; creadaEn: string }[];
 }
 
 export interface ProximaHora {

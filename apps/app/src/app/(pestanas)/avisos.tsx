@@ -11,6 +11,9 @@ import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, fuentes, radios, TOQUE_MINIMO } from '@/tema/tokens';
 import { formatoFechaHora, horaLista } from '@/util/fechas';
 
+/** En el teléfono las invitaciones de las clínicas se responden en la Agenda; en la web, en Horarios. */
+const HORARIOS = '/agenda';
+
 export default function Avisos() {
   return <RequiereSesion titulo="Bandeja">{(token) => <Bandeja token={token} />}</RequiereSesion>;
 }
@@ -186,6 +189,7 @@ function ListaAvisos({ token }: { token: string }) {
     if (a.destino === 'cita') router.push(esMedico ? '/agenda' : '/citas');
     else if (a.destino === 'perfil' && esNegocio) router.push('/negocio');
     else if (a.destino === 'servicio') router.push(esNegocio ? '/negocio' : '/servicios');
+    else if (a.destino === 'horarios') router.push(HORARIOS);
   };
 
   if (error) {

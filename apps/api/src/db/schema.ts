@@ -68,8 +68,8 @@ export const estadoNota = pgEnum('estado_nota', ['borrador', 'firmada']);
 export const estadoAdjunto = pgEnum('estado_adjunto', ['subiendo', 'listo', 'fallido']);
 export const tipoAcceso = pgEnum('tipo_acceso', ['resumen_paciente', 'nota', 'adjunto']);
 export const resultadoAcceso = pgEnum('resultado_acceso', ['permitido', 'denegado']);
-export const tipoAviso = pgEnum('tipo_aviso', ['cita', 'cuenta_medico', 'suscripcion', 'servicio', 'equipo']);
-export const destinoAviso = pgEnum('destino_aviso', ['cita', 'perfil', 'suscripcion', 'servicio', 'equipo']);
+export const tipoAviso = pgEnum('tipo_aviso', ['cita', 'cuenta_medico', 'suscripcion', 'servicio', 'equipo', 'sede']);
+export const destinoAviso = pgEnum('destino_aviso', ['cita', 'perfil', 'suscripcion', 'servicio', 'equipo', 'horarios']);
 export const canalAviso = pgEnum('canal_aviso', ['app', 'correo']);
 export const estadoEnvio = pgEnum('estado_envio', ['pendiente', 'enviando', 'enviado', 'fallido', 'descartado']);
 export const plataforma = pgEnum('plataforma', ['android', 'ios', 'web']);
@@ -512,6 +512,8 @@ export const medicoConsultorio = pgTable(
     precioConsultaUsd: numeric({ precision: 10, scale: 2 }),
     /** A domicilio: minutos de traslado que se reservan después de cada visita. */
     margenMinutos: smallint().notNull().default(0),
+    /** La clínica lo quitó de su sede: no ofrece horas ahí y el médico no puede volver a activarlo. */
+    quitadoEn: timestamp({ withTimezone: true }),
   },
   (t) => [
     check('medico_consultorio_precio_positivo', sql`${t.precioConsultaUsd} is null or ${t.precioConsultaUsd} > 0`),
@@ -519,6 +521,33 @@ export const medicoConsultorio = pgTable(
     unique('medico_consultorio_par_unico').on(t.medicoId, t.consultorioId),
     // Destino de las FK compuestas que obligan a que el médico coincida (10.5).
     unique('medico_consultorio_id_medico').on(t.id, t.medicoId),
+  ],
+);
+
+export const estadoInvitacion = pgEnum('estado_invitacion', ['pendiente', 'aceptada', 'rechazada', 'retirada']);
+
+/**
+ * Una clínica invita a un médico a atender en una de sus sedes. Al aceptarla, la sede pasa a ser uno de
+ * sus consultorios (`medico_consultorio`). Solo puede haber una pendiente por sede y médico.
+ */
+export const invitacionSede = pgTable(
+  'invitacion_sede',
+  {
+    id: id(),
+    consultorioId: uuid()
+      .notNull()
+      .references(() => consultorio.id, { onDelete: 'cascade' }),
+    medicoId: uuid()
+      .notNull()
+      .references(() => medico.usuarioId, { onDelete: 'cascade' }),
+    invitadaPor: uuid().references(() => usuario.id, { onDelete: 'set null' }),
+    estado: estadoInvitacion().notNull().default('pendiente'),
+    creadaEn: ahora(),
+    respondidaEn: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('invitacion_sede_una_pendiente').on(t.consultorioId, t.medicoId).where(sql`${t.estado} = 'pendiente'`),
+    index('invitacion_sede_por_medico').on(t.medicoId, t.estado),
   ],
 );
 

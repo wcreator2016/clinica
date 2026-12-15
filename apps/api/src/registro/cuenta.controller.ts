@@ -11,7 +11,7 @@ import { BaseDatos } from '../db/db.module';
 import { titulosDe } from './titulos';
 
 /** Consultorios propios que puede tener un profesional (sin contar su zona a domicilio). */
-const MAXIMO_CONSULTORIOS = 10;
+export const MAXIMO_CONSULTORIOS = 10;
 
 const precio = z.number().positive().max(10_000).nullable();
 
@@ -149,10 +149,12 @@ export class CuentaController {
               st_y(co.ubicacion::geometry) as lat, st_x(co.ubicacion::geometry) as lng,
               mc.precio_consulta_usd::float8 as "precioUsd", mc.activo,
               (co.clinica_id is not null or exists (select 1 from medico_consultorio o
-                                                     where o.consultorio_id = co.id and o.medico_id <> mc.medico_id)) as compartido
+                                                     where o.consultorio_id = co.id and o.medico_id <> mc.medico_id)) as compartido,
+              cl.nombre as clinica, mc.quitado_en is not null as quitado
          from medico_consultorio mc join consultorio co on co.id = mc.consultorio_id
+         left join clinica cl on cl.id = co.clinica_id
         where mc.medico_id = $1 and co.modalidad = 'consultorio'
-        order by mc.activo desc, co.nombre`,
+        order by mc.quitado_en nulls first, mc.activo desc, co.nombre`,
       [usuario.id],
     );
     return rows;
@@ -200,8 +202,8 @@ export class CuentaController {
   ) {
     const d = esquemaCambioConsultorio.parse(cuerpo);
     await this.base.transaccion(async (c) => {
-      const { rows } = await c.query<{ consultorio_id: string; compartido: boolean }>(
-        `select co.id as consultorio_id,
+      const { rows } = await c.query<{ consultorio_id: string; compartido: boolean; quitado: boolean }>(
+        `select co.id as consultorio_id, mc.quitado_en is not null as quitado,
                 (co.clinica_id is not null or exists (select 1 from medico_consultorio o
                                                        where o.consultorio_id = co.id and o.medico_id <> mc.medico_id)) as compartido
            from medico_consultorio mc join consultorio co on co.id = mc.consultorio_id
@@ -210,6 +212,13 @@ export class CuentaController {
         [id, usuario.id],
       );
       if (!rows[0]) throw new ErrorNegocio('consultorio_no_encontrado', 'No encontramos ese consultorio.', HttpStatus.NOT_FOUND);
+      if (rows[0].quitado && d.activo) {
+        throw new ErrorNegocio(
+          'quitado_de_sede',
+          'La clínica te quitó de esta sede. Para volver a atender ahí, pídele que te invite de nuevo.',
+          HttpStatus.CONFLICT,
+        );
+      }
       await c.query(`update medico_consultorio set precio_consulta_usd = $2, activo = $3 where id = $1`, [id, d.precioUsd, d.activo]);
       if (!rows[0].compartido) {
         await c.query(

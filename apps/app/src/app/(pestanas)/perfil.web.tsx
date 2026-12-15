@@ -24,6 +24,7 @@ import { iniciales } from '@/componentes/directorio/portada';
 import { EstadoCuenta } from '@/componentes/web/estado-cuenta';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { configSocial } from '@/sesion/social/config';
+import { useDatos } from '@/datos/usar-datos';
 import { useSesion } from '@/sesion/sesion';
 import { colores, fuentes, lavadoDe, tonoSombra, fondosWeb, sombrasWeb } from '@/tema/tokens';
 import { useVentana } from '@/componentes/web/use-ventana';
@@ -403,6 +404,9 @@ function DatosPersonales({
   onGuardado: (p: PerfilCuenta) => void;
 }) {
   const esPaciente = perfil.rol === 'paciente';
+  // Sugerencias para escribir la ciudad igual que la de los consultorios (así los avisos por ciudad la encuentran).
+  const ciudades = useDatos<string[]>(esPaciente ? '/ciudades' : null).datos ?? [];
+  const idCiudades = useId();
   const original = {
     nombre: perfil.nombre,
     telefono: perfil.telefono ?? '',
@@ -499,7 +503,14 @@ function DatosPersonales({
                 value={f.ciudad}
                 onChange={(e) => cambiar('ciudad')(e.target.value)}
                 placeholder="Por ejemplo, Maturín"
+                list={idCiudades}
+                autoComplete="address-level2"
               />
+              <datalist id={idCiudades}>
+                {ciudades.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
             </>
           ) : null}
         </div>

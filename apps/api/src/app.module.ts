@@ -30,6 +30,7 @@ import { ResumenMedicoController } from './perfil/resumen-medico.controller';
 import { AdminController } from './registro/admin.controller';
 import { MetricasController } from './registro/metricas.controller';
 import { CuentaController } from './registro/cuenta.controller';
+import { SedesController } from './registro/sedes.controller';
 import { SaludController } from './salud.controller';
 
 @Module({})
@@ -38,7 +39,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DbModule.con(databaseUrl)],
-      controllers: [SaludController, AuthController, CitasController, DirectorioController, AsistenteController, ContactoController, PerfilController, MensajesController, HorariosController, ResumenMedicoController, DomicilioController, CuentaController, AdminController, NegocioController, AdminNegociosController, SolicitudesController, ProveedorController, MetricasController, EquipoController],
+      controllers: [SaludController, AuthController, CitasController, DirectorioController, AsistenteController, ContactoController, PerfilController, MensajesController, HorariosController, ResumenMedicoController, DomicilioController, CuentaController, AdminController, NegocioController, AdminNegociosController, SolicitudesController, ProveedorController, MetricasController, EquipoController, SedesController],
       providers: [
         AuthService,
         Almacen,

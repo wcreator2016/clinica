@@ -6,6 +6,7 @@ import { BaseDatos } from '../db/db.module';
 import { ErrorNegocio, PG_EXCLUSION, codigoPg } from '../comun/errores';
 import { conIdempotencia, Resultado } from '../comun/idempotencia';
 import { crearAviso, fechaHora } from './avisos';
+import { completarCiudadPaciente } from './ciudad-paciente';
 import { liberarCaducadasQueSolapan } from './vencimientos';
 import { sqlHoyCaracas, sqlSuscripcionVigente } from '../comun/suscripcion';
 
@@ -221,6 +222,8 @@ export class CitasService {
           ],
         );
         const cita = rows[0];
+        // Si el paciente no dijo en qué ciudad vive, se toma la del lugar donde reserva (puede cambiarla en su perfil).
+        await completarCiudadPaciente(c, pacienteId, datos.medicoConsultorioId);
         try {
           await c.query(
             `insert into ocupacion_agenda (medico_id, intervalo, cita_id) values ($1, tstzrange($2, $3, '[)'), $4)`,

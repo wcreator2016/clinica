@@ -82,6 +82,10 @@ export class DomicilioController {
          values ($1, $2, $3, $4, $5, st_makepoint($6, $7)::geography) returning id`,
         [usuario.id, d.nombre, d.direccion, d.referencia, d.ciudad || null, d.lng, d.lat],
       );
+      // Si el paciente no dijo en qué ciudad vive, la de su dirección es la mejor pista.
+      if (d.ciudad) {
+        await c.query(`update paciente set ciudad = $2 where usuario_id = $1 and nullif(trim(ciudad), '') is null`, [usuario.id, d.ciudad]);
+      }
       const { rows: nueva } = await c.query(`${SELECT_DIRECCION} where id = $1`, [rows[0].id]);
       return nueva[0];
     });

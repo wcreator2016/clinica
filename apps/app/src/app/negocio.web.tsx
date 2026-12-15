@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { BadgeCheck, CircleAlert, ExternalLink, Hourglass, MapPin, Pencil, Plus, ShieldOff, Store, Truck } from 'lucide-react-native';
+import { BadgeCheck, CircleAlert, ExternalLink, Hourglass, MapPin, Pencil, Plus, ShieldOff, Stethoscope, Store, Truck, UserPlus } from 'lucide-react-native';
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
-import { type CuentaNegocio, ErrorApi, pedir, type SedeNegocio } from '@/api/cliente';
+import { type CuentaNegocio, type EquipoSede, ErrorApi, pedir, type SedeNegocio } from '@/api/cliente';
 import { Cargando } from '@/componentes/base';
 import { abrirAsistente } from '@/componentes/web/asistente/asistente';
 import { SubirDocumento } from '@/componentes/web/documento-verificacion';
@@ -480,9 +480,14 @@ function Sedes({ token, onCambio }: { token: string; onCambio: (n: number) => vo
   const [sedes, setSedes] = useState<SedeNegocio[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editando, setEditando] = useState<SedeNegocio | 'nueva' | null>(null);
+  const [equipo, setEquipo] = useState<EquipoSede[]>([]);
 
   useEffect(() => {
     let vigente = true;
+    pedir<EquipoSede[]>('/negocio/sedes/equipo', { token }).then(
+      (e) => vigente && setEquipo(e),
+      () => undefined,
+    );
     pedir<SedeNegocio[]>('/negocio/sedes', { token }).then(
       (s) => {
         if (!vigente) return;
@@ -505,7 +510,10 @@ function Sedes({ token, onCambio }: { token: string; onCambio: (n: number) => vo
   return (
     <section className="rp-tarjeta">
       <Titulo icono={MapPin} texto="Sedes" />
-      <p className="rp-texto">Cada sede aparece en el mapa. Los médicos que atienden en tu clínica la eligen como consultorio.</p>
+      <p className="rp-texto">
+        Cada sede aparece en el mapa. Invita a los médicos que atienden en ella con el correo de su cuenta de Sanu Pro: al aceptar, la sede
+        pasa a ser uno de sus consultorios y aparecen en la ficha de tu clínica cuando publican sus horarios.
+      </p>
       {error ? (
         <p className="rp-error" role="alert">
           {error}
@@ -526,20 +534,32 @@ function Sedes({ token, onCambio }: { token: string; onCambio: (n: number) => vo
                 />
               </li>
             ) : (
-              <li key={s.id} className="ng-sede">
-                <span className="ng-sede-icono" aria-hidden>
-                  <MapPin size={18} color={colores.tinta} strokeWidth={2} />
-                </span>
-                <span className="ng-sede-texto">
-                  <strong>{s.nombre}</strong>
-                  <span>
-                    {s.direccion}
-                    {s.ciudad ? `, ${s.ciudad}` : ''} · {s.medicos === 1 ? '1 médico' : `${s.medicos} médicos`}
+              <li key={s.id} className="ng-sede-bloque">
+                <div className="ng-sede">
+                  <span className="ng-sede-icono" aria-hidden>
+                    <MapPin size={18} color={colores.tinta} strokeWidth={2} />
                   </span>
-                </span>
-                <button type="button" className="rp-secundario ng-chico" onClick={() => setEditando(s)}>
-                  Editar
-                </button>
+                  <span className="ng-sede-texto">
+                    <strong>{s.nombre}</strong>
+                    <span>
+                      {s.direccion}
+                      {s.ciudad ? `, ${s.ciudad}` : ''} · {s.medicos === 1 ? '1 médico' : `${s.medicos} médicos`}
+                    </span>
+                  </span>
+                  <button type="button" className="rp-secundario ng-chico" onClick={() => setEditando(s)}>
+                    Editar
+                  </button>
+                </div>
+                <MedicosDeSede
+                  token={token}
+                  sede={s}
+                  equipo={equipo.find((e) => e.sedeId === s.id)}
+                  onEquipo={(e) => {
+                    setEquipo(e);
+                    const activos = e.find((x) => x.sedeId === s.id)?.medicos.filter((m) => m.activo).length ?? 0;
+                    setSedes((l) => l?.map((x) => (x.id === s.id ? { ...x, medicos: activos } : x)) ?? null);
+                  }}
+                />
               </li>
             ),
           )}
@@ -565,6 +585,136 @@ function Sedes({ token, onCambio }: { token: string; onCambio: (n: number) => vo
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** Médicos de una sede: los que atienden, las invitaciones pendientes y el formulario para invitar. */
+function MedicosDeSede({
+  token,
+  sede,
+  equipo,
+  onEquipo,
+}: {
+  token: string;
+  sede: SedeNegocio;
+  equipo: EquipoSede | undefined;
+  onEquipo: (e: EquipoSede[]) => void;
+}) {
+  const [invitando, setInvitando] = useState(false);
+  const [correo, setCorreo] = useState('');
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [hecho, setHecho] = useState<string | null>(null);
+  const medicos = equipo?.medicos.filter((m) => !m.quitado) ?? [];
+  const invitaciones = equipo?.invitaciones ?? [];
+
+  const accion = async (clave: string, ruta: string, cuerpo?: unknown, listo?: string) => {
+    setOcupado(clave);
+    setError(null);
+    setHecho(null);
+    try {
+      onEquipo(await pedir<EquipoSede[]>(ruta, { metodo: 'POST', token, cuerpo }));
+      if (listo) setHecho(listo);
+      return true;
+    } catch (e) {
+      setError(mensaje(e, 'No pudimos hacerlo. Inténtalo de nuevo.'));
+      return false;
+    } finally {
+      setOcupado(null);
+    }
+  };
+
+  const invitar = async (ev: FormEvent) => {
+    ev.preventDefault();
+    const ok = await accion('invitar', `/negocio/sedes/${sede.id}/invitaciones`, { correo: correo.trim() }, 'Invitación enviada: le llega un aviso en su bandeja.');
+    if (ok) {
+      setCorreo('');
+      setInvitando(false);
+    }
+  };
+
+  return (
+    <div className="ng-equipo">
+      {medicos.length > 0 || invitaciones.length > 0 ? (
+        <ul className="ng-equipo-lista" aria-label={`Médicos de ${sede.nombre}`}>
+          {medicos.map((m) => (
+            <li key={m.medicoConsultorioId}>
+              <Stethoscope size={16} color={colores.tenue} strokeWidth={2.2} />
+              <span className="ng-equipo-nombre">
+                {m.nombre}
+                <small>
+                  {m.profesion}
+                  {m.activo ? '' : ' · Pausó esta sede'}
+                </small>
+              </span>
+              <button
+                type="button"
+                className="ng-enlace"
+                disabled={ocupado !== null}
+                onClick={() => {
+                  if (window.confirm(`¿Quitar a ${m.nombre} de ${sede.nombre}? Dejará de ofrecer horas aquí; sus citas ya reservadas se mantienen.`)) {
+                    void accion(m.medicoConsultorioId, `/negocio/sedes/${sede.id}/medicos/${m.medicoConsultorioId}/quitar`);
+                  }
+                }}
+              >
+                Quitar
+              </button>
+            </li>
+          ))}
+          {invitaciones.map((i) => (
+            <li key={i.id} className="ng-equipo-pendiente">
+              <Hourglass size={16} color={colores.tenue} strokeWidth={2.2} />
+              <span className="ng-equipo-nombre">
+                {i.nombre}
+                <small>Invitación pendiente · {i.correo}</small>
+              </span>
+              <button
+                type="button"
+                className="ng-enlace"
+                disabled={ocupado !== null}
+                onClick={() => void accion(i.id, `/negocio/invitaciones/${i.id}/retirar`)}
+              >
+                Retirar
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="ng-equipo-vacio">Aún no hay médicos en esta sede.</p>
+      )}
+      {invitando ? (
+        <form className="ng-invitar" onSubmit={(e) => void invitar(e)}>
+          <label className="rp-campo">
+            <span>Correo del médico en Sanu</span>
+            <input type="email" required autoFocus value={correo} autoComplete="off" onChange={(e) => setCorreo(e.target.value)} />
+          </label>
+          <div className="ng-invitar-botones">
+            <button type="submit" className="rp-primario ng-chico" disabled={ocupado !== null || !correo.trim()}>
+              {ocupado === 'invitar' ? 'Invitando…' : 'Enviar invitación'}
+            </button>
+            <button type="button" className="rp-secundario ng-chico" onClick={() => setInvitando(false)}>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div>
+          <button type="button" className="rp-secundario ng-chico" onClick={() => setInvitando(true)}>
+            <UserPlus size={16} color={colores.tinta} strokeWidth={2.2} />
+            Invitar a un médico
+          </button>
+        </div>
+      )}
+      {error ? (
+        <p className="rp-error" role="alert">
+          {error}
+        </p>
+      ) : hecho ? (
+        <p className="ng-ok" role="status">
+          {hecho}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -722,6 +872,20 @@ const CSS = `
 .ng-sede-texto { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .ng-sede-texto strong { font-family: ${fuentes.semi}; font-weight: normal; font-size: 16px; color: ${colores.tinta}; }
 .ng-sede-texto span { font-family: ${fuentes.media}; font-size: 14px; color: ${colores.tinta2}; overflow-wrap: anywhere; }
+.ng-sede-bloque { display: grid; gap: 0; border-radius: 18px; border: 1px solid ${colores.linea}; overflow: hidden; }
+.ng-sede-bloque > .ng-sede { border: none; border-radius: 0; }
+.ng-equipo { display: grid; gap: 10px; padding: 12px 14px 14px; background: ${colores.fondo}; border-top: 1px solid ${colores.linea}; }
+.ng-equipo-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ng-equipo-lista li { display: flex; align-items: center; gap: 10px; }
+.ng-equipo-nombre { flex: 1; min-width: 0; display: grid; font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.tinta}; }
+.ng-equipo-nombre small { font-family: ${fuentes.media}; font-size: 13px; color: ${colores.tenue}; overflow-wrap: anywhere; }
+.ng-equipo-vacio { margin: 0; font-family: ${fuentes.media}; font-size: 14px; color: ${colores.tenue}; }
+.ng-enlace { min-height: 40px; padding: 0 10px; border: none; background: none; cursor: pointer; font-family: ${fuentes.semi};
+  font-size: 14px; color: ${colores.tinta}; text-decoration: underline; text-underline-offset: 3px; }
+.ng-enlace:disabled { opacity: 0.5; cursor: default; }
+.ng-enlace:focus-visible { outline: 3px solid ${colores.agua}; outline-offset: 2px; border-radius: 8px; }
+.ng-invitar { display: grid; gap: 10px; max-width: 420px; }
+.ng-invitar-botones { display: flex; gap: 8px; flex-wrap: wrap; }
 .ng-sede-form { padding: 16px; border-radius: 18px; border: 1px solid ${colores.aguaBorde}; }
 .ng-lugar { display: grid; gap: 12px; }
 .ng-chico { min-height: 40px; padding: 0 16px; font-size: 14px; }

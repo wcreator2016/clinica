@@ -2,6 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { MessagesSquare, Store, UserRound } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import { Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
+import { CiudadPacienteMovil } from '@/componentes/ciudad-paciente';
 import { EstadoCuentaMovil } from '@/componentes/medico/estado-cuenta';
 import { EQUIPO_ID } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
@@ -35,6 +36,7 @@ export default function Perfil() {
           </Texto>
         </View>
       </Tarjeta>
+      {sesion.usuario.rol === 'paciente' && sesion.token ? <CiudadPacienteMovil token={sesion.token} /> : null}
       {sesion.usuario.rol === 'medico' && sesion.token ? <EstadoCuentaMovil token={sesion.token} siempre /> : null}
       {sesion.usuario.rol === 'negocio' ? <Boton titulo="Mi negocio" icono={Store} onPress={() => router.push('/negocio')} /> : null}
       {sesion.usuario.rol !== 'admin' ? (

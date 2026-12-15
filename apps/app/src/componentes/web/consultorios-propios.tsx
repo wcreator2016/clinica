@@ -1,6 +1,6 @@
-import { Hospital, MapPin, Plus } from 'lucide-react-native';
+import { Building2, Hospital, MapPin, Plus } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { type ConsultorioPropio, ErrorApi, pedir } from '@/api/cliente';
+import { type ConsultorioPropio, ErrorApi, type InvitacionSede, pedir } from '@/api/cliente';
 import { type Punto, SelectorUbicacion } from '@/componentes/web/selector-ubicacion';
 import { colores, fuentes, sombrasWeb } from '@/tema/tokens';
 
@@ -12,9 +12,16 @@ export function ConsultoriosPropios({ token, onCambio }: { token: string; onCamb
   const [lista, setLista] = useState<ConsultorioPropio[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editando, setEditando] = useState<string | 'nuevo' | null>(null);
+  const [invitaciones, setInvitaciones] = useState<InvitacionSede[]>([]);
 
   useEffect(() => {
     let vigente = true;
+    pedir<InvitacionSede[]>('/medico/invitaciones', { token }).then(
+      (r) => {
+        if (vigente) setInvitaciones(r);
+      },
+      () => undefined,
+    );
     pedir<ConsultorioPropio[]>('/medico/consultorios', { token }).then(
       (r) => {
         if (vigente) setLista(r);
@@ -35,6 +42,11 @@ export function ConsultoriosPropios({ token, onCambio }: { token: string; onCamb
     setLista(r);
     setEditando(null);
     onCambio();
+  };
+
+  const respondida = async (r: InvitacionSede[], acepto: boolean) => {
+    setInvitaciones(r);
+    if (acepto) guardado(await pedir<ConsultorioPropio[]>('/medico/consultorios', { token }));
   };
 
   return (
@@ -60,6 +72,14 @@ export function ConsultoriosPropios({ token, onCambio }: { token: string; onCamb
         ) : null}
       </div>
 
+      {invitaciones.length > 0 ? (
+        <ul className="cp-lista" aria-label="Invitaciones de clínicas">
+          {invitaciones.map((i) => (
+            <Invitacion key={i.id} token={token} invitacion={i} onRespondida={respondida} />
+          ))}
+        </ul>
+      ) : null}
+
       {lista.length > 0 ? (
         <ul className="cp-lista">
           {lista.map((c) =>
@@ -69,18 +89,22 @@ export function ConsultoriosPropios({ token, onCambio }: { token: string; onCamb
               </li>
             ) : (
               <li key={c.medicoConsultorioId} className={c.activo ? 'cp-fila' : 'cp-fila cp-inactivo'}>
-                <MapPin size={18} color={colores.tenue} strokeWidth={2.2} />
+                {c.clinica ? (
+                  <Building2 size={18} color={colores.tenue} strokeWidth={2.2} />
+                ) : (
+                  <MapPin size={18} color={colores.tenue} strokeWidth={2.2} />
+                )}
                 <span className="cp-datos">
-                  <strong>{c.nombre}</strong>
+                  <strong>{c.clinica ? `${c.nombre} · ${c.clinica}` : c.nombre}</strong>
                   <span>
                     {c.direccion}
                     {c.ciudad ? `, ${c.ciudad}` : ''}
                     {' · '}
                     {c.precioUsd ? `${c.precioUsd} USD` : 'Consultar precio'}
-                    {c.activo ? '' : ' · Pausado'}
+                    {c.quitado ? ' · La clínica te quitó de esta sede' : c.activo ? '' : ' · Pausado'}
                   </span>
                 </span>
-                {editando === null ? (
+                {editando === null && !c.quitado ? (
                   <button type="button" className="cp-boton" onClick={() => setEditando(c.medicoConsultorioId)}>
                     Cambiar
                   </button>
@@ -93,6 +117,55 @@ export function ConsultoriosPropios({ token, onCambio }: { token: string; onCamb
 
       {editando === 'nuevo' ? <Formulario token={token} actual={null} onCancelar={() => setEditando(null)} onGuardado={guardado} /> : null}
     </section>
+  );
+}
+
+/** Una clínica te invita a atender en su sede: al aceptar, la sede pasa a ser uno de tus consultorios. */
+function Invitacion({
+  token,
+  invitacion: i,
+  onRespondida,
+}: {
+  token: string;
+  invitacion: InvitacionSede;
+  onRespondida: (r: InvitacionSede[], acepto: boolean) => Promise<void>;
+}) {
+  const [enviando, setEnviando] = useState<'aceptar' | 'rechazar' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const responder = async (accion: 'aceptar' | 'rechazar') => {
+    setEnviando(accion);
+    setError(null);
+    try {
+      await onRespondida(await pedir<InvitacionSede[]>(`/medico/invitaciones/${i.id}/${accion}`, { metodo: 'POST', token }), accion === 'aceptar');
+    } catch (e) {
+      setError(e instanceof ErrorApi ? e.message : 'No pudimos responder. Inténtalo de nuevo.');
+      setEnviando(null);
+    }
+  };
+  return (
+    <li className="cp-fila cp-invitacion">
+      <Building2 size={18} color={colores.aguaTexto} strokeWidth={2.2} />
+      <span className="cp-datos">
+        <strong>{i.clinica} te invita a atender en su sede</strong>
+        <span>
+          {i.sede}: {i.direccion}
+          {i.ciudad ? `, ${i.ciudad}` : ''}. Al aceptar, aparece en tus consultorios para que le pongas horario.
+        </span>
+        {error ? (
+          <span className="cp-error" role="alert">
+            {error}
+          </span>
+        ) : null}
+      </span>
+      <span className="cp-acciones">
+        <button type="button" className="cp-guardar" disabled={enviando !== null} onClick={() => void responder('aceptar')}>
+          {enviando === 'aceptar' ? 'Aceptando…' : 'Aceptar'}
+        </button>
+        <button type="button" className="cp-boton" disabled={enviando !== null} onClick={() => void responder('rechazar')}>
+          {enviando === 'rechazar' ? 'Rechazando…' : 'Rechazar'}
+        </button>
+      </span>
+    </li>
   );
 }
 
@@ -214,6 +287,7 @@ const CSS = `
 .cp-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cp-fila { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: ${colores.superficie2}; }
 .cp-inactivo { opacity: 0.65; }
+.cp-invitacion { background: ${colores.aguaSuave}; border: 1px solid ${colores.aguaBorde}; flex-wrap: wrap; }
 .cp-datos { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .cp-datos strong { font-family: ${fuentes.semi}; font-weight: normal; font-size: 15px; color: ${colores.tinta}; }
 .cp-datos span { font-family: ${fuentes.media}; font-size: 13px; color: ${colores.tenue}; overflow-wrap: anywhere; }

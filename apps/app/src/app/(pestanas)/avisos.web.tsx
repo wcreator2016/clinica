@@ -43,6 +43,8 @@ import { colores, fuentes, lavadoDe, tonoSombra, sombrasWeb } from '@/tema/token
 import { cuandoAmigable, formatoFechaHora, formatoHora, horaLista, nombreDia } from '@/util/fechas';
 import { useVentana } from '@/componentes/web/use-ventana';
 
+const HORARIOS = '/horarios';
+
 export default function BandejaWeb() {
   return <RequiereSesion titulo="Bandeja">{(token) => <Bandeja token={token} />}</RequiereSesion>;
 }
@@ -511,6 +513,7 @@ function ListaAvisos({ token, esMedico }: { token: string; esMedico: boolean }) 
     if (a.destino === 'cita') router.push(esMedico ? '/agenda' : '/citas');
     else if (a.destino === 'perfil' && esNegocio) router.push('/negocio');
     else if (a.destino === 'servicio') router.push(esNegocio ? '/negocio' : '/servicios');
+    else if (a.destino === 'horarios') router.push(HORARIOS);
   };
 
   if (error) {
