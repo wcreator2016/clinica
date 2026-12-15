@@ -10,6 +10,7 @@ import { AREAS, esTipoProfesional } from '@/componentes/web/profesionales/conten
 import { TitularMascara } from '@/componentes/web/profesionales/titular-mascara';
 import { useSesion } from '@/sesion/sesion';
 import { colores } from '@/tema/tokens';
+import { MetaPagina } from '@/componentes/web/metadatos';
 
 /**
  * Página de planes (solo web): eliges tu área (médicos, clínicas, farmacias o laboratorios) y ves
@@ -27,61 +28,68 @@ export default function PaginaPlanes() {
   const aPortada = (s: SeccionPortada) => router.push({ pathname: '/', params: { seccion: s } });
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colores.fondo }}
-      stickyHeaderIndices={[0]}
-      scrollEventThrottle={16}
-      onScroll={(e) => {
-        const abajo = e.nativeEvent.contentOffset.y > 12;
-        if (abajo !== desplazado) setDesplazado(abajo);
-      }}>
-      <View style={{ zIndex: 10 }}>
-        <MenuPortada ancho={width} desplazado={desplazado} conSesion={Boolean(token)} onSeccion={aPortada} />
-      </View>
+    <>
+      <MetaPagina
+        titulo="Planes de Sanu para profesionales y negocios de salud"
+        descripcion="Compara los planes de Sanu Pro, Sanu Clínica, Sanu Farma y Sanu Lab. Precios en dólares y en bolívares a la tasa del BCV."
+        ruta="/planes"
+      />
+      <ScrollView
+        style={{ flex: 1, backgroundColor: colores.fondo }}
+        stickyHeaderIndices={[0]}
+        scrollEventThrottle={16}
+        onScroll={(e) => {
+          const abajo = e.nativeEvent.contentOffset.y > 12;
+          if (abajo !== desplazado) setDesplazado(abajo);
+        }}>
+        <View style={{ zIndex: 10 }}>
+          <MenuPortada ancho={width} desplazado={desplazado} conSesion={Boolean(token)} onSeccion={aPortada} />
+        </View>
 
-      <main className="ap" style={{ padding: `0 ${margen}px` }}>
-        <style>{CSS_PAGINA + CSS_PLANES}</style>
+        <main className="ap" style={{ padding: `0 ${margen}px` }}>
+          <style>{CSS_PAGINA + CSS_PLANES}</style>
 
-        {/* Portada: titular y selector del área */}
-        <section className="ap-columna" style={{ paddingTop: estrecho ? 40 : 72 }}>
-          <div className="ap-centrado">
-            <div style={{ maxWidth: 900 }}>
-              <TitularMascara
-                texto="Un plan para cada forma de atender"
-                destacado="cada forma de atender"
-                tamano={estrecho ? 40 : width < 1180 ? 56 : 68}
-              />
+          {/* Portada: titular y selector del área */}
+          <section className="ap-columna" style={{ paddingTop: estrecho ? 40 : 72 }}>
+            <div className="ap-centrado">
+              <div style={{ maxWidth: 900 }}>
+                <TitularMascara
+                  texto="Un plan para cada forma de atender"
+                  destacado="cada forma de atender"
+                  tamano={estrecho ? 40 : width < 1180 ? 56 : 68}
+                />
+              </div>
+              <p className="ap-entradilla" style={{ maxWidth: 620 }}>
+                Elige tu área y compara lo que incluye cada plan. Los precios se muestran en dólares y en bolívares a la tasa
+                del BCV.
+              </p>
+              <div style={{ width: '100%', display: 'flex', justifyContent: 'center', marginTop: 8 }}>
+                <SelectorArea actual={area} estrecho={width < 640} onCambiar={setArea} />
+              </div>
             </div>
-            <p className="ap-entradilla" style={{ maxWidth: 620 }}>
-              Elige tu área y compara lo que incluye cada plan. Los precios se muestran en dólares y en bolívares a la tasa
-              del BCV.
-            </p>
-            <div style={{ width: '100%', display: 'flex', justifyContent: 'center', marginTop: 8 }}>
-              <SelectorArea actual={area} estrecho={width < 640} onCambiar={setArea} />
-            </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Los tres planes del área */}
-        <section className="ap-columna" aria-label={`Planes para ${AREAS[area].nombre.toLowerCase()}`} style={{ marginTop: estrecho ? 32 : 48 }}>
-          <TarjetasPlanes actual={area} columnas={width >= 1024 ? 3 : 1} />
-        </section>
+          {/* Los tres planes del área */}
+          <section className="ap-columna" aria-label={`Planes para ${AREAS[area].nombre.toLowerCase()}`} style={{ marginTop: estrecho ? 32 : 48 }}>
+            <TarjetasPlanes actual={area} columnas={width >= 1024 ? 3 : 1} />
+          </section>
 
-        {/* Comparativa */}
-        <section className="ap-columna ap-seccion" aria-labelledby="pl-comparativa">
-          <Encabezado
-            id="pl-comparativa"
-            titulo="Compara los planes"
-            texto={`Todo lo que incluye cada plan para ${AREAS[area].nombre.toLowerCase()}.`}
-          />
-          <Comparativa actual={area} estrecho={estrecho} />
-        </section>
+          {/* Comparativa */}
+          <section className="ap-columna ap-seccion" aria-labelledby="pl-comparativa">
+            <Encabezado
+              id="pl-comparativa"
+              titulo="Compara los planes"
+              texto={`Todo lo que incluye cada plan para ${AREAS[area].nombre.toLowerCase()}.`}
+            />
+            <Comparativa actual={area} estrecho={estrecho} />
+          </section>
 
-        {/* Ayuda para elegir */}
-        <AyudaPlanes area={area} estrecho={estrecho} />
+          {/* Ayuda para elegir */}
+          <AyudaPlanes area={area} estrecho={estrecho} />
 
-        <PiePagina />
-      </main>
-    </ScrollView>
+          <PiePagina />
+        </main>
+      </ScrollView>
+    </>
   );
 }

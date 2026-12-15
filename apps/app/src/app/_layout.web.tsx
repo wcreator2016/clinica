@@ -1,15 +1,10 @@
-import {
-  Urbanist_500Medium,
-  Urbanist_600SemiBold,
-  Urbanist_700Bold,
-  useFonts,
-} from '@expo-google-fonts/urbanist';
 import { Redirect, Slot, usePathname } from 'expo-router';
 import { maybeCompleteAuthSession } from 'expo-web-browser';
 import { View } from 'react-native';
 import { Cargando } from '@/componentes/base';
 import { Asistente } from '@/componentes/web/asistente/asistente';
 import { MarcoWeb } from '@/componentes/web/marco';
+import { tieneMetaPropia } from '@/componentes/web/metadatos';
 import { SelectorPaleta } from '@/componentes/web/selector-paleta';
 import { esRutaSinMarco, requiereSesion, rutaActual } from '@/sesion/rutas';
 import { ProveedorSesion, useSesion } from '@/sesion/sesion';
@@ -23,8 +18,8 @@ maybeCompleteAuthSession();
  * dentro del marco; lo personal (citas, avisos, perfil) pide sesión.
  */
 export default function RaizWeb() {
-  const [fuentesListas, errorFuentes] = useFonts({ Urbanist_500Medium, Urbanist_600SemiBold, Urbanist_700Bold });
-  if (!fuentesListas && !errorFuentes) return null;
+  // Urbanist se declara en app/+html.tsx: las páginas se generan como HTML al construir, con el texto ya
+  // escrito para buscadores y vistas previas, y no se espera a las fuentes para dibujarlas.
 
   return (
     <ProveedorSesion>
@@ -40,6 +35,16 @@ export default function RaizWeb() {
 
 function Contenido() {
   const ruta = usePathname();
+  return (
+    <>
+      {/* Un solo <title> por página: las públicas ponen el suyo con MetaPagina. */}
+      {tieneMetaPropia(ruta) ? null : <title>Sanu</title>}
+      <ContenidoRuta ruta={ruta} />
+    </>
+  );
+}
+
+function ContenidoRuta({ ruta }: { ruta: string }) {
   const { cargando, token } = useSesion();
 
   if (esRutaSinMarco(ruta)) return <Slot />;
