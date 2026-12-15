@@ -145,5 +145,5 @@ Base local con datos sintéticos (`db:demo` y `db:paciente-prueba`), web en el n
 
 1. ~~Presupuesto elegido sin cierre~~ (4.3): resuelto con el estado «cumplida» y la cancelación con motivo (migración `0018`). Con eso ya se puede medir el cumplimiento de los servicios aceptados.
 2. ~~Aviso de solicitud vencida sin respuestas~~ (4.5): resuelto. La tarea de vencimientos avisa una sola vez a quien la pidió, y la ficha ofrece publicarla de nuevo.
-3. **Mapa del formulario de dirección**: sigue con el estilo gris; el del directorio ya usa el de Sanu.
+3. ~~Mapa del formulario de dirección~~: resuelto. Todos los mapas de la web usan el plano de Sanu; los de los formularios conservan los nombres de las calles.
 4. **Teléfono físico**: repetir R1 y R2 en un Android de gama media con red lenta.

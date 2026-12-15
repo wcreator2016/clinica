@@ -4,8 +4,8 @@ import type { Feature, Polygon } from 'geojson';
 import { LocateFixed } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { colores, fuentes } from '@/tema/tokens';
+import { ESTILO, PLANO, pintarPlano } from './plano-mapa';
 
-const ESTILO = process.env.EXPO_PUBLIC_ESTILO_MAPA || 'https://tiles.openfreemap.org/styles/positron';
 const VENEZUELA = { centro: [-66.4, 7.6] as [number, number], zoom: 5.1 };
 
 export interface Punto {
@@ -76,7 +76,7 @@ export function SelectorUbicacion({
       });
       mapa.current = nuevo;
       nuevo.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
-      const marca = new maplibregl.Marker({ color: colores.tinta, draggable: true });
+      const marca = new maplibregl.Marker({ color: colores.relleno, draggable: true });
       if (hayValor.current && p) marca.setLngLat([p.lng, p.lat]).addTo(nuevo);
       marca.on('dragend', () => {
         const { lng, lat } = marca.getLngLat();
@@ -88,6 +88,8 @@ export function SelectorUbicacion({
         alCambiar.current({ lat: e.lngLat.lat, lng: e.lngLat.lng });
       });
       nuevo.on('load', () => {
+        // El mismo plano que el directorio, pero con los nombres de las calles para ubicarse.
+        pintarPlano(nuevo, { calles: true });
         const fija = zonaFija.current;
         nuevo.addSource('zona', {
           type: 'geojson',
@@ -98,7 +100,7 @@ export function SelectorUbicacion({
           id: 'zona-borde',
           type: 'line',
           source: 'zona',
-          paint: { 'line-color': colores.tinta, 'line-width': 2, 'line-dasharray': [2, 2] },
+          paint: { 'line-color': colores.aguaTexto, 'line-width': 2, 'line-dasharray': [2, 2] },
         });
         setListo(true);
       });
@@ -143,7 +145,7 @@ export function SelectorUbicacion({
         ref={contenedor}
         role="application"
         aria-label="Mapa: toca para poner la chincheta"
-        style={{ height: alto, borderRadius: 16, overflow: 'hidden', border: `1px solid ${colores.linea}` }}
+        style={{ height: alto, borderRadius: 16, overflow: 'hidden', border: `1px solid ${colores.linea}`, background: PLANO.tierra }}
       />
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <button type="button" onClick={usarMiUbicacion} style={estiloBoton}>
