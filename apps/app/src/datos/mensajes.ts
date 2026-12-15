@@ -15,7 +15,12 @@ export interface Conversacion {
   puedeEscribir: boolean;
   motivoBloqueo: string | null;
   proximaCita: string | null;
+  /** `cita`: con un médico o un paciente; `soporte`: con el equipo de Sanu. */
+  tipo: 'cita' | 'soporte';
 }
+
+/** Con quién habla un paciente, profesional o negocio cuando escribe al equipo de Sanu. */
+export const EQUIPO_ID = '00000000-0000-4000-8000-000000000000';
 
 export interface Mensaje {
   id: string;
@@ -123,10 +128,20 @@ export function useConversaciones(token: string) {
   );
   useCadaTanto(() => void cargar(), CADA_LISTA_MS);
 
-  /** Actualiza una conversación en la lista sin esperar a la siguiente vuelta. */
-  const actualizar = useCallback((id: string, cambio: Partial<Conversacion>) => {
-    setLista((l) => l?.map((c) => (c.contraparteId === id ? { ...c, ...cambio } : c)) ?? null);
-  }, []);
+  /**
+   * Actualiza una conversación en la lista sin esperar a la siguiente vuelta. Si aún no estaba (el
+   * equipo escribe por primera vez a alguien), se vuelve a pedir la lista.
+   */
+  const actualizar = useCallback(
+    (id: string, cambio: Partial<Conversacion>) => {
+      if (lista && !lista.some((c) => c.contraparteId === id)) {
+        if (cambio.ultimoMensaje) void cargar();
+        return;
+      }
+      setLista((l) => l?.map((c) => (c.contraparteId === id ? { ...c, ...cambio } : c)) ?? null);
+    },
+    [lista, cargar],
+  );
 
   return { lista, error, cargar, actualizar };
 }

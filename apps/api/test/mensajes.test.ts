@@ -34,6 +34,9 @@ async function llamar(metodo: 'GET' | 'POST', ruta: string, token: string, cuerp
   return { estado: r.status, cuerpo: texto ? JSON.parse(texto) : null };
 }
 
+/** Las conversaciones con médicos o pacientes (la del equipo de Sanu se prueba en soporte.test.ts). */
+const deCitas = (lista: { tipo: string }[]) => lista.filter((c) => c.tipo === 'cita');
+
 const enviar = (token: string, a: string, texto: string, id: string = randomUUID()) =>
   llamar('POST', `/conversaciones/${a}/mensajes`, token, { id, texto });
 
@@ -51,7 +54,7 @@ afterAll(async () => {
 
 describe('mensajes', () => {
   it('sin una cita confirmada no hay conversación', async () => {
-    expect((await llamar('GET', '/conversaciones', paciente.token)).cuerpo).toEqual([]);
+    expect(deCitas((await llamar('GET', '/conversaciones', paciente.token)).cuerpo)).toEqual([]);
     const r = await enviar(paciente.token, medico.id, 'Hola');
     expect(r.estado).toBe(404);
     expect(r.cuerpo.error).toBe('conversacion_no_disponible');
@@ -61,7 +64,7 @@ describe('mensajes', () => {
     const cita = await reservar(entorno.url, paciente, { medicoConsultorioId: medico.consultorioA, inicio: horaCaracas(2, '08:00') });
     expect(cita.estado).toBe(201);
 
-    const [antes] = (await llamar('GET', '/conversaciones', paciente.token)).cuerpo;
+    const [antes] = deCitas((await llamar('GET', '/conversaciones', paciente.token)).cuerpo);
     expect(antes).toMatchObject({ contraparteId: medico.id, nombre: 'Dra. Mensajes', puedeEscribir: true, ultimoMensaje: null });
     expect(antes.proximaCita).toBeTruthy();
 
@@ -76,7 +79,7 @@ describe('mensajes', () => {
     const { rows } = await entorno.pool.query<{ n: number }>(`select count(*)::int as n from mensaje`);
     expect(rows[0].n).toBe(1);
 
-    const [delMedico] = (await llamar('GET', '/conversaciones', tokenMedico)).cuerpo;
+    const [delMedico] = deCitas((await llamar('GET', '/conversaciones', tokenMedico)).cuerpo);
     expect(delMedico).toMatchObject({ contraparteId: paciente.id, detalle: 'Paciente', noLeidos: 1 });
     expect(delMedico.ultimoMensaje).toMatchObject({ texto: '¿Debo ir en ayunas?', deMi: false });
     expect((await llamar('GET', '/bandeja/no-leidos', tokenMedico)).cuerpo).toMatchObject({ mensajes: 1 });
@@ -116,7 +119,7 @@ describe('mensajes', () => {
     // Solo el médico puede cerrarla.
     expect((await llamar('POST', `/conversaciones/${medico.id}/cerrar`, paciente.token)).estado).toBe(403);
 
-    const [vista] = (await llamar('GET', '/conversaciones', paciente.token)).cuerpo;
+    const [vista] = deCitas((await llamar('GET', '/conversaciones', paciente.token)).cuerpo);
     expect(vista).toMatchObject({ cerrada: true, puedeEscribir: false });
     const bloqueado = await enviar(paciente.token, medico.id, '¿Sigue ahí?');
     expect(bloqueado.estado).toBe(409);
@@ -132,7 +135,7 @@ describe('mensajes', () => {
 
     const cita = await reservar(entorno.url, paciente, { medicoConsultorioId: medico.consultorioA, inicio: horaCaracas(3, '09:00') });
     expect(cita.estado).toBe(201);
-    const [vista] = (await llamar('GET', '/conversaciones', paciente.token)).cuerpo;
+    const [vista] = deCitas((await llamar('GET', '/conversaciones', paciente.token)).cuerpo);
     expect(vista).toMatchObject({ cerrada: false, puedeEscribir: true });
     expect((await enviar(paciente.token, medico.id, 'Reservé otra cita.')).estado).toBe(201);
   });

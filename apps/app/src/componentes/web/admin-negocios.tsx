@@ -18,6 +18,7 @@ import {
 import { Suscripcion } from '@/componentes/web/admin-pagos';
 import { fechaCorta } from '@/datos/registro-profesional';
 import { colores } from '@/tema/tokens';
+import { BotonEscribir } from '@/componentes/web/admin-soporte';
 
 /**
  * Revisión de negocios (Sanu Clínica, Farma y Lab) en el panel del equipo: mismas pestañas y mismas
@@ -192,7 +193,10 @@ function FichaNegocio({
         </div>
         <div>
           <dt>Correo</dt>
-          <dd>{n.correo}</dd>
+          <dd>
+            {n.correo}
+            <BotonEscribir usuarioId={n.id} />
+          </dd>
         </div>
         <div>
           <dt>Teléfono</dt>

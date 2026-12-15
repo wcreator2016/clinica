@@ -282,6 +282,7 @@ function FormularioContacto({
   const [mensaje, setMensaje] = useState('');
   const [sitio, setSitio] = useState('');
   const [estado, setEstado] = useState<'editando' | 'enviando' | 'enviado'>('editando');
+  const [enBandeja, setEnBandeja] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const prefijo = useId();
 
@@ -290,7 +291,8 @@ function FormularioContacto({
     setError(null);
     setEstado('enviando');
     try {
-      await pedir('/contacto', { metodo: 'POST', token, cuerpo: { motivo, nombre, correo, mensaje, sitio } });
+      const r = await pedir<{ enBandeja?: boolean }>('/contacto', { metodo: 'POST', token, cuerpo: { motivo, nombre, correo, mensaje, sitio } });
+      setEnBandeja(Boolean(r?.enBandeja));
       setEstado('enviado');
     } catch (err) {
       setError(err instanceof ErrorApi ? err.message : 'No pudimos enviar tu mensaje. Inténtalo de nuevo.');
@@ -302,7 +304,11 @@ function FormularioContacto({
     return (
       <p className="as-burbuja-msg as-bot as-listo" role="status">
         <CircleCheck size={18} color="#1D6B3A" strokeWidth={2.4} />
-        <span>Recibimos tu mensaje. Te responderemos a {correo.trim()}.</span>
+        <span>
+          {enBandeja
+            ? 'Recibimos tu mensaje. Te responderemos en tu Bandeja, en la conversación con el Equipo de Sanu.'
+            : `Recibimos tu mensaje. Te responderemos a ${correo.trim()}.`}
+        </span>
       </p>
     );
   }

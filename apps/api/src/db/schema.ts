@@ -68,8 +68,8 @@ export const estadoNota = pgEnum('estado_nota', ['borrador', 'firmada']);
 export const estadoAdjunto = pgEnum('estado_adjunto', ['subiendo', 'listo', 'fallido']);
 export const tipoAcceso = pgEnum('tipo_acceso', ['resumen_paciente', 'nota', 'adjunto']);
 export const resultadoAcceso = pgEnum('resultado_acceso', ['permitido', 'denegado']);
-export const tipoAviso = pgEnum('tipo_aviso', ['cita', 'cuenta_medico', 'suscripcion', 'servicio']);
-export const destinoAviso = pgEnum('destino_aviso', ['cita', 'perfil', 'suscripcion', 'servicio']);
+export const tipoAviso = pgEnum('tipo_aviso', ['cita', 'cuenta_medico', 'suscripcion', 'servicio', 'equipo']);
+export const destinoAviso = pgEnum('destino_aviso', ['cita', 'perfil', 'suscripcion', 'servicio', 'equipo']);
 export const canalAviso = pgEnum('canal_aviso', ['app', 'correo']);
 export const estadoEnvio = pgEnum('estado_envio', ['pendiente', 'enviando', 'enviado', 'fallido', 'descartado']);
 export const plataforma = pgEnum('plataforma', ['android', 'ios', 'web']);
@@ -1006,6 +1006,61 @@ export const mensaje = pgTable(
   },
   (t) => [index('mensaje_conversacion').on(t.conversacionId, t.creadoEn)],
 );
+
+// ---------------------------------------------------------------------------
+// Soporte: conversación de cada usuario con el equipo de Sanu. Aparte de los mensajes entre paciente y
+// médico, que el equipo nunca ve.
+// ---------------------------------------------------------------------------
+
+export const conversacionSoporte = pgTable(
+  'conversacion_soporte',
+  {
+    id: id(),
+    usuarioId: uuid()
+      .notNull()
+      .unique()
+      .references(() => usuario.id, { onDelete: 'cascade' }),
+    creadaEn: ahora(),
+    ultimoMensajeEn: timestamp({ withTimezone: true }),
+    /** Hasta dónde leyó el usuario, y hasta dónde el equipo (cualquier administrador). */
+    leidoUsuarioEn: timestamp({ withTimezone: true }),
+    leidoEquipoEn: timestamp({ withTimezone: true }),
+  },
+  (t) => [index('conversacion_soporte_reciente').on(t.ultimoMensajeEn)],
+);
+
+export const mensajeSoporte = pgTable(
+  'mensaje_soporte',
+  {
+    /** Lo genera la app: reenviar el mismo mensaje no lo duplica. */
+    id: uuid().primaryKey(),
+    conversacionId: uuid()
+      .notNull()
+      .references(() => conversacionSoporte.id, { onDelete: 'cascade' }),
+    /** Quién lo escribió: el usuario o el administrador que respondió. */
+    autorId: uuid().references(() => usuario.id, { onDelete: 'set null' }),
+    delEquipo: boolean().notNull(),
+    /** Cifrado como los demás mensajes: puede contar algo de salud. */
+    contenidoCifrado: text().notNull(),
+    creadoEn: ahora(),
+  },
+  (t) => [index('mensaje_soporte_conversacion').on(t.conversacionId, t.creadoEn)],
+);
+
+export const destinoComunicado = pgEnum('destino_comunicado', ['pacientes', 'profesionales', 'negocios', 'todos']);
+
+/** Aviso general del equipo a un grupo (llega como aviso a cada persona). Se guarda para el historial. */
+export const comunicado = pgTable('comunicado', {
+  id: id(),
+  autorId: uuid().references(() => usuario.id, { onDelete: 'set null' }),
+  destino: destinoComunicado().notNull(),
+  /** Nula: todo el país. */
+  ciudad: text(),
+  titulo: text().notNull(),
+  cuerpo: text().notNull(),
+  enviados: integer().notNull(),
+  creadoEn: ahora(),
+});
 
 /**
  * Una búsqueda del directorio, para las métricas del piloto (búsquedas sin disponibilidad y conversión).

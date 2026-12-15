@@ -22,7 +22,9 @@ import { DomicilioController } from './domicilio/domicilio.controller';
 import { HorariosController } from './horarios/horarios.controller';
 import { HorariosService } from './horarios/horarios.service';
 import { MensajesController } from './mensajes/mensajes.controller';
+import { EquipoController } from './mensajes/equipo.controller';
 import { MensajesService } from './mensajes/mensajes.service';
+import { SoporteService } from './mensajes/soporte.service';
 import { PerfilController } from './perfil/perfil.controller';
 import { ResumenMedicoController } from './perfil/resumen-medico.controller';
 import { AdminController } from './registro/admin.controller';
@@ -36,7 +38,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DbModule.con(databaseUrl)],
-      controllers: [SaludController, AuthController, CitasController, DirectorioController, AsistenteController, ContactoController, PerfilController, MensajesController, HorariosController, ResumenMedicoController, DomicilioController, CuentaController, AdminController, NegocioController, AdminNegociosController, SolicitudesController, ProveedorController, MetricasController],
+      controllers: [SaludController, AuthController, CitasController, DirectorioController, AsistenteController, ContactoController, PerfilController, MensajesController, HorariosController, ResumenMedicoController, DomicilioController, CuentaController, AdminController, NegocioController, AdminNegociosController, SolicitudesController, ProveedorController, MetricasController, EquipoController],
       providers: [
         AuthService,
         Almacen,
@@ -46,6 +48,7 @@ export class AppModule {
         RespuestasService,
         TareaVencimientos,
         MensajesService,
+        SoporteService,
         HorariosService,
         { provide: APP_GUARD, useClass: GuardiaSesion },
         { provide: APP_FILTER, useClass: FiltroErrores },

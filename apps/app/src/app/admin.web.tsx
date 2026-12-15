@@ -18,6 +18,7 @@ import {
   Pildora,
 } from '@/componentes/web/admin-listado';
 import { RevisionNegocios } from '@/componentes/web/admin-negocios';
+import { BotonEscribir, AvisosGenerales } from '@/componentes/web/admin-soporte';
 import { MetricasPiloto } from '@/componentes/web/admin-metricas';
 import { Suscripcion } from '@/componentes/web/admin-pagos';
 import { PaginaWeb } from '@/componentes/web/marco';
@@ -110,40 +111,50 @@ function SoloAdmin({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-/** Arriba, qué se revisa: profesionales (Sanu Pro) o negocios (Clínica, Farma, Lab, Traslados y Técnica). */
+type Grupo = 'profesionales' | 'negocios' | 'metricas' | 'avisos';
+
+const GRUPOS: { id: Grupo; pestana: string; titulo: string }[] = [
+  { id: 'profesionales', pestana: 'Profesionales', titulo: 'Registros de profesionales' },
+  { id: 'negocios', pestana: 'Negocios y servicios', titulo: 'Registros de negocios' },
+  { id: 'metricas', pestana: 'Métricas', titulo: 'Métricas del piloto' },
+  { id: 'avisos', pestana: 'Avisos generales', titulo: 'Avisos generales' },
+];
+
+/**
+ * Arriba, qué se revisa: profesionales (Sanu Pro) o negocios (Clínica, Farma, Lab, Traslados y Técnica);
+ * además, las métricas del piloto y los avisos generales a un grupo.
+ */
 function PanelAdmin({ token }: { token: string }) {
-  const [grupo, setGrupo] = useState<'profesionales' | 'negocios' | 'metricas'>('profesionales');
+  const [grupo, setGrupo] = useState<Grupo>('profesionales');
   return (
     <PaginaWeb ancho={1280}>
       <style>{CSS}</style>
       <header className="ad-cabeza">
         <div className="ad-cabeza-texto">
-        <span className="ad-etiqueta">
-          <ShieldCheck size={14} color={colores.agua} strokeWidth={2.4} />
-          Equipo de Sanu
-        </span>
-        <h1>{grupo === 'profesionales' ? 'Registros de profesionales' : grupo === 'negocios' ? 'Registros de negocios' : 'Métricas del piloto'}</h1>
-        {grupo === 'metricas' ? (
-          <p>Cómo va el piloto: citas atendidas, reservas, dónde faltan horas y cómo responden Traslados y Técnica. Solo cuentas, sin datos de nadie.</p>
-        ) : (
-        <p>
-          {grupo === 'profesionales'
-            ? 'Comprueba que el nombre y el número de registro del documento coinciden con los datos.'
-            : 'Comprueba que la razón social y el RIF del documento coinciden con los datos, y que sus lugares están bien marcados.'}{' '}
-          Al aprobar, la ficha se publica con {DIAS_PRUEBA} días de prueba gratis.
-        </p>
-        )}
+          <span className="ad-etiqueta">
+            <ShieldCheck size={14} color={colores.agua} strokeWidth={2.4} />
+            Equipo de Sanu
+          </span>
+          <h1>{GRUPOS.find((g) => g.id === grupo)?.titulo}</h1>
+          <p>
+            {grupo === 'metricas' ? (
+              'Cómo va el piloto: citas atendidas, reservas, dónde faltan horas y cómo responden Traslados y Técnica. Solo cuentas, sin datos de nadie.'
+            ) : grupo === 'avisos' ? (
+              'Un aviso a pacientes, profesionales o negocios, de todo el país o de una ciudad. Les llega a la Bandeja, en Avisos. Para hablar con una persona, usa «Escribirle» en su ficha o tu Bandeja.'
+            ) : (
+              <>
+                {grupo === 'profesionales'
+                  ? 'Comprueba que el nombre y el número de registro del documento coinciden con los datos.'
+                  : 'Comprueba que la razón social y el RIF del documento coinciden con los datos, y que sus lugares están bien marcados.'}{' '}
+                Al aprobar, la ficha se publica con {DIAS_PRUEBA} días de prueba gratis.
+              </>
+            )}
+          </p>
         </div>
         <div className="ad-grupos" role="tablist" aria-label="Qué revisar">
-          {(
-            [
-              ['profesionales', 'Profesionales'],
-              ['negocios', 'Negocios y servicios'],
-              ['metricas', 'Métricas'],
-            ] as const
-          ).map(([g, texto]) => (
-            <button key={g} type="button" role="tab" aria-selected={grupo === g} className="ad-grupo" onClick={() => setGrupo(g)}>
-              {texto}
+          {GRUPOS.map((g) => (
+            <button key={g.id} type="button" role="tab" aria-selected={grupo === g.id} className="ad-grupo" onClick={() => setGrupo(g.id)}>
+              {g.pestana}
             </button>
           ))}
         </div>
@@ -152,8 +163,10 @@ function PanelAdmin({ token }: { token: string }) {
         <PanelRevision token={token} />
       ) : grupo === 'negocios' ? (
         <RevisionNegocios token={token} />
-      ) : (
+      ) : grupo === 'metricas' ? (
         <MetricasPiloto token={token} />
+      ) : (
+        <AvisosGenerales token={token} />
       )}
     </PaginaWeb>
   );
@@ -256,7 +269,10 @@ function Ficha({
         </div>
         <div>
           <dt>Correo</dt>
-          <dd>{p.correo}</dd>
+          <dd>
+            {p.correo}
+            <BotonEscribir usuarioId={p.id} />
+          </dd>
         </div>
         <div>
           <dt>Teléfono</dt>

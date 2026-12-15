@@ -141,6 +141,13 @@
       "when": 1797327895400,
       "tag": "0019_busquedas",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797330273916,
+      "tag": "0020_soporte",
+      "breakpoints": true
     }
   ]
 }

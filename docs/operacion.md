@@ -74,3 +74,16 @@ Conviene ejecutarlo una vez antes de abrir el piloto, y después una vez al mes 
 ## Correo (O7)
 
 La API envía por Resend cuando `api.env` tiene `RESEND_API_KEY` y `CORREO_REMITENTE`. Hasta entonces, «olvidé mi contraseña» no llega. Falta verificar el dominio en Resend y elegir el correo del administrador.
+
+## Soporte y avisos generales
+
+**Mensajes al equipo.** Cada paciente, profesional o negocio tiene en su Bandeja una conversación con «Equipo de Sanu». Del lado del equipo, todos los administradores ven las mismas conversaciones en su Bandeja (pestaña Mensajes) y responden como «Equipo de Sanu»: la persona no ve quién escribió. Lo que uno lee queda leído para todo el equipo. Los mensajes se guardan cifrados, como los de las citas, y el equipo **no** ve las conversaciones entre pacientes y médicos.
+
+- Para escribir primero a alguien, usa **«Escribirle»** en su ficha del panel de revisión (profesionales o negocios).
+- El formulario «¿Te ayudo?» del asistente: si quien escribe tiene sesión, su mensaje entra en su conversación con el equipo. Si no tiene cuenta, aparece en la Bandeja, pestaña **Formularios sin cuenta**: se responde por correo y se marca como atendido.
+
+**Avisos generales** (panel `/admin`, pestaña Avisos generales). Un aviso a pacientes, profesionales, negocios aprobados o todos, del país o de una ciudad. Llega a la sección Avisos de la Bandeja de cada persona.
+
+- Antes de enviarlo se ve a cuántas personas llega, y el envío exige confirmar esa cifra. Si cambió mientras tanto, la API lo rechaza y hay que volver a confirmar.
+- La ciudad es la de algún consultorio del profesional; la del establecimiento, sede o zona del negocio; y la del perfil del paciente. Muchos pacientes no la indican, así que un aviso a los pacientes de una ciudad llega a menos personas de las que viven allí.
+- Un aviso enviado no se puede retirar. Queda en el historial con su autor.

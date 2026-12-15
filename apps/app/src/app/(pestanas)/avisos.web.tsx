@@ -6,9 +6,12 @@ import {
   CalendarCheck2,
   CalendarClock,
   CalendarPlus,
+  Headset,
   Inbox,
   Lock,
   LockOpen,
+  Mail,
+  Megaphone,
   MessagesSquare,
   SendHorizontal,
   ShieldCheck,
@@ -22,10 +25,13 @@ import { Aviso, Boton, Cargando } from '@/componentes/base';
 import { BotonTarjeta } from '@/componentes/boton-tarjeta';
 import { fotoValida, iniciales } from '@/componentes/directorio/portada';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
+import { MarcaSanu } from '@/componentes/marca-sanu';
+import { FormulariosSinCuenta } from '@/componentes/web/admin-soporte';
 import { Cifra, CSS_CITAS } from '@/componentes/web/citas-web';
 import { PaginaWeb } from '@/componentes/web/marco';
 import {
   type Conversacion,
+  EQUIPO_ID,
   type Mensaje,
   refrescarInsignia,
   useConversacion,
@@ -64,18 +70,22 @@ export default function BandejaWeb() {
 
 function Bandeja({ token }: { token: string }) {
   const { pestana, con } = useLocalSearchParams<{ pestana?: string; con?: string }>();
-  const enAvisos = pestana === 'avisos';
   const { usuario } = useSesion();
   const esMedico = usuario?.rol === 'medico';
+  // El equipo de Sanu ve aquí el soporte: mensajes de todos y formularios de gente sin cuenta.
+  const esEquipo = usuario?.rol === 'admin';
+  const enAvisos = pestana === 'avisos' && !esEquipo;
+  const enFormularios = pestana === 'formularios' && esEquipo;
+  const [formulariosPendientes, setFormulariosPendientes] = useState(0);
   const noLeidos = useNoLeidos(token);
   const estrecho = useVentana().width < 760;
   // En el móvil, con un chat abierto, la cabecera se reduce para dejarle sitio.
-  const compacta = estrecho && !enAvisos && Boolean(con);
-
-  const pestanas = [
-    { id: 'mensajes', texto: 'Mensajes', icono: MessagesSquare, cuenta: noLeidos.mensajes },
-    { id: 'avisos', texto: 'Avisos', icono: Bell, cuenta: noLeidos.avisos },
-  ] as const;
+  const compacta = estrecho && !enAvisos && !enFormularios && Boolean(con);
+  const segunda = esEquipo
+    ? { id: 'formularios', texto: 'Formularios sin cuenta', icono: Mail, cuenta: formulariosPendientes }
+    : { id: 'avisos', texto: 'Avisos', icono: Bell, cuenta: noLeidos.avisos };
+  const enSegunda = enAvisos || enFormularios;
+  const pestanas = [{ id: 'mensajes', texto: 'Mensajes', icono: MessagesSquare, cuenta: noLeidos.mensajes }, segunda];
 
   return (
     <PaginaWeb ancho={1200}>
@@ -86,20 +96,22 @@ function Bandeja({ token }: { token: string }) {
         style={{ padding: compacta ? '14px 16px' : estrecho ? '24px 20px 20px' : '30px 36px 26px', borderRadius: estrecho ? 24 : 32 }}>
         <div className="mc-cabeza-texto">
           <span className="mc-etiqueta">
-            <Inbox size={14} color={colores.agua} strokeWidth={2.4} />
-            {esMedico ? 'Tus pacientes' : 'Tus médicos'}
+            {esEquipo ? <Headset size={14} color={colores.agua} strokeWidth={2.4} /> : <Inbox size={14} color={colores.agua} strokeWidth={2.4} />}
+            {esEquipo ? 'Soporte' : esMedico ? 'Tus pacientes' : 'Tus médicos'}
           </span>
           <h1 className="mc-titulo" style={{ fontSize: compacta ? 24 : estrecho ? 34 : 46 }}>
             Bandeja
           </h1>
           <p className="bj-sub">
-            {esMedico
-              ? 'Conversa con tus pacientes y revisa los avisos de tu agenda.'
-              : 'Escribe a tus médicos desde tu primera cita confirmada y revisa los avisos de tus citas.'}
+            {esEquipo
+              ? 'Mensajes de pacientes, profesionales y negocios al equipo. Respondes como «Equipo de Sanu»; nunca ves sus conversaciones con médicos.'
+              : esMedico
+                ? 'Conversa con tus pacientes, escribe al equipo de Sanu y revisa los avisos de tu agenda.'
+                : 'Escribe a tus médicos desde tu primera cita confirmada, o al equipo de Sanu, y revisa tus avisos.'}
           </p>
           <div className="bj-pestanas" role="tablist" aria-label="Secciones de la bandeja">
             {pestanas.map((p) => {
-              const activa = (p.id === 'avisos') === enAvisos;
+              const activa = (p.id !== 'mensajes') === enSegunda;
               const Icono = p.icono;
               return (
                 <button
@@ -108,7 +120,7 @@ function Bandeja({ token }: { token: string }) {
                   role="tab"
                   aria-selected={activa}
                   className="bj-pestana"
-                  onClick={() => router.setParams({ pestana: p.id === 'avisos' ? 'avisos' : undefined, con: undefined })}>
+                  onClick={() => router.setParams({ pestana: p.id === 'mensajes' ? undefined : p.id, con: undefined })}>
                   <Icono size={17} color="currentColor" strokeWidth={2.1} />
                   {p.texto}
                   {p.cuenta > 0 ? <span className="bj-cuenta">{p.cuenta > 99 ? '99+' : p.cuenta}</span> : null}
@@ -121,15 +133,26 @@ function Bandeja({ token }: { token: string }) {
           <div className="mc-cabeza-lado">
             <div className="mc-cifras">
               <Cifra icono={MessagesSquare} valor={noLeidos.mensajes} texto="Mensajes sin leer" resaltar={noLeidos.mensajes > 0} />
-              <Cifra icono={Bell} valor={noLeidos.avisos} texto="Avisos nuevos" resaltar={noLeidos.avisos > 0} />
+              <Cifra
+                icono={segunda.icono}
+                valor={segunda.cuenta}
+                texto={esEquipo ? 'Formularios pendientes' : 'Avisos nuevos'}
+                resaltar={segunda.cuenta > 0}
+              />
             </div>
           </div>
         ) : null}
       </header>
+      {esEquipo ? (
+        // Montado siempre, para que la cifra de pendientes se vea también desde Mensajes.
+        <div hidden={!enFormularios}>
+          <FormulariosSinCuenta token={token} alCambiar={setFormulariosPendientes} />
+        </div>
+      ) : null}
       {enAvisos ? (
         <ListaAvisos token={token} esMedico={esMedico} />
-      ) : (
-        <Mensajes token={token} esMedico={esMedico} seleccion={con ?? null} estrecho={estrecho} />
+      ) : enFormularios ? null : (
+        <Mensajes token={token} esMedico={esMedico} esEquipo={esEquipo} seleccion={con ?? null} estrecho={estrecho} />
       )}
     </PaginaWeb>
   );
@@ -140,6 +163,13 @@ function Bandeja({ token }: { token: string }) {
 // ---------------------------------------------------------------------------
 
 function Avatar({ id, nombre, fotoUrl, tamano }: { id: string; nombre: string; fotoUrl: string | null; tamano: number }) {
+  if (id === EQUIPO_ID) {
+    return (
+      <span className="bj-avatar bj-avatar-equipo" style={{ width: tamano, height: tamano }} aria-hidden>
+        <MarcaSanu tamano={tamano * 0.66} />
+      </span>
+    );
+  }
   return (
     <span className="bj-avatar" style={{ width: tamano, height: tamano, background: lavadoDe(id), fontSize: tamano * 0.36 }} aria-hidden>
       {fotoValida(fotoUrl) ? <img src={fotoUrl} alt="" /> : iniciales(nombre)}
@@ -150,11 +180,13 @@ function Avatar({ id, nombre, fotoUrl, tamano }: { id: string; nombre: string; f
 function Mensajes({
   token,
   esMedico,
+  esEquipo,
   seleccion,
   estrecho,
 }: {
   token: string;
   esMedico: boolean;
+  esEquipo: boolean;
   seleccion: string | null;
   estrecho: boolean;
 }) {
@@ -178,19 +210,22 @@ function Mensajes({
     );
   }
   if (!lista) return <Cargando />;
-  if (lista.length === 0) {
+  // Sin conversaciones, salvo que el equipo abra una nueva desde la ficha de alguien («Escribirle»).
+  if (lista.length === 0 && !seleccion) {
     return (
       <div className="bj-vacio">
         <span className="bj-vacio-icono">
           <MessagesSquare size={30} color={colores.tinta} strokeWidth={2} />
         </span>
-        <h2>Aún no tienes conversaciones</h2>
+        <h2>{esEquipo ? 'Aún no hay mensajes de soporte' : 'Aún no tienes conversaciones'}</h2>
         <p>
-          {esMedico
+          {esEquipo
+            ? 'Aquí llegan los mensajes de pacientes, profesionales y negocios. Para escribir primero, usa «Escribirle» en su ficha del panel.'
+            : esMedico
             ? 'Aquí aparecerán tus pacientes en cuanto tengan una cita confirmada contigo.'
             : 'Podrás escribirle a un médico en cuanto tengas una cita confirmada con él.'}
         </p>
-        {!esMedico ? <BotonTarjeta texto="Buscar un médico" icono={Stethoscope} onPress={() => router.push('/buscar')} /> : null}
+        {!esMedico && !esEquipo ? <BotonTarjeta texto="Buscar un médico" icono={Stethoscope} onPress={() => router.push('/buscar')} /> : null}
       </div>
     );
   }
@@ -243,6 +278,7 @@ function Mensajes({
             key={seleccion}
             token={token}
             esMedico={esMedico}
+            esEquipo={esEquipo}
             contraparteId={seleccion}
             resumen={lista.find((c) => c.contraparteId === seleccion) ?? null}
             alCambiar={actualizar}
@@ -260,6 +296,7 @@ function Mensajes({
 function Chat({
   token,
   esMedico,
+  esEquipo,
   contraparteId,
   resumen,
   alCambiar,
@@ -268,6 +305,7 @@ function Chat({
 }: {
   token: string;
   esMedico: boolean;
+  esEquipo: boolean;
   contraparteId: string;
   resumen: Conversacion | null;
   alCambiar: (id: string, cambio: Partial<Conversacion>) => void;
@@ -276,6 +314,7 @@ function Chat({
 }) {
   const { conversacion, mensajes, error, enviar, reintentar, cerrar } = useConversacion(token, contraparteId, alCambiar);
   const c = conversacion ?? resumen;
+  const soporte = esEquipo || c?.tipo === 'soporte';
   const [texto, setTexto] = useState('');
   const [cerrando, setCerrando] = useState(false);
   const cuerpo = useRef<HTMLDivElement>(null);
@@ -340,7 +379,7 @@ function Chat({
             ) : null}
           </span>
         </div>
-        {esMedico ? (
+        {soporte ? null : esMedico ? (
           <button
             type="button"
             className={estrecho ? 'bj-pildora bj-solo-icono' : 'bj-pildora'}
@@ -374,13 +413,21 @@ function Chat({
         }}>
         <p className="bj-seguro">
           <ShieldCheck size={14} color={colores.tenue} strokeWidth={2.2} />
-          Los mensajes se guardan cifrados. Ante una urgencia, no esperes respuesta: llama al 911 o acude a emergencias.
+          {esEquipo
+            ? 'Respondes como «Equipo de Sanu»: la persona no ve quién del equipo escribe. Los mensajes se guardan cifrados.'
+            : soporte
+              ? 'Te responde el equipo de Sanu, en horario de oficina. Ante una urgencia médica, llama al 911 o acude a emergencias.'
+              : 'Los mensajes se guardan cifrados. Ante una urgencia, no esperes respuesta: llama al 911 o acude a emergencias.'}
         </p>
         {mensajes === null ? (
           <Cargando />
         ) : mensajes.length === 0 ? (
           <p className="bj-primero">
-            {c.puedeEscribir ? `Escribe tu primer mensaje a ${c.nombre}.` : 'Esta conversación no tiene mensajes.'}
+            {soporte && !esEquipo
+              ? 'Cuéntanos en qué podemos ayudarte: una duda, un problema con la app o una sugerencia. Te respondemos aquí.'
+              : c.puedeEscribir
+                ? `Escribe tu primer mensaje a ${c.nombre}.`
+                : 'Esta conversación no tiene mensajes.'}
           </p>
         ) : (
           mensajes.map((m, i) => {
@@ -412,7 +459,7 @@ function Chat({
             maxLength={2000}
             onChange={(e) => setTexto(e.target.value)}
             onKeyDown={alTeclear}
-            placeholder={`Escribe a ${c.nombre}…`}
+            placeholder={soporte && !esEquipo ? 'Escribe al equipo de Sanu…' : `Escribe a ${c.nombre}…`}
             aria-label={`Mensaje para ${c.nombre}`}
           />
           <button type="button" className="bj-enviar" onClick={mandar} disabled={!texto.trim()} aria-label="Enviar">
@@ -508,9 +555,14 @@ function ListaAvisos({ token, esMedico }: { token: string; esMedico: boolean }) 
     <li key={a.id}>
       <button type="button" className={a.leidoEn ? 'bj-aviso' : 'bj-aviso bj-aviso-nuevo'} onClick={() => abrir(a)}>
         <span className="bj-aviso-icono" aria-hidden>
-          <CalendarCheck2 size={19} color={colores.tinta} strokeWidth={2.1} />
+          {a.tipo === 'equipo' ? (
+            <Megaphone size={19} color={colores.tinta} strokeWidth={2.1} />
+          ) : (
+            <CalendarCheck2 size={19} color={colores.tinta} strokeWidth={2.1} />
+          )}
         </span>
         <span className="bj-aviso-texto">
+          {a.tipo === 'equipo' ? <span className="bj-aviso-de">Del equipo de Sanu</span> : null}
           <span className="bj-item-fila">
             <strong>
               {a.leidoEn ? null : <span className="bj-punto" aria-label="Nuevo" />}
@@ -583,6 +635,7 @@ const CSS = `
   flex-shrink: 0; border-radius: 50%; overflow: hidden; display: inline-grid; place-items: center;
   font-family: ${fuentes.negrita}; color: ${colores.tinta}; box-shadow: 0 0 0 2px #fff, 0 6px 14px -8px rgba(${tonoSombra},0.5);
 }
+.bj-avatar-equipo { background: ${colores.superficie}; }
 .bj-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .bj-item-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .bj-item-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -665,6 +718,7 @@ const CSS = `
 .bj-aviso-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .bj-aviso-texto strong { display: inline-flex; align-items: center; gap: 8px; font-family: ${fuentes.semi}; font-weight: normal; font-size: 15px; color: ${colores.tinta}; }
 .bj-aviso-cuerpo { font-family: ${fuentes.media}; font-size: 14px; line-height: 1.45; color: ${colores.tenue}; }
+.bj-aviso-de { font-family: ${fuentes.semi}; font-size: 12px; color: ${colores.agua}; }
 .bj-punto { width: 8px; height: 8px; border-radius: 50%; background: ${colores.agua}; box-shadow: 0 0 8px ${colores.agua}; }
 
 @media (prefers-reduced-motion: reduce) {

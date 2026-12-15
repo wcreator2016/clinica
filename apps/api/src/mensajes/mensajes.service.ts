@@ -40,6 +40,8 @@ export interface ResumenConversacion {
   /** Por qué no se puede escribir, listo para mostrar. */
   motivoBloqueo: string | null;
   proximaCita: string | null;
+  /** `cita`: con un médico o un paciente; `soporte`: con el equipo de Sanu. */
+  tipo: 'cita' | 'soporte';
 }
 
 export interface MensajeVisible {
@@ -261,6 +263,7 @@ export class MensajesService {
       puedeEscribir: motivoBloqueo === null,
       motivoBloqueo,
       proximaCita: f.proxima_cita ? f.proxima_cita.toISOString() : null,
+      tipo: 'cita',
     };
   }
 
