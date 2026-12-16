@@ -1,9 +1,11 @@
-import { ArrowLeft, BadgeCheck, CircleAlert, Hourglass, MessagesSquare, Monitor, ShieldOff, Store, WifiOff } from 'lucide-react-native';
+import { ArrowLeft, BadgeCheck, CircleAlert, ExternalLink, Hourglass, MessagesSquare, Monitor, ShieldOff, Store, WifiOff } from 'lucide-react-native';
 import { type ReactNode, useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { type CuentaNegocio, ErrorApi, pedir } from '@/api/cliente';
 import { Aviso, Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
+import { FichaNegocioMovil } from '@/componentes/negocio/ficha-movil';
+import { SedesClinicaMovil } from '@/componentes/negocio/sedes-movil';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { SubirDocumentoMovil } from '@/componentes/subir-documento';
 import { EQUIPO_ID } from '@/datos/mensajes';
@@ -24,8 +26,9 @@ const esProveedor = (c: CuentaNegocio) => c.tipo === 'traslados' || c.tipo === '
 const escribirEquipo = () => router.push({ pathname: '/conversacion/[id]', params: { id: EQUIPO_ID } });
 
 /**
- * El negocio en la app: el estado de su cuenta y la foto del RIF. La ficha, las sedes, la zona y las
- * solicitudes se gestionan en la web, porque piden el mapa y una pantalla grande.
+ * El negocio en la app: el estado de su cuenta, la foto del RIF, la ficha y, en las clínicas, los médicos
+ * de cada sede. Lo que pide el mapa (crear o mover sedes, la ubicación, la zona) y las solicitudes de los
+ * proveedores siguen en la web.
  */
 export default function PanelNegocio() {
   return <RequiereSesion titulo="Mi negocio">{(token) => <Contenido token={token} />}</RequiereSesion>;
@@ -92,12 +95,30 @@ function Contenido({ token }: { token: string }) {
             </Texto>
           </Tarjeta>
           <Estado token={token} cuenta={cuenta} onCuenta={setCuenta} />
+          {cuenta.visible && !esProveedor(cuenta) ? (
+            <Boton
+              titulo="Ver mi ficha pública"
+              icono={ExternalLink}
+              variante="secundario"
+              onPress={() =>
+                router.push(
+                  cuenta.tipo === 'clinica'
+                    ? { pathname: '/clinica/[slug]', params: { slug: cuenta.ficha.slug } }
+                    : { pathname: '/lugar/[slug]', params: { slug: cuenta.ficha.slug } },
+                )
+              }
+            />
+          ) : null}
+          <FichaNegocioMovil key={cuenta.ficha.slug} token={token} cuenta={cuenta} onCuenta={setCuenta} />
+          {cuenta.tipo === 'clinica' ? <SedesClinicaMovil token={token} /> : null}
           <View style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: radios.md, backgroundColor: colores.superficie2 }}>
             <Monitor size={18} color={colores.tinta2} strokeWidth={2} />
             <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
               {esProveedor(cuenta)
                 ? 'Tu zona y las solicitudes de tus clientes se gestionan en Sanu desde un computador.'
-                : 'Tu ficha, tus sedes y tu horario se editan en Sanu desde un computador, porque piden marcar el lugar en el mapa.'}
+                : cuenta.tipo === 'clinica'
+                  ? 'Para añadir una sede o cambiar su lugar en el mapa, entra en Sanu desde un computador.'
+                  : 'Para cambiar el lugar de tu local en el mapa, entra en Sanu desde un computador.'}
             </Texto>
           </View>
           <Boton titulo="Escribir al equipo de Sanu" icono={MessagesSquare} variante="secundario" onPress={escribirEquipo} />
