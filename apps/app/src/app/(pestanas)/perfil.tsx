@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { MessagesSquare, Store, UserRound } from 'lucide-react-native';
+import { CalendarClock, MessagesSquare, Store, UserRound } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import { Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { CiudadPacienteMovil } from '@/componentes/ciudad-paciente';
@@ -38,6 +38,7 @@ export default function Perfil() {
       </Tarjeta>
       {sesion.usuario.rol === 'paciente' && sesion.token ? <CiudadPacienteMovil token={sesion.token} /> : null}
       {sesion.usuario.rol === 'medico' && sesion.token ? <EstadoCuentaMovil token={sesion.token} siempre /> : null}
+      {sesion.usuario.rol === 'medico' ? <Boton titulo="Horarios y consultorios" icono={CalendarClock} onPress={() => router.push('/horarios')} /> : null}
       {sesion.usuario.rol === 'negocio' ? <Boton titulo="Mi negocio" icono={Store} onPress={() => router.push('/negocio')} /> : null}
       {sesion.usuario.rol !== 'admin' ? (
         <Boton

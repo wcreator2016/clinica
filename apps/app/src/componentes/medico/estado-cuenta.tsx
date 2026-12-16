@@ -99,7 +99,7 @@ export function EstadoCuentaMovil({ token, siempre = false }: { token: string; s
             )}
             <Texto variante="cuerpoSm" color={p.hecho ? colores.tinta : colores.tinta2} style={{ flex: 1 }}>
               {p.texto}
-              {!p.hecho && p.clave !== 'documento' ? ' (desde la web)' : ''}
+              {!p.hecho && p.clave === 'consultorios' ? ' (desde la web, por el mapa)' : !p.hecho && p.clave === 'horarios' ? ' (en Horarios)' : ''}
             </Texto>
           </View>
         ))}

@@ -1,5 +1,5 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { CalendarCheck2, CalendarX, ChevronLeft, ChevronRight, WifiOff } from 'lucide-react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { CalendarCheck2, CalendarClock, CalendarX, ChevronLeft, ChevronRight, WifiOff } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useAccionCita } from '@/api/acciones';
@@ -106,9 +106,12 @@ function VistaAgenda({ token }: { token: string }) {
 
   return (
     <Pantalla>
-      <Texto variante="display" accessibilityRole="header" style={{ marginTop: espacios.sm }}>
-        Agenda
-      </Texto>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espacios.sm, marginTop: espacios.sm }}>
+        <Texto variante="display" accessibilityRole="header">
+          Agenda
+        </Texto>
+        <Boton titulo="Horarios" icono={CalendarClock} variante="secundario" compacto onPress={() => router.push('/horarios')} />
+      </View>
       <EstadoCuentaMovil token={token} />
       <InvitacionesSedeMovil token={token} />
 

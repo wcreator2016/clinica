@@ -1,0 +1,260 @@
+import { Building2, Hospital, Pencil } from 'lucide-react-native';
+import { useCallback, useState } from 'react';
+import { Switch, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { type ConsultorioPropio, ErrorApi, pedir } from '@/api/cliente';
+import { Boton, Campo, Cargando, Tarjeta, Texto } from '@/componentes/base';
+import { colores, espacios, fuentes } from '@/tema/tokens';
+
+const mensaje = (e: unknown, otro: string) => (e instanceof ErrorApi ? e.message : otro);
+const precioTexto = (p: number | null) => (p ? `${p} US$ la consulta` : 'Sin precio publicado');
+
+/**
+ * Los consultorios del médico en el teléfono: pausarlos o activarlos, el precio y, si el lugar es solo
+ * suyo, el nombre y la dirección. Añadir uno o moverlo en el mapa se hace en la web.
+ */
+export function ConsultoriosMovil({ token, onCambio }: { token: string; onCambio: () => void }) {
+  const [lista, setLista] = useState<ConsultorioPropio[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [editando, setEditando] = useState<string | null>(null);
+
+  const cargar = useCallback(async () => {
+    try {
+      setLista(await pedir<ConsultorioPropio[]>('/medico/consultorios', { token }));
+      setError(null);
+    } catch (e) {
+      setError(mensaje(e, 'No pudimos cargar tus consultorios.'));
+    }
+  }, [token]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void cargar();
+    }, [cargar]),
+  );
+
+  const guardado = (r: ConsultorioPropio[]) => {
+    setLista(r);
+    setEditando(null);
+    onCambio();
+  };
+
+  return (
+    <View style={{ gap: espacios.sm }}>
+      <Encabezado titulo="Consultorios" texto="Pausa un consultorio y sus horas dejan de ofrecerse; las citas ya reservadas se mantienen." />
+      {error && !lista ? (
+        <Tarjeta style={{ gap: espacios.sm }}>
+          <Texto variante="cuerpoSm" color={colores.error}>
+            {error}
+          </Texto>
+          <Boton titulo="Reintentar" variante="secundario" compacto onPress={() => void cargar()} />
+        </Tarjeta>
+      ) : !lista ? (
+        <Cargando />
+      ) : lista.length === 0 ? (
+        <Tarjeta>
+          <Texto variante="cuerpoSm" color={colores.tinta2}>
+            Aún no tienes consultorios. Añade el primero desde la web, en Horarios, marcando el lugar en el mapa.
+          </Texto>
+        </Tarjeta>
+      ) : (
+        lista.map((c) =>
+          editando === c.medicoConsultorioId ? (
+            <Formulario key={c.medicoConsultorioId} token={token} actual={c} onCancelar={() => setEditando(null)} onGuardado={guardado} />
+          ) : (
+            <Fila key={c.medicoConsultorioId} token={token} consultorio={c} onEditar={() => setEditando(c.medicoConsultorioId)} onGuardado={guardado} />
+          ),
+        )
+      )}
+    </View>
+  );
+}
+
+export function Encabezado({ titulo, texto }: { titulo: string; texto?: string }) {
+  return (
+    <View style={{ gap: 4, marginTop: espacios.sm }}>
+      <Texto variante="encabezado" accessibilityRole="header" style={{ fontSize: 18 }}>
+        {titulo}
+      </Texto>
+      {texto ? (
+        <Texto variante="cuerpoSm" color={colores.tinta2}>
+          {texto}
+        </Texto>
+      ) : null}
+    </View>
+  );
+}
+
+/** Lo que la API pide para cambiar un consultorio: los datos que ya tiene más lo que cambia. */
+const cuerpoDe = (c: ConsultorioPropio, cambios: Partial<{ nombre: string; direccion: string; ciudad: string; precioUsd: number | null; activo: boolean }>) => ({
+  nombre: c.nombre,
+  direccion: c.direccion,
+  ciudad: c.ciudad ?? '',
+  estadoRegion: c.estadoRegion ?? undefined,
+  lat: c.lat,
+  lng: c.lng,
+  precioUsd: c.precioUsd,
+  activo: c.activo,
+  ...cambios,
+});
+
+function Fila({
+  token,
+  consultorio: c,
+  onEditar,
+  onGuardado,
+}: {
+  token: string;
+  consultorio: ConsultorioPropio;
+  onEditar: () => void;
+  onGuardado: (r: ConsultorioPropio[]) => void;
+}) {
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const Icono = c.clinica ? Building2 : Hospital;
+
+  const cambiarActivo = async (activo: boolean) => {
+    setOcupado(true);
+    setError(null);
+    try {
+      onGuardado(await pedir<ConsultorioPropio[]>(`/medico/consultorios/${c.medicoConsultorioId}`, { metodo: 'PUT', token, cuerpo: cuerpoDe(c, { activo }) }));
+    } catch (e) {
+      setError(mensaje(e, 'No pudimos guardar el cambio.'));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  return (
+    <Tarjeta style={{ gap: espacios.sm, opacity: c.activo ? 1 : 0.8 }}>
+      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colores.superficie2, alignItems: 'center', justifyContent: 'center' }}>
+          <Icono size={18} color={colores.tinta} strokeWidth={2} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Texto variante="encabezado" style={{ fontSize: 16 }}>
+            {c.nombre}
+          </Texto>
+          <Texto variante="cuerpoSm" color={colores.tenue}>
+            {c.direccion}
+            {c.ciudad ? `, ${c.ciudad}` : ''}
+          </Texto>
+          <Texto variante="cuerpoSm" color={colores.tinta2}>
+            {c.clinica ? `Sede de ${c.clinica} · ` : ''}
+            {precioTexto(c.precioUsd)}
+          </Texto>
+        </View>
+      </View>
+      {c.quitado ? (
+        <Texto variante="cuerpoSm" color={colores.tinta2}>
+          La clínica te quitó de esta sede. Para volver a atender ahí, pídele que te invite de nuevo.
+        </Texto>
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacios.sm }}>
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Switch
+              value={c.activo}
+              disabled={ocupado}
+              onValueChange={(v) => void cambiarActivo(v)}
+              accessibilityLabel={`Atiendo en ${c.nombre}`}
+              trackColor={{ true: colores.agua, false: colores.linea }}
+              thumbColor={colores.superficie}
+            />
+            <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
+              {c.activo ? 'Atiendo aquí' : 'Pausado'}
+            </Texto>
+          </View>
+          <Boton titulo="Editar" icono={Pencil} compacto variante="secundario" onPress={onEditar} />
+        </View>
+      )}
+      {error ? (
+        <Texto variante="cuerpoSm" color={colores.error} accessibilityRole="alert">
+          {error}
+        </Texto>
+      ) : null}
+    </Tarjeta>
+  );
+}
+
+function Formulario({
+  token,
+  actual,
+  onCancelar,
+  onGuardado,
+}: {
+  token: string;
+  actual: ConsultorioPropio;
+  onCancelar: () => void;
+  onGuardado: (r: ConsultorioPropio[]) => void;
+}) {
+  const [nombre, setNombre] = useState(actual.nombre);
+  const [direccion, setDireccion] = useState(actual.direccion);
+  const [ciudad, setCiudad] = useState(actual.ciudad ?? '');
+  const [precio, setPrecio] = useState(actual.precioUsd ? String(actual.precioUsd) : '');
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  const fijo = actual.compartido;
+
+  const guardar = async () => {
+    if (!fijo) {
+      if (nombre.trim().length < 2) return setError('Escribe el nombre del consultorio.');
+      if (direccion.trim().length < 5) return setError('Escribe la dirección.');
+      if (ciudad.trim().length < 2) return setError('Escribe la ciudad.');
+    }
+    const precioUsd = precio.trim() ? Number(precio.replace(',', '.')) : null;
+    if (precioUsd !== null && !(precioUsd > 0)) return setError('El precio debe ser un número mayor que cero, o déjalo vacío.');
+    setGuardando(true);
+    setError(null);
+    try {
+      onGuardado(
+        await pedir<ConsultorioPropio[]>(`/medico/consultorios/${actual.medicoConsultorioId}`, {
+          metodo: 'PUT',
+          token,
+          cuerpo: cuerpoDe(actual, fijo ? { precioUsd } : { nombre: nombre.trim(), direccion: direccion.trim(), ciudad: ciudad.trim(), precioUsd }),
+        }),
+      );
+    } catch (e) {
+      setError(mensaje(e, 'No pudimos guardar. Inténtalo de nuevo.'));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <Tarjeta style={{ gap: espacios.md, borderWidth: 1, borderColor: colores.aguaBorde }}>
+      <Texto variante="encabezado" style={{ fontSize: 16 }}>
+        Editar {actual.nombre}
+      </Texto>
+      {fijo ? (
+        <Texto variante="cuerpoSm" color={colores.tinta2}>
+          {actual.clinica
+            ? `Es una sede de ${actual.clinica}: su nombre y su dirección los cambia la clínica. Aquí cambias tu precio.`
+            : 'Compartes este lugar con otros profesionales: su nombre y su dirección los corrige el equipo de Sanu. Aquí cambias tu precio.'}
+        </Texto>
+      ) : (
+        <>
+          <Campo etiqueta="Nombre del consultorio" value={nombre} maxLength={120} onChangeText={setNombre} />
+          <Campo etiqueta="Dirección" value={direccion} maxLength={300} onChangeText={setDireccion} />
+          <Campo etiqueta="Ciudad" value={ciudad} maxLength={80} onChangeText={setCiudad} ayuda="Para moverlo en el mapa, entra en Sanu desde un computador." />
+        </>
+      )}
+      <Campo
+        etiqueta="Precio de la consulta (US$)"
+        value={precio}
+        keyboardType="decimal-pad"
+        placeholder="Opcional"
+        onChangeText={setPrecio}
+        ayuda="Se muestra en tu ficha. Déjalo vacío si prefieres no publicarlo."
+      />
+      {error ? (
+        <Texto variante="cuerpoSm" color={colores.error} accessibilityRole="alert">
+          {error}
+        </Texto>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: espacios.sm }}>
+        <Boton titulo="Guardar" compacto style={{ flex: 1 }} cargando={guardando} onPress={() => void guardar()} />
+        <Boton titulo="Cancelar" compacto variante="secundario" onPress={onCancelar} />
+      </View>
+    </Tarjeta>
+  );
+}

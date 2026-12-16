@@ -47,7 +47,7 @@ export function InvitacionesSedeMovil({ token }: { token: string }) {
             {aceptadas.length === 1 ? `${aceptadas[0]} ya es uno de tus consultorios.` : 'Las sedes ya son parte de tus consultorios.'}
           </Texto>
           <Texto variante="cuerpoSm" color={colores.tinta2}>
-            Ponle horario desde la web, en Horarios, para que tus pacientes puedan reservar ahí.
+            Ponle horario en Horarios (botón arriba a la derecha) para que tus pacientes puedan reservar ahí.
           </Texto>
         </Tarjeta>
       ) : null}
