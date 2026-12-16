@@ -4,30 +4,73 @@
     {
       "name": "api",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "-w", "@clinic/api"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "@clinic/api"
+      ],
       "port": 3000
     },
     {
       "name": "app-web",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["expo", "start", "--web", "--port", "8081"],
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--web",
+        "--port",
+        "8081"
+      ],
       "cwd": "apps/app",
       "port": 8081
     },
     {
       "name": "api-flexibles",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "-w", "@clinic/api"],
-      "env": { "PORT": "3001", "CITAS_FLEXIBLES": "activas" },
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "@clinic/api"
+      ],
+      "env": {
+        "PORT": "3001",
+        "CITAS_FLEXIBLES": "activas"
+      },
       "port": 3001
     },
     {
       "name": "app-web-flexibles",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["expo", "start", "--web", "--port", "8082"],
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--web",
+        "--port",
+        "8082"
+      ],
       "cwd": "apps/app",
-      "env": { "EXPO_PUBLIC_API_URL": "http://localhost:3001" },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://localhost:3001"
+      },
       "port": 8082
+    },
+    {
+      "name": "app-android",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--dev-client",
+        "--port",
+        "8083"
+      ],
+      "cwd": "apps/app",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://192.168.0.137:3000"
+      },
+      "port": 8083
     }
   ]
 }
