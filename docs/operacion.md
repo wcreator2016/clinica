@@ -51,7 +51,7 @@ El contador vive en la memoria de la API: al reiniciarla vuelve a cero. Los erro
 
 UptimeRobot consulta con `HEAD`; la API responde igual que a `GET`, también con el 503. El plan gratuito no muestra el cuerpo: el problema concreto se ve abriendo `https://sanuapp.com/api/salud` en el navegador.
 
-**Quién atiende (O4), por decidir:** quién recibe la alerta, en qué plazo responde en horario del piloto y qué hace primero.
+**Quién atiende (O4), decidido el 16 de diciembre:** las alertas le llegan solo al responsable del piloto, por correo. Se revisan en menos de 1 hora durante el día; las de la noche, a primera hora de la mañana, salvo que sigan activas. Si más adelante atiende otra persona, se añade su correo como contacto de alertas en UptimeRobot y se anota aquí.
 
 **Qué hacer cuando llega una alerta:**
 

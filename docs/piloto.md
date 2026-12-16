@@ -77,7 +77,7 @@ Se comprueban con **datos sintéticos**, con **ambos roles** (paciente y profesi
 | O1 | Registros con un identificador por petición, para seguir una reserva de punta a punta | Hecho y publicado (`x-request-id`, una línea JSON por petición en journald) |
 | O2 | Los registros **nunca** guardan motivos de consulta, direcciones ni datos de salud | Hecho: ruta como patrón, sin cuerpos ni consultas; errores sin el detalle de PostgreSQL. Con prueba |
 | O3 | Alertas de reservas fallidas, avisos demorados y la tarea de vencimientos detenida | Hecho en código: `/salud` responde 503 con el problema, también con correos de avisos sin salir hace más de 15 minutos. Falta el vigilante (O6) |
-| O4 | Quién atiende cada alerta y en qué plazo | Por decidir |
+| O4 | Quién atiende cada alerta y en qué plazo | Decidido el 16 de diciembre: el responsable del piloto, en menos de 1 hora de día y a primera hora las de la noche |
 | O5 | Restaurar una copia de seguridad en un entorno aparte y comprobar que la app funciona con ella | Hecho el 15 de diciembre en el servidor (`ops/probar-restauracion.sh`). Repetir una vez al mes y tras cada migración |
 | O6 | `/salud` vigilado desde fuera | Hecho el 16 de diciembre: UptimeRobot vigila la web y `/api/salud` cada 5 minutos y avisa por correo |
 | O7 | Correo de avisos activo (Resend y correo del administrador) | Hecho y publicado el 16 de diciembre: Resend con sanuapp.com verificado; avisos importantes y recordatorio por correo; nunca a cuentas de demostración |
@@ -114,7 +114,7 @@ Mientras no exista, **la web no debe prometerlo**: en los planes y en la página
 
 1. Este documento y `PRODUCT.md` al día. *(Hecho.)*
 2. QA de R1 a R4 en navegador, y arreglar lo que falle. *(Hecho en navegador, ver sección 8.)* Falta la pasada en el teléfono físico.
-3. Operación observable (sección 4). *(Hecho lo que depende del código, O6 y O7; falta decidir O4.)*
+3. Operación observable (sección 4). *(Hecho.)*
 4. Panel de métricas (sección 5). *(Hecho.)*
 5. Decisiones del negocio: zona, servicio recurrente, plan y precio de la suscripción de prueba.
 
