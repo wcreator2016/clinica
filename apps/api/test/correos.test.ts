@@ -7,7 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { TareaCorreos } from '../src/citas/tarea-correos';
 import { Correo } from '../src/comun/correo';
-import { crearMedico, crearPaciente, Entorno, horaCaracas, prepararEntorno, reservar } from './utilidades';
+import { crearMedico as crearMedicoBase, crearPaciente as crearPacienteBase, Entorno, horaCaracas, prepararEntorno, reservar } from './utilidades';
 
 let entorno: Entorno;
 let tarea: TareaCorreos;
@@ -49,6 +49,19 @@ beforeEach(async () => {
   respuesta = 200;
 });
 
+/** Las pruebas usan @prueba.local, a la que nunca se envía: aquí cada cuenta tiene una dirección normal. */
+const correoDe = (id: string) => `${id}@correo-sanu.com.ve`;
+async function crearPaciente(pool: typeof entorno.pool) {
+  const p = await crearPacienteBase(pool);
+  await pool.query(`update usuario set correo = $2 where id = $1`, [p.id, correoDe(p.id)]);
+  return p;
+}
+async function crearMedico(pool: typeof entorno.pool, nombre?: string) {
+  const m = await crearMedicoBase(pool, nombre);
+  await pool.query(`update usuario set correo = $2 where id = $1`, [m.id, correoDe(m.id)]);
+  return m;
+}
+
 const envios = async (usuarioId: string) =>
   (
     await entorno.pool.query<{ clave: string; estado: string; intentos: number; error: string | null }>(
@@ -71,7 +84,7 @@ describe('avisos por correo', () => {
 
     expect(recibidos).toHaveLength(1);
     const [m] = recibidos;
-    expect(m.cuerpo.to).toEqual([`paciente-${paciente.id}@prueba.local`]);
+    expect(m.cuerpo.to).toEqual([correoDe(paciente.id)]);
     expect(m.cuerpo.subject).toBe('Tu cita está confirmada');
     expect(m.cuerpo.text).toContain('Dra. Correo');
     expect(m.cuerpo.text).toMatch(/Abrir en Sanu: http\S+\/citas/);
@@ -179,6 +192,20 @@ describe('avisos por correo', () => {
     expect((await tarea.pasar()).recordatorios).toBe(0);
   });
 
+  it('nunca envía a las cuentas de demostración ni a dominios de prueba', async () => {
+    const medico = await crearMedico(entorno.pool);
+    const paciente = await crearPaciente(entorno.pool);
+    await entorno.pool.query(`update usuario set correo = $2 where id = $1`, [paciente.id, `paciente.demo${paciente.id.slice(0, 6)}@demo.clinic`]);
+    await reservar(entorno.url, paciente, { medicoConsultorioId: medico.consultorioA, inicio: horaCaracas(3, '11:30') });
+    await tarea.pasar();
+    expect(recibidos).toHaveLength(0);
+    expect(await envios(paciente.id)).toEqual([expect.objectContaining({ estado: 'descartado', error: 'dirección de demostración' })]);
+    // Y el envío directo (por ejemplo, recuperar la contraseña) tampoco sale.
+    expect(await entorno.app.get(Correo).enviar({ para: 'alguien@ejemplo.clinic', asunto: 'x', parrafos: ['x'] })).toBe(false);
+    expect(await entorno.app.get(Correo).enviar({ para: 'alguien@pruebas.test', asunto: 'x', parrafos: ['x'] })).toBe(false);
+    expect(recibidos).toHaveLength(0);
+  });
+
   it('sin proveedor configurado, fuera de producción el correo queda en el registro local y no se reintenta', async () => {
     const correo = entorno.app.get(Correo);
     const clave = process.env.RESEND_API_KEY;
@@ -188,7 +215,7 @@ describe('avisos por correo', () => {
       const paciente = await crearPaciente(entorno.pool);
       await reservar(entorno.url, paciente, { medicoConsultorioId: medico.consultorioA, inicio: horaCaracas(3, '10:30') });
       await tarea.pasar();
-      expect(correo.pendientes.at(-1)).toMatchObject({ asunto: 'Tu cita está confirmada', para: `paciente-${paciente.id}@prueba.local` });
+      expect(correo.pendientes.at(-1)).toMatchObject({ asunto: 'Tu cita está confirmada', para: correoDe(paciente.id) });
       expect(await envios(paciente.id)).toEqual([expect.objectContaining({ estado: 'descartado', error: 'correo sin configurar' })]);
     } finally {
       process.env.RESEND_API_KEY = clave;

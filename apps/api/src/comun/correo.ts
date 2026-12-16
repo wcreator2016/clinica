@@ -12,6 +12,19 @@ export interface MensajeCorreo {
   idempotencia?: string;
 }
 
+/**
+ * Direcciones a las que nunca se envía: las cuentas de demostración (`db/demo.ts`, @demo.clinic, y las
+ * de ejemplo @ejemplo.clinic) y los dominios reservados para pruebas. `.clinic` es un dominio real:
+ * un correo a una cuenta de demostración podría llegarle a un desconocido, y los rebotes dañan la
+ * reputación del remitente.
+ */
+const DOMINIOS_SIN_ENVIO = ['demo.clinic', 'ejemplo.clinic', 'example.com', 'example.org', 'example.net'];
+const SUFIJOS_SIN_ENVIO = ['.local', '.test', '.example', '.invalid', '.localhost'];
+export function esDireccionDePrueba(correo: string): boolean {
+  const dominio = correo.trim().toLowerCase().split('@').pop() ?? '';
+  return DOMINIOS_SIN_ENVIO.includes(dominio) || SUFIJOS_SIN_ENVIO.some((s) => dominio.endsWith(s));
+}
+
 const escapar = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /** HTML sencillo y legible en cualquier cliente de correo (tablas e estilos en línea). */
@@ -49,6 +62,10 @@ export class Correo {
 
   /** Devuelve si el proveedor aceptó el mensaje. Nunca lanza: un correo fallido no rompe la operación. */
   async enviar(m: MensajeCorreo): Promise<boolean> {
+    if (this.configurado && esDireccionDePrueba(m.para)) {
+      this.registro.log(`No se envía «${m.asunto}»: es una dirección de demostración o de prueba.`);
+      return false;
+    }
     if (!this.configurado) {
       if (process.env.NODE_ENV === 'production') {
         this.registro.warn(`Correo sin configurar: no se envió «${m.asunto}».`);

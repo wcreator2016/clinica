@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import { urlWeb } from '../auth/enlaces';
-import { Correo } from '../comun/correo';
+import { Correo, esDireccionDePrueba } from '../comun/correo';
 import { ZONA_HORARIA } from '../config';
 import { BaseDatos } from '../db/db.module';
 import { crearAviso, fechaHora } from './avisos';
@@ -200,6 +200,7 @@ export class TareaCorreos implements OnApplicationBootstrap, OnApplicationShutdo
 
   private motivoDescarte(e: Envio): string | null {
     if (!e.avisos_correo) return 'desactivado por la persona';
+    if (this.correo.configurado && esDireccionDePrueba(e.correo)) return 'dirección de demostración';
     if (!e.vigente) return 'aviso demasiado viejo';
     if (e.clave_evento.endsWith(':recordatorio:24h')) {
       if (e.cita_estado !== 'confirmada' || e.cita_version !== e.version_cita || !e.cita_futura) return 'la cita cambió';
