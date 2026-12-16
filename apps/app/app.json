@@ -1,13 +1,14 @@
 {
   "expo": {
     "name": "Sanu",
-    "slug": "clinic",
+    "slug": "sanuapp",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "clinic",
     "userInterfaceStyle": "light",
     "android": {
+      "package": "com.sanuapp.app",
       "adaptiveIcon": {
         "backgroundColor": "#0E2A47",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -49,6 +50,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "e2616ff9-f804-45e0-9d2c-9c4207cf389f"
+      }
+    },
+    "owner": "sanuapp"
   }
 }
