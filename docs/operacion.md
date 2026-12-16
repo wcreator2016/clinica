@@ -34,6 +34,7 @@ sudo journalctl -u clinic-staging -o cat --since today | grep '"nivel":"error"'
 | `reservas_fallidas` | Al menos una reserva (`POST /citas…`) terminó en error 5xx en los últimos 15 minutos |
 | `errores_5xx` | Más de 5 errores 5xx en cualquier ruta en los últimos 15 minutos |
 | `tarea_vencimientos` | La tarea que vence solicitudes y propuestas falló en su última pasada o lleva más de 5 minutos sin pasar |
+| `correos_atrasados` | Hay correos de avisos sin salir desde hace más de 15 minutos |
 
 La respuesta solo trae cuentas, rutas como patrón y la hora de la última pasada de la tarea. No incluye datos de nadie.
 
@@ -41,9 +42,27 @@ El contador vive en la memoria de la API: al reiniciarla vuelve a cero. Los erro
 
 **Avisos demorados:** los avisos se guardan en la bandeja dentro de la misma operación que los causa, así que no pueden quedarse atrás. Los importantes salen además por **correo** (Resend): cita confirmada, rechazada, cancelada o vencida, recordatorio 24 h antes, solicitud nueva para el médico y aprobación, rechazo o suspensión de una cuenta. Cada uno tiene su envío en `envio_aviso` (canal `correo`), que la tarea de correos manda cada 20 s (`CORREOS_SEGUNDOS`), con hasta 5 intentos y la clave de idempotencia `aviso-<id>`. Se descartan si la persona los desactivó en su perfil, si el aviso tiene más de 48 h o si es el recordatorio de una cita que cambió. `/salud` responde 503 con `correos_atrasados` si hay envíos sin salir desde hace más de 15 minutos. Para ver por qué no salió uno: `select estado, intentos, error from envio_aviso where aviso_id = '…'`.
 
-**Vigilante externo (O6), por configurar:** un servicio de monitoreo gratuito que consulte `https://sanuapp.com/api/salud` cada 1 a 5 minutos y avise por correo o Telegram cuando no responda 200. Hay que crear la cuenta con un correo del equipo, así que lo hace una persona del equipo, no el código.
+**Vigilante externo (O6), activo desde el 16 de diciembre:** UptimeRobot, plan gratuito, con la cuenta del responsable del piloto. Revisa cada 5 minutos desde fuera y avisa por correo cuando algo cae y cuando se recupera. Hay dos monitores:
 
-**Quién atiende (O4), por decidir:** quién recibe la alerta, en qué plazo responde en horario del piloto y qué hace primero (ver `/api/salud`, después journald con el `id`).
+| Monitor | Dirección | Avisa si |
+|---|---|---|
+| `sanuapp.com` | `https://sanuapp.com/` | La web o nginx no responden |
+| `sanuapp.com/api/salud` | `https://sanuapp.com/api/salud` | La API no responde o `/salud` da 503 por cualquiera de los problemas de arriba |
+
+UptimeRobot consulta con `HEAD`; la API responde igual que a `GET`, también con el 503. El plan gratuito no muestra el cuerpo: el problema concreto se ve abriendo `https://sanuapp.com/api/salud` en el navegador.
+
+**Quién atiende (O4), por decidir:** quién recibe la alerta, en qué plazo responde en horario del piloto y qué hace primero.
+
+**Qué hacer cuando llega una alerta:**
+
+1. Abre `https://sanuapp.com/api/salud` y mira `problemas`. Si la página no carga, es la web o la API entera.
+2. Según el caso:
+   - **Web caída:** `systemctl status nginx` y `sudo nginx -t`.
+   - **API caída o `base_de_datos`:** `systemctl status clinic-staging postgresql` y `journalctl -u clinic-staging -n 100`.
+   - **`reservas_fallidas` o `errores_5xx`:** busca en `rutasConErrores` la ruta y en journald las líneas con `"estado":5` para tener el `id` de la petición.
+   - **`tarea_vencimientos`:** journald, buscando «vencimientos». Reiniciar la API la vuelve a lanzar.
+   - **`correos_atrasados`:** `select estado, intentos, error from envio_aviso where canal = 'correo' and estado in ('pendiente','enviando')`, y el panel de Resend (clave, dominio, límites).
+3. Si hiciste un cambio, anótalo. Si la alerta vino de una publicación, vuelve a la versión anterior (cambia `release.conf` y la raíz de nginx a la versión anterior y reinicia).
 
 ## Prueba de restauración (O5)
 
