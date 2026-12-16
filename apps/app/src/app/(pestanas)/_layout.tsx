@@ -15,6 +15,8 @@ export default function Pestanas() {
   const pendientes = noLeidos.mensajes + noLeidos.avisos;
   return (
     <Tabs
+      // «Atrás» (la flecha de Horarios o el botón de Android) vuelve a la pestaña anterior, no a Buscar.
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colores.tinta,
@@ -54,7 +56,9 @@ export default function Pestanas() {
         }}
       />
       <Tabs.Screen name="solicitudes" options={{ href: null, title: 'Agenda' }} />
-      <Tabs.Screen name="horarios" options={{ href: null, title: 'Horarios' }} />
+      {/* Sin botón en la barra, pero navegable desde la Agenda y el Perfil: con `href: null` la pestaña
+          queda oculta y expo-router redirige a otra al intentar abrirla. */}
+      <Tabs.Screen name="horarios" options={{ title: 'Horarios', tabBarItemStyle: { display: 'none' } }} />
       <Tabs.Screen
         name="avisos"
         options={{
