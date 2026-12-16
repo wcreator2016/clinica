@@ -9,6 +9,7 @@ import { VerificadorProveedores } from './auth/proveedores';
 import { CitasController } from './citas/citas.controller';
 import { CitasService } from './citas/citas.service';
 import { RespuestasService } from './citas/respuestas.service';
+import { TareaCorreos } from './citas/tarea-correos';
 import { TareaVencimientos } from './citas/tarea-vencimientos';
 import { Correo } from './comun/correo';
 import { NegocioController } from './registro/negocio.controller';
@@ -48,6 +49,7 @@ export class AppModule {
         CitasService,
         RespuestasService,
         TareaVencimientos,
+        TareaCorreos,
         MensajesService,
         SoporteService,
         HorariosService,

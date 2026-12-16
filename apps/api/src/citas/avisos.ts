@@ -20,12 +20,29 @@ export interface NuevoAviso {
 export async function crearAviso(c: PoolClient, a: NuevoAviso): Promise<void> {
   const cuerpo = puntuar(a.cuerpo);
   await c.query(
-    `insert into aviso (usuario_id, clave_evento, tipo, destino, cita_id, version_cita, titulo, cuerpo)
-     values ($1, $2, $3, $4, $5, $6, $7, $8)
-     on conflict (usuario_id, clave_evento) do nothing`,
-    [a.usuarioId, a.claveEvento, a.tipo, a.destino, a.citaId ?? null, a.versionCita ?? null, a.titulo, cuerpo],
+    `with nuevo as (
+       insert into aviso (usuario_id, clave_evento, tipo, destino, cita_id, version_cita, titulo, cuerpo)
+       values ($1, $2, $3, $4, $5, $6, $7, $8)
+       on conflict (usuario_id, clave_evento) do nothing
+       returning id)
+     insert into envio_aviso (aviso_id, canal) select id, 'correo' from nuevo where $9::boolean`,
+    [a.usuarioId, a.claveEvento, a.tipo, a.destino, a.citaId ?? null, a.versionCita ?? null, a.titulo, cuerpo, vaPorCorreo(a.claveEvento)],
   );
 }
+
+/**
+ * Avisos que además llegan por correo: se crea su envío (`envio_aviso`, canal correo) en la misma
+ * transacción y la tarea de correos lo manda después: la cita confirmada, rechazada, cancelada o vencida y el recordatorio del día antes;
+ * la solicitud nueva para el médico; y la aprobación, el rechazo o la suspensión de una cuenta.
+ * El resto (pasos intermedios, presupuestos, pagos…) se queda solo en la bandeja.
+ */
+const CON_CORREO = [
+  /^cita:[^:]+:v\d+:confirmada$/,
+  /^cita:[^:]+:(solicitud|rechazada|cancelada|vencida)$/,
+  /^cita:[^:]+:v\d+:recordatorio:24h$/,
+  /^(cuenta|negocio):(aprobado|rechazado|suspendido):/,
+];
+export const vaPorCorreo = (claveEvento: string) => CON_CORREO.some((r) => r.test(claveEvento));
 
 /**
  * Quita la puntuación repetida que sale al juntar piezas: un motivo que ya termina en punto o una hora que

@@ -488,6 +488,8 @@ export interface PerfilCuenta {
   ciudad: string | null;
   /** Proveedores enlazados: «google», «facebook». */
   vinculadas: string[];
+  /** Si recibe por correo los avisos importantes (citas y cuenta). */
+  avisosCorreo: boolean;
 }
 
 /** Familiar por el que el paciente puede pedir cita. */

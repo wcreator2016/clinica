@@ -39,7 +39,7 @@ La respuesta solo trae cuentas, rutas como patrón y la hora de la última pasad
 
 El contador vive en la memoria de la API: al reiniciarla vuelve a cero. Los errores siguen en journald.
 
-**Avisos demorados:** hoy los avisos se guardan en la bandeja dentro de la misma operación que los causa, así que no pueden quedarse atrás. Cuando existan las notificaciones push (tabla `envio_aviso`), habrá que añadir a la salud los envíos pendientes de hace más de unos minutos.
+**Avisos demorados:** los avisos se guardan en la bandeja dentro de la misma operación que los causa, así que no pueden quedarse atrás. Los importantes salen además por **correo** (Resend): cita confirmada, rechazada, cancelada o vencida, recordatorio 24 h antes, solicitud nueva para el médico y aprobación, rechazo o suspensión de una cuenta. Cada uno tiene su envío en `envio_aviso` (canal `correo`), que la tarea de correos manda cada 20 s (`CORREOS_SEGUNDOS`), con hasta 5 intentos y la clave de idempotencia `aviso-<id>`. Se descartan si la persona los desactivó en su perfil, si el aviso tiene más de 48 h o si es el recordatorio de una cita que cambió. `/salud` responde 503 con `correos_atrasados` si hay envíos sin salir desde hace más de 15 minutos. Para ver por qué no salió uno: `select estado, intentos, error from envio_aviso where aviso_id = '…'`.
 
 **Vigilante externo (O6), por configurar:** un servicio de monitoreo gratuito que consulte `https://sanuapp.com/api/salud` cada 1 a 5 minutos y avise por correo o Telegram cuando no responda 200. Hay que crear la cuenta con un correo del equipo, así que lo hace una persona del equipo, no el código.
 

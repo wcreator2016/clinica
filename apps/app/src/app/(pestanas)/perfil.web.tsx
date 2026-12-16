@@ -160,6 +160,7 @@ export default function PerfilWeb() {
               ) : null}
             </div>
             <div className="pf-columna">
+              {perfil.rol !== 'admin' ? <AvisosPorCorreo perfil={perfil} token={token} onCambio={setPerfil} /> : null}
               <Seguridad perfil={perfil} token={token} onClaveCreada={() => setPerfil({ ...perfil, tieneClave: true })} />
               <button type="button" className="pf-tarjeta pf-salir" onClick={() => void sesion.cerrar().then(() => router.replace('/'))}>
                 <LogOut size={18} color={colores.error} strokeWidth={2.2} />
@@ -851,6 +852,43 @@ function FichaProfesional({
 // Seguridad
 // ---------------------------------------------------------------------------
 
+/** Si recibe por correo los avisos importantes. Se guarda al marcar o desmarcar. */
+function AvisosPorCorreo({ perfil, token, onCambio }: { perfil: PerfilCuenta; token: string; onCambio: (p: PerfilCuenta) => void }) {
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const que =
+    perfil.rol === 'paciente'
+      ? 'cuando se confirma, cambia o se cancela una cita, y el recordatorio del día antes'
+      : perfil.rol === 'medico'
+        ? 'las solicitudes de cita nuevas, las cancelaciones y la revisión de tu cuenta'
+        : 'la revisión de tu cuenta';
+  const cambiar = async (activo: boolean) => {
+    setOcupado(true);
+    setError(null);
+    try {
+      onCambio(await pedir<PerfilCuenta>('/perfil', { metodo: 'PATCH', token, cuerpo: { avisosCorreo: activo } }));
+    } catch {
+      setError('No pudimos guardar el cambio. Inténtalo de nuevo.');
+    } finally {
+      setOcupado(false);
+    }
+  };
+  return (
+    <Seccion icono={Mail} tono="#B9A7FF" titulo="Avisos por correo" texto={`A ${perfil.correo}`}>
+      <label className="pf-casilla">
+        <input type="checkbox" checked={perfil.avisosCorreo} disabled={ocupado} onChange={(e) => void cambiar(e.target.checked)} />
+        <span>Recibir por correo los avisos importantes: {que}.</span>
+      </label>
+      <p className="pf-nota">Todos tus avisos siguen en la Bandeja de Sanu aunque desactives los correos.</p>
+      {error ? (
+        <p className="pf-nota pf-mal" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </Seccion>
+  );
+}
+
 function Seguridad({ perfil, token, onClaveCreada }: { perfil: PerfilCuenta; token: string; onClaveCreada: () => void }) {
   const [abierto, setAbierto] = useState(false);
   const [actual, setActual] = useState('');
@@ -1078,6 +1116,10 @@ const CSS = `
 .pf-campo input[readonly] { color: ${colores.tenue}; cursor: default; background: repeating-linear-gradient(135deg, ${colores.superficie2}, ${colores.superficie2} 8px, ${colores.superficie} 8px, ${colores.superficie} 16px); }
 .pf-ayuda, .pf-nota { font-family: ${fuentes.media}; font-size: 12.5px; line-height: 1.45; color: ${colores.tenue}; }
 .pf-nota { margin: 0; }
+.pf-casilla { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; font-family: ${fuentes.media}; font-size: 15px;
+  line-height: 1.45; color: ${colores.tinta}; }
+.pf-casilla input { width: 20px; height: 20px; margin: 1px 0 0; flex-shrink: 0; accent-color: ${colores.agua}; cursor: pointer; }
+.pf-casilla input:focus-visible { outline: 3px solid ${colores.aguaBorde}; outline-offset: 2px; }
 
 .pf-campo textarea {
   width: 100%; box-sizing: border-box; padding: 14px 16px; border-radius: 16px; resize: vertical; min-height: 120px;

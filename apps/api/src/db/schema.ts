@@ -101,6 +101,8 @@ export const usuario = pgTable(
     claveHash: text(),
     /** Nombre del archivo de su foto en el almacén (JPEG sin metadatos). La del médico sale en el directorio. */
     foto: text(),
+    /** Si recibe por correo los avisos importantes (citas y cuenta). Lo cambia en su perfil. */
+    avisosCorreo: boolean().notNull().default(true),
     creadoEn: ahora(),
   },
   (t) => [uniqueIndex('usuario_correo_unico').on(sql`lower(${t.correo})`)],
@@ -910,7 +912,10 @@ export const envioAviso = pgTable(
     ultimoIntentoEn: timestamp({ withTimezone: true }),
     error: text(),
   },
-  (t) => [unique('envio_unico').on(t.avisoId, t.canal, t.dispositivoId).nullsNotDistinct()],
+  (t) => [
+    unique('envio_unico').on(t.avisoId, t.canal, t.dispositivoId).nullsNotDistinct(),
+    index('envio_por_enviar').on(t.estado).where(sql`${t.estado} in ('pendiente', 'enviando')`),
+  ],
 );
 
 // ---------------------------------------------------------------------------

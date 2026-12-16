@@ -6,6 +6,10 @@ export interface MensajeCorreo {
   /** Texto plano; el HTML se arma a partir de él (párrafos y, si hay, un botón con el enlace). */
   parrafos: string[];
   boton?: { texto: string; url: string };
+  /** Texto pequeño al final (por qué recibe el correo y cómo dejar de recibirlo). */
+  pie?: string;
+  /** Clave de idempotencia para el proveedor: un reintento con la misma clave no envía dos veces. */
+  idempotencia?: string;
 }
 
 const escapar = (t: string) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -20,7 +24,9 @@ export function htmlDe(m: MensajeCorreo): string {
   return `<!doctype html><html lang="es"><body style="margin:0;padding:24px;background:#F4F7F6;font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" style="max-width:520px;background:#FFFFFF;border-radius:20px;padding:32px" cellpadding="0" cellspacing="0"><tr><td>
-<p style="margin:0 0 24px;font-size:22px;font-weight:700;color:#0E2B2A">sanu</p>${parrafos}${boton}
+<p style="margin:0 0 24px;font-size:22px;font-weight:700;color:#0E2B2A">sanu</p>${parrafos}${boton}${
+    m.pie ? `<p style="margin:24px 0 0;padding-top:16px;border-top:1px solid #E3EAE8;font-size:12px;line-height:18px;color:#5B6E6C">${escapar(m.pie)}</p>` : ''
+  }
 </td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -58,13 +64,17 @@ export class Correo {
     try {
       const r = await fetch(process.env.RESEND_API_URL ?? 'https://api.resend.com/emails', {
         method: 'POST',
-        headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json' },
+        headers: {
+          authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+          'content-type': 'application/json',
+          ...(m.idempotencia ? { 'idempotency-key': m.idempotencia } : {}),
+        },
         body: JSON.stringify({
           from: process.env.CORREO_REMITENTE,
           to: [m.para],
           subject: m.asunto,
           html: htmlDe(m),
-          text: [...m.parrafos, ...(m.boton ? [`${m.boton.texto}: ${m.boton.url}`] : [])].join('\n\n'),
+          text: [...m.parrafos, ...(m.boton ? [`${m.boton.texto}: ${m.boton.url}`] : []), ...(m.pie ? ['—', m.pie] : [])].join('\n\n'),
         }),
         signal: AbortSignal.timeout(10_000),
       });

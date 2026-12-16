@@ -1,0 +1,2 @@
+ALTER TABLE "usuario" ADD COLUMN "avisos_correo" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+CREATE INDEX "envio_por_enviar" ON "envio_aviso" USING btree ("estado") WHERE "envio_aviso"."estado" in ('pendiente', 'enviando');

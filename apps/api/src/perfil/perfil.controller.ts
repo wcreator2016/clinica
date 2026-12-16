@@ -65,6 +65,7 @@ const esquemaPerfil = z
     sexo: z.preprocess(vacioANulo, z.enum(['femenino', 'masculino']).nullable()),
     estadoRegion: textoCorto(60),
     ciudad: textoCorto(80),
+    avisosCorreo: z.boolean(),
   })
   .partial()
   .strict();
@@ -113,8 +114,9 @@ export class PerfilController {
       estadoRegion: string | null;
       ciudad: string | null;
       vinculadas: string[];
+      avisosCorreo: boolean;
     }>(
-      `select u.nombre, u.correo, u.telefono, u.foto, u.clave_hash is not null as "tieneClave",
+      `select u.nombre, u.correo, u.telefono, u.foto, u.clave_hash is not null as "tieneClave", u.avisos_correo as "avisosCorreo",
               p.cedula, to_char(p.fecha_nacimiento, 'YYYY-MM-DD') as "fechaNacimiento", p.sexo,
               p.estado_region as "estadoRegion", p.ciudad,
               coalesce((select array_agg(distinct ie.proveedor::text) from identidad_externa ie where ie.usuario_id = u.id), '{}') as vinculadas
@@ -135,6 +137,9 @@ export class PerfilController {
       throw new ErrorNegocio('solo_pacientes', 'Esos datos solo se guardan en cuentas de paciente.', HttpStatus.BAD_REQUEST);
     }
     await this.base.transaccion(async (c) => {
+      if ('avisosCorreo' in d) {
+        await c.query(`update usuario set avisos_correo = $2 where id = $1`, [usuario.id, d.avisosCorreo]);
+      }
       if ('nombre' in d || 'telefono' in d) {
         await c.query(
           `update usuario set nombre = coalesce($2, nombre), telefono = case when $3 then $4 else telefono end where id = $1`,
