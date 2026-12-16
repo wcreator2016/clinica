@@ -6,11 +6,13 @@ import { colores, fuentes } from '@/tema/tokens';
 
 /**
  * Barra inferior: 5 destinos como máximo (DESIGN.md, Layout). El médico ve Agenda en lugar
- * de Mapa y Mis citas; el resto, al revés. `solicitudes` solo queda para llevar a la Agenda.
+ * de Mapa y Mis citas; un negocio no ve ninguna de las tres (lo suyo está en Mi negocio, desde
+ * el Perfil), como en la web; el resto, Mapa y Mis citas. `solicitudes` solo lleva a la Agenda.
  */
 export default function Pestanas() {
   const { usuario, token } = useSesion();
   const esMedico = usuario?.rol === 'medico';
+  const esNegocio = usuario?.rol === 'negocio';
   const noLeidos = useNoLeidos(token);
   const pendientes = noLeidos.mensajes + noLeidos.avisos;
   return (
@@ -37,12 +39,12 @@ export default function Pestanas() {
       />
       <Tabs.Screen
         name="mapa"
-        options={{ href: esMedico ? null : undefined, title: 'Mapa', tabBarIcon: ({ color }) => <Map size={22} color={color} strokeWidth={1.9} /> }}
+        options={{ href: esMedico || esNegocio ? null : undefined, title: 'Mapa', tabBarIcon: ({ color }) => <Map size={22} color={color} strokeWidth={1.9} /> }}
       />
       <Tabs.Screen
         name="citas"
         options={{
-          href: esMedico ? null : undefined,
+          href: esMedico || esNegocio ? null : undefined,
           title: 'Mis citas',
           tabBarIcon: ({ color }) => <CalendarDays size={22} color={color} strokeWidth={1.9} />,
         }}
