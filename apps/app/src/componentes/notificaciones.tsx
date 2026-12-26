@@ -40,16 +40,20 @@ async function registrar(token: string, tokenTelefono: string) {
   await pedir('/auth/telefono', { metodo: 'PUT', token, cuerpo: { plataforma: 'android', token: tokenTelefono } });
 }
 
+type Estado = 'activas' | 'sin_permiso' | 'fallo';
+
 /** Pide permiso y une el teléfono a la sesión. Si algo falla, la Bandeja sigue siendo la fuente de verdad. */
-async function activar(token: string): Promise<void> {
+async function activar(token: string): Promise<Estado> {
   // En iPhone falta la clave de Apple (APNs).
-  if (Platform.OS !== 'android') return;
+  if (Platform.OS !== 'android') return 'fallo';
   try {
-    if (!(await pedirPermiso())) return;
+    if (!(await pedirPermiso())) return 'sin_permiso';
     const { data } = await Notifications.getDevicePushTokenAsync();
     await registrar(token, String(data));
+    return 'activas';
   } catch (e) {
     if (__DEV__) console.log('Notificaciones no disponibles:', e instanceof Error ? e.message : e);
+    return 'fallo';
   }
 }
 
@@ -115,33 +119,41 @@ export function Notificaciones() {
   return null;
 }
 
+const DETALLE: Record<Estado, string> = {
+  activas: 'Activadas en este teléfono',
+  sin_permiso: 'Desactivadas. Toca para activarlas',
+  fallo: 'No pudimos activarlas. Toca para reintentar',
+};
+
 /** En el Perfil: dice si este teléfono recibe notificaciones y deja activarlas o abrir los ajustes. */
 export function FilaNotificaciones() {
   const { token } = useSesion();
-  const [permiso, setPermiso] = useState<boolean | null>(null);
-  const mirar = useCallback(() => {
-    void Notifications.getPermissionsAsync()
-      .then((p) => setPermiso(p.granted))
-      .catch(() => undefined);
-  }, []);
+  const [estado, setEstado] = useState<Estado | null>(null);
+  const mirar = useCallback(async () => {
+    if (!token) return;
+    const { granted } = await Notifications.getPermissionsAsync();
+    setEstado(granted ? await activar(token) : 'sin_permiso');
+  }, [token]);
   useEffect(() => {
-    mirar();
-    const s = AppState.addEventListener('change', (e) => e === 'active' && mirar());
+    const sinErrores = () => void mirar().catch(() => undefined);
+    sinErrores();
+    const s = AppState.addEventListener('change', (e) => e === 'active' && sinErrores());
     return () => s.remove();
   }, [mirar]);
 
-  if (Platform.OS !== 'android' || permiso === null || !token) return null;
+  if (Platform.OS !== 'android' || estado === null || !token) return null;
   const tocar = async () => {
-    if (!permiso && (await pedirPermiso().catch(() => false))) {
-      await activar(token);
-      mirar();
-    } else await Linking.openSettings();
+    if (estado === 'activas') return Linking.openSettings();
+    const nuevo = await activar(token);
+    setEstado(nuevo);
+    // Si Android ya no deja preguntar, solo se cambia en los ajustes.
+    if (nuevo === 'sin_permiso') await Linking.openSettings();
   };
   return (
     <FilaMenu
-      icono={permiso ? Bell : BellOff}
+      icono={estado === 'activas' ? Bell : BellOff}
       titulo="Notificaciones"
-      detalle={permiso ? 'Activadas en este teléfono' : 'Desactivadas. Toca para activarlas'}
+      detalle={DETALLE[estado]}
       onPress={() => void tocar()}
     />
   );
