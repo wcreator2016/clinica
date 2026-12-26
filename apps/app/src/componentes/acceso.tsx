@@ -6,7 +6,7 @@ import { useSesion } from '@/sesion/sesion';
 import { useFacebook } from '@/sesion/social/facebook';
 import { useGoogle } from '@/sesion/social/google';
 import { BotonProveedor, SeparadorCorreo } from './acceso-social';
-import { colores, ES_APP, espacios, radios } from '@/tema/tokens';
+import { bordeVidrio, colores, ES_APP, espacios, radios } from '@/tema/tokens';
 import { Boton, Campo, Tarjeta, Texto } from './base';
 
 /** Formulario para iniciar sesión o crear la cuenta de paciente. */
@@ -98,7 +98,7 @@ export function FormularioAcceso({
               setError(null);
             }}
             style={[estilos.opcion, modo === m && estilos.opcionActiva]}>
-            <Texto variante="encabezado" style={{ fontSize: 15 }} color={modo === m ? colores.tinta : colores.tenue}>
+            <Texto variante="encabezado" style={{ fontSize: ES_APP ? 20 : 15 }} color={modo !== m ? colores.tenue : ES_APP ? colores.sobreTinta : colores.tinta}>
               {m === 'iniciar' ? 'Iniciar sesión' : 'Crear cuenta'}
             </Texto>
           </Pressable>
@@ -189,8 +189,8 @@ const estilos = StyleSheet.create({
     borderRadius: radios.md,
     padding: 4,
     gap: 4,
-    ...(ES_APP && { borderWidth: 0, borderRadius: 16 }),
+    ...(ES_APP && { borderColor: bordeVidrio, borderRadius: 28, padding: 6 }),
   },
-  opcion: { flex: 1, minHeight: 44, borderRadius: radios.sm, alignItems: 'center', justifyContent: 'center' },
-  opcionActiva: { backgroundColor: colores.superficie, ...(ES_APP && { borderRadius: 12 }) },
+  opcion: { flex: 1, minHeight: ES_APP ? 60 : 44, borderRadius: radios.sm, alignItems: 'center', justifyContent: 'center' },
+  opcionActiva: { backgroundColor: colores.superficie, ...(ES_APP && { borderRadius: 22, backgroundColor: colores.relleno }) },
 });

@@ -10,7 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Notificaciones } from '@/componentes/notificaciones';
 import { ProveedorSesion } from '@/sesion/sesion';
-import { colores } from '@/tema/tokens';
+import { colores, ES_NOCHE } from '@/tema/tokens';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -25,7 +25,7 @@ export default function Raiz() {
 
   return (
     <ProveedorSesion>
-      <StatusBar style="dark" />
+      <StatusBar style={ES_NOCHE ? 'light' : 'dark'} />
       <Notificaciones />
       <Navegacion />
     </ProveedorSesion>
@@ -42,6 +42,7 @@ function Navegacion() {
       <Stack.Screen name="index" />
       <Stack.Screen name="entrar" />
       <Stack.Screen name="(pestanas)" />
+      <Stack.Screen name="pedir" />
       <Stack.Screen name="medico/[id]" />
       <Stack.Screen name="clinica/[slug]" />
       <Stack.Screen name="lugar/[slug]" />

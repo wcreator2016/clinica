@@ -14,3 +14,11 @@ export function formatoPrecio(precioUsd: number | null, tasa: TasaBcv | null) {
     bs: tasa ? `Bs. ${bs.format(precioUsd * tasa.valor)}` : null,
   };
 }
+
+/** El precio como se dice: «30 dólares (Bs. 3.015,00)». Para la app. */
+export function precioHablado(precioUsd: number | null, tasa: TasaBcv | null): string {
+  const p = formatoPrecio(precioUsd, tasa);
+  if (!p || precioUsd === null) return 'Pregunta el precio';
+  const dolares = precioUsd === 0 ? 'Gratis' : `${usd.format(precioUsd)} ${precioUsd === 1 ? 'dólar' : 'dólares'}`;
+  return p.bs && precioUsd > 0 ? `${dolares} (${p.bs})` : dolares;
+}

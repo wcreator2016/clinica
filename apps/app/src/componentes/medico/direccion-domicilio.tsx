@@ -94,7 +94,7 @@ export function DireccionDomicilioNativa({
                 style={[estilos.opcion, activa && estilos.opcionActiva, esFuera && activa && estilos.opcionFuera]}>
                 <Home size={18} color={colores.tinta} strokeWidth={2} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Texto variante="encabezado" style={{ fontSize: 15 }}>
+                  <Texto variante="encabezado" style={{ fontSize: 20 }}>
                     {d.nombre}
                   </Texto>
                   <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={1}>

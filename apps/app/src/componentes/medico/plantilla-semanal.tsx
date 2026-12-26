@@ -63,7 +63,7 @@ export function PlantillaSemanalMovil({ consultorios, datos }: { consultorios: C
           return (
             <View key={dia} style={{ paddingVertical: 12, gap: 8, borderTopWidth: i === 0 ? 0 : 1, borderColor: colores.linea }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Texto variante="encabezado" style={{ fontSize: 16, width: 92 }}>
+                <Texto variante="encabezado" style={{ fontSize: 20, width: 92 }}>
                   {NOMBRE_DIA[dia]}
                 </Texto>
                 <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -91,7 +91,7 @@ export function PlantillaSemanalMovil({ consultorios, datos }: { consultorios: C
                         <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
                           {b.inicio}–{b.fin}
                         </Texto>
-                        <Texto variante="cuerpoSm" color={colores.tinta2} style={{ fontSize: 12 }}>
+                        <Texto variante="cuerpoSm" color={colores.tinta2} style={{ fontSize: 15 }}>
                           Citas de {b.duracionMinutos} min
                         </Texto>
                       </Pressable>
@@ -178,7 +178,7 @@ function EditorBloque({
       accessibilityLabel={b.id ? 'Editar horario' : 'Nuevo horario'}
       style={{ gap: espacios.md, padding: espacios.md, borderRadius: radios.lg, borderWidth: 1, borderColor: colores.linea, backgroundColor: colores.superficie }}>
       <View style={{ gap: 2 }}>
-        <Texto variante="encabezado" style={{ fontSize: 16 }}>
+        <Texto variante="encabezado" style={{ fontSize: 20 }}>
           {b.id ? 'Editar horario' : 'Nuevo horario'}
         </Texto>
         <Texto variante="cuerpoSm" color={colores.tenue}>
@@ -258,7 +258,7 @@ function SelectorHora({ etiqueta, valor, onCambio }: { etiqueta: string; valor: 
         {etiqueta}
       </Texto>
       <BotonPaso icono={Minus} etiqueta={`${etiqueta}: 15 minutos antes`} onPress={() => mover(-PASO)} />
-      <Texto variante="encabezado" style={{ flex: 1, textAlign: 'center', fontSize: 18 }} accessibilityLiveRegion="polite" accessibilityLabel={`${etiqueta} ${horaLegible(valor)}`}>
+      <Texto variante="encabezado" style={{ flex: 1, textAlign: 'center', fontSize: 22 }} accessibilityLiveRegion="polite" accessibilityLabel={`${etiqueta} ${horaLegible(valor)}`}>
         {horaLegible(valor)}
       </Texto>
       <BotonPaso icono={Plus} etiqueta={`${etiqueta}: 15 minutos después`} onPress={() => mover(PASO)} />

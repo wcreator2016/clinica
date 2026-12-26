@@ -2,17 +2,24 @@
  * Tokens de diseño de Sanu. La fuente de verdad es DESIGN.md (raíz del
  * proyecto); si cambia un valor allí, se cambia aquí.
  */
-import { paletaGuardada, paletas } from './paletas';
+import { type IdPaleta, paletaGuardada, paletas } from './paletas';
 
-const paleta = paletas[paletaGuardada()];
+const idPaleta: IdPaleta = paletaGuardada();
+const paleta = paletas[idPaleta];
 
 export const colores = paleta.colores;
 
-/** App de Android o iPhone: estilo «Blanco», plano y sin sombras (DESIGN.md, App móvil). */
+/** App de Android o iPhone: vidrio sobre luces de color, letra y botones grandes (DESIGN.md, App móvil). */
 export const ES_APP = !!process.env.EXPO_OS && process.env.EXPO_OS !== 'web';
 
-/** Fondo de la pantalla de inicio de la app: gris claro para que los bloques blancos se distingan. */
-export const fondoBloques = '#F1F2F4';
+/** La app en su aspecto oscuro. */
+export const ES_NOCHE = idPaleta === 'noche';
+
+/** Texto de aviso (faltan datos, por confirmar) directamente sobre el fondo. */
+export const colorAviso = ES_NOCHE ? '#FFD58A' : ES_APP ? '#633F00' : '#7A4F00';
+
+/** Borde claro de los paneles de vidrio de la app. */
+export const bordeVidrio = ES_NOCHE ? 'rgba(255, 255, 255, 0.24)' : 'rgba(255, 255, 255, 0.9)';
 
 /** Tono de las sombras («r, g, b») para usar en CSS, dentro de rgba(). */
 export const tonoSombra = paleta.sombra;
@@ -46,6 +53,9 @@ export const fondosWeb = {
 /** Lavados pastel: solo detrás de la foto o las iniciales de cada médico. */
 export const lavados = paleta.lavados;
 
+/** Letras encima de un lavado: oscuras también con la app en oscuro. */
+export const tintaLavado = ES_APP ? '#2A3150' : paleta.colores.tinta2;
+
 /** El mismo médico siempre con el mismo lavado. */
 export function lavadoDe(id: string): string {
   let suma = 0;
@@ -71,8 +81,8 @@ export const estadosCita: Record<EstadoCita, { fondo: string; texto: string; eti
   rechazada: { fondo: '#F6DAD5', texto: '#9B2C1F', etiqueta: 'Rechazada' },
   vencida: { fondo: '#F6DAD5', texto: '#9B2C1F', etiqueta: 'Vencida' },
   cancelada: { fondo: '#F6DAD5', texto: '#9B2C1F', etiqueta: 'Cancelada' },
-  atendida: { fondo: ES_APP ? '#F3F4F6' : '#E8E7E2', texto: '#3A4152', etiqueta: 'Atendida' },
-  no_asistio: { fondo: ES_APP ? '#F3F4F6' : '#E8E7E2', texto: '#3A4152', etiqueta: 'No asistió' },
+  atendida: { fondo: ES_APP ? '#E3E6F2' : '#E8E7E2', texto: '#3A4152', etiqueta: 'Atendida' },
+  no_asistio: { fondo: ES_APP ? '#E3E6F2' : '#E8E7E2', texto: '#3A4152', etiqueta: 'No asistió' },
 };
 
 export const fuentes = {
@@ -81,7 +91,18 @@ export const fuentes = {
   negrita: 'Urbanist_700Bold',
 } as const;
 
-export const tipografia = {
+/** En la app todo es más grande: la mayoría de quienes la usan son personas mayores. */
+const tipografiaApp = {
+  display: { fontFamily: fuentes.negrita, fontSize: 38, lineHeight: 42, letterSpacing: -0.5 },
+  titulo: { fontFamily: fuentes.negrita, fontSize: 30, lineHeight: 35 },
+  subtitulo: { fontFamily: fuentes.negrita, fontSize: 25, lineHeight: 31 },
+  encabezado: { fontFamily: fuentes.negrita, fontSize: 22, lineHeight: 28 },
+  cuerpo: { fontFamily: fuentes.semi, fontSize: 20, lineHeight: 27 },
+  cuerpoSm: { fontFamily: fuentes.semi, fontSize: 18, lineHeight: 24 },
+  etiqueta: { fontFamily: fuentes.semi, fontSize: 17, lineHeight: 22, letterSpacing: 0 },
+} as const;
+
+const tipografiaWeb = {
   display: { fontFamily: fuentes.semi, fontSize: 32, lineHeight: 37, letterSpacing: -0.3 },
   titulo: { fontFamily: fuentes.semi, fontSize: 24, lineHeight: 29 },
   subtitulo: { fontFamily: fuentes.semi, fontSize: 20, lineHeight: 26 },
@@ -91,7 +112,11 @@ export const tipografia = {
   etiqueta: { fontFamily: fuentes.semi, fontSize: 13, lineHeight: 17, letterSpacing: 0.13 },
 } as const;
 
-export type VarianteTexto = keyof typeof tipografia;
+export type VarianteTexto = keyof typeof tipografiaWeb;
+
+export const tipografia: Record<VarianteTexto, { fontFamily: string; fontSize: number; lineHeight: number; letterSpacing?: number }> = ES_APP
+  ? tipografiaApp
+  : tipografiaWeb;
 
 export const radios = { sm: 10, md: 14, lg: 20, xl: 26, completo: 999 } as const;
 export const espacios = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;

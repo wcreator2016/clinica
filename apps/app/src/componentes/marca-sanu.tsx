@@ -11,7 +11,7 @@ export const NOMBRE_APP = 'Sanu';
  */
 export function MarcaSanu({ tamano = 32, variante = 'clara' }: { tamano?: number; variante?: 'clara' | 'oscura' }) {
   const pin = variante === 'clara' ? colores.tinta : '#FFFFFF';
-  const cruz = variante === 'clara' ? '#FFFFFF' : colores.tinta;
+  const cruz = variante === 'clara' ? colores.sobreTinta : colores.tinta;
   return (
     <Svg width={tamano} height={tamano} viewBox="0 0 64 64" aria-hidden>
       <Ellipse cx={32} cy={58} rx={13} ry={4} fill={colores.agua} />

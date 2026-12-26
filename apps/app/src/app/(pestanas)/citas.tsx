@@ -1,4 +1,4 @@
-import { CalendarPlus, MapPin, Navigation, Search, WifiOff } from 'lucide-react-native';
+import { CalendarPlus, MapPin, Navigation, WifiOff } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -7,8 +7,8 @@ import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { SoloPacientes } from '@/componentes/solo-pacientes';
 import { ESTADOS_ACTIVOS } from '@/datos/citas-logica';
 import { conPunto, MAXIMO_ACTIVAS, useMisCitas } from '@/datos/mis-citas';
-import { colores, espacios } from '@/tema/tokens';
-import { cuandoCorto, formatoFechaHora } from '@/util/fechas';
+import { colorAviso, colores, espacios } from '@/tema/tokens';
+import { cuandoCorto, diaHablado, formatoFechaHora, horaHablada } from '@/util/fechas';
 import { abrirRuta } from '@/util/ruta';
 
 export default function MisCitas() {
@@ -49,7 +49,7 @@ function ListaCitas({ token }: { token: string }) {
           icono={CalendarPlus}
           titulo="Aún no tienes citas"
           texto="Busca un profesional y elige la hora que te conviene."
-          accion={<Boton titulo="Buscar profesional" icono={Search} onPress={() => router.navigate('/buscar')} />}
+          accion={<Boton titulo="Pedir cita" icono={CalendarPlus} onPress={() => router.push('/pedir')} />}
         />
       ) : (
         <>
@@ -60,14 +60,14 @@ function ListaCitas({ token }: { token: string }) {
                 ? `Tienes ${proximas.length} citas próximas, el máximo. Para pedir otra, cancela una o espera a que pase.`
                 : `${proximas.length} de ${MAXIMO_ACTIVAS} citas que puedes tener a la vez.`}
           </Texto>
-          {proximas.length === 0 ? <Boton titulo="Buscar profesional" icono={Search} onPress={() => router.navigate('/buscar')} /> : null}
+          {proximas.length === 0 ? <Boton titulo="Pedir cita" icono={CalendarPlus} onPress={() => router.push('/pedir')} /> : null}
           {proximas.map((c) => {
             const cancelable = puedeCancelar(c);
             return (
               <Tarjeta key={c.id} style={{ gap: 6 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start' }}>
                   <Texto variante="subtitulo" style={{ flex: 1 }}>
-                    {cuandoCorto(c.inicio)}
+                    {`${diaHablado(c.inicio)}, ${horaHablada(c.inicio).reloj} ${horaHablada(c.inicio).parte}`}
                   </Texto>
                   <InsigniaEstado estado={c.estado} />
                 </View>
@@ -83,7 +83,7 @@ function ListaCitas({ token }: { token: string }) {
                   </Texto>
                 </View>
                 {c.estado === 'pendiente' && c.venceEn ? (
-                  <Texto variante="cuerpoSm" color="#7A4F00">
+                  <Texto variante="cuerpoSm" color={colorAviso}>
                     {conPunto(`El médico confirmará antes del ${formatoFechaHora(c.venceEn)}`)}
                   </Texto>
                 ) : null}

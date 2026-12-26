@@ -150,7 +150,8 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
     setUsarPedido(nueva.usarPedido);
   };
 
-  const reservar = async () => {
+  /** Reserva una hora concreta: en la app se ve la primera libre sin que la persona tenga que marcarla. */
+  const reservarHora = async (elegido: Turno | null) => {
     if (!elegido || !mcId) return;
     if (token && aDomicilio && !direccionId) {
       setError('Añade la dirección donde te atenderán.');
@@ -195,6 +196,8 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
     }
   };
 
+  const reservar = () => reservarHora(elegido);
+
   const textoBoton = !token ? 'Inicia sesión para reservar' : elegido?.tipo === 'flexible' ? 'Solicitar cita' : 'Reservar cita';
 
   return {
@@ -232,6 +235,7 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
     error,
     hecha,
     reservar,
+    reservarHora,
     textoBoton,
     elegirConsultorio: (nuevo: string) => {
       if (nuevo !== mcId) {

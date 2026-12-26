@@ -4,6 +4,7 @@ import { type ComponentRef, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Aviso, Boton, Cargando, Texto } from '@/componentes/base';
+import { Luces } from '@/componentes/luces';
 import { AvatarContacto } from '@/componentes/mensajes/avatar';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { type Mensaje, useConversacion } from '@/datos/mensajes';
@@ -42,6 +43,7 @@ function Chat({ token, contraparteId }: { token: string; contraparteId: string }
 
   return (
     <SafeAreaView style={estilos.pantalla} edges={['top', 'left', 'right', 'bottom']}>
+      <Luces />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={estilos.cabeza}>
           <Pressable onPress={volver} accessibilityRole="button" accessibilityLabel="Volver a la bandeja" style={estilos.redondo} hitSlop={6}>
@@ -51,10 +53,10 @@ function Chat({ token, contraparteId }: { token: string; contraparteId: string }
             <>
               <AvatarContacto id={c.contraparteId} nombre={c.nombre} fotoUrl={c.fotoUrl} tamano={42} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Texto variante="encabezado" numberOfLines={1} accessibilityRole="header" style={{ fontSize: 16 }}>
+                <Texto variante="encabezado" numberOfLines={1} accessibilityRole="header" style={{ fontSize: 20 }}>
                   {c.nombre}
                 </Texto>
-                <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={1} style={{ fontSize: 13 }}>
+                <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={1} style={{ fontSize: 17 }}>
                   {c.detalle}
                 </Texto>
               </View>
@@ -105,14 +107,14 @@ function Chat({ token, contraparteId }: { token: string; contraparteId: string }
               {c.proximaCita ? (
                 <View style={estilos.chip}>
                   <CalendarClock size={14} color={colores.tinta} strokeWidth={2.2} />
-                  <Texto variante="cuerpoSm" style={{ fontSize: 13 }}>
+                  <Texto variante="cuerpoSm" style={{ fontSize: 17 }}>
                     Próxima cita: {cuandoAmigable(c.proximaCita)}
                   </Texto>
                 </View>
               ) : null}
               <View style={estilos.seguro}>
                 <ShieldCheck size={14} color={colores.tenue} strokeWidth={2.2} />
-                <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1, fontSize: 13 }}>
+                <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1, fontSize: 17 }}>
                   {esEquipo
                     ? 'Respondes como «Equipo de Sanu»: la persona no ve quién del equipo escribe. Los mensajes se guardan cifrados.'
                     : soporte
@@ -198,16 +200,16 @@ function Burbuja({ m, junta, reintentar }: { m: Mensaje; junta: boolean; reinten
   return (
     <View style={{ alignItems: m.deMi ? 'flex-end' : 'flex-start', marginTop: junta ? 3 : 10 }}>
       <View style={[estilos.burbuja, m.deMi ? estilos.mia : estilos.suya, fallida && estilos.fallida]}>
-        <Texto selectable style={{ ...tipografia.cuerpo, fontSize: 15.5, color: m.deMi ? colores.sobreTinta : colores.tinta }}>
+        <Texto selectable style={{ ...tipografia.cuerpo, fontSize: 20, color: m.deMi ? colores.sobreTinta : colores.tinta }}>
           {m.texto}
         </Texto>
-        <Texto style={{ fontSize: 11.5, alignSelf: 'flex-end', color: m.deMi ? colores.sobreTintaSuave : colores.tenue }}>
+        <Texto style={{ fontSize: 15, alignSelf: 'flex-end', color: m.deMi ? colores.sobreTintaSuave : colores.tenue }}>
           {m.estado === 'enviando' ? 'Enviando…' : fallida ? 'No se envió' : formatoHora(m.creadoEn)}
         </Texto>
       </View>
       {fallida ? (
         <Pressable onPress={() => reintentar(m)} accessibilityRole="button" hitSlop={8} style={{ paddingVertical: 6 }}>
-          <Texto style={{ fontFamily: fuentes.semi, fontSize: 13.5, color: colores.error }}>Reintentar</Texto>
+          <Texto style={{ fontFamily: fuentes.semi, fontSize: 17, color: colores.error }}>Reintentar</Texto>
         </Pressable>
       ) : null}
     </View>
@@ -254,7 +256,7 @@ const estilos = StyleSheet.create({
     alignSelf: 'center',
     marginTop: espacios.md,
     fontFamily: fuentes.semi,
-    fontSize: 13,
+    fontSize: 17,
     color: colores.tenue,
   },
   burbuja: { maxWidth: '82%', paddingHorizontal: 15, paddingVertical: 10, borderRadius: 20, gap: 2 },

@@ -1,5 +1,9 @@
 import type { Map as MapaMaplibre } from 'maplibre-gl';
-import { colores } from '@/tema/tokens';
+import { paletas } from '@/tema/paletas';
+import { colores as coloresTema, ES_NOCHE } from '@/tema/tokens';
+
+// El plano es claro también con la app en oscuro: sus letras necesitan la tinta oscura.
+const colores = ES_NOCHE ? paletas.cristal.colores : coloresTema;
 
 /**
  * Estilo base de los mapas de la web (MapLibre). Mientras llega el mapa de Venezuela servido desde nuestro VPS

@@ -182,7 +182,7 @@ function Cabeza({ icono: Icono, titulo }: { icono: typeof Hourglass; titulo: str
       <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colores.superficie2, alignItems: 'center', justifyContent: 'center' }}>
         <Icono size={19} color={colores.tinta} strokeWidth={2} />
       </View>
-      <Texto variante="encabezado" style={{ flex: 1, fontSize: 17 }}>
+      <Texto variante="encabezado" style={{ flex: 1, fontSize: 22 }}>
         {titulo}
       </Texto>
     </View>

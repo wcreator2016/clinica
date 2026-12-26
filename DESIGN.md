@@ -221,8 +221,8 @@ Una sola familia: **Urbanist** (Google Fonts, licencia libre OFL), con `system-u
 - **Móvil primero.** Margen lateral de 16 px, separación entre tarjetas de 16 px, separación entre secciones de 24 a 32 px.
 - **Zonas táctiles de al menos 48 × 48 px** (más que el mínimo habitual de 44, por los usuarios mayores), con 8 px entre elementos tocables.
 - **Navegación en móvil:** barra inferior con un máximo de 5 destinos por rol.
-  - Paciente: Inicio, Mapa, Mis citas, Avisos, Perfil.
-  - Médico: Agenda, Solicitudes, Pacientes, Avisos, Perfil.
+  - Paciente: Inicio, Mis citas, Ayuda (lo demás se abre desde Inicio).
+  - Médico: Agenda, Buscar, Bandeja, Perfil. Negocio: Buscar, Bandeja, Perfil.
 - **Navegación en web y tableta:** barra lateral estrecha de color `tinta` con iconos y nombre visible al pasar o al ampliar; el contenido en una columna de hasta 1200 px. El administrador solo usa web.
 - **Listas de médicos:** rejilla de 2 a 5 tarjetas en web (estilo Curava); en la app móvil, lista de filas compactas (ver «Web y app móvil»).
 - **Respetar las zonas seguras** (muesca, barra de gestos) en Android e iPhone.
@@ -232,21 +232,18 @@ Una sola familia: **Urbanist** (Google Fonts, licencia libre OFL), con `system-u
 Una sola marca (colores, tipografía, logo, formas) con dos composiciones:
 
 - **Web:** el lenguaje inspirado en Curava descrito en este archivo: barra lateral estrecha, cabecera con fecha, buscador y «Reservar cita», pestañas subrayadas, chips de especialidad y rejilla de tarjetas de médico con cabecera pastel.
-- **App móvil (Android e iPhone): estilo «Blanco»** (elegido el 26 de diciembre de 2026). Misma marca, tipografía y logo; paleta `blanco` de `paletas.ts`, que solo usa la app.
-  - **Fondo blanco, plano.** Sin sombras ni cabeceras pastel; los lavados son gris neutro. Los campos, días y horas van en gris (`superficie-2`), sin borde. `Tarjeta` lleva una línea fina, y solo cuando agrupa datos con acciones.
-  - **El azul marca lo que se toca o está elegido.** Las categorías activas y la opción de consultorio elegida se marcan en `tinta`.
-  - **Inicio con bloques** sobre gris `#F1F2F4`: arriba un bloque oscuro con la próxima cita (o la invitación a entrar) y debajo los accesos, con «Buscar profesional» en azul. Solo para pacientes y visitantes: el médico abre en su Agenda y el negocio, en Mi negocio.
-  - Barra inferior de 5 destinos (ver Navegación en móvil), sin línea ni relleno en el activo.
-  - **Buscar:** una fila de categorías; los filtros, en una hoja inferior, y los que están puestos, encima de la lista para quitarlos de un toque.
-  - **Filas sin tarjeta ni línea:** iniciales (56 px), nombre, especialidad, lugar, próxima hora en azul y precio a la derecha.
-  - **Ficha:** iniciales y nombre en una línea, dónde atiende, días y horas, y un único botón «Reservar» fijo abajo.
-  - **Botones secundarios y de peligro:** gris sin borde (el de peligro, con texto rojo). Un solo botón azul por bloque.
-  - **Mis citas:** cada cita próxima en una tarjeta de línea fina; las anteriores, en filas. Solo cuentan como próximas las que no han terminado, igual que en el cupo del servidor.
-  - **Bandeja, Cómo llegar y Perfil:** filas sin tarjeta. Lo no leído lleva número o punto azul, nunca fondo de color. El Perfil es una lista de filas de menú.
-  - **Formularios** (acceso, registro, ficha del negocio): directos sobre el blanco, con `Tarjeta plana`.
-  - Las piezas propias de la app (cabecera con volver, pestañas subrayadas, fila de menú, nota) están en `componentes/app.tsx`. Las pantallas sin versión `.web.tsx` las comparte la web: ahí todo cambio de estilo de la app va con `ES_APP`.
-  - Márgenes laterales de 20 px, botones de 54 px con radio 16, y bloques con radio 26.
-  - Gestos y transiciones del sistema (volver deslizando en iPhone, botón atrás en Android).
+- **App móvil (Android e iPhone): estilo «Cristal» y «Noche»** (elegido el 26 de diciembre de 2026; sustituye a «Blanco»). La mayoría de sus usuarios son personas mayores con poca costumbre de usar tecnología: manda la facilidad. Misma marca, tipografía y logo; paletas `cristal` y `noche` de `paletas.ts`, que solo usa la app.
+  - **Un diseño, dos aspectos.** Claro por defecto; el oscuro se elige en Perfil («Colores de la app») y no cambia solo. Se guarda en el teléfono (`tema/aspecto.ts`) y la app se recarga para aplicarlo.
+  - **Letra grande:** textos de 18 a 20 px, títulos de 30 a 38 (`tipografiaApp`). Botones principales de 72 px y secundarios de 58.
+  - **Una decisión por pantalla.** Pedir cita: qué necesitas, qué médico, qué ciudad (se salta si el perfil la tiene), una persona cada vez y la hora con «Más temprano» y «Más tarde». Siempre hay un «Volver» con su palabra.
+  - **Palabras de todos los días:** «Lunes 28, 8:00 de la mañana», «30 dólares», y cada especialidad explicada («Cardiología: el corazón y la tensión»).
+  - **Vidrio sin desenfoque en vivo:** luces de color fijas al fondo (`componentes/luces.tsx`) y paneles translúcidos con borde claro (`superficie-2` y `bordeVidrio`). `superficie` es opaca y queda para la barra, las hojas y lo que flota.
+  - **El pase** (degradado de cuatro colores, letras siempre oscuras) es solo para la cita: la próxima, la hora que se elige y la confirmada.
+  - **Barra flotante de tres destinos** con icono y nombre: Inicio, Mis citas y Ayuda. El médico y el negocio conservan los suyos.
+  - **El mapa es claro en los dos aspectos:** sus marcas y letras no usan los colores del tema.
+  - Un color por fondo: sobre un lavado, `tintaLavado`; los avisos, `colorAviso`. Nunca un color fijo que se pierda en oscuro.
+  - Las piezas propias están en `componentes/cristal.tsx`, `barra-app.tsx` y `app.tsx`. Las pantallas sin versión `.web.tsx` las comparte la web: ahí todo cambio de estilo de la app va con `ES_APP`.
+  - Gestos y transiciones del sistema (volver deslizando en iPhone, botón atrás en Android, que en Pedir cita retrocede un paso).
 
 ## Elevation & Depth
 

@@ -1,3 +1,5 @@
+import { aspectoGuardado } from './aspecto';
+
 /**
  * Paletas de prueba (DESIGN.md). Todas cumplen contraste 4,5:1 en sus combinaciones de texto.
  * «agua» es el nombre histórico del color de acento: en cada paleta es otro color.
@@ -40,34 +42,64 @@ export interface Paleta {
 }
 
 export const paletas = {
-  blanco: {
-    nombre: 'Blanco (app móvil)',
-    descripcion: 'Fondo blanco, grises neutros y azul solo en lo que se toca. Es la de la app de Android y iPhone.',
+  cristal: {
+    nombre: 'Cristal (app, claro)',
+    descripcion: 'Paneles de vidrio claro sobre luces de color. Es el aspecto de siempre en la app de Android y iPhone.',
     colores: {
-      fondo: '#FFFFFF',
-      superficie: '#FFFFFF',
-      superficie2: '#F3F4F6',
-      linea: '#E9EBEF',
-      lineaFuerte: '#CBCFD6',
-      tinta: '#14161F',
-      tintaHover: '#2A2D3A',
-      tinta2: '#3B3F4C',
-      tenue: '#626775',
+      fondo: '#E4EAFD',
+      // Opaca: hojas y piezas que flotan sobre el contenido. El vidrio es `superficie2`.
+      superficie: '#EDF1FE',
+      superficie2: 'rgba(255, 255, 255, 0.62)',
+      linea: 'rgba(40, 56, 120, 0.16)',
+      lineaFuerte: 'rgba(40, 56, 120, 0.34)',
+      tinta: '#171C38',
+      tintaHover: '#2A3150',
+      tinta2: '#2A3150',
+      tenue: '#3A4160',
       sobreTinta: '#FFFFFF',
-      sobreTintaSuave: '#C9CCD6',
-      sobreTintaTenue: '#9A9FAD',
+      sobreTintaSuave: '#D3D9F0',
+      sobreTintaTenue: '#AEB6D6',
       agua: '#3553E6',
       aguaHover: '#2743CC',
-      aguaSuave: '#EBEFFE',
-      aguaBorde: '#C3CEFB',
-      aguaTexto: '#2F4FE0',
+      aguaSuave: '#D5DDFE',
+      aguaBorde: '#A9B8FA',
+      aguaTexto: '#1F37A8',
       sobreAgua: '#FFFFFF',
       relleno: '#3553E6',
       rellenoHover: '#2743CC',
-      error: '#C92F43',
+      error: '#9B1528',
     },
-    sombra: '20, 22, 31',
-    lavados: ['#F3F4F6', '#F3F4F6', '#F3F4F6', '#F3F4F6', '#F3F4F6'],
+    sombra: '40, 50, 120',
+    lavados: ['#C9D9FF', '#DCCBFF', '#FFD3C6', '#BFEFE4', '#FFE3B0'],
+  },
+  noche: {
+    nombre: 'Noche (app, oscuro)',
+    descripcion: 'Paneles de vidrio oscuro sobre luces de color. Se elige en el Perfil de la app.',
+    colores: {
+      fondo: '#090D20',
+      superficie: '#1A2042',
+      superficie2: 'rgba(255, 255, 255, 0.12)',
+      linea: 'rgba(255, 255, 255, 0.2)',
+      lineaFuerte: 'rgba(255, 255, 255, 0.42)',
+      tinta: '#FFFFFF',
+      tintaHover: '#DDE2F5',
+      tinta2: '#E3E7F8',
+      tenue: '#C6CDE8',
+      sobreTinta: '#10142B',
+      sobreTintaSuave: '#3A4160',
+      sobreTintaTenue: '#5F6684',
+      agua: '#A9B9FF',
+      aguaHover: '#C3CEFF',
+      aguaSuave: 'rgba(143, 166, 255, 0.24)',
+      aguaBorde: 'rgba(143, 166, 255, 0.5)',
+      aguaTexto: '#C3CEFF',
+      sobreAgua: '#10142B',
+      relleno: '#FFFFFF',
+      rellenoHover: '#DDE2F5',
+      error: '#FFA3AF',
+    },
+    sombra: '0, 0, 0',
+    lavados: ['#C9D9FF', '#DCCBFF', '#FFD3C6', '#BFEFE4', '#FFE3B0'],
   },
   indigo: {
     nombre: 'Índigo (nueva)',
@@ -252,10 +284,10 @@ const CLAVE = 'clinic.paleta';
 
 const esIdPaleta = (v: unknown): v is IdPaleta => typeof v === 'string' && v in paletas;
 
-/** Paleta guardada en el navegador; en el móvil, la de por defecto. */
+/** Paleta guardada en el navegador; en la app, su aspecto claro u oscuro. */
 export function paletaGuardada(): IdPaleta {
   // La app de Android y iPhone tiene su propio estilo; `EXPO_OS` lo fija Expo al compilar.
-  if (process.env.EXPO_OS && process.env.EXPO_OS !== 'web') return 'blanco';
+  if (process.env.EXPO_OS && process.env.EXPO_OS !== 'web') return aspectoGuardado();
   try {
     const v = typeof localStorage === 'undefined' ? null : localStorage.getItem(CLAVE);
     return esIdPaleta(v) ? v : PALETA_POR_DEFECTO;

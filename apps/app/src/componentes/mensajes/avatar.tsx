@@ -3,7 +3,7 @@ import { fotoValida, iniciales } from '@/componentes/directorio/portada';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 import { Texto } from '@/componentes/base';
 import { EQUIPO_ID } from '@/datos/mensajes';
-import { colores, fuentes, lavadoDe } from '@/tema/tokens';
+import { colores, ES_APP, fuentes, lavadoDe, tintaLavado } from '@/tema/tokens';
 
 /** Foto, iniciales sobre su lavado o, para el equipo de Sanu, el símbolo de la marca. */
 export function AvatarContacto({ id, nombre, fotoUrl, tamano }: { id: string; nombre: string; fotoUrl: string | null; tamano: number }) {
@@ -20,7 +20,7 @@ export function AvatarContacto({ id, nombre, fotoUrl, tamano }: { id: string; no
       {fotoValida(fotoUrl) ? (
         <Image source={{ uri: fotoUrl }} style={forma} accessibilityIgnoresInvertColors />
       ) : (
-        <Texto style={{ fontFamily: fuentes.negrita, fontSize: tamano * 0.36 }}>{iniciales(nombre)}</Texto>
+        <Texto style={{ fontFamily: fuentes.negrita, fontSize: tamano * 0.36, ...(ES_APP && { color: tintaLavado }) }}>{iniciales(nombre)}</Texto>
       )}
     </View>
   );

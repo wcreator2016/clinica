@@ -1,48 +1,50 @@
 import { router } from 'expo-router';
-import { Building2, CalendarPlus, ChevronRight, House, LogIn, type LucideIcon, MapPin, Microscope, Pill, Search } from 'lucide-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { CalendarPlus, Hospital, Inbox, LogIn, MapPinned, Microscope, Pill, Stethoscope, UserRound } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
 import type { MiCita } from '@/api/cliente';
-import { Pantalla, Texto } from '@/componentes/base';
-import { Iniciales } from '@/componentes/tarjeta-medico';
+import { Boton, Pantalla, Texto } from '@/componentes/base';
+import { Acceso, Pase, TINTA_PASE } from '@/componentes/cristal';
 import type { Vista } from '@/datos/directorio';
+import { useNoLeidos } from '@/datos/mensajes';
 import { useMisCitas } from '@/datos/mis-citas';
 import { useSesion } from '@/sesion/sesion';
-import { colores, espacios, estadosCita, fondoBloques } from '@/tema/tokens';
-import { cuandoCorto } from '@/util/fechas';
+import { espacios, estadosCita } from '@/tema/tokens';
+import { diaHablado, horaHablada, saludo } from '@/util/fechas';
 
 /** `t` cambia en cada toque: así Buscar aplica el filtro aunque sea el mismo de antes. */
-const irABuscar = (params: { ver?: Vista; domicilio?: '1'; foco?: '1' }) =>
-  router.navigate({ pathname: '/buscar', params: { ver: 'medicos', domicilio: '', foco: '', ...params, t: String(Date.now()) } });
+const irABuscar = (ver: Vista) => router.navigate({ pathname: '/buscar', params: { ver, domicilio: '', foco: '', t: String(Date.now()) } });
 
-/** Inicio de la app: la próxima cita y los accesos principales en bloques (DESIGN.md, App móvil). */
+/** Inicio de la app: la próxima cita, un botón grande para pedir otra y los accesos (DESIGN.md, App móvil). */
 export default function Inicio() {
   const { usuario, token } = useSesion();
   const nombre = usuario?.nombre.split(' ')[0];
+  const noLeidos = useNoLeidos(token);
   return (
-    <Pantalla fondo={fondoBloques}>
-      <Texto variante="display" accessibilityRole="header" style={{ marginTop: espacios.sm }}>
-        {nombre ? `Hola, ${nombre}` : '¿Qué necesitas hoy?'}
+    <Pantalla>
+      <Texto variante="subtitulo" accessibilityRole="header" style={{ marginTop: espacios.sm }}>
+        {nombre ? `${saludo()}, ${nombre}` : saludo()}
       </Texto>
 
       {token && usuario?.rol === 'paciente' ? (
         <ProximaCita token={token} />
       ) : !token ? (
-        <Destacado
-          etiqueta="Tus citas"
-          titulo="Inicia sesión o crea tu cuenta"
-          texto="Reserva, cambia y recibe avisos."
-          icono={LogIn}
-          onPress={() => router.push('/entrar')}
-        />
+        <PaseTexto titulo="Tu médico, sin vueltas" texto="Elige con quién, a qué hora, y te decimos cómo llegar." />
       ) : null}
 
+      <Boton titulo="Pedir cita" icono={CalendarPlus} onPress={() => router.push('/pedir')} style={estilos.principal} />
+      {!token ? <Boton titulo="Entrar a mi cuenta" icono={LogIn} variante="secundario" onPress={() => router.push('/entrar')} /> : null}
+
       <View style={estilos.rejilla}>
-        <Bloque principal titulo="Buscar profesional" icono={Search} onPress={() => irABuscar({ foco: '1' })} />
-        <Bloque titulo="A domicilio" icono={House} onPress={() => irABuscar({ domicilio: '1' })} />
-        <Bloque titulo="Clínicas" icono={Building2} onPress={() => irABuscar({ ver: 'clinicas' })} />
-        <Bloque titulo="Farmacias" icono={Pill} onPress={() => irABuscar({ ver: 'farmacias' })} />
-        <Bloque titulo="Laboratorio e imagen" icono={Microscope} onPress={() => irABuscar({ ver: 'laboratorios' })} />
-        <Bloque titulo="Cómo llegar" icono={MapPin} onPress={() => router.navigate('/mapa')} />
+        <Acceso titulo="Farmacias" icono={Pill} onPress={() => irABuscar('farmacias')} />
+        <Acceso titulo="Clínicas" icono={Hospital} onPress={() => irABuscar('clinicas')} />
+        <Acceso titulo="Exámenes" icono={Microscope} onPress={() => irABuscar('laboratorios')} />
+        <Acceso titulo="Mapa" icono={MapPinned} onPress={() => router.navigate('/mapa')} />
+        {token ? (
+          <>
+            <Acceso titulo="Mensajes" icono={Inbox} cuenta={noLeidos.mensajes + noLeidos.avisos} onPress={() => router.navigate('/avisos')} />
+            <Acceso titulo="Mi perfil" icono={UserRound} onPress={() => router.navigate('/perfil')} />
+          </>
+        ) : null}
       </View>
     </Pantalla>
   );
@@ -51,116 +53,55 @@ export default function Inicio() {
 function ProximaCita({ token }: { token: string }) {
   const { citas, error, proximas, cargar } = useMisCitas(token);
   const cita: MiCita | undefined = [...proximas].sort((a, b) => a.inicio.localeCompare(b.inicio))[0];
-  if (error && !citas) {
-    return <Destacado etiqueta="Tus citas" titulo="No pudimos cargarlas" texto="Toca para reintentar." onPress={() => void cargar()} />;
-  }
-  if (!citas) return <View style={[estilos.destacado, { minHeight: 148 }]} accessibilityLabel="Cargando tu próxima cita" />;
-  if (!cita) {
-    return (
-      <Destacado
-        etiqueta="Tus citas"
-        titulo="No tienes citas próximas"
-        texto="Busca un profesional y elige tu hora."
-        icono={CalendarPlus}
-        onPress={() => irABuscar({})}
-      />
-    );
-  }
+  if (error && !citas) return <PaseTexto titulo="No pudimos ver tus citas" texto="Toca aquí para intentarlo otra vez." onPress={() => void cargar()} />;
+  if (!citas) return <View style={{ minHeight: 230 }} accessibilityLabel="Cargando tu próxima cita" />;
+  if (!cita) return <PaseTexto titulo="No tienes citas" texto="Cuando pidas una, la verás aquí." />;
+  const h = horaHablada(cita.inicio);
+  const dia = diaHablado(cita.inicio);
+  const lugar = cita.modalidad === 'domicilio' ? 'En tu casa' : cita.consultorioNombre;
+  const estado = cita.estado === 'confirmada' ? null : estadosCita[cita.estado].etiqueta;
   return (
-    <Destacado
-      etiqueta="Próxima cita"
-      estado={estadosCita[cita.estado].etiqueta}
-      titulo={cuandoCorto(cita.inicio)}
-      medico={cita.medicoNombre}
-      texto={cita.modalidad === 'domicilio' ? 'A domicilio' : cita.consultorioNombre}
+    <Pase
       onPress={() => router.navigate('/citas')}
-    />
-  );
-}
-
-/** Bloque oscuro de arriba: lo más importante para esa persona. */
-function Destacado({
-  etiqueta,
-  estado,
-  titulo,
-  medico,
-  texto,
-  icono: Icono,
-  onPress,
-}: {
-  etiqueta: string;
-  estado?: string;
-  titulo: string;
-  medico?: string;
-  texto: string;
-  icono?: LucideIcon;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={[etiqueta, estado, titulo, medico, texto].filter(Boolean).join(', ')}
-      style={({ pressed }) => [estilos.destacado, pressed && estilos.pulsado]}>
+      etiqueta={['Tu próxima cita', estado, dia, `${h.reloj} ${h.parte}`, cita.medicoNombre, lugar].filter(Boolean).join(', ')}>
       <View style={estilos.fila}>
-        <Texto variante="cuerpoSm" color={colores.sobreTintaSuave} style={{ flex: 1 }}>
-          {etiqueta}
+        <Texto variante="cuerpo" color={TINTA_PASE} style={{ flex: 1 }}>
+          {estado ? `Tu próxima cita: ${estado.toLowerCase()}` : 'Tu próxima cita'}
         </Texto>
-        {estado ? (
-          <Texto variante="cuerpoSm" color={colores.sobreTintaSuave}>
-            {estado}
-          </Texto>
-        ) : null}
+        <Stethoscope size={34} color={TINTA_PASE} strokeWidth={2} />
       </View>
-      <Texto variante="titulo" color={colores.sobreTinta}>
-        {titulo}
+      <Texto variante="display" color={TINTA_PASE} style={estilos.dia} numberOfLines={1} adjustsFontSizeToFit>
+        {dia}
       </Texto>
-      <View style={[estilos.fila, { marginTop: espacios.sm }]}>
-        {medico ? <Iniciales nombre={medico} id={medico} tamano={40} /> : Icono ? <Icono size={20} color={colores.sobreTinta} strokeWidth={1.9} /> : null}
-        <View style={{ flex: 1 }}>
-          {medico ? (
-            <Texto variante="encabezado" color={colores.sobreTinta} numberOfLines={1}>
-              {medico}
-            </Texto>
-          ) : null}
-          <Texto variante="cuerpoSm" color={colores.sobreTintaSuave} numberOfLines={medico ? 1 : 2}>
-            {texto}
-          </Texto>
-        </View>
-        <ChevronRight size={20} color={colores.sobreTintaSuave} strokeWidth={1.9} />
-      </View>
-    </Pressable>
+      <Texto variante="titulo" color={TINTA_PASE}>
+        {h.reloj} {h.parte}
+      </Texto>
+      <Texto variante="cuerpo" color={TINTA_PASE} style={{ marginTop: 12 }}>
+        {cita.medicoNombre}
+      </Texto>
+      <Texto variante="cuerpoSm" color={TINTA_PASE}>
+        {lugar}
+      </Texto>
+    </Pase>
   );
 }
 
-function Bloque({ titulo, icono: Icono, onPress, principal }: { titulo: string; icono: LucideIcon; onPress: () => void; principal?: boolean }) {
-  const color = principal ? colores.sobreTinta : colores.tinta;
+function PaseTexto({ titulo, texto, onPress }: { titulo: string; texto: string; onPress?: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [estilos.bloque, principal && { backgroundColor: colores.relleno }, pressed && estilos.pulsado]}>
-      <Icono size={26} color={color} strokeWidth={1.8} />
-      <Texto variante="encabezado" color={color}>
+    <Pase onPress={onPress} etiqueta={`${titulo}. ${texto}`} style={{ gap: 8, minHeight: 170, justifyContent: 'flex-end' }}>
+      <Texto variante="display" color={TINTA_PASE}>
         {titulo}
       </Texto>
-    </Pressable>
+      <Texto variante="cuerpo" color={TINTA_PASE}>
+        {texto}
+      </Texto>
+    </Pase>
   );
 }
 
 const estilos = StyleSheet.create({
-  destacado: { backgroundColor: colores.tinta, borderRadius: 26, padding: 20, gap: 4 },
+  principal: { minHeight: 90, borderRadius: 34 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  dia: { fontSize: 54, lineHeight: 60, letterSpacing: -1.2, marginTop: 18 },
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  bloque: {
-    flexGrow: 1,
-    flexBasis: '45%',
-    minHeight: 124,
-    borderRadius: 26,
-    padding: 18,
-    gap: espacios.md,
-    justifyContent: 'space-between',
-    backgroundColor: colores.superficie,
-  },
-  pulsado: { opacity: 0.9, transform: [{ scale: 0.98 }] },
 });

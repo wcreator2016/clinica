@@ -3,7 +3,7 @@ import { Building2, CalendarPlus, Clock, Home, MapPin, Stethoscope, UserRound, W
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import type { MedicoListado, ProximaHora, TasaBcv } from '@/api/cliente';
-import { colores, ES_APP, fuentes, lavadoDe, sombras } from '@/tema/tokens';
+import { colores, ES_APP, fuentes, lavadoDe, sombras, tintaLavado } from '@/tema/tokens';
 import { cuandoAmigable, cuandoCorto, distancia, formatoFechaHora } from '@/util/fechas';
 import { formatoPrecio } from '@/util/precio';
 import { Texto } from './base';
@@ -35,7 +35,7 @@ export function Iniciales({ nombre, id, tamano = 72 }: { nombre: string; id: str
       }}>
       <Texto
         variante={tamano > 56 ? 'subtitulo' : 'encabezado'}
-        color={colores.tinta2}
+        color={tintaLavado}
         style={tamano < 48 ? { fontSize: 14 } : undefined}>
         {iniciales}
       </Texto>

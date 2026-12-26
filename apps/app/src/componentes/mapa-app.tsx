@@ -1,0 +1,215 @@
+import {
+  Camera,
+  type CameraRef,
+  GeoJSONSource,
+  type GeoJSONSourceRef,
+  Layer,
+  Map as MapaNativo,
+} from '@maplibre/maplibre-react-native';
+import { type ComponentProps, useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Texto } from '@/componentes/base';
+import { ESTILO, pintarPlano } from '@/componentes/web/plano-mapa';
+import type { Lugar, TipoLugar } from '@/datos/lugares';
+import { puntosDe, recuadroDe } from '@/datos/mapa-logica';
+
+/** Los mismos colores que el mapa de la web. */
+export const COLOR_TIPO: Record<TipoLugar, string> = {
+  consultorio: '#005A8C',
+  clinica: '#B04A00',
+  farmacia: '#007A59',
+  laboratorio: '#8A5A00',
+  imagen: '#8E3B6E',
+};
+
+export interface Punto {
+  lat: number;
+  lng: number;
+}
+
+type Estilo = Exclude<ComponentProps<typeof MapaNativo>['mapStyle'], string>;
+
+/** Descarga el mapa base una vez y le aplica el plano de Sanu, el mismo de la web, antes de dibujarlo. */
+let estiloGuardado: Estilo | null = null;
+async function cargarEstilo(): Promise<Estilo> {
+  if (estiloGuardado) return estiloGuardado;
+  const r = await fetch(ESTILO);
+  if (!r.ok) throw new Error(`El mapa base respondió ${r.status}`);
+  const estilo = (await r.json()) as Estilo;
+  const capa = (id: string) => estilo.layers.find((c) => c.id === id) as { paint?: object; layout?: object };
+  const comoMapaWeb = {
+    getStyle: () => estilo,
+    setPaintProperty: (id: string, p: string, v: unknown) => {
+      const c = capa(id);
+      c.paint = { ...c.paint, [p]: v };
+    },
+    setLayoutProperty: (id: string, p: string, v: unknown) => {
+      const c = capa(id);
+      c.layout = { ...c.layout, [p]: v };
+    },
+  };
+  pintarPlano(comoMapaWeb as unknown as Parameters<typeof pintarPlano>[0]);
+  estiloGuardado = estilo;
+  return estilo;
+}
+
+const MARGEN = { top: 130, right: 48, bottom: 60, left: 48 };
+/** Venezuela entera, mientras llegan los lugares. */
+const PAIS: [number, number, number, number] = [-73.4, 0.6, -59.8, 12.6];
+
+/**
+ * Mapa de lugares de la app. Agrupa los cercanos y, al tocar uno, avisa a la pantalla. La posición de la persona
+ * solo se dibuja en el teléfono: no se envía a ningún sitio.
+ */
+export function MapaApp({
+  lugares,
+  elegido,
+  yo,
+  onElegir,
+  onFallo,
+}: {
+  lugares: Lugar[];
+  elegido: Lugar | null;
+  yo: Punto | null;
+  onElegir: (clave: string | null) => void;
+  /** No se pudo cargar el mapa base (sin conexión, por ejemplo). */
+  onFallo: () => void;
+}) {
+  const [estilo, setEstilo] = useState(estiloGuardado);
+  const [listo, setListo] = useState(false);
+  const camara = useRef<CameraRef>(null);
+  const fuente = useRef<GeoJSONSourceRef>(null);
+  const puntos = useMemo(() => puntosDe(lugares), [lugares]);
+
+  useEffect(() => {
+    let vivo = true;
+    cargarEstilo().then(
+      (e) => vivo && setEstilo(e),
+      () => vivo && onFallo(),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [onFallo]);
+
+  useEffect(() => {
+    const recuadro = recuadroDe(lugares);
+    if (listo && recuadro) camara.current?.fitBounds(recuadro, { padding: MARGEN, duration: 500 });
+  }, [listo, lugares]);
+
+  useEffect(() => {
+    if (listo && yo) camara.current?.flyTo({ center: [yo.lng, yo.lat], zoom: 13, duration: 900 });
+  }, [listo, yo]);
+
+  if (!estilo) return <View style={estilos.lienzo} />;
+  return (
+    <View style={estilos.lienzo}>
+      <MapaNativo
+        // Con la vista por defecto, el plano se queda negro al volver a la app desde otra.
+        androidView="texture"
+        mapStyle={estilo}
+        style={StyleSheet.absoluteFill}
+        touchRotate={false}
+        touchPitch={false}
+        compass={false}
+        logo={false}
+        attribution={false}
+        onDidFinishLoadingMap={() => setListo(true)}
+        onPress={() => onElegir(null)}>
+        <Camera ref={camara} initialViewState={{ bounds: recuadroDe(lugares) ?? PAIS, padding: MARGEN }} minZoom={4} maxZoom={18} />
+        <GeoJSONSource
+          ref={fuente}
+          id="lugares"
+          data={puntos}
+          cluster
+          clusterRadius={46}
+          clusterMaxZoom={13}
+          hitbox={{ top: 22, right: 22, bottom: 22, left: 22 }}
+          onPress={(e) => {
+            e.stopPropagation();
+            const f = e.nativeEvent.features[0];
+            if (!f || f.geometry.type !== 'Point') return;
+            const centro = f.geometry.coordinates as [number, number];
+            if (f.properties?.cluster_id != null) {
+              void fuente.current
+                ?.getClusterExpansionZoom(Number(f.properties.cluster_id))
+                .then((zoom) => camara.current?.easeTo({ center: centro, zoom: zoom + 0.3, duration: 400 }))
+                .catch(() => undefined);
+            } else if (f.properties?.clave) onElegir(String(f.properties.clave));
+          }}>
+          <Layer
+            id="grupos"
+            type="circle"
+            filter={['has', 'point_count']}
+            paint={{
+              'circle-color': AZUL,
+              'circle-radius': ['step', ['get', 'point_count'], 22, 10, 26, 40, 32],
+              'circle-stroke-width': 3,
+              'circle-stroke-color': '#FFFFFF',
+            }}
+          />
+          <Layer
+            id="grupos-numero"
+            type="symbol"
+            filter={['has', 'point_count']}
+            layout={{
+              'text-field': ['get', 'point_count_abbreviated'],
+              'text-font': ['Noto Sans Bold'],
+              'text-size': 18,
+              'text-allow-overlap': true,
+            }}
+            paint={{ 'text-color': '#FFFFFF' }}
+          />
+          <Layer
+            id="puntos"
+            type="circle"
+            filter={['!', ['has', 'point_count']]}
+            paint={{
+              'circle-color': ['match', ['get', 'tipo'], ...Object.entries(COLOR_TIPO).flat(), AZUL] as never,
+              'circle-radius': 13,
+              'circle-stroke-width': 3,
+              'circle-stroke-color': '#FFFFFF',
+            }}
+          />
+        </GeoJSONSource>
+        <GeoJSONSource id="elegido" data={puntosDe(elegido ? [elegido] : [])}>
+          <Layer
+            id="elegido-punto"
+            type="circle"
+            paint={{
+              'circle-color': elegido ? COLOR_TIPO[elegido.tipo] : AZUL,
+              'circle-radius': 18,
+              'circle-stroke-width': 4,
+              'circle-stroke-color': '#FFFFFF',
+            }}
+          />
+        </GeoJSONSource>
+        <GeoJSONSource
+          id="yo"
+          data={{
+            type: 'FeatureCollection',
+            features: yo ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [yo.lng, yo.lat] } }] : [],
+          }}>
+          <Layer id="yo-halo" type="circle" paint={{ 'circle-color': AZUL, 'circle-opacity': 0.18, 'circle-radius': 22 }} />
+          <Layer
+            id="yo-punto"
+            type="circle"
+            paint={{ 'circle-color': AZUL, 'circle-radius': 7, 'circle-stroke-width': 3, 'circle-stroke-color': '#FFFFFF' }}
+          />
+        </GeoJSONSource>
+      </MapaNativo>
+      {/* La licencia de los datos exige citarlos a la vista. */}
+      <View pointerEvents="none" style={estilos.creditos}>
+        <Texto style={{ fontSize: 10.5, lineHeight: 14, color: '#2A3150' }}>OpenFreeMap © OpenMapTiles © OpenStreetMap</Texto>
+      </View>
+    </View>
+  );
+}
+
+/** El plano es claro en los dos aspectos de la app: sus marcas no cambian de color. */
+const AZUL = '#3553E6';
+
+const estilos = StyleSheet.create({
+  lienzo: { flex: 1, backgroundColor: '#EEF2FB', overflow: 'hidden' },
+  creditos: { position: 'absolute', left: 6, bottom: 6, backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+});

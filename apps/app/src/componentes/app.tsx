@@ -17,7 +17,7 @@ export function CabeceraVolver({ titulo, siNoHay }: { titulo: string; siNoHay: '
         accessibilityLabel="Volver"
         hitSlop={6}
         style={({ pressed }) => [estilos.redondo, pressed && { backgroundColor: colores.linea }]}>
-        <ArrowLeft size={20} color={colores.tinta} strokeWidth={2.2} />
+        <ArrowLeft size={28} color={colores.tinta} strokeWidth={2.2} />
       </Pressable>
       <Texto variante="titulo" accessibilityRole="header">
         {titulo}
@@ -68,13 +68,13 @@ export function Pestanas<T extends string>({
 export function Cuenta({ n }: { n: number }) {
   return (
     <View style={estilos.cuenta}>
-      <Texto style={{ fontFamily: fuentes.negrita, fontSize: 12, lineHeight: 16, color: colores.sobreTinta }}>{n > 99 ? '99+' : n}</Texto>
+      <Texto style={{ fontFamily: fuentes.negrita, fontSize: 16, lineHeight: 20, color: colores.sobreTinta }}>{n > 99 ? '99+' : n}</Texto>
     </View>
   );
 }
 
 /** Icono en un círculo gris. */
-export function IconoRedondo({ icono: Icono, tamano = 44 }: { icono: LucideIcon; tamano?: number }) {
+export function IconoRedondo({ icono: Icono, tamano = 56 }: { icono: LucideIcon; tamano?: number }) {
   return (
     <View style={[estilos.redondo, { width: tamano, height: tamano, borderRadius: tamano / 2 }]}>
       <Icono size={Math.round(tamano * 0.45)} color={colores.tinta} strokeWidth={2} />
@@ -114,7 +114,7 @@ export function FilaMenu({
           </Texto>
         ) : null}
       </View>
-      {final ?? <ChevronRight size={20} color={colores.tenue} strokeWidth={2} />}
+      {final ?? <ChevronRight size={28} color={colores.tenue} strokeWidth={2} />}
     </Pressable>
   );
 }
@@ -134,9 +134,9 @@ export function Nota({ icono: Icono, alerta = false, children }: { icono: Lucide
 const estilos = StyleSheet.create({
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: espacios.sm },
   redondo: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colores.superficie2,
@@ -150,14 +150,14 @@ const estilos = StyleSheet.create({
     borderBottomColor: 'transparent',
   },
   cuenta: {
-    minWidth: 22,
-    height: 22,
+    minWidth: 28,
+    height: 28,
     paddingHorizontal: 6,
     borderRadius: radios.completo,
     backgroundColor: colores.relleno,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  fila: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 8 },
-  nota: { flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, borderRadius: 16, backgroundColor: colores.superficie2 },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 80, paddingVertical: 8 },
+  nota: { flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, borderRadius: 24, backgroundColor: colores.superficie2 },
 });

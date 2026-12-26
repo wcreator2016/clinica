@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native';
-import type { ComponentRef, ReactNode, RefObject } from 'react';
+import { type ComponentRef, createContext, type ReactNode, type RefObject, useContext } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -13,7 +13,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Luces } from './luces';
 import {
+  bordeVidrio,
   colores,
   ES_APP,
   espacios,
@@ -37,29 +39,32 @@ export function Texto({
   return <Text {...resto} style={[tipografia[variante], { color }, style]} />;
 }
 
-/** Pantalla con fondo piedra, zona segura y desplazamiento. */
+/** Alto que tapa la barra de abajo de la app, para que lo último de cada pantalla no quede debajo. */
+export const EspacioBarra = createContext(0);
+
+/** Pantalla con su fondo, zona segura y desplazamiento. */
 export function Pantalla({
   children,
   desplazable = true,
   pie,
   refDesplazable,
-  fondo,
 }: {
   children: ReactNode;
   desplazable?: boolean;
-  fondo?: string;
   pie?: ReactNode;
   /** Para llevar la vista a una parte de la pantalla (por ejemplo, desde el pie). */
   refDesplazable?: RefObject<ComponentRef<typeof ScrollView> | null>;
 }) {
+  const barra = useContext(EspacioBarra);
   return (
-    <SafeAreaView style={[estilos.pantalla, fondo ? { backgroundColor: fondo } : null]} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={estilos.pantalla} edges={ES_APP && pie ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}>
+      <Luces />
       {desplazable ? (
-        <ScrollView ref={refDesplazable} contentContainerStyle={estilos.contenido} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={refDesplazable} contentContainerStyle={[estilos.contenido, barra > 0 && { paddingBottom: barra + espacios.md }]} keyboardShouldPersistTaps="handled">
           <View style={estilos.columna}>{children}</View>
         </ScrollView>
       ) : (
-        <View style={[estilos.contenido, { flex: 1 }]}>
+        <View style={[estilos.contenido, { flex: 1 }, barra > 0 && { paddingBottom: barra }]}>
           <View style={[estilos.columna, { flex: 1 }]}>{children}</View>
         </View>
       )}
@@ -102,8 +107,8 @@ export function Boton({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={[estilos.boton, compacto && estilos.botonCompacto, { backgroundColor: v.fondo, borderColor: v.borde }, style]}>
-        {Icono ? <Icono size={18} color={v.texto} strokeWidth={2} /> : null}
-        <Texto variante="encabezado" color={v.texto} style={compacto ? { fontSize: 16 } : undefined}>
+        {Icono ? <Icono size={ES_APP ? 26 : 18} color={v.texto} strokeWidth={2} /> : null}
+        <Texto variante="encabezado" color={v.texto} style={compacto ? estilos.textoCompacto : estilos.textoBoton}>
           {titulo}
         </Texto>
       </View>
@@ -129,8 +134,8 @@ export function Boton({
         <ActivityIndicator color={v.texto} />
       ) : (
         <>
-          {Icono ? <Icono size={18} color={v.texto} strokeWidth={2} /> : null}
-          <Texto variante="encabezado" color={v.texto} style={compacto ? { fontSize: 16 } : undefined}>
+          {Icono ? <Icono size={ES_APP ? 26 : 18} color={v.texto} strokeWidth={2} /> : null}
+          <Texto variante="encabezado" color={v.texto} style={compacto ? estilos.textoCompacto : estilos.textoBoton}>
             {titulo}
           </Texto>
         </>
@@ -141,19 +146,19 @@ export function Boton({
 
 const variantesBoton: Record<VarianteBoton, { fondo: string; fondoPulsado: string; texto: string; borde: string }> = {
   primario: { fondo: colores.relleno, fondoPulsado: colores.rellenoHover, texto: colores.sobreTinta, borde: colores.relleno },
-  // En la app, los botones secundarios son grises y sin borde.
+  // En la app, los botones secundarios son de vidrio.
   secundario: ES_APP
-    ? { fondo: colores.superficie2, fondoPulsado: colores.linea, texto: colores.tinta, borde: 'transparent' }
+    ? { fondo: colores.superficie2, fondoPulsado: colores.linea, texto: colores.tinta, borde: bordeVidrio }
     : { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.tinta, borde: colores.linea },
   acento: { fondo: colores.agua, fondoPulsado: colores.aguaHover, texto: colores.sobreAgua, borde: colores.agua },
   peligro: ES_APP
-    ? { fondo: colores.superficie2, fondoPulsado: colores.linea, texto: colores.error, borde: 'transparent' }
+    ? { fondo: colores.superficie2, fondoPulsado: colores.linea, texto: colores.error, borde: bordeVidrio }
     : { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.error, borde: colores.linea },
 };
 
 /** `plana`: en la app va directa sobre el fondo, sin línea ni relleno (formularios). En la web no cambia. */
 export function Tarjeta({ children, style, plana = false }: { children: ReactNode; style?: ViewStyle; plana?: boolean }) {
-  return <View style={[estilos.tarjeta, style, ES_APP && plana && { borderWidth: 0, padding: 0 }]}>{children}</View>;
+  return <View style={[estilos.tarjeta, style, ES_APP && plana && { borderWidth: 0, padding: 0, borderRadius: 0, backgroundColor: 'transparent' }]}>{children}</View>;
 }
 
 /** Campo con etiqueta visible encima, ayuda y error junto al campo. */
@@ -247,11 +252,11 @@ const estilos = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colores.linea,
     padding: espacios.md,
-    ...(ES_APP && { borderTopWidth: 0, paddingHorizontal: 20, paddingTop: espacios.sm }),
+    ...(ES_APP && { backgroundColor: 'transparent', borderTopWidth: 0, paddingHorizontal: 20, paddingTop: espacios.sm }),
   },
   boton: {
-    minHeight: ES_APP ? 54 : TOQUE_MINIMO,
-    borderRadius: ES_APP ? 16 : radios.md,
+    minHeight: ES_APP ? 72 : TOQUE_MINIMO,
+    borderRadius: ES_APP ? 28 : radios.md,
     borderWidth: 1,
     paddingHorizontal: 20,
     flexDirection: 'row',
@@ -259,14 +264,16 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     gap: espacios.sm,
   },
-  botonCompacto: { minHeight: ES_APP ? 46 : 44, paddingHorizontal: espacios.md, ...(ES_APP && { borderRadius: 14 }) },
+  botonCompacto: { minHeight: ES_APP ? 58 : 44, paddingHorizontal: espacios.md, ...(ES_APP && { borderRadius: 22, paddingVertical: 8 }) },
+  textoBoton: { ...(ES_APP && { fontSize: 24, textAlign: 'center', flexShrink: 1 }) },
+  textoCompacto: { fontSize: ES_APP ? 20 : 16, ...(ES_APP && { lineHeight: 25, textAlign: 'center', flexShrink: 1 }) },
   tarjeta: {
     backgroundColor: colores.superficie,
     borderRadius: radios.lg,
     padding: espacios.md,
     ...sombras.tarjeta,
-    // Sin sombra, una línea fina separa la tarjeta del fondo blanco.
-    ...(ES_APP && { borderWidth: 1, borderColor: colores.linea }),
+    // En la app, un panel de vidrio.
+    ...(ES_APP && { backgroundColor: colores.superficie2, borderWidth: 1.5, borderColor: bordeVidrio, borderRadius: 32, padding: 20 }),
   },
   campo: {
     minHeight: 52,
@@ -277,7 +284,7 @@ const estilos = StyleSheet.create({
     paddingHorizontal: espacios.md,
     ...tipografia.cuerpo,
     color: colores.tinta,
-    ...(ES_APP && { borderRadius: 16, borderColor: colores.superficie2, backgroundColor: colores.superficie2 }),
+    ...(ES_APP && { minHeight: 66, borderRadius: 24, borderWidth: 1.5, borderColor: bordeVidrio, backgroundColor: colores.superficie2 }),
   },
   insignia: {
     flexDirection: 'row',

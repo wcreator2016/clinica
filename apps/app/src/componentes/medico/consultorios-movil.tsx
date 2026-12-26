@@ -132,7 +132,7 @@ function Fila({
           <Icono size={18} color={colores.tinta} strokeWidth={2} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Texto variante="encabezado" style={{ fontSize: 16 }}>
+          <Texto variante="encabezado" style={{ fontSize: 20 }}>
             {c.nombre}
           </Texto>
           <Texto variante="cuerpoSm" color={colores.tenue}>
@@ -222,7 +222,7 @@ function Formulario({
 
   return (
     <Tarjeta style={{ gap: espacios.md }}>
-      <Texto variante="encabezado" style={{ fontSize: 16 }}>
+      <Texto variante="encabezado" style={{ fontSize: 20 }}>
         Editar {actual.nombre}
       </Texto>
       {fijo ? (

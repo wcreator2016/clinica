@@ -125,7 +125,7 @@ function Sede({ token, sede, equipo, onEquipo }: { token: string; sede: SedeNego
           <MapPin size={18} color={colores.tinta} strokeWidth={2} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Texto variante="encabezado" style={{ fontSize: 16 }}>
+          <Texto variante="encabezado" style={{ fontSize: 20 }}>
             {sede.nombre}
           </Texto>
           <Texto variante="cuerpoSm" color={colores.tenue}>

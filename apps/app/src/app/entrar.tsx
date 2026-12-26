@@ -7,6 +7,7 @@ import { Cargando, Pantalla, Texto } from '@/componentes/base';
 import { destinoSeguro } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, fondosWeb, fuentes, radios, tonoSombra } from '@/tema/tokens';
+import { Volver } from '@/componentes/cristal';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 import { useVentana } from '@/componentes/web/use-ventana';
 
@@ -41,6 +42,7 @@ export default function Entrar() {
   if (!ES_WEB) {
     return (
       <Pantalla>
+        <Volver />
         <View style={[estilos.marcaMovil, { marginBottom: espacios.sm }]}>
           <MarcaSanu tamano={38} />
           <Texto variante="titulo">sanu</Texto>

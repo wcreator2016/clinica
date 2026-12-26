@@ -107,7 +107,7 @@ function FilaConversacion({ c }: { c: Conversacion }) {
             {c.nombre}
           </Texto>
           {c.ultimoMensaje ? (
-            <Texto variante="cuerpoSm" color={colores.tenue} style={{ fontSize: 13 }}>
+            <Texto variante="cuerpoSm" color={colores.tenue} style={{ fontSize: 17 }}>
               {horaLista(c.ultimoMensaje.creadoEn)}
             </Texto>
           ) : null}
@@ -197,10 +197,10 @@ function ListaAvisos({ token }: { token: string }) {
         <IconoRedondo icono={Icono} />
         <View style={{ flex: 1, gap: 2 }}>
           {delEquipo ? (
-            <Texto style={{ fontFamily: fuentes.semi, fontSize: 12.5, color: colores.agua }}>Del equipo de Sanu</Texto>
+            <Texto style={{ fontFamily: fuentes.semi, fontSize: 17, color: colores.agua }}>Del equipo de Sanu</Texto>
           ) : null}
           <View style={estilos.filaArriba}>
-            <Texto variante="encabezado" style={{ flex: 1, fontSize: 16 }}>
+            <Texto variante="encabezado" style={{ flex: 1, fontSize: 20 }}>
               {a.titulo}
             </Texto>
             {/* El punto azul marca lo que no se ha leído. */}
@@ -209,7 +209,7 @@ function ListaAvisos({ token }: { token: string }) {
           <Texto variante="cuerpoSm" color={colores.tenue}>
             {a.cuerpo}
           </Texto>
-          <Texto variante="cuerpoSm" color={colores.tenue} style={{ fontSize: 13 }}>
+          <Texto variante="cuerpoSm" color={colores.tenue} style={{ fontSize: 17 }}>
             {cuandoCorto(a.creadoEn)}
           </Texto>
         </View>
@@ -231,5 +231,5 @@ const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 },
   filaArriba: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   punto: { width: 9, height: 9, borderRadius: 5, backgroundColor: colores.relleno },
-  seccion: { fontFamily: fuentes.semi, fontSize: 14, color: colores.tenue, marginBottom: 2 },
+  seccion: { fontFamily: fuentes.semi, fontSize: 18, color: colores.tenue, marginBottom: 2 },
 });

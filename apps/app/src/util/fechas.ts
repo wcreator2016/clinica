@@ -63,3 +63,28 @@ export function cuandoAmigable(iso: string, ahora = new Date()): string {
   return `${fechaCorta.format(new Date(iso))} · ${h}`;
 }
 const fechaCorta = new Intl.DateTimeFormat('es-VE', { timeZone: ZONA, weekday: 'short', day: 'numeric', month: 'short' });
+
+const diaYNumero = new Intl.DateTimeFormat('es-VE', { timeZone: ZONA, weekday: 'long', day: 'numeric' });
+const hora24 = new Intl.DateTimeFormat('en-GB', { timeZone: ZONA, hour: '2-digit', minute: '2-digit' });
+
+/** La hora como se dice: { reloj: «8:00», parte: «de la mañana» }. Para la app, que evita «a. m.» y «p. m.». */
+export function horaHablada(iso: string): { reloj: string; parte: string } {
+  const [h, m] = hora24.format(new Date(iso)).split(':').map(Number);
+  const parte = h < 12 ? 'de la mañana' : h === 12 ? 'del mediodía' : h < 19 ? 'de la tarde' : 'de la noche';
+  return { reloj: `${h % 12 || 12}:${String(m).padStart(2, '0')}`, parte };
+}
+
+/** «Hoy», «Mañana» o «Lunes 28», en hora de Caracas. */
+export function diaHablado(iso: string, ahora = new Date()): string {
+  const dia = claveDia(iso);
+  if (dia === clave.format(ahora)) return 'Hoy';
+  if (dia === clave.format(new Date(ahora.getTime() + 86_400_000))) return 'Mañana';
+  const t = diaYNumero.format(new Date(iso)).replace(',', '');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** «Buenos días», «Buenas tardes» o «Buenas noches», según la hora de Caracas. */
+export function saludo(ahora = new Date()): string {
+  const h = Number(hora24.format(ahora).slice(0, 2));
+  return h >= 5 && h < 12 ? 'Buenos días' : h >= 12 && h < 19 ? 'Buenas tardes' : 'Buenas noches';
+}
