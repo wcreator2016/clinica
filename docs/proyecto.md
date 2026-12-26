@@ -408,7 +408,7 @@ Si se suspende a un médico, pierde el acceso a la app, pero sus notas **se cons
   1. Su estado es pendiente, confirmada o cambio propuesto.
   2. El **fin de su ocupación vigente** (`OCUPACION_AGENDA`) está en el futuro, **no** la hora de `CITA`. En un cambio propuesto, la ocupación ya está en la hora nueva: aunque la hora original pase, la cita sigue contando mientras tenga un turno futuro reservado.
   3. Su plazo **no ha vencido**: una solicitud pendiente con `CITA.vence_en` ya pasado, o un cambio propuesto con `CAMBIO_CITA.vence_en` ya pasado, **no cuenta**, aunque la tarea de vencimientos aún no la haya marcado.
-- Si el médico olvida marcar una cita pasada como atendida, no bloquea al paciente, porque su ocupación ya terminó.
+- Si el médico olvida marcar una cita pasada como atendida, no bloquea al paciente, porque su ocupación ya terminó. A las 8 p. m. recibe un solo aviso si le quedan citas de ese día sin cerrar.
 - Comprobar el límite y crear la cita ocurre en **una sola transacción**, que primero bloquea la fila del paciente (`SELECT … FOR UPDATE`). Dos solicitudes simultáneas del mismo paciente se ejecutan una detrás de otra, y la segunda ve ya la primera: nunca se supera el máximo.
 
 **Reintentos seguros (idempotencia)**

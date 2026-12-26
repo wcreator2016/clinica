@@ -18,6 +18,8 @@ const MAXIMO_INTENTOS = 5;
 /** Un correo de un aviso más viejo que esto ya no sirve: se descarta en vez de enviarlo tarde. */
 const HORAS_VIGENCIA = 48;
 const POR_PASADA = 25;
+/** Desde esta hora de Caracas se recuerda al médico cerrar las citas del día. */
+const HORA_CIERRE = 20;
 
 interface Envio {
   id: string;
@@ -98,6 +100,7 @@ export class TareaCorreos implements OnApplicationBootstrap, OnApplicationShutdo
 
   private async pasada() {
     const recordatorios = await this.crearRecordatorios();
+    await this.crearCierres();
     // En producción sin proveedor los envíos esperan: se mandan cuando se configure (si siguen vigentes).
     if (!this.correo.configurado && process.env.NODE_ENV === 'production') return { recordatorios, enviados: 0 };
     return { recordatorios, enviados: await this.enviarPendientes() };
@@ -146,6 +149,40 @@ export class TareaCorreos implements OnApplicationBootstrap, OnApplicationShutdo
           versionCita: r.version,
           titulo: manana ? 'Mañana tienes cita' : 'Hoy tienes cita',
           cuerpo: `${fechaHora(r.inicio)} con ${r.medico}, ${donde}. Si no puedes ir, cancélala en Sanu para liberar la hora.`,
+        }),
+      );
+    }
+    return rows.length;
+  }
+
+  /**
+   * Al final del día, un solo aviso al médico si le quedan citas de hoy sin marcar como «Atendida» o «No
+   * asistió». Solo bandeja y teléfono, sin correo. Los días sin citas por cerrar no se le escribe.
+   */
+  async crearCierres(desdeHora = HORA_CIERRE): Promise<number> {
+    const { rows } = await this.bd.pool.query<{ medico_id: string; dia: string; n: number }>(
+      `with hoy as (select (now() at time zone $1)::date as dia, extract(hour from now() at time zone $1)::int as hora)
+       select ci.medico_id, to_char(h.dia, 'YYYY-MM-DD') as dia, count(*)::int as n
+         from hoy h
+         join cita ci on ci.estado = 'confirmada' and ci.fin <= now()
+                     and ci.inicio >= (h.dia::timestamp at time zone $1)
+        where h.hora >= $2
+          and not exists (select 1 from aviso a
+                           where a.usuario_id = ci.medico_id and a.clave_evento = 'cierre:' || to_char(h.dia, 'YYYY-MM-DD'))
+        group by ci.medico_id, h.dia
+        limit 500`,
+      [ZONA_HORARIA, desdeHora],
+    );
+    for (const r of rows) {
+      const una = r.n === 1;
+      await this.bd.transaccion((c) =>
+        crearAviso(c, {
+          usuarioId: r.medico_id,
+          claveEvento: `cierre:${r.dia}`,
+          tipo: 'cita',
+          destino: 'cita',
+          titulo: una ? 'Tienes una cita de hoy sin cerrar' : `Tienes ${r.n} citas de hoy sin cerrar`,
+          cuerpo: `Marca en tu Agenda si ${una ? 'el paciente fue atendido' : 'los pacientes fueron atendidos'} o no ${una ? 'asistió' : 'asistieron'}.`,
         }),
       );
     }

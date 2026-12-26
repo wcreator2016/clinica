@@ -180,6 +180,32 @@ describe('avisos por correo', () => {
     expect(recibidos).toHaveLength(1);
   });
 
+  it('al final del día recuerda al médico, una sola vez y sin correo, las citas de hoy sin cerrar', async () => {
+    const medico = await crearMedico(entorno.pool);
+    const reciente = await crearMedico(entorno.pool);
+    const avisos = async (id: string) =>
+      (await entorno.pool.query(`select titulo from aviso where usuario_id = $1 and clave_evento like 'cierre:%'`, [id])).rows;
+    // Dos citas de hoy ya terminadas (medianoche de Caracas) y, para el otro médico, una de ayer.
+    const inicioHoy = `((now() at time zone 'America/Caracas')::date::timestamp at time zone 'America/Caracas')`;
+    for (const [m, hora, cuando] of [
+      [medico, '08:00', `${inicioHoy}`],
+      [medico, '09:00', `${inicioHoy} + interval '1 second'`],
+      [reciente, '08:00', `${inicioHoy} - interval '1 day'`],
+    ] as const) {
+      const p = await crearPaciente(entorno.pool);
+      const r = await reservar(entorno.url, p, { medicoConsultorioId: m.consultorioA, inicio: horaCaracas(3, hora) });
+      expect(r.estado).toBe(201);
+      await entorno.pool.query(`update cita set inicio = ${cuando}, fin = ${cuando} + interval '1 second' where id = $1`, [r.cuerpo.id]);
+    }
+    await tarea.crearCierres(24); // todavía no es la hora
+    expect(await avisos(medico.id)).toEqual([]);
+    await tarea.crearCierres(0);
+    await tarea.crearCierres(0);
+    expect(await avisos(medico.id)).toEqual([{ titulo: 'Tienes 2 citas de hoy sin cerrar' }]);
+    expect(await avisos(reciente.id)).toEqual([]);
+    expect(await envios(medico.id)).toEqual([]);
+  });
+
   it('no hay recordatorio para una cita reservada con menos de un día de antelación', async () => {
     const medico = await crearMedico(entorno.pool);
     const paciente = await crearPaciente(entorno.pool);

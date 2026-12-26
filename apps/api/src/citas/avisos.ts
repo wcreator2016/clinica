@@ -51,6 +51,7 @@ const TEXTOS: [RegExp, string][] = [
   [/^(solicitud|presupuesto):/, 'Hay novedades de un servicio'],
   [/^(invitacion|quitado):/, 'Hay novedades de una sede'],
   [/^(cuenta|negocio|pago):/, 'Hay novedades de tu cuenta'],
+  [/^cierre:/, 'Tienes citas de hoy sin cerrar'],
   [/^comunicado:/, 'Aviso del equipo de Sanu'],
 ];
 export function textoTelefono(claveEvento: string): { titulo: string; cuerpo: string } {
