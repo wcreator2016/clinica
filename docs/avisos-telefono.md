@@ -13,12 +13,12 @@ Los avisos de la Bandeja y los mensajes nuevos llegan también como notificació
 ## Activarlo (Firebase, gratis)
 
 1. En https://console.firebase.google.com, con la cuenta de Google de Sanu: **Crear proyecto**, nombre «Sanu». Google Analytics no hace falta.
-2. En el proyecto: **Agregar app > Android**. Nombre del paquete: `com.sanuapp.app`. Descarga **`google-services.json`** y déjalo en `apps/app/`. Solo identifica la app; no es secreto.
+2. En el proyecto: **Agregar app > Android**. Nombre del paquete: `com.sanuapp.app`. Descarga **`google-services.json`** y déjalo en `apps/app/`. Solo identifica la app, pero git lo ignora porque el repositorio es público.
 3. **Configuración del proyecto > Cuentas de servicio > Generar nueva clave privada**. Este archivo **sí es secreto**: permite enviar notificaciones a todos. No se envía por chat ni correo, ni se guarda en el repositorio.
 
 Después, quien mantiene el código:
 
-4. Añade `"googleServicesFile": "./google-services.json"` en `android` de `apps/app/app.json` y compila una APK nueva.
+4. Desde `apps/app`, sube el primer archivo a EAS y compila una APK nueva: `npx eas-cli env:set --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility sensitive --environment development --environment preview --environment production`. Hecho el 2026-12-26 (proyecto `sanuapp-a3cee`).
 5. Copia la clave al servidor, fuera de la carpeta de la versión, legible solo por el usuario de la API (permiso 600), y pone su ruta en `api.env`: `FCM_CUENTA_SERVICIO=/ruta/fcm.json`. Reinicia la API.
 
 En local, el archivo secreto va fuera del repositorio y su ruta en `apps/api/.env`.
