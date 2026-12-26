@@ -495,6 +495,8 @@ function ListaConsultorios({
                   icono={Navigation}
                   variante="secundario"
                   compacto
+                  // Blanco: va sobre la tarjeta gris del consultorio.
+                  style={{ backgroundColor: colores.superficie }}
                   onPress={() => abrirRuta(c.lat, c.lng)}
                 />
               ) : null}

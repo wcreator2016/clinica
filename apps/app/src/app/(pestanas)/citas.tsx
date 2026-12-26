@@ -1,12 +1,14 @@
-import { CalendarPlus, MapPin, Navigation, WifiOff } from 'lucide-react-native';
+import { CalendarPlus, MapPin, Navigation, Search, WifiOff } from 'lucide-react-native';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Aviso, Boton, Cargando, InsigniaEstado, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { SoloPacientes } from '@/componentes/solo-pacientes';
-import { conPunto, useMisCitas } from '@/datos/mis-citas';
+import { ESTADOS_ACTIVOS } from '@/datos/citas-logica';
+import { conPunto, MAXIMO_ACTIVAS, useMisCitas } from '@/datos/mis-citas';
 import { colores, espacios } from '@/tema/tokens';
-import { formatoFechaHora } from '@/util/fechas';
+import { cuandoCorto, formatoFechaHora } from '@/util/fechas';
 import { abrirRuta } from '@/util/ruta';
 
 export default function MisCitas() {
@@ -46,24 +48,30 @@ function ListaCitas({ token }: { token: string }) {
         <Aviso
           icono={CalendarPlus}
           titulo="Aún no tienes citas"
-          texto="Busca un médico en Inicio y elige una hora."
+          texto="Busca un profesional y elige la hora que te conviene."
+          accion={<Boton titulo="Buscar profesional" icono={Search} onPress={() => router.navigate('/buscar')} />}
         />
       ) : (
         <>
           <Texto variante="cuerpoSm" color={colores.tenue}>
-            {proximas.length} {proximas.length === 1 ? 'cita activa' : 'citas activas'} de un máximo de 3.
+            {proximas.length === 0
+              ? 'No tienes citas próximas.'
+              : proximas.length >= MAXIMO_ACTIVAS
+                ? `Tienes ${proximas.length} citas próximas, el máximo. Para pedir otra, cancela una o espera a que pase.`
+                : `${proximas.length} de ${MAXIMO_ACTIVAS} citas que puedes tener a la vez.`}
           </Texto>
+          {proximas.length === 0 ? <Boton titulo="Buscar profesional" icono={Search} onPress={() => router.navigate('/buscar')} /> : null}
           {proximas.map((c) => {
             const cancelable = puedeCancelar(c);
             return (
               <Tarjeta key={c.id} style={{ gap: 6 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start' }}>
                   <Texto variante="subtitulo" style={{ flex: 1 }}>
-                    {formatoFechaHora(c.inicio)}
+                    {cuandoCorto(c.inicio)}
                   </Texto>
                   <InsigniaEstado estado={c.estado} />
                 </View>
-                <Texto variante="cuerpoSm" color={colores.tenue}>
+                <Texto variante="cuerpo">
                   {c.medicoNombre}
                 </Texto>
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
@@ -80,24 +88,24 @@ function ListaCitas({ token }: { token: string }) {
                   </Texto>
                 ) : null}
                 {c.estado === 'cambio_propuesto' && c.inicioPropuesto ? (
-                  <View style={{ backgroundColor: '#D7E4F8', borderRadius: 14, padding: 12, gap: 6 }}>
-                    <Texto variante="etiqueta" color="#1F4F99">
+                  <View style={{ backgroundColor: colores.aguaSuave, borderRadius: 16, padding: 14, gap: 6, marginTop: 4 }}>
+                    <Texto variante="etiqueta" color={colores.tinta2}>
                       El médico propone otra hora
                     </Texto>
                     <Texto variante="encabezado">{formatoFechaHora(c.inicioPropuesto)}</Texto>
                     {c.consultorioPropuesto && c.consultorioPropuesto !== c.consultorioNombre ? (
-                      <Texto variante="cuerpoSm" color="#1F4F99">
+                      <Texto variante="cuerpoSm" color={colores.tinta2}>
                         En otro consultorio: {c.consultorioPropuesto}
                         {c.direccionPropuesta ? ` · ${c.direccionPropuesta}` : ''}
                       </Texto>
                     ) : null}
                     {c.motivoPropuesta ? (
-                      <Texto variante="cuerpoSm" color="#1F4F99">
+                      <Texto variante="cuerpoSm" color={colores.tinta2}>
                         «{c.motivoPropuesta}»
                       </Texto>
                     ) : null}
                     {c.propuestaVenceEn ? (
-                      <Texto variante="cuerpoSm" color="#1F4F99">
+                      <Texto variante="cuerpoSm" color={colores.tinta2}>
                         {conPunto(`Responde antes del ${formatoFechaHora(c.propuestaVenceEn)}`)}{' '}
                         {c.conservaHora ? 'Si no respondes, conservas tu hora.' : 'Si no respondes, la cita vence.'}
                       </Texto>
@@ -120,7 +128,7 @@ function ListaCitas({ token }: { token: string }) {
                               void cambio.ejecutar(c.id, 'rechazar-cambio').then((ok) => ok && setRechazando(null))
                             }
                           />
-                          <Boton titulo="No" variante="secundario" compacto style={{ flex: 1 }} onPress={() => setRechazando(null)} />
+                          <Boton titulo="No" variante="secundario" compacto style={{ flex: 1, backgroundColor: colores.superficie }} onPress={() => setRechazando(null)} />
                         </View>
                       </View>
                     ) : (
@@ -136,7 +144,7 @@ function ListaCitas({ token }: { token: string }) {
                           titulo={c.conservaHora ? 'Mantener mi hora' : 'Rechazar'}
                           variante={c.conservaHora ? 'secundario' : 'peligro'}
                           compacto
-                          style={{ flex: 1 }}
+                          style={{ flex: 1, backgroundColor: colores.superficie }}
                           onPress={() => setRechazando(c.id)}
                         />
                       </View>
@@ -170,7 +178,7 @@ function ListaCitas({ token }: { token: string }) {
                       <Boton
                         titulo="Cómo llegar"
                         icono={Navigation}
-                        variante="acento"
+                        variante="secundario"
                         compacto
                         style={{ flex: 1 }}
                         onPress={() => abrirRuta(c.lat, c.lng)}
@@ -206,24 +214,25 @@ function ListaCitas({ token }: { token: string }) {
               <Texto variante="subtitulo" accessibilityRole="header" style={{ marginTop: espacios.sm }}>
                 Anteriores
               </Texto>
-              {anteriores.map((c) => (
-                <Tarjeta key={c.id} style={{ gap: 4 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-                    <Texto variante="encabezado" style={{ flex: 1 }}>
-                      {formatoFechaHora(c.inicio)}
-                    </Texto>
-                    <InsigniaEstado estado={c.estado} />
+              {[...anteriores]
+                .sort((a, b) => b.inicio.localeCompare(a.inicio))
+                .map((c) => (
+                  <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 }}>
+                    <View style={{ flex: 1, gap: 1 }}>
+                      <Texto variante="encabezado">{c.medicoNombre}</Texto>
+                      <Texto variante="cuerpoSm" color={colores.tenue}>
+                        {cuandoCorto(c.inicio)}
+                      </Texto>
+                      {c.motivoFinal ? (
+                        <Texto variante="cuerpoSm" color={colores.tenue}>
+                          {c.motivoFinal}
+                        </Texto>
+                      ) : null}
+                    </View>
+                    {/* Ya pasó, pero el profesional aún no la cerró: su estado («Confirmada») confundiría. */}
+                    {ESTADOS_ACTIVOS.includes(c.estado) ? null : <InsigniaEstado estado={c.estado} />}
                   </View>
-                  <Texto variante="cuerpoSm" color={colores.tenue}>
-                    {c.medicoNombre} · {c.consultorioNombre}
-                  </Texto>
-                  {c.motivoFinal ? (
-                    <Texto variante="cuerpoSm" color={colores.tenue}>
-                      {c.motivoFinal}
-                    </Texto>
-                  ) : null}
-                </Tarjeta>
-              ))}
+                ))}
             </>
           ) : null}
         </>

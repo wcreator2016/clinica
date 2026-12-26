@@ -1,13 +1,14 @@
 import { BadgeCheck, Circle, CircleAlert, CircleCheck, Hourglass, MessagesSquare, ShieldOff } from 'lucide-react-native';
-import { type ReactNode, useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { type CuentaProfesional, ErrorApi, pedir } from '@/api/cliente';
+import { Nota } from '@/componentes/app';
 import { Boton, Campo, Tarjeta, Texto } from '@/componentes/base';
 import { SubirDocumentoMovil } from '@/componentes/subir-documento';
 import { EQUIPO_ID } from '@/datos/mensajes';
 import { fechaCorta, pasosCuenta } from '@/datos/registro-profesional';
-import { colores, espacios, fuentes, radios } from '@/tema/tokens';
+import { colores, espacios } from '@/tema/tokens';
 
 const hoyCaracas = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(new Date());
 const escribirEquipo = () => router.push({ pathname: '/conversacion/[id]', params: { id: EQUIPO_ID } });
@@ -41,22 +42,22 @@ export function EstadoCuentaMovil({ token, siempre = false }: { token: string; s
     const pagada = c.pagadoHasta && c.pagadoHasta >= hoy;
     if (c.visible && c.pruebaHasta && c.pruebaHasta >= hoy && !pagada) {
       return (
-        <Franja icono={BadgeCheck} tono="agua">
+        <Nota icono={BadgeCheck}>
           Tu ficha ya está publicada. Prueba gratis hasta el {fechaCorta(c.pruebaHasta)}.
-        </Franja>
+        </Nota>
       );
     }
     if (!c.visible) {
       return (
-        <Franja icono={CircleAlert} tono="alerta">
+        <Nota icono={CircleAlert} alerta>
           Tu suscripción no está vigente: tu ficha no aparece en el directorio. Escríbenos para renovarla.
-        </Franja>
+        </Nota>
       );
     }
     return siempre ? (
-      <Franja icono={BadgeCheck} tono="agua">
+      <Nota icono={BadgeCheck}>
         Tu cuenta está aprobada y tu ficha publicada{c.pagadoHasta ? `, pagada hasta el ${fechaCorta(c.pagadoHasta)}` : ''}.
-      </Franja>
+      </Nota>
     ) : null;
   }
 
@@ -75,7 +76,7 @@ export function EstadoCuentaMovil({ token, siempre = false }: { token: string; s
 
   const rechazado = c.estado === 'rechazado';
   return (
-    <Tarjeta style={{ gap: espacios.sm, borderWidth: 1, borderColor: rechazado ? colores.error : colores.aguaBorde }}>
+    <Tarjeta style={{ gap: espacios.sm, borderWidth: 1, borderColor: rechazado ? colores.error : colores.linea }}>
       <Cabeza
         icono={rechazado ? CircleAlert : Hourglass}
         titulo={rechazado ? 'Necesitamos revisar tu registro' : c.documento ? 'Tu registro está en revisión' : 'Completa tu registro'}
@@ -119,28 +120,6 @@ function Cabeza({ icono: Icono, titulo }: { icono: typeof Hourglass; titulo: str
       </View>
       <Texto variante="encabezado" accessibilityRole="header" style={{ flex: 1, fontSize: 17 }}>
         {titulo}
-      </Texto>
-    </View>
-  );
-}
-
-function Franja({ icono: Icono, tono, children }: { icono: typeof Hourglass; tono: 'agua' | 'alerta'; children: ReactNode }) {
-  return (
-    <View
-      accessibilityRole="summary"
-      style={{
-        flexDirection: 'row',
-        gap: 10,
-        alignItems: 'center',
-        padding: 12,
-        borderRadius: radios.md,
-        borderWidth: 1,
-        backgroundColor: tono === 'agua' ? colores.aguaSuave : colores.superficie,
-        borderColor: tono === 'agua' ? colores.aguaBorde : colores.error,
-      }}>
-      <Icono size={18} color={colores.tinta} strokeWidth={2.2} />
-      <Texto variante="cuerpoSm" style={{ flex: 1, fontFamily: fuentes.media }}>
-        {children}
       </Texto>
     </View>
   );

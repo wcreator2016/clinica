@@ -7,7 +7,7 @@ import { type CitaMedico, ErrorApi, type HoraLibre, pedir } from '@/api/cliente'
 import { Aviso, Boton, Campo, Cargando, InsigniaEstado, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { permisosCita } from '@/datos/solicitudes';
 import { useSesion } from '@/sesion/sesion';
-import { colores, espacios, radios, TOQUE_MINIMO } from '@/tema/tokens';
+import { colores, espacios, TOQUE_MINIMO } from '@/tema/tokens';
 import { claveDia, formatoDiaMes, formatoDiaSemana, formatoFechaHora, formatoHora } from '@/util/fechas';
 import { abrirRuta } from '@/util/ruta';
 
@@ -118,18 +118,18 @@ export function TarjetaCitaMedico({
         </View>
       ) : null}
       {c.estado === 'cambio_propuesto' && c.inicioPropuesto ? (
-        <View style={{ backgroundColor: '#D7E4F8', borderRadius: 14, padding: 12, gap: 2 }}>
-          <Texto variante="etiqueta" color="#1F4F99">
+        <View style={{ backgroundColor: colores.aguaSuave, borderRadius: 16, padding: 14, gap: 2 }}>
+          <Texto variante="etiqueta" color={colores.tinta2}>
             {soloHora && !c.conservaHora ? `Propuesta en lugar del ${formatoFechaHora(c.inicio)}` : 'Propusiste otra hora'}
           </Texto>
           {soloHora && !c.conservaHora ? null : <Texto variante="encabezado">{formatoFechaHora(c.inicioPropuesto)}</Texto>}
           {(!soloHora || c.conservaHora) && c.consultorioPropuesto && c.consultorioPropuesto !== c.consultorioNombre ? (
-            <Texto variante="cuerpoSm" color="#1F4F99">
+            <Texto variante="cuerpoSm" color={colores.tinta2}>
               En {c.consultorioPropuesto}
             </Texto>
           ) : null}
           {c.propuestaVenceEn ? (
-            <Texto variante="cuerpoSm" color="#1F4F99">
+            <Texto variante="cuerpoSm" color={colores.tinta2}>
               El paciente tiene hasta el {formatoFechaHora(c.propuestaVenceEn)} para responder.
               {c.conservaHora ? ' Si no acepta, la cita sigue en su hora.' : ''}
             </Texto>
@@ -395,10 +395,8 @@ const estilos = StyleSheet.create({
     minHeight: TOQUE_MINIMO + 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: radios.md,
-    borderWidth: 1,
-    borderColor: colores.linea,
-    backgroundColor: colores.superficie,
+    borderRadius: 16,
+    backgroundColor: colores.superficie2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -407,12 +405,10 @@ const estilos = StyleSheet.create({
     minHeight: TOQUE_MINIMO,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: radios.md,
-    borderWidth: 1,
-    borderColor: colores.linea,
-    backgroundColor: colores.superficie,
+    borderRadius: 16,
+    backgroundColor: colores.superficie2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  activo: { backgroundColor: colores.relleno, borderColor: colores.relleno },
+  activo: { backgroundColor: colores.relleno },
 });

@@ -1,15 +1,16 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Bell, BellOff, CalendarCheck2, Lock, Megaphone, MessagesSquare, Stethoscope, WifiOff } from 'lucide-react-native';
+import { BellOff, CalendarCheck2, Lock, Megaphone, MessagesSquare, Stethoscope, WifiOff } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { type AvisoBandeja, ErrorApi, pedir } from '@/api/cliente';
+import { Cuenta, IconoRedondo, Pestanas } from '@/componentes/app';
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { AvatarContacto } from '@/componentes/mensajes/avatar';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { type Conversacion, refrescarInsignia, useConversaciones, useNoLeidos } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
-import { colores, espacios, fuentes, radios, TOQUE_MINIMO } from '@/tema/tokens';
-import { formatoFechaHora, horaLista } from '@/util/fechas';
+import { colores, espacios, fuentes } from '@/tema/tokens';
+import { cuandoCorto, horaLista } from '@/util/fechas';
 
 /** En el teléfono las invitaciones de las clínicas se responden en la Agenda; en la web, en Horarios. */
 const HORARIOS = '/agenda';
@@ -23,39 +24,21 @@ function Bandeja({ token }: { token: string }) {
   const { pestana } = useLocalSearchParams<{ pestana?: string }>();
   const enAvisos = pestana === 'avisos';
   const noLeidos = useNoLeidos(token);
-  const pestanas = [
-    { id: 'mensajes', texto: 'Mensajes', icono: MessagesSquare, cuenta: noLeidos.mensajes },
-    { id: 'avisos', texto: 'Avisos', icono: Bell, cuenta: noLeidos.avisos },
-  ] as const;
+  const etiqueta = (texto: string, n: number) => (n > 0 ? `${texto}, ${n} sin leer` : texto);
 
   return (
     <Pantalla>
       <Texto variante="display" accessibilityRole="header" style={{ marginTop: espacios.sm }}>
         Bandeja
       </Texto>
-      <View style={estilos.pestanas} accessibilityRole="tablist">
-        {pestanas.map((p) => {
-          const activa = (p.id === 'avisos') === enAvisos;
-          const Icono = p.icono;
-          return (
-            <Pressable
-              key={p.id}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: activa }}
-              accessibilityLabel={p.cuenta > 0 ? `${p.texto}, ${p.cuenta} sin leer` : p.texto}
-              onPress={() => router.setParams({ pestana: p.id === 'avisos' ? 'avisos' : undefined })}
-              style={[estilos.pestana, activa && estilos.pestanaActiva]}>
-              <Icono size={18} color={colores.tinta} strokeWidth={2} />
-              <Texto style={{ fontFamily: fuentes.semi, fontSize: 15 }}>{p.texto}</Texto>
-              {p.cuenta > 0 ? (
-                <View style={estilos.cuenta}>
-                  <Texto style={estilos.cuentaTexto}>{p.cuenta > 99 ? '99+' : p.cuenta}</Texto>
-                </View>
-              ) : null}
-            </Pressable>
-          );
-        })}
-      </View>
+      <Pestanas
+        opciones={[
+          { id: 'mensajes', texto: 'Mensajes', cuenta: noLeidos.mensajes, etiqueta: etiqueta('Mensajes', noLeidos.mensajes) },
+          { id: 'avisos', texto: 'Avisos', cuenta: noLeidos.avisos, etiqueta: etiqueta('Avisos', noLeidos.avisos) },
+        ]}
+        activa={enAvisos ? 'avisos' : 'mensajes'}
+        onCambio={(id) => router.setParams({ pestana: id === 'avisos' ? 'avisos' : undefined })}
+      />
       {enAvisos ? <ListaAvisos token={token} /> : <ListaConversaciones token={token} />}
     </Pantalla>
   );
@@ -99,7 +82,7 @@ function ListaConversaciones({ token }: { token: string }) {
     );
   }
   return (
-    <View style={{ gap: espacios.sm }}>
+    <View>
       {lista.map((c) => (
         <FilaConversacion key={c.contraparteId} c={c} />
       ))}
@@ -118,11 +101,11 @@ function FilaConversacion({ c }: { c: Conversacion }) {
       accessibilityRole="button"
       accessibilityLabel={`${c.nombre}. ${c.noLeidos > 0 ? `${c.noLeidos} sin leer. ` : ''}${ultimo}`}
       onPress={() => router.push({ pathname: '/conversacion/[id]', params: { id: c.contraparteId } })}
-      style={({ pressed }) => [estilos.fila, c.noLeidos > 0 && estilos.filaNueva, pressed && { opacity: 0.85 }]}>
-      <AvatarContacto id={c.contraparteId} nombre={c.nombre} fotoUrl={c.fotoUrl} tamano={48} />
+      style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.6 }]}>
+      <AvatarContacto id={c.contraparteId} nombre={c.nombre} fotoUrl={c.fotoUrl} tamano={56} />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={estilos.filaArriba}>
-          <Texto variante="encabezado" numberOfLines={1} style={{ flex: 1, fontSize: 16 }}>
+          <Texto variante="encabezado" numberOfLines={1} style={{ flex: 1 }}>
             {c.nombre}
           </Texto>
           {c.ultimoMensaje ? (
@@ -140,9 +123,7 @@ function FilaConversacion({ c }: { c: Conversacion }) {
             {ultimo}
           </Texto>
           {c.noLeidos > 0 ? (
-            <View style={estilos.cuenta}>
-              <Texto style={estilos.cuentaTexto}>{c.noLeidos}</Texto>
-            </View>
+            <Cuenta n={c.noLeidos} />
           ) : c.cerrada ? (
             <Lock size={14} color={colores.tenue} strokeWidth={2.2} />
           ) : null}
@@ -218,10 +199,8 @@ function ListaAvisos({ token }: { token: string }) {
         onPress={() => abrir(a)}
         accessibilityRole="button"
         accessibilityLabel={`${a.leidoEn ? '' : 'Nuevo. '}${delEquipo ? 'Del equipo de Sanu. ' : ''}${a.titulo}. ${a.cuerpo}`}
-        style={[estilos.fila, !a.leidoEn && estilos.filaNueva]}>
-        <View style={estilos.icono}>
-          <Icono size={20} color={colores.tinta2} strokeWidth={1.9} />
-        </View>
+        style={({ pressed }) => [estilos.fila, { alignItems: 'flex-start' }, pressed && { opacity: 0.6 }]}>
+        <IconoRedondo icono={Icono} />
         <View style={{ flex: 1, gap: 2 }}>
           {delEquipo ? (
             <Texto style={{ fontFamily: fuentes.semi, fontSize: 12.5, color: colores.agua }}>Del equipo de Sanu</Texto>
@@ -230,12 +209,14 @@ function ListaAvisos({ token }: { token: string }) {
             <Texto variante="encabezado" style={{ flex: 1, fontSize: 16 }}>
               {a.titulo}
             </Texto>
-            <Texto variante="cuerpoSm" color={colores.tenue} style={{ fontSize: 13 }}>
-              {formatoFechaHora(a.creadoEn)}
-            </Texto>
+            {/* El punto azul marca lo que no se ha leído. */}
+            {a.leidoEn ? null : <View style={estilos.punto} />}
           </View>
           <Texto variante="cuerpoSm" color={colores.tenue}>
             {a.cuerpo}
+          </Texto>
+          <Texto variante="cuerpoSm" color={colores.tenue} style={{ fontSize: 13 }}>
+            {cuandoCorto(a.creadoEn)}
           </Texto>
         </View>
       </Pressable>
@@ -243,62 +224,18 @@ function ListaAvisos({ token }: { token: string }) {
   };
 
   return (
-    <View style={{ gap: espacios.sm }}>
+    <View>
       {nuevos.length > 0 ? <Texto style={estilos.seccion}>Nuevos</Texto> : null}
       {nuevos.map(fila)}
-      {leidos.length > 0 ? <Texto style={[estilos.seccion, { marginTop: 6 }]}>Anteriores</Texto> : null}
+      {leidos.length > 0 ? <Texto style={[estilos.seccion, { marginTop: espacios.md }]}>Anteriores</Texto> : null}
       {leidos.map(fila)}
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  pestanas: {
-    flexDirection: 'row',
-    gap: 4,
-    padding: 4,
-    borderRadius: radios.completo,
-    backgroundColor: colores.superficie2,
-    alignSelf: 'flex-start',
-  },
-  pestana: {
-    minHeight: TOQUE_MINIMO - 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    borderRadius: radios.completo,
-  },
-  pestanaActiva: { backgroundColor: colores.superficie, borderWidth: 1, borderColor: colores.linea },
-  cuenta: {
-    minWidth: 22,
-    height: 22,
-    paddingHorizontal: 6,
-    borderRadius: 11,
-    backgroundColor: colores.relleno,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cuentaTexto: { fontFamily: fuentes.negrita, fontSize: 12, color: colores.sobreTinta },
-  fila: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: 16,
-    backgroundColor: colores.superficie,
-    borderWidth: 1,
-    borderColor: colores.linea,
-  },
-  filaNueva: { backgroundColor: colores.aguaSuave, borderColor: colores.aguaBorde },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 },
   filaArriba: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  icono: {
-    width: 40,
-    height: 40,
-    borderRadius: radios.completo,
-    backgroundColor: colores.superficie2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  seccion: { fontFamily: fuentes.semi, fontSize: 14, color: colores.tinta2 },
+  punto: { width: 9, height: 9, borderRadius: 5, backgroundColor: colores.relleno },
+  seccion: { fontFamily: fuentes.semi, fontSize: 14, color: colores.tenue, marginBottom: 2 },
 });

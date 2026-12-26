@@ -1,9 +1,10 @@
-import { MapPin } from 'lucide-react-native';
+import { ChevronUp, MapPin } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { ErrorApi, pedir, type PerfilCuenta } from '@/api/cliente';
-import { Boton, Campo, Tarjeta, Texto } from '@/componentes/base';
+import { FilaMenu } from '@/componentes/app';
+import { Boton, Campo, Texto } from '@/componentes/base';
 import { colores, espacios, fuentes, radios, TOQUE_MINIMO } from '@/tema/tokens';
 
 const normal = (t: string) =>
@@ -67,32 +68,21 @@ export function CiudadPacienteMovil({ token }: { token: string }) {
   const sugerencias = (buscado ? ciudades.filter((c) => normal(c).includes(buscado)) : ciudades).slice(0, 6);
 
   return (
-    <Tarjeta style={{ gap: espacios.sm }}>
-      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-        <MapPin size={20} color={colores.tinta} strokeWidth={2.1} />
-        <View style={{ flex: 1 }}>
-          <Texto variante="cuerpo" style={{ fontFamily: fuentes.semi }}>
-            {ciudad ? `Vives en ${ciudad}` : '¿En qué ciudad vives?'}
-          </Texto>
-          <Texto variante="cuerpoSm" color={colores.tenue}>
-            Te mostramos primero lo que está cerca. No te pedimos tu dirección.
-          </Texto>
-        </View>
-        {!editando ? (
-          <Boton
-            titulo={ciudad ? 'Cambiar' : 'Indicar'}
-            variante="secundario"
-            compacto
-            etiquetaAccesible={ciudad ? 'Cambiar tu ciudad' : 'Indicar tu ciudad'}
-            onPress={() => {
-              setTexto(ciudad ?? '');
-              setEditando(true);
-            }}
-          />
-        ) : null}
-      </View>
+    <View>
+      <FilaMenu
+        icono={MapPin}
+        titulo={ciudad ? `Vives en ${ciudad}` : '¿En qué ciudad vives?'}
+        detalle="Te mostramos primero lo cercano. No te pedimos tu dirección."
+        etiqueta={ciudad ? `Vives en ${ciudad}. Cambiar tu ciudad` : 'Indicar tu ciudad'}
+        onPress={() => {
+          setTexto(ciudad ?? '');
+          setError(null);
+          setEditando((e) => !e);
+        }}
+        final={editando ? <ChevronUp size={20} color={colores.tenue} strokeWidth={2} /> : undefined}
+      />
       {editando ? (
-        <View style={{ gap: espacios.sm }}>
+        <View style={{ gap: espacios.md, paddingTop: espacios.sm, paddingBottom: espacios.md }}>
           <Campo etiqueta="Ciudad o municipio" value={texto} onChangeText={setTexto} placeholder="Por ejemplo, Maturín" autoComplete="postal-address-locality" />
           {sugerencias.length > 0 ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -108,9 +98,7 @@ export function CiudadPacienteMovil({ token }: { token: string }) {
                     paddingHorizontal: 14,
                     justifyContent: 'center',
                     borderRadius: radios.completo,
-                    borderWidth: 1,
-                    borderColor: colores.linea,
-                    backgroundColor: pressed ? colores.superficie2 : colores.superficie,
+                    backgroundColor: pressed ? colores.linea : colores.superficie2,
                   })}>
                   <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
                     {c}
@@ -130,6 +118,6 @@ export function CiudadPacienteMovil({ token }: { token: string }) {
           ) : null}
         </View>
       ) : null}
-    </Tarjeta>
+    </View>
   );
 }

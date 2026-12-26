@@ -240,6 +240,11 @@ Una sola marca (colores, tipografía, logo, formas) con dos composiciones:
   - **Buscar:** una fila de categorías; los filtros, en una hoja inferior, y los que están puestos, encima de la lista para quitarlos de un toque.
   - **Filas sin tarjeta ni línea:** iniciales (56 px), nombre, especialidad, lugar, próxima hora en azul y precio a la derecha.
   - **Ficha:** iniciales y nombre en una línea, dónde atiende, días y horas, y un único botón «Reservar» fijo abajo.
+  - **Botones secundarios y de peligro:** gris sin borde (el de peligro, con texto rojo). Un solo botón azul por bloque.
+  - **Mis citas:** cada cita próxima en una tarjeta de línea fina; las anteriores, en filas. Solo cuentan como próximas las que no han terminado, igual que en el cupo del servidor.
+  - **Bandeja, Cómo llegar y Perfil:** filas sin tarjeta. Lo no leído lleva número o punto azul, nunca fondo de color. El Perfil es una lista de filas de menú.
+  - **Formularios** (acceso, registro, ficha del negocio): directos sobre el blanco, con `Tarjeta plana`.
+  - Las piezas propias de la app (cabecera con volver, pestañas subrayadas, fila de menú, nota) están en `componentes/app.tsx`. Las pantallas sin versión `.web.tsx` las comparte la web: ahí todo cambio de estilo de la app va con `ES_APP`.
   - Márgenes laterales de 20 px, botones de 54 px con radio 16, y bloques con radio 26.
   - Gestos y transiciones del sistema (volver deslizando en iPhone, botón atrás en Android).
 

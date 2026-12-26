@@ -6,7 +6,7 @@ import type { Establecimiento } from '@/api/cliente';
 import { Aviso, Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { useDatos } from '@/datos/usar-datos';
-import { colores, espacios, radios } from '@/tema/tokens';
+import { colores, ES_APP, espacios, radios } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 
 const ES_WEB = Platform.OS === 'web';
@@ -45,10 +45,10 @@ export default function LugarPantalla() {
   return (
     <Envoltura>
       <Volver />
-      <Tarjeta style={{ gap: espacios.md }}>
+      <Tarjeta plana style={{ gap: espacios.md }}>
         <View style={{ flexDirection: 'row', gap: espacios.md, alignItems: 'center' }}>
           <View style={estilos.icono}>
-            <Icono size={30} color={colores.aguaTexto} strokeWidth={1.8} />
+            <Icono size={30} color={ES_APP ? colores.tinta : colores.aguaTexto} strokeWidth={1.8} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Texto variante="titulo" accessibilityRole="header">
@@ -122,9 +122,7 @@ const estilos = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colores.superficie,
-    borderWidth: 1,
-    borderColor: colores.linea,
+    ...(ES_APP ? { backgroundColor: colores.superficie2 } : { backgroundColor: colores.superficie, borderWidth: 1, borderColor: colores.linea }),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -132,7 +130,7 @@ const estilos = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: radios.lg,
-    backgroundColor: colores.aguaSuave,
+    backgroundColor: ES_APP ? colores.superficie2 : colores.aguaSuave,
     alignItems: 'center',
     justifyContent: 'center',
   },

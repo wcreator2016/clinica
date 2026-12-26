@@ -71,8 +71,8 @@ export const estadosCita: Record<EstadoCita, { fondo: string; texto: string; eti
   rechazada: { fondo: '#F6DAD5', texto: '#9B2C1F', etiqueta: 'Rechazada' },
   vencida: { fondo: '#F6DAD5', texto: '#9B2C1F', etiqueta: 'Vencida' },
   cancelada: { fondo: '#F6DAD5', texto: '#9B2C1F', etiqueta: 'Cancelada' },
-  atendida: { fondo: '#E8E7E2', texto: '#3A4152', etiqueta: 'Atendida' },
-  no_asistio: { fondo: '#E8E7E2', texto: '#3A4152', etiqueta: 'No asistió' },
+  atendida: { fondo: ES_APP ? '#F3F4F6' : '#E8E7E2', texto: '#3A4152', etiqueta: 'Atendida' },
+  no_asistio: { fondo: ES_APP ? '#F3F4F6' : '#E8E7E2', texto: '#3A4152', etiqueta: 'No asistió' },
 };
 
 export const fuentes = {

@@ -141,13 +141,19 @@ export function Boton({
 
 const variantesBoton: Record<VarianteBoton, { fondo: string; fondoPulsado: string; texto: string; borde: string }> = {
   primario: { fondo: colores.relleno, fondoPulsado: colores.rellenoHover, texto: colores.sobreTinta, borde: colores.relleno },
-  secundario: { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.tinta, borde: colores.linea },
+  // En la app, los botones secundarios son grises y sin borde.
+  secundario: ES_APP
+    ? { fondo: colores.superficie2, fondoPulsado: colores.linea, texto: colores.tinta, borde: 'transparent' }
+    : { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.tinta, borde: colores.linea },
   acento: { fondo: colores.agua, fondoPulsado: colores.aguaHover, texto: colores.sobreAgua, borde: colores.agua },
-  peligro: { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.error, borde: colores.linea },
+  peligro: ES_APP
+    ? { fondo: colores.superficie2, fondoPulsado: colores.linea, texto: colores.error, borde: 'transparent' }
+    : { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.error, borde: colores.linea },
 };
 
-export function Tarjeta({ children, style }: { children: ReactNode; style?: ViewStyle }) {
-  return <View style={[estilos.tarjeta, style]}>{children}</View>;
+/** `plana`: en la app va directa sobre el fondo, sin línea ni relleno (formularios). En la web no cambia. */
+export function Tarjeta({ children, style, plana = false }: { children: ReactNode; style?: ViewStyle; plana?: boolean }) {
+  return <View style={[estilos.tarjeta, style, ES_APP && plana && { borderWidth: 0, padding: 0 }]}>{children}</View>;
 }
 
 /** Campo con etiqueta visible encima, ayuda y error junto al campo. */
@@ -253,7 +259,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     gap: espacios.sm,
   },
-  botonCompacto: { minHeight: 44, paddingHorizontal: espacios.md },
+  botonCompacto: { minHeight: ES_APP ? 46 : 44, paddingHorizontal: espacios.md, ...(ES_APP && { borderRadius: 14 }) },
   tarjeta: {
     backgroundColor: colores.superficie,
     borderRadius: radios.lg,

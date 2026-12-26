@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
-import { ArrowLeft, Map as IconoMapa, MapPin, Navigation, WifiOff } from 'lucide-react-native';
+import { MapPin, Navigation, WifiOff } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
-import { Aviso, Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
+import { CabeceraVolver } from '@/componentes/app';
+import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { lugaresDeMapa, type PuntosMapa } from '@/datos/lugares';
 import { useDatos } from '@/datos/usar-datos';
-import { colores, espacios, radios } from '@/tema/tokens';
+import { colores } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 
 /**
@@ -35,36 +35,10 @@ export default function Mapa() {
 
   return (
     <Pantalla>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: espacios.sm }}>
-        <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/inicio'))}
-          accessibilityRole="button"
-          accessibilityLabel="Volver"
-          hitSlop={6}
-          style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.superficie2 }}>
-          <ArrowLeft size={20} color={colores.tinta} strokeWidth={2.2} />
-        </Pressable>
-        <Texto variante="titulo" accessibilityRole="header">
-          Cómo llegar
-        </Texto>
-      </View>
-      <View
-        style={{
-          borderRadius: radios.lg,
-          borderWidth: 1.5,
-          borderStyle: 'dashed',
-          borderColor: colores.lineaFuerte,
-          padding: espacios.md,
-          flexDirection: 'row',
-          gap: 12,
-          alignItems: 'center',
-        }}>
-        <IconoMapa size={22} color={colores.tinta2} strokeWidth={1.9} />
-        <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
-          El mapa interactivo llega con la prueba técnica del mapa de Venezuela. Mientras tanto, «Cómo llegar» abre la ruta en tu
-          app de mapas.
-        </Texto>
-      </View>
+      <CabeceraVolver titulo="Cómo llegar" siNoHay="/inicio" />
+      <Texto variante="cuerpo" color={colores.tenue}>
+        Toca un lugar y se abre la ruta en la app de mapas de tu teléfono. Pronto verás aquí el mapa.
+      </Texto>
 
       {error ? (
         <Aviso
@@ -82,31 +56,32 @@ export default function Mapa() {
           texto="Aparecerán cuando haya médicos o establecimientos aprobados."
         />
       ) : (
-        puntos.map((m) => (
-          <Tarjeta key={m.clave} style={{ gap: 6 }}>
-            <Texto variante="encabezado">{m.nombre}</Texto>
-            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-              <MapPin size={16} color={colores.tenue} strokeWidth={1.9} />
-              <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1 }}>
-                {m.direccion}
-              </Texto>
-            </View>
-            <Texto variante="cuerpoSm" color={colores.tenue}>
-              {m.detalle}
-            </Texto>
-            <Boton
-              titulo="Cómo llegar"
-              icono={Navigation}
+        <View>
+          {puntos.map((m) => (
+            <Pressable
+              key={m.clave}
+              accessibilityRole="button"
+              accessibilityLabel={`Cómo llegar a ${m.nombre}. ${m.direccion}`}
               onPress={() => abrirRuta(m.lat, m.lng)}
-              compacto
-              style={{ marginTop: 6 }}
-            />
-          </Tarjeta>
-        ))
+              style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }, pressed && { opacity: 0.6 }]}>
+              <View style={{ flex: 1, gap: 1 }}>
+                <Texto variante="encabezado">{m.nombre}</Texto>
+                <Texto variante="cuerpoSm" color={colores.tenue}>
+                  {m.direccion}
+                </Texto>
+                {m.detalle ? (
+                  <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={1}>
+                    {m.detalle}
+                  </Texto>
+                ) : null}
+              </View>
+              <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.aguaSuave }}>
+                <Navigation size={19} color={colores.aguaTexto} strokeWidth={2.1} />
+              </View>
+            </Pressable>
+          ))}
+        </View>
       )}
-      <Texto variante="cuerpoSm" color={colores.tenue} style={{ textAlign: 'center' }}>
-        Las rutas se abren en Google Maps o en la app de mapas del teléfono.
-      </Texto>
     </Pantalla>
   );
 }

@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
-import { CalendarClock, MessagesSquare, Store, UserRound } from 'lucide-react-native';
+import { CalendarClock, LogOut, MessagesSquare, Store } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
-import { Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
+import { FilaMenu } from '@/componentes/app';
+import { Cargando, Pantalla, Texto } from '@/componentes/base';
 import { CiudadPacienteMovil } from '@/componentes/ciudad-paciente';
+import { iniciales } from '@/componentes/directorio/portada';
 import { EstadoCuentaMovil } from '@/componentes/medico/estado-cuenta';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { EQUIPO_ID } from '@/datos/mensajes';
@@ -28,43 +30,46 @@ export default function Perfil() {
       <Texto variante="display" accessibilityRole="header" style={{ marginTop: espacios.sm }}>
         Perfil
       </Texto>
-      <Tarjeta style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+      <View style={estilos.persona}>
         <View style={estilos.avatar}>
-          <UserRound size={26} color={colores.tinta2} strokeWidth={1.9} />
+          <Texto variante="titulo">{iniciales(sesion.usuario.nombre)}</Texto>
         </View>
-        <View style={{ flex: 1 }}>
-          <Texto variante="encabezado">{sesion.usuario.nombre}</Texto>
-          <Texto variante="cuerpoSm" color={colores.tenue}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Texto variante="subtitulo">{sesion.usuario.nombre}</Texto>
+          <Texto variante="cuerpo" color={colores.tenue}>
             {ROLES[sesion.usuario.rol]}
           </Texto>
         </View>
-      </Tarjeta>
-      {sesion.usuario.rol === 'paciente' && sesion.token ? <CiudadPacienteMovil token={sesion.token} /> : null}
+      </View>
       {sesion.usuario.rol === 'medico' && sesion.token ? <EstadoCuentaMovil token={sesion.token} siempre /> : null}
-      {sesion.usuario.rol === 'medico' ? <Boton titulo="Horarios y consultorios" icono={CalendarClock} onPress={() => router.push('/horarios')} /> : null}
-      {sesion.usuario.rol === 'negocio' ? <Boton titulo="Mi negocio" icono={Store} onPress={() => router.push('/negocio')} /> : null}
-      {sesion.usuario.rol !== 'admin' ? (
-        <Boton
-          titulo="Escribir al equipo de Sanu"
-          icono={MessagesSquare}
-          variante="secundario"
-          onPress={() => router.push({ pathname: '/conversacion/[id]', params: { id: EQUIPO_ID } })}
-        />
-      ) : null}
-      <Boton
-        titulo="Cerrar sesión"
-        variante="secundario"
-        onPress={() => void sesion.cerrar().then(() => router.replace('/'))}
-      />
+      <View>
+        {sesion.usuario.rol === 'paciente' && sesion.token ? <CiudadPacienteMovil token={sesion.token} /> : null}
+        {sesion.usuario.rol === 'medico' ? (
+          <FilaMenu icono={CalendarClock} titulo="Horarios y consultorios" detalle="Cuándo y dónde atiendes" onPress={() => router.push('/horarios')} />
+        ) : null}
+        {sesion.usuario.rol === 'negocio' ? (
+          <FilaMenu icono={Store} titulo="Mi negocio" detalle="Tu ficha y el estado de tu cuenta" onPress={() => router.push('/negocio')} />
+        ) : null}
+        {sesion.usuario.rol !== 'admin' ? (
+          <FilaMenu
+            icono={MessagesSquare}
+            titulo="Escribir al equipo de Sanu"
+            detalle="Dudas, problemas o sugerencias"
+            onPress={() => router.push({ pathname: '/conversacion/[id]', params: { id: EQUIPO_ID } })}
+          />
+        ) : null}
+        <FilaMenu icono={LogOut} titulo="Cerrar sesión" final={<View />} onPress={() => void sesion.cerrar().then(() => router.replace('/'))} />
+      </View>
     </Pantalla>
   );
 }
 
 const estilos = StyleSheet.create({
+  persona: { flexDirection: 'row', gap: 16, alignItems: 'center', paddingVertical: espacios.sm },
   avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     backgroundColor: colores.superficie2,
     alignItems: 'center',
     justifyContent: 'center',

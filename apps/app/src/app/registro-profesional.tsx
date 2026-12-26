@@ -172,7 +172,7 @@ function Formulario({ onInicio, onFallo, onCreada }: { onInicio: () => void; onF
         </Texto>
       </View>
 
-      <Tarjeta style={{ gap: espacios.md }}>
+      <Tarjeta plana style={{ gap: espacios.md, marginTop: espacios.sm }}>
         <Texto variante="encabezado">Tus datos</Texto>
         <Campo etiqueta="Nombre completo" value={datos.nombre} onChangeText={cambiar('nombre')} autoComplete="name" textContentType="name" maxLength={120} />
         <Campo
@@ -205,7 +205,7 @@ function Formulario({ onInicio, onFallo, onCreada }: { onInicio: () => void; onF
         />
       </Tarjeta>
 
-      <Tarjeta style={{ gap: espacios.md }}>
+      <Tarjeta plana style={{ gap: espacios.md, marginTop: espacios.sm }}>
         <Texto variante="encabezado">Tu registro profesional</Texto>
         <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
           Profesión
@@ -320,11 +320,9 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 14,
     borderRadius: radios.completo,
-    borderWidth: 1,
-    borderColor: colores.lineaFuerte,
-    backgroundColor: colores.superficie,
+    backgroundColor: colores.superficie2,
   },
-  fichaActiva: { backgroundColor: colores.relleno, borderColor: colores.relleno },
+  fichaActiva: { backgroundColor: colores.tinta },
   acepta: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', minHeight: TOQUE_MINIMO },
   casilla: {
     width: 24,

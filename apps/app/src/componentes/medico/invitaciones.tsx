@@ -42,7 +42,7 @@ export function InvitacionesSedeMovil({ token }: { token: string }) {
         />
       ))}
       {aceptadas.length > 0 ? (
-        <Tarjeta style={{ gap: 4, borderWidth: 1, borderColor: colores.aguaBorde, backgroundColor: colores.aguaSuave }}>
+        <Tarjeta style={{ gap: 4, borderWidth: 0, backgroundColor: colores.superficie2 }}>
           <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }} accessibilityRole="alert">
             {aceptadas.length === 1 ? `${aceptadas[0]} ya es uno de tus consultorios.` : 'Las sedes ya son parte de tus consultorios.'}
           </Texto>
@@ -77,7 +77,7 @@ function Invitacion({
     }
   };
   return (
-    <Tarjeta style={{ gap: espacios.sm, borderWidth: 1, borderColor: colores.aguaBorde }}>
+    <Tarjeta style={{ gap: espacios.sm }}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
         <Building2 size={20} color={colores.aguaTexto} strokeWidth={2.2} />
         <Texto variante="cuerpo" style={{ flex: 1, fontFamily: fuentes.semi }}>

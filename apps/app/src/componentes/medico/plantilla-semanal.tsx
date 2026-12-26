@@ -56,7 +56,7 @@ export function PlantillaSemanalMovil({ consultorios, datos }: { consultorios: C
         </View>
       ) : null}
 
-      <Tarjeta style={{ paddingVertical: 4 }}>
+      <Tarjeta plana>
         {SEMANA.map((dia, i) => {
           const bloques = actual.bloques.filter((b) => b.diaSemana === dia).sort((a, b) => a.inicio.localeCompare(b.inicio));
           const editandoAqui = edicion?.diaSemana === dia && edicion.medicoConsultorioId === actual.medicoConsultorioId;
@@ -84,9 +84,9 @@ export function PlantillaSemanalMovil({ consultorios, datos }: { consultorios: C
                           minHeight: 44,
                           justifyContent: 'center',
                           borderRadius: radios.md,
-                          backgroundColor: pressed ? colores.aguaBorde : colores.aguaSuave,
-                          borderWidth: 1,
-                          borderColor: edicion?.id === b.id ? colores.agua : colores.aguaBorde,
+                          backgroundColor: pressed ? colores.linea : colores.superficie2,
+                          borderWidth: 1.5,
+                          borderColor: edicion?.id === b.id ? colores.tinta : 'transparent',
                         })}>
                         <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
                           {b.inicio}–{b.fin}
@@ -109,10 +109,7 @@ export function PlantillaSemanalMovil({ consultorios, datos }: { consultorios: C
                     borderRadius: 22,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    borderWidth: 1,
-                    borderStyle: 'dashed',
-                    borderColor: colores.aguaBorde,
-                    backgroundColor: pressed ? colores.superficie2 : 'transparent',
+                    backgroundColor: pressed ? colores.linea : colores.superficie2,
                   })}>
                   <Plus size={18} color={colores.tinta} strokeWidth={2.4} />
                 </Pressable>
@@ -179,7 +176,7 @@ function EditorBloque({
   return (
     <View
       accessibilityLabel={b.id ? 'Editar horario' : 'Nuevo horario'}
-      style={{ gap: espacios.md, padding: espacios.md, borderRadius: radios.lg, borderWidth: 1, borderColor: colores.aguaBorde, backgroundColor: colores.superficie }}>
+      style={{ gap: espacios.md, padding: espacios.md, borderRadius: radios.lg, borderWidth: 1, borderColor: colores.linea, backgroundColor: colores.superficie }}>
       <View style={{ gap: 2 }}>
         <Texto variante="encabezado" style={{ fontSize: 16 }}>
           {b.id ? 'Editar horario' : 'Nuevo horario'}
@@ -281,9 +278,7 @@ function BotonPaso({ icono: Icono, etiqueta, onPress }: { icono: typeof Plus; et
         borderRadius: 24,
         alignItems: 'center',
         justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: colores.linea,
-        backgroundColor: pressed ? colores.superficie2 : colores.superficie,
+        backgroundColor: pressed ? colores.linea : colores.superficie2,
       })}>
       <Icono size={18} color={colores.tinta} strokeWidth={2.4} />
     </Pressable>
@@ -295,8 +290,6 @@ const estiloFicha = {
   paddingHorizontal: 14,
   justifyContent: 'center' as const,
   borderRadius: radios.completo,
-  borderWidth: 1,
-  borderColor: colores.linea,
-  backgroundColor: colores.superficie,
+  backgroundColor: colores.superficie2,
 };
-const estiloFichaActiva = { backgroundColor: colores.relleno, borderColor: colores.relleno };
+const estiloFichaActiva = { backgroundColor: colores.tinta };

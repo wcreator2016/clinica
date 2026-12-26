@@ -2,9 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useAccionCita } from '@/api/acciones';
 import { ErrorApi, type MiCita, nuevaClave, pedir } from '@/api/cliente';
+import { citaVigente } from '@/datos/citas-logica';
 
-/** Estados de una cita que todavía cuenta para el cupo y se puede tocar. */
-export const ESTADOS_ACTIVOS = ['pendiente', 'confirmada', 'cambio_propuesto'];
 export const MAXIMO_ACTIVAS = 3;
 const DOS_HORAS = 2 * 60 * 60 * 1000;
 
@@ -70,10 +69,10 @@ export function useMisCitas(token: string) {
   /** Se puede cancelar desde la app hasta 2 horas antes. */
   const puedeCancelar = (c: MiCita) => new Date(c.inicioPropuesto ?? c.inicio).getTime() - ahora >= DOS_HORAS;
 
-  const proximas = (citas ?? []).filter((c) => ESTADOS_ACTIVOS.includes(c.estado));
-  const anteriores = (citas ?? []).filter((c) => !ESTADOS_ACTIVOS.includes(c.estado));
+  const proximas = (citas ?? []).filter((c) => citaVigente(c, ahora));
+  const anteriores = (citas ?? []).filter((c) => !citaVigente(c, ahora));
 
-  return { citas, ahora, error, cargar, proximas, anteriores, cancelar, cancelando, errorCancelar, puedeCancelar, cambio };
+  return { citas, error, cargar, proximas, anteriores, cancelar, cancelando, errorCancelar, puedeCancelar, cambio };
 }
 
 /** Termina una frase con punto sin duplicarlo («… 2:15 p. m.» no lleva otro). */

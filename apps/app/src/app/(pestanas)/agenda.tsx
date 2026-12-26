@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useAccionCita } from '@/api/acciones';
 import { type CitaMedico, ErrorApi, pedir } from '@/api/cliente';
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
+import { Pestanas } from '@/componentes/app';
 import { SoloMedicos, TarjetaCitaMedico } from '@/componentes/medico/cita-medico';
 import { EstadoCuentaMovil } from '@/componentes/medico/estado-cuenta';
 import { InvitacionesSedeMovil } from '@/componentes/medico/invitaciones';
@@ -115,23 +116,15 @@ function VistaAgenda({ token }: { token: string }) {
       <EstadoCuentaMovil token={token} />
       <InvitacionesSedeMovil token={token} />
 
-      <View style={estilos.fila}>
-        {(['dia', 'semana', 'espera'] as const).map((m) => (
-          <Pressable
-            key={m}
-            accessibilityRole="button"
-            accessibilityState={{ selected: modo === m }}
-            accessibilityLabel={m === 'dia' ? 'Vista del día' : m === 'semana' ? 'Vista de la semana' : `En espera: ${espera.total}`}
-            onPress={() => setModo(m)}
-            style={[estilos.chip, modo === m && estilos.activo]}>
-            <Texto variante="encabezado" color={modo === m ? colores.sobreTinta : colores.tinta}>
-              {m === 'dia' ? 'Día' : m === 'semana' ? 'Semana' : 'En espera'}
-              {m === 'espera' && espera.total > 0 ? ` · ${espera.total}` : ''}
-            </Texto>
-          </Pressable>
-        ))}
-        {!esHoy && modo !== 'espera' ? <Boton titulo="Hoy" variante="secundario" compacto onPress={() => setDesde(hoy())} /> : null}
-      </View>
+      <Pestanas
+        opciones={[
+          { id: 'dia', texto: 'Día', etiqueta: 'Vista del día' },
+          { id: 'semana', texto: 'Semana', etiqueta: 'Vista de la semana' },
+          { id: 'espera', texto: 'En espera', cuenta: espera.total, etiqueta: `En espera: ${espera.total}` },
+        ]}
+        activa={modo}
+        onCambio={setModo}
+      />
 
       {modo === 'espera' ? (
         <EnEspera
@@ -161,6 +154,7 @@ function VistaAgenda({ token }: { token: string }) {
               <ChevronRight size={22} color={colores.tinta} strokeWidth={2} />
             </Pressable>
           </View>
+          {esHoy ? null : <Boton titulo="Volver a hoy" variante="secundario" compacto onPress={() => setDesde(hoy())} />}
 
           {consultorios.length > 1 ? (
             <View style={[estilos.fila, { flexWrap: 'wrap' }]}>
@@ -276,20 +270,16 @@ const estilos = StyleSheet.create({
     minHeight: TOQUE_MINIMO - 4,
     paddingHorizontal: 16,
     borderRadius: radios.completo,
-    borderWidth: 1,
-    borderColor: colores.linea,
-    backgroundColor: colores.superficie,
+    backgroundColor: colores.superficie2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  activo: { backgroundColor: colores.relleno, borderColor: colores.relleno },
+  activo: { backgroundColor: colores.tinta },
   flecha: {
     width: TOQUE_MINIMO,
     height: TOQUE_MINIMO,
     borderRadius: radios.completo,
-    borderWidth: 1,
-    borderColor: colores.linea,
-    backgroundColor: colores.superficie,
+    backgroundColor: colores.superficie2,
     alignItems: 'center',
     justifyContent: 'center',
   },

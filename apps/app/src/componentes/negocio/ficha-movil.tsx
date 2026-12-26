@@ -1,4 +1,3 @@
-import { Pencil } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { type CuentaNegocio, ErrorApi, pedir } from '@/api/cliente';
@@ -56,14 +55,11 @@ export function FichaNegocioMovil({ token, cuenta: c, onCuenta }: { token: strin
   };
 
   return (
-    <Tarjeta style={{ gap: espacios.md }}>
+    <Tarjeta plana style={{ gap: espacios.md, marginTop: espacios.sm }}>
       <View style={{ gap: 4 }}>
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <Pencil size={17} color={colores.tinta} strokeWidth={2.2} />
-          <Texto variante="encabezado" accessibilityRole="header" style={{ fontSize: 17 }}>
-            Tu ficha
-          </Texto>
-        </View>
+        <Texto variante="subtitulo" accessibilityRole="header">
+          Tu ficha
+        </Texto>
         <Texto variante="cuerpoSm" color={colores.tinta2}>
           {esProveedor(c)
             ? 'Es lo que ve quien pide un servicio junto a tu presupuesto. Tu teléfono solo lo recibe quien te elige.'

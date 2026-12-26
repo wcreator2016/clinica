@@ -8,7 +8,7 @@ import { FilaMedico, TarjetaMedico } from '@/componentes/tarjeta-medico';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { useDatos } from '@/datos/usar-datos';
 import { useTasa } from '@/datos/tasa';
-import { colores, espacios, radios } from '@/tema/tokens';
+import { colores, ES_APP, espacios, radios } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 
 const ES_WEB = Platform.OS === 'web';
@@ -53,10 +53,10 @@ export default function ClinicaPantalla() {
   return (
     <Envoltura>
       <Volver />
-      <Tarjeta style={{ gap: espacios.md }}>
+      <Tarjeta plana style={{ gap: espacios.md }}>
         <View style={{ flexDirection: 'row', gap: espacios.md, alignItems: 'center' }}>
           <View style={estilos.icono}>
-            <Building2 size={30} color={colores.aguaTexto} strokeWidth={1.8} />
+            <Building2 size={30} color={ES_APP ? colores.tinta : colores.aguaTexto} strokeWidth={1.8} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Texto variante="titulo" accessibilityRole="header">
@@ -102,7 +102,7 @@ export default function ClinicaPantalla() {
       </Texto>
       <View style={{ gap: espacios.sm }}>
         {datos.sedes.map((s) => (
-          <Tarjeta key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: espacios.md }}>
+          <Tarjeta plana key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: espacios.md }}>
             <View style={{ flex: 1, gap: 2 }}>
               <Texto variante="encabezado">{s.nombre}</Texto>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -157,7 +157,7 @@ const estilos = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colores.superficie2,
+    ...(ES_APP ? { backgroundColor: colores.superficie2 } : { backgroundColor: colores.superficie, borderWidth: 1, borderColor: colores.linea }),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -165,7 +165,7 @@ const estilos = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: radios.lg,
-    backgroundColor: colores.aguaSuave,
+    backgroundColor: ES_APP ? colores.superficie2 : colores.aguaSuave,
     alignItems: 'center',
     justifyContent: 'center',
   },

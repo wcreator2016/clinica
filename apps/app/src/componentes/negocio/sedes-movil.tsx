@@ -46,7 +46,7 @@ export function SedesClinicaMovil({ token }: { token: string }) {
   return (
     <View style={{ gap: espacios.sm }}>
       <View style={{ gap: 4, marginTop: espacios.sm }}>
-        <Texto variante="encabezado" accessibilityRole="header" style={{ fontSize: 17 }}>
+        <Texto variante="subtitulo" accessibilityRole="header">
           Sedes y médicos
         </Texto>
         <Texto variante="cuerpoSm" color={colores.tinta2}>
@@ -140,7 +140,7 @@ function Sede({ token, sede, equipo, onEquipo }: { token: string; sede: SedeNego
           Aún no hay médicos en esta sede.
         </Texto>
       ) : (
-        <View style={{ borderTopWidth: 1, borderColor: colores.linea }}>
+        <View>
           {medicos.map((m) => (
             <Fila
               key={m.medicoConsultorioId}
@@ -225,7 +225,7 @@ function Fila({
   onAccion: () => void;
 }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderColor: colores.linea }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
       <Icono size={16} color={colores.tenue} strokeWidth={2.2} />
       <View style={{ flex: 1, gap: 1 }}>
         <Texto variante="cuerpo" style={{ fontFamily: fuentes.semi }}>

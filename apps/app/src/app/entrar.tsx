@@ -41,7 +41,7 @@ export default function Entrar() {
   if (!ES_WEB) {
     return (
       <Pantalla>
-        <View style={estilos.marcaMovil}>
+        <View style={[estilos.marcaMovil, { marginBottom: espacios.sm }]}>
           <MarcaSanu tamano={38} />
           <Texto variante="titulo">sanu</Texto>
         </View>
@@ -144,5 +144,6 @@ const estilos = StyleSheet.create({
     borderWidth: 1,
     borderColor: colores.linea,
     backgroundColor: colores.superficie,
+    ...(!ES_WEB && { borderWidth: 0, backgroundColor: colores.superficie2, marginTop: espacios.sm }),
   },
 });

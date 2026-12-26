@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { Direccion } from '@/api/cliente';
 import { Boton, Campo, Tarjeta, Texto } from '@/componentes/base';
 import { dentroDeZona, distanciaKm } from '@/datos/reserva-logica';
-import { colores, espacios, radios } from '@/tema/tokens';
+import { colores, ES_APP, espacios, radios } from '@/tema/tokens';
 
 type Punto = { lat: number; lng: number };
 type Zona = Punto & { radioKm: number | null };
@@ -261,8 +261,9 @@ const estilos = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colores.linea,
     backgroundColor: colores.superficie,
+    ...(ES_APP && { borderRadius: 16, padding: 14, borderColor: 'transparent', backgroundColor: colores.superficie2 }),
   },
-  opcionActiva: { borderColor: colores.tinta, backgroundColor: colores.aguaSuave },
+  opcionActiva: { borderColor: colores.tinta, backgroundColor: ES_APP ? colores.superficie2 : colores.aguaSuave },
   opcionFuera: { borderColor: '#B26A00', backgroundColor: '#FFF6E8' },
   sello: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radios.completo, backgroundColor: '#FFF1DC' },
   aviso: {

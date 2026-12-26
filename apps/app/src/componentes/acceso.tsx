@@ -6,7 +6,7 @@ import { useSesion } from '@/sesion/sesion';
 import { useFacebook } from '@/sesion/social/facebook';
 import { useGoogle } from '@/sesion/social/google';
 import { BotonProveedor, SeparadorCorreo } from './acceso-social';
-import { colores, espacios, radios } from '@/tema/tokens';
+import { colores, ES_APP, espacios, radios } from '@/tema/tokens';
 import { Boton, Campo, Tarjeta, Texto } from './base';
 
 /** Formulario para iniciar sesión o crear la cuenta de paciente. */
@@ -105,7 +105,7 @@ export function FormularioAcceso({
         ))}
       </View>
 
-      <Tarjeta style={{ gap: espacios.md }}>
+      <Tarjeta plana style={{ gap: espacios.md }}>
         {proveedores.map((p) => (
           <BotonProveedor
             key={p}
@@ -189,7 +189,8 @@ const estilos = StyleSheet.create({
     borderRadius: radios.md,
     padding: 4,
     gap: 4,
+    ...(ES_APP && { borderWidth: 0, borderRadius: 16 }),
   },
   opcion: { flex: 1, minHeight: 44, borderRadius: radios.sm, alignItems: 'center', justifyContent: 'center' },
-  opcionActiva: { backgroundColor: colores.superficie },
+  opcionActiva: { backgroundColor: colores.superficie, ...(ES_APP && { borderRadius: 12 }) },
 });

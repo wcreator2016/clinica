@@ -73,7 +73,7 @@ export function ConsultoriosMovil({ token, onCambio }: { token: string; onCambio
 export function Encabezado({ titulo, texto }: { titulo: string; texto?: string }) {
   return (
     <View style={{ gap: 4, marginTop: espacios.sm }}>
-      <Texto variante="encabezado" accessibilityRole="header" style={{ fontSize: 18 }}>
+      <Texto variante="subtitulo" accessibilityRole="header">
         {titulo}
       </Texto>
       {texto ? (
@@ -137,7 +137,7 @@ function Fila({
           </Texto>
           <Texto variante="cuerpoSm" color={colores.tenue}>
             {c.direccion}
-            {c.ciudad ? `, ${c.ciudad}` : ''}
+            {c.ciudad && !c.direccion.includes(c.ciudad) ? `, ${c.ciudad}` : ''}
           </Texto>
           <Texto variante="cuerpoSm" color={colores.tinta2}>
             {c.clinica ? `Sede de ${c.clinica} · ` : ''}
@@ -221,7 +221,7 @@ function Formulario({
   };
 
   return (
-    <Tarjeta style={{ gap: espacios.md, borderWidth: 1, borderColor: colores.aguaBorde }}>
+    <Tarjeta style={{ gap: espacios.md }}>
       <Texto variante="encabezado" style={{ fontSize: 16 }}>
         Editar {actual.nombre}
       </Texto>

@@ -81,7 +81,7 @@ function PedirEnlace() {
 
   if (enviado) {
     return (
-      <Tarjeta style={{ gap: espacios.md, alignItems: 'center' }}>
+      <Tarjeta plana style={{ gap: espacios.md, alignItems: 'center' }}>
         <MailCheck size={36} color={colores.agua} strokeWidth={2} />
         <Texto variante="titulo" accessibilityRole="header" style={{ textAlign: 'center' }}>
           Revisa tu correo
@@ -107,7 +107,7 @@ function PedirEnlace() {
           Escribe tu correo y te enviamos un enlace para elegir una nueva.
         </Texto>
       </View>
-      <Tarjeta style={{ gap: espacios.md }}>
+      <Tarjeta plana style={{ gap: espacios.md }}>
         <Campo
           etiqueta="Correo"
           value={correo}
@@ -197,7 +197,7 @@ function ElegirClave({ enlace, onListo }: { enlace: string; onListo: () => void 
           {invitacion ? '.' : '. Al guardarla se cierra la sesión en los demás dispositivos.'}
         </Texto>
       </View>
-      <Tarjeta style={{ gap: espacios.md }}>
+      <Tarjeta plana style={{ gap: espacios.md }}>
         {/* Campo oculto con el correo: los gestores de contraseñas lo guardan con la nueva. */}
         {ES_WEB ? <input type="email" name="username" autoComplete="username" value={datos.correo} readOnly hidden /> : null}
         <Campo

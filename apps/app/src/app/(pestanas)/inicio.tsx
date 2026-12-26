@@ -49,12 +49,8 @@ export default function Inicio() {
 }
 
 function ProximaCita({ token }: { token: string }) {
-  const { citas, ahora, error, proximas, cargar } = useMisCitas(token);
-  // Una cita pasada sigue «confirmada» hasta que el profesional la cierra: aquí solo cuentan las que
-  // vienen o empezaron hace menos de una hora.
-  const cita: MiCita | undefined = proximas
-    .filter((c) => new Date(c.inicio).getTime() > ahora - 3_600_000)
-    .sort((a, b) => a.inicio.localeCompare(b.inicio))[0];
+  const { citas, error, proximas, cargar } = useMisCitas(token);
+  const cita: MiCita | undefined = [...proximas].sort((a, b) => a.inicio.localeCompare(b.inicio))[0];
   if (error && !citas) {
     return <Destacado etiqueta="Tus citas" titulo="No pudimos cargarlas" texto="Toca para reintentar." onPress={() => void cargar()} />;
   }
