@@ -1,9 +1,10 @@
-import { Redirect, router } from 'expo-router';
+import { router } from 'expo-router';
 import { CalendarClock, MessagesSquare, Store, UserRound } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import { Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { CiudadPacienteMovil } from '@/componentes/ciudad-paciente';
 import { EstadoCuentaMovil } from '@/componentes/medico/estado-cuenta';
+import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { EQUIPO_ID } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios } from '@/tema/tokens';
@@ -19,7 +20,9 @@ export default function Perfil() {
       </Pantalla>
     );
   }
-  if (!sesion.usuario) return <Redirect href="/entrar" />;
+  // Invitación dentro de la pestaña, como en Mis citas: un `Redirect` a /entrar reemplaza las pestañas
+  // y deja sin salida («atrás» cierra la app).
+  if (!sesion.usuario) return <RequiereSesion titulo="Perfil">{() => null}</RequiereSesion>;
   return (
     <Pantalla>
       <Texto variante="display" accessibilityRole="header" style={{ marginTop: espacios.sm }}>
