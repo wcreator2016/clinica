@@ -3,9 +3,9 @@ import { Building2, CalendarPlus, Clock, Home, MapPin, Stethoscope, UserRound, W
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import type { MedicoListado, ProximaHora, TasaBcv } from '@/api/cliente';
-import { colores, ES_APP, fuentes, lavadoDe, sombras, tintaLavado } from '@/tema/tokens';
-import { cuandoAmigable, cuandoCorto, distancia, formatoFechaHora } from '@/util/fechas';
-import { formatoPrecio } from '@/util/precio';
+import { bordeVidrio, colores, ES_APP, fuentes, lavadoDe, sombras, tintaLavado } from '@/tema/tokens';
+import { cuandoAmigable, diaHablado, distancia, formatoFechaHora, horaHablada } from '@/util/fechas';
+import { formatoPrecio, precioHablado } from '@/util/precio';
 import { Texto } from './base';
 import { BotonTarjeta } from './boton-tarjeta';
 import { fotoValida, iniciales } from './directorio/portada';
@@ -251,12 +251,13 @@ export function TarjetaMedico({ medico, tasa, ancho }: { medico: MedicoListado; 
   );
 }
 
-/** Fila de médico de la app: sin tarjeta ni línea; a la derecha el precio, en azul la próxima hora. */
+/** Un médico en las listas de la app: una tarjeta de vidrio que se toca entera. */
 export function FilaMedico({ medico, tasa }: { medico: MedicoListado; tasa: TasaBcv | null }) {
-  const precio = formatoPrecio(medico.precioUsd, tasa);
   const lejos = distancia(medico.distanciaMetros);
   const lugar = lugarDe(medico);
-  const proxima = medico.proximaHora ? cuandoCorto(medico.proximaHora.inicio) : null;
+  const h = medico.proximaHora ? horaHablada(medico.proximaHora.inicio) : null;
+  const proxima = medico.proximaHora && h ? `${diaHablado(medico.proximaHora.inicio)}, ${h.reloj} ${h.parte}` : 'Sin horas por ahora';
+  const precio = medico.precioUsd === null ? null : precioHablado(medico.precioUsd, tasa);
   return (
     <Pressable
       // Si la fila es de su servicio a domicilio, la ficha abre con esa opción elegida.
@@ -267,27 +268,23 @@ export function FilaMedico({ medico, tasa }: { medico: MedicoListado; tasa: Tasa
         })
       }
       accessibilityRole="button"
-      accessibilityLabel={[medico.nombre, lineaEspecialidad(medico), lugar, proxima ? `próxima hora ${proxima}` : null, precio?.usd]
-        .filter(Boolean)
-        .join(', ')}
-      style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.6 }]}>
+      accessibilityLabel={[medico.nombre, lineaEspecialidad(medico), lugar, proxima, precio].filter(Boolean).join(', ')}
+      style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
       <Iniciales nombre={medico.nombre} id={medico.medicoId} tamano={56} />
-      <View style={{ flex: 1, gap: 1 }}>
-        <Texto variante="encabezado" numberOfLines={1}>
-          {medico.nombre}
-        </Texto>
-        <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={1}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Texto variante="encabezado">{medico.nombre}</Texto>
+        <Texto variante="cuerpoSm" color={colores.tenue}>
           {lineaEspecialidad(medico)}
         </Texto>
-        <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={1}>
+        <Texto variante="cuerpoSm" color={colores.tenue}>
           {lugar}
           {lejos && medico.modalidad !== 'domicilio' ? ` · ${lejos}` : ''}
         </Texto>
-        <Texto variante="cuerpoSm" color={proxima ? colores.aguaTexto : colores.tenue} numberOfLines={1} style={{ fontFamily: fuentes.semi }}>
-          {proxima ?? 'Sin horas en 14 días'}
+        <Texto variante="cuerpo" color={h ? colores.tinta : colores.tenue} style={{ fontFamily: fuentes.semi, marginTop: 4 }}>
+          {proxima}
         </Texto>
+        {precio ? <Texto variante="cuerpoSm">{precio}</Texto> : null}
       </View>
-      {precio ? <Texto variante="encabezado">{precio.usd}</Texto> : null}
     </Pressable>
   );
 }
@@ -361,8 +358,11 @@ const estilos = StyleSheet.create({
   },
   fila: {
     flexDirection: 'row',
-    alignItems: 'center',
     gap: 14,
-    paddingVertical: 14,
+    padding: 18,
+    borderRadius: 28,
+    borderWidth: 1.5,
+    borderColor: bordeVidrio,
+    backgroundColor: colores.superficie2,
   },
 });

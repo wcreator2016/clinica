@@ -65,7 +65,7 @@ export default function PerfilMedicoPantalla() {
           </View>
         }>
         <View style={{ alignItems: 'center', gap: espacios.md, marginTop: espacios.lg }}>
-          <Retrato icono={Check} tamano={104} />
+          <Retrato icono={Check} tamano={80} />
           <Texto variante="display" accessibilityRole="header" accessibilityLiveRegion="assertive" style={estilos.centro}>
             {lista ? `¡Listo${nombre ? `, ${nombre}` : ''}!` : 'Solicitud enviada'}
           </Texto>

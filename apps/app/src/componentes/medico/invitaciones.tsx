@@ -47,7 +47,7 @@ export function InvitacionesSedeMovil({ token }: { token: string }) {
             {aceptadas.length === 1 ? `${aceptadas[0]} ya es uno de tus consultorios.` : 'Las sedes ya son parte de tus consultorios.'}
           </Texto>
           <Texto variante="cuerpoSm" color={colores.tinta2}>
-            Ponle horario en Horarios (botón arriba a la derecha) para que tus pacientes puedan reservar ahí.
+            Ponle horario en Horarios para que tus pacientes puedan reservar ahí.
           </Texto>
         </Tarjeta>
       ) : null}
@@ -79,7 +79,7 @@ function Invitacion({
   return (
     <Tarjeta style={{ gap: espacios.sm }}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-        <Building2 size={20} color={colores.aguaTexto} strokeWidth={2.2} />
+        <Building2 size={28} color={colores.aguaTexto} strokeWidth={2.2} />
         <Texto variante="cuerpo" style={{ flex: 1, fontFamily: fuentes.semi }}>
           {i.clinica} te invita a atender en su sede
         </Texto>
@@ -88,7 +88,7 @@ function Invitacion({
         {i.sede}: {i.direccion}
         {i.ciudad ? `, ${i.ciudad}` : ''}. Al aceptar, pasa a ser uno de tus consultorios.
       </Texto>
-      <View style={{ flexDirection: 'row', gap: espacios.sm, flexWrap: 'wrap' }}>
+      <View style={{ gap: espacios.sm }}>
         <Boton titulo="Aceptar" compacto cargando={enviando === 'aceptar'} desactivado={enviando !== null} onPress={() => void responder('aceptar')} />
         <Boton
           titulo="Rechazar"

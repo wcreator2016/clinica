@@ -2,10 +2,11 @@ import { router, useFocusEffect } from 'expo-router';
 import { Activity, Bone, CircleHelp, Hand, HandHeart, MapPin, Search, Smile, Stethoscope, Syringe, UserRoundX, WifiOff } from 'lucide-react-native';
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, type ScrollView, StyleSheet, View } from 'react-native';
-import { type Especialidad, type MedicoListado, pedir, type PerfilCuenta, type Profesion } from '@/api/cliente';
+import { type Especialidad, type MedicoListado, type Profesion } from '@/api/cliente';
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { OpcionGrande, Retrato, Volver } from '@/componentes/cristal';
 import { conHoraLibre } from '@/datos/pedir-logica';
+import { useCiudadPerfil } from '@/datos/ciudad-perfil';
 import { conParametros, useDatos } from '@/datos/usar-datos';
 import { useTasa } from '@/datos/tasa';
 import { useSesion } from '@/sesion/sesion';
@@ -73,17 +74,7 @@ export default function PedirCita() {
   const tasa = useTasa();
 
   // Con cuenta, se empieza por la ciudad del perfil y no se pregunta.
-  useEffect(() => {
-    if (!token) return;
-    let vigente = true;
-    pedir<PerfilCuenta>('/perfil', { token }).then(
-      (p) => vigente && setCiudad((c) => c ?? p.ciudad ?? null),
-      () => undefined,
-    );
-    return () => {
-      vigente = false;
-    };
-  }, [token]);
+  useCiudadPerfil(token, (c) => setCiudad((antes) => antes ?? c));
 
   const paso = !profesion ? 'que' : !servicio ? 'servicio' : !ciudad || cambiandoCiudad ? 'ciudad' : 'quien';
   useEffect(() => vista.current?.scrollTo({ y: 0, animated: false }), [paso]);

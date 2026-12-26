@@ -5,13 +5,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { type AvisoBandeja, ErrorApi, pedir } from '@/api/cliente';
 import { Cuenta, IconoRedondo, Pestanas } from '@/componentes/app';
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
+import { Volver } from '@/componentes/cristal';
 import { AvatarContacto } from '@/componentes/mensajes/avatar';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { rutaDeAviso } from '@/datos/avisos-rutas';
 import { type Conversacion, refrescarInsignia, useConversaciones, useNoLeidos } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
-import { colores, espacios, fuentes } from '@/tema/tokens';
-import { cuandoCorto, horaLista } from '@/util/fechas';
+import { bordeVidrio, colores, espacios, fuentes } from '@/tema/tokens';
+import { diaHablado, formatoHora, horaLista } from '@/util/fechas';
 
 export default function Avisos() {
   return <RequiereSesion titulo="Bandeja">{(token) => <Bandeja token={token} />}</RequiereSesion>;
@@ -22,12 +23,15 @@ function Bandeja({ token }: { token: string }) {
   const { pestana } = useLocalSearchParams<{ pestana?: string }>();
   const enAvisos = pestana === 'avisos';
   const noLeidos = useNoLeidos(token);
+  const enLaBarra = useSesion().usuario?.rol !== 'paciente';
   const etiqueta = (texto: string, n: number) => (n > 0 ? `${texto}, ${n} sin leer` : texto);
 
   return (
     <Pantalla>
-      <Texto variante="display" accessibilityRole="header" style={{ marginTop: espacios.sm }}>
-        Bandeja
+      {/* El paciente llega desde Inicio; el médico y el negocio la tienen en la barra. */}
+      {enLaBarra ? null : <Volver />}
+      <Texto variante="display" accessibilityRole="header">
+        {enLaBarra ? 'Bandeja' : 'Mensajes'}
       </Texto>
       <Pestanas
         opciones={[
@@ -80,7 +84,7 @@ function ListaConversaciones({ token }: { token: string }) {
     );
   }
   return (
-    <View>
+    <View style={{ gap: 12 }}>
       {lista.map((c) => (
         <FilaConversacion key={c.contraparteId} c={c} />
       ))}
@@ -99,23 +103,18 @@ function FilaConversacion({ c }: { c: Conversacion }) {
       accessibilityRole="button"
       accessibilityLabel={`${c.nombre}. ${c.noLeidos > 0 ? `${c.noLeidos} sin leer. ` : ''}${ultimo}`}
       onPress={() => router.push({ pathname: '/conversacion/[id]', params: { id: c.contraparteId } })}
-      style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.6 }]}>
+      style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.85 }]}>
       <AvatarContacto id={c.contraparteId} nombre={c.nombre} fotoUrl={c.fotoUrl} tamano={56} />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={estilos.filaArriba}>
-          <Texto variante="encabezado" numberOfLines={1} style={{ flex: 1 }}>
+          <Texto variante="encabezado" style={{ flex: 1 }}>
             {c.nombre}
           </Texto>
-          {c.ultimoMensaje ? (
-            <Texto variante="cuerpoSm" color={colores.tenue} style={{ fontSize: 17 }}>
-              {horaLista(c.ultimoMensaje.creadoEn)}
-            </Texto>
-          ) : null}
         </View>
         <View style={estilos.filaArriba}>
           <Texto
             variante="cuerpoSm"
-            numberOfLines={1}
+            numberOfLines={2}
             color={c.noLeidos > 0 ? colores.tinta : colores.tenue}
             style={[{ flex: 1 }, c.noLeidos > 0 && { fontFamily: fuentes.semi }]}>
             {ultimo}
@@ -123,9 +122,14 @@ function FilaConversacion({ c }: { c: Conversacion }) {
           {c.noLeidos > 0 ? (
             <Cuenta n={c.noLeidos} />
           ) : c.cerrada ? (
-            <Lock size={14} color={colores.tenue} strokeWidth={2.2} />
+            <Lock size={22} color={colores.tenue} strokeWidth={2.2} />
           ) : null}
         </View>
+        {c.ultimoMensaje ? (
+          <Texto variante="cuerpoSm" color={colores.tenue}>
+            {horaLista(c.ultimoMensaje.creadoEn)}
+          </Texto>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -193,7 +197,7 @@ function ListaAvisos({ token }: { token: string }) {
         onPress={() => abrir(a)}
         accessibilityRole="button"
         accessibilityLabel={`${a.leidoEn ? '' : 'Nuevo. '}${delEquipo ? 'Del equipo de Sanu. ' : ''}${a.titulo}. ${a.cuerpo}`}
-        style={({ pressed }) => [estilos.fila, { alignItems: 'flex-start' }, pressed && { opacity: 0.6 }]}>
+        style={({ pressed }) => [estilos.fila, { alignItems: 'flex-start' }, pressed && { opacity: 0.85 }]}>
         <IconoRedondo icono={Icono} />
         <View style={{ flex: 1, gap: 2 }}>
           {delEquipo ? (
@@ -210,7 +214,7 @@ function ListaAvisos({ token }: { token: string }) {
             {a.cuerpo}
           </Texto>
           <Texto variante="cuerpoSm" color={colores.tenue} style={{ fontSize: 17 }}>
-            {cuandoCorto(a.creadoEn)}
+            {`${diaHablado(a.creadoEn)}, ${formatoHora(a.creadoEn)}`}
           </Texto>
         </View>
       </Pressable>
@@ -218,7 +222,7 @@ function ListaAvisos({ token }: { token: string }) {
   };
 
   return (
-    <View>
+    <View style={{ gap: 12 }}>
       {nuevos.length > 0 ? <Texto style={estilos.seccion}>Nuevos</Texto> : null}
       {nuevos.map(fila)}
       {leidos.length > 0 ? <Texto style={[estilos.seccion, { marginTop: espacios.md }]}>Anteriores</Texto> : null}
@@ -228,8 +232,17 @@ function ListaAvisos({ token }: { token: string }) {
 }
 
 const estilos = StyleSheet.create({
-  fila: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11 },
+  fila: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 18,
+    borderRadius: 28,
+    borderWidth: 1.5,
+    borderColor: bordeVidrio,
+    backgroundColor: colores.superficie2,
+  },
   filaArriba: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  punto: { width: 9, height: 9, borderRadius: 5, backgroundColor: colores.relleno },
-  seccion: { fontFamily: fuentes.semi, fontSize: 18, color: colores.tenue, marginBottom: 2 },
+  punto: { width: 16, height: 16, borderRadius: 8, backgroundColor: colores.relleno },
+  seccion: { fontFamily: fuentes.semi, fontSize: 20, lineHeight: 26, color: colores.tinta },
 });

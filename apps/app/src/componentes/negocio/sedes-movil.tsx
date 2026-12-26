@@ -4,7 +4,7 @@ import { Alert, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { type EquipoSede, ErrorApi, pedir, type SedeNegocio } from '@/api/cliente';
 import { Boton, Campo, Cargando, Tarjeta, Texto } from '@/componentes/base';
-import { colores, espacios, fuentes, radios } from '@/tema/tokens';
+import { colores, espacios, fuentes } from '@/tema/tokens';
 
 const mensaje = (e: unknown, otro: string) => (e instanceof ErrorApi ? e.message : otro);
 
@@ -121,8 +121,8 @@ function Sede({ token, sede, equipo, onEquipo }: { token: string; sede: SedeNego
   return (
     <Tarjeta style={{ gap: espacios.sm }}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colores.superficie2, alignItems: 'center', justifyContent: 'center' }}>
-          <MapPin size={18} color={colores.tinta} strokeWidth={2} />
+        <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colores.superficie2, alignItems: 'center', justifyContent: 'center' }}>
+          <MapPin size={26} color={colores.tinta} strokeWidth={2} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Texto variante="encabezado" style={{ fontSize: 20 }}>
@@ -185,8 +185,8 @@ function Sede({ token, sede, equipo, onEquipo }: { token: string; sede: SedeNego
               setError(null);
             }}
           />
-          <View style={{ flexDirection: 'row', gap: espacios.sm }}>
-            <Boton titulo="Enviar invitación" compacto style={{ flex: 1 }} cargando={ocupado === 'invitar'} desactivado={!correo.trim()} onPress={() => void invitar()} />
+          <View style={{ gap: espacios.sm }}>
+            <Boton titulo="Enviar invitación" compacto cargando={ocupado === 'invitar'} desactivado={!correo.trim()} onPress={() => void invitar()} />
             <Boton titulo="Cancelar" compacto variante="secundario" onPress={() => (setInvitando(false), setError(null))} />
           </View>
         </View>
@@ -226,7 +226,7 @@ function Fila({
 }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
-      <Icono size={16} color={colores.tenue} strokeWidth={2.2} />
+      <Icono size={24} color={colores.tenue} strokeWidth={2.2} />
       <View style={{ flex: 1, gap: 1 }}>
         <Texto variante="cuerpo" style={{ fontFamily: fuentes.semi }}>
           {nombre}
@@ -243,14 +243,14 @@ function Fila({
         accessibilityState={{ disabled: desactivada }}
         hitSlop={8}
         style={({ pressed }) => ({
-          minHeight: 44,
-          paddingHorizontal: 12,
+          minHeight: 56,
+          paddingHorizontal: 16,
           justifyContent: 'center',
-          borderRadius: radios.md,
-          backgroundColor: pressed ? colores.superficie2 : 'transparent',
+          borderRadius: 22,
+          backgroundColor: pressed ? colores.linea : colores.superficie2,
           opacity: desactivada ? 0.5 : 1,
         })}>
-        <Texto variante="cuerpoSm" color={accion === 'Quitar' ? colores.error : colores.tinta} style={{ fontFamily: fuentes.semi }}>
+        <Texto variante="cuerpo" color={accion === 'Quitar' ? colores.error : colores.tinta} style={{ fontFamily: fuentes.semi }}>
           {accion}
         </Texto>
       </Pressable>

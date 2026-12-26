@@ -5,9 +5,10 @@ import { useFocusEffect } from 'expo-router';
 import { type ConsultorioPropio, ErrorApi, pedir } from '@/api/cliente';
 import { Boton, Campo, Cargando, Tarjeta, Texto } from '@/componentes/base';
 import { colores, espacios, fuentes } from '@/tema/tokens';
+import { precioHablado } from '@/util/precio';
 
 const mensaje = (e: unknown, otro: string) => (e instanceof ErrorApi ? e.message : otro);
-const precioTexto = (p: number | null) => (p ? `${p} US$ la consulta` : 'Sin precio publicado');
+const precioTexto = (p: number | null) => (p ? `${precioHablado(p, null)} la consulta` : 'Sin precio publicado');
 
 /**
  * Los consultorios del médico en el teléfono: pausarlos o activarlos, el precio y, si el lugar es solo
@@ -128,8 +129,8 @@ function Fila({
   return (
     <Tarjeta style={{ gap: espacios.sm, opacity: c.activo ? 1 : 0.8 }}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colores.superficie2, alignItems: 'center', justifyContent: 'center' }}>
-          <Icono size={18} color={colores.tinta} strokeWidth={2} />
+        <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colores.superficie2, alignItems: 'center', justifyContent: 'center' }}>
+          <Icono size={26} color={colores.tinta} strokeWidth={2} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Texto variante="encabezado" style={{ fontSize: 20 }}>
@@ -150,9 +151,13 @@ function Fila({
           La clínica te quitó de esta sede. Para volver a atender ahí, pídele que te invite de nuevo.
         </Texto>
       ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: espacios.sm }}>
-          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ gap: espacios.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 56 }}>
+            <Texto variante="cuerpo" style={{ fontFamily: fuentes.semi }}>
+              {c.activo ? 'Atiendo aquí' : 'En pausa'}
+            </Texto>
             <Switch
+              style={{ transform: [{ scale: 1.35 }], marginRight: 10 }}
               value={c.activo}
               disabled={ocupado}
               onValueChange={(v) => void cambiarActivo(v)}
@@ -160,9 +165,6 @@ function Fila({
               trackColor={{ true: colores.agua, false: colores.linea }}
               thumbColor={colores.superficie}
             />
-            <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
-              {c.activo ? 'Atiendo aquí' : 'Pausado'}
-            </Texto>
           </View>
           <Boton titulo="Editar" icono={Pencil} compacto variante="secundario" onPress={onEditar} />
         </View>
@@ -251,8 +253,8 @@ function Formulario({
           {error}
         </Texto>
       ) : null}
-      <View style={{ flexDirection: 'row', gap: espacios.sm }}>
-        <Boton titulo="Guardar" compacto style={{ flex: 1 }} cargando={guardando} onPress={() => void guardar()} />
+      <View style={{ gap: espacios.sm }}>
+        <Boton titulo="Guardar" compacto cargando={guardando} onPress={() => void guardar()} />
         <Boton titulo="Cancelar" compacto variante="secundario" onPress={onCancelar} />
       </View>
     </Tarjeta>

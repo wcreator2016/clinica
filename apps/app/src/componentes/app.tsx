@@ -1,32 +1,26 @@
 import { router } from 'expo-router';
-import { ArrowLeft, ChevronRight, type LucideIcon } from 'lucide-react-native';
+import { ChevronRight, type LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Texto } from '@/componentes/base';
-import { colores, espacios, fuentes, radios } from '@/tema/tokens';
+import { Volver } from '@/componentes/cristal';
+import { bordeVidrio, colores, espacios, fuentes, radios } from '@/tema/tokens';
 
-/** Piezas que solo usa la app de Android y iPhone (estilo «Blanco», DESIGN.md). */
+/** Piezas que solo usa la app de Android y iPhone (DESIGN.md, App móvil). */
 
 /** Cabecera de una pantalla a la que se entra desde otra: volver y título. */
 export function CabeceraVolver({ titulo, siNoHay }: { titulo: string; siNoHay: '/inicio' | '/agenda' | '/perfil' }) {
   return (
-    <View style={estilos.cabecera}>
-      <Pressable
-        onPress={() => (router.canGoBack() ? router.back() : router.replace(siNoHay))}
-        accessibilityRole="button"
-        accessibilityLabel="Volver"
-        hitSlop={6}
-        style={({ pressed }) => [estilos.redondo, pressed && { backgroundColor: colores.linea }]}>
-        <ArrowLeft size={28} color={colores.tinta} strokeWidth={2.2} />
-      </Pressable>
-      <Texto variante="titulo" accessibilityRole="header">
+    <View style={{ gap: espacios.md }}>
+      <Volver onPress={() => (router.canGoBack() ? router.back() : router.replace(siNoHay))} />
+      <Texto variante="display" accessibilityRole="header">
         {titulo}
       </Texto>
     </View>
   );
 }
 
-/** Pestañas subrayadas, como las categorías de Buscar. */
+/** Vistas de una pantalla, como botones; si no caben en una línea, siguen en otra. */
 export function Pestanas<T extends string>({
   opciones,
   activa,
@@ -37,12 +31,7 @@ export function Pestanas<T extends string>({
   onCambio: (id: T) => void;
 }) {
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      accessibilityRole="tablist"
-      style={{ marginHorizontal: -20, flexGrow: 0 }}
-      contentContainerStyle={{ gap: 22, paddingHorizontal: 20 }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {opciones.map((o) => {
         const puesta = o.id === activa;
         return (
@@ -52,23 +41,23 @@ export function Pestanas<T extends string>({
             accessibilityState={{ selected: puesta }}
             accessibilityLabel={o.etiqueta ?? o.texto}
             onPress={() => onCambio(o.id)}
-            style={[estilos.pestana, puesta && { borderBottomColor: colores.tinta }]}>
-            <Texto variante="encabezado" color={puesta ? colores.tinta : colores.tenue}>
+            style={[estilos.pestana, puesta && { backgroundColor: colores.relleno, borderColor: colores.relleno }]}>
+            <Texto variante="cuerpo" color={puesta ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
               {o.texto}
             </Texto>
-            {o.cuenta ? <Cuenta n={o.cuenta} /> : null}
+            {o.cuenta ? <Cuenta n={o.cuenta} invertida={puesta} /> : null}
           </Pressable>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }
 
 /** Número de cosas sin leer. */
-export function Cuenta({ n }: { n: number }) {
+export function Cuenta({ n, invertida = false }: { n: number; /** Sobre un fondo de color. */ invertida?: boolean }) {
   return (
-    <View style={estilos.cuenta}>
-      <Texto style={{ fontFamily: fuentes.negrita, fontSize: 16, lineHeight: 20, color: colores.sobreTinta }}>{n > 99 ? '99+' : n}</Texto>
+    <View style={[estilos.cuenta, invertida && { backgroundColor: colores.sobreTinta }]}>
+      <Texto style={{ fontFamily: fuentes.negrita, fontSize: 16, lineHeight: 20, color: invertida ? colores.relleno : colores.sobreTinta }}>{n > 99 ? '99+' : n}</Texto>
     </View>
   );
 }
@@ -123,7 +112,7 @@ export function FilaMenu({
 export function Nota({ icono: Icono, alerta = false, children }: { icono: LucideIcon; alerta?: boolean; children: ReactNode }) {
   return (
     <View style={estilos.nota}>
-      <Icono size={18} color={alerta ? colores.error : colores.tinta} strokeWidth={2.1} />
+      <Icono size={26} color={alerta ? colores.error : colores.tinta} strokeWidth={2.1} />
       <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
         {children}
       </Texto>
@@ -132,7 +121,6 @@ export function Nota({ icono: Icono, alerta = false, children }: { icono: Lucide
 }
 
 const estilos = StyleSheet.create({
-  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: espacios.sm },
   redondo: {
     width: 56,
     height: 56,
@@ -142,12 +130,17 @@ const estilos = StyleSheet.create({
     backgroundColor: colores.superficie2,
   },
   pestana: {
-    minHeight: 48,
+    flexGrow: 1,
+    minHeight: 58,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 7,
-    borderBottomWidth: 2.5,
-    borderBottomColor: 'transparent',
+    paddingHorizontal: 14,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: bordeVidrio,
+    backgroundColor: colores.superficie2,
   },
   cuenta: {
     minWidth: 28,

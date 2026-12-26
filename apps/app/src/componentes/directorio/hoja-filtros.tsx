@@ -20,12 +20,14 @@ export function Opcion({ activo, texto, onPress }: { activo: boolean; texto: str
   );
 }
 
-export function GrupoFiltro({ titulo, children }: { titulo: string; children: ReactNode }) {
+export function GrupoFiltro({ titulo, children }: { titulo?: string; children: ReactNode }) {
   return (
     <View style={{ gap: 12 }}>
-      <Texto variante="encabezado" accessibilityRole="header">
-        {titulo}
-      </Texto>
+      {titulo ? (
+        <Texto variante="encabezado" accessibilityRole="header">
+          {titulo}
+        </Texto>
+      ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espacios.sm }}>{children}</View>
     </View>
   );
@@ -33,15 +35,19 @@ export function GrupoFiltro({ titulo, children }: { titulo: string; children: Re
 
 /** Hoja inferior con los filtros del buscador. Se aplican al momento; el botón de abajo solo la cierra. */
 export function HojaFiltros({
+  titulo,
   visible,
   onCerrar,
   onLimpiar,
+  textoLimpiar = 'Quitar todo',
   textoVer,
   children,
 }: {
+  titulo: string;
   visible: boolean;
   onCerrar: () => void;
   onLimpiar?: () => void;
+  textoLimpiar?: string;
   textoVer: string;
   children: ReactNode;
 }) {
@@ -53,16 +59,16 @@ export function HojaFiltros({
         <View style={[estilos.hoja, { paddingBottom: margen.bottom + espacios.md }]}>
           <View style={estilos.cabecera}>
             <Texto variante="titulo" accessibilityRole="header" style={{ flex: 1 }}>
-              Filtros
+              {titulo}
             </Texto>
             <Pressable onPress={onCerrar} accessibilityRole="button" accessibilityLabel="Cerrar" style={estilos.cerrar}>
-              <X size={22} color={colores.tinta} strokeWidth={2} />
+              <X size={30} color={colores.tinta} strokeWidth={2} />
             </Pressable>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: espacios.lg, paddingBottom: espacios.lg }}>{children}</ScrollView>
-          <View style={{ flexDirection: 'row', gap: espacios.sm }}>
-            {onLimpiar ? <Boton titulo="Limpiar" variante="secundario" onPress={onLimpiar} /> : null}
-            <Boton titulo={textoVer} onPress={onCerrar} style={{ flex: 1 }} />
+          <View style={{ gap: espacios.sm }}>
+            <Boton titulo={textoVer} onPress={onCerrar} />
+            {onLimpiar ? <Boton titulo={textoLimpiar} variante="secundario" compacto onPress={onLimpiar} /> : null}
           </View>
         </View>
       </View>
@@ -82,16 +88,16 @@ const estilos = StyleSheet.create({
   },
   cabecera: { flexDirection: 'row', alignItems: 'center', marginBottom: espacios.md },
   cerrar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     backgroundColor: colores.superficie2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   opcion: {
-    minHeight: 48,
-    paddingHorizontal: 18,
+    minHeight: 58,
+    paddingHorizontal: 20,
     borderRadius: 999,
     backgroundColor: colores.superficie2,
     justifyContent: 'center',

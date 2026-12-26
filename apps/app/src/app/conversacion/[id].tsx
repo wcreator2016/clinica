@@ -1,16 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, CalendarClock, CalendarPlus, Lock, LockOpen, SendHorizontal, ShieldCheck } from 'lucide-react-native';
+import { CalendarClock, CalendarPlus, Lock, LockOpen, SendHorizontal, ShieldCheck } from 'lucide-react-native';
 import { type ComponentRef, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Aviso, Boton, Cargando, Texto } from '@/componentes/base';
+import { Volver } from '@/componentes/cristal';
 import { Luces } from '@/componentes/luces';
 import { AvatarContacto } from '@/componentes/mensajes/avatar';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { type Mensaje, useConversacion } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
-import { colores, espacios, fuentes, radios, tipografia, TOQUE_MINIMO } from '@/tema/tokens';
-import { cuandoAmigable, formatoHora, nombreDia } from '@/util/fechas';
+import { colores, espacios, fuentes, radios, tipografia } from '@/tema/tokens';
+import { diaHablado, formatoHora, horaHablada, nombreDia } from '@/util/fechas';
 
 /** Una conversación en la app: con un médico o paciente, o con el equipo de Sanu. */
 export default function PantallaConversacion() {
@@ -46,45 +47,45 @@ function Chat({ token, contraparteId }: { token: string; contraparteId: string }
       <Luces />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={estilos.cabeza}>
-          <Pressable onPress={volver} accessibilityRole="button" accessibilityLabel="Volver a la bandeja" style={estilos.redondo} hitSlop={6}>
-            <ArrowLeft size={20} color={colores.tinta} strokeWidth={2.2} />
-          </Pressable>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+            <Volver onPress={volver} />
+            {!c || soporte ? null : esMedico ? (
+              <Boton
+                titulo={c.cerrada ? 'Reabrir chat' : 'Cerrar chat'}
+                etiquetaAccesible={c.cerrada ? 'Reabrir la conversación' : 'Cerrar la conversación'}
+                icono={c.cerrada ? LockOpen : Lock}
+                variante="secundario"
+                compacto
+                desactivado={cerrando}
+                onPress={() => {
+                  setCerrando(true);
+                  void cerrar(!c.cerrada).finally(() => setCerrando(false));
+                }}
+              />
+            ) : (
+              <Boton
+                titulo="Pedir cita"
+                etiquetaAccesible={`Pedir cita con ${c.nombre}`}
+                icono={CalendarPlus}
+                variante="secundario"
+                compacto
+                onPress={() => router.push(`/medico/${c.contraparteId}`)}
+              />
+            )}
+          </View>
           {c ? (
-            <>
-              <AvatarContacto id={c.contraparteId} nombre={c.nombre} fotoUrl={c.fotoUrl} tamano={42} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Texto variante="encabezado" numberOfLines={1} accessibilityRole="header" style={{ fontSize: 20 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <AvatarContacto id={c.contraparteId} nombre={c.nombre} fotoUrl={c.fotoUrl} tamano={52} />
+              <View style={{ flex: 1 }}>
+                <Texto variante="encabezado" numberOfLines={2} accessibilityRole="header">
                   {c.nombre}
                 </Texto>
-                <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={1} style={{ fontSize: 17 }}>
+                <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={1}>
                   {c.detalle}
                 </Texto>
               </View>
-              {soporte ? null : esMedico ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={c.cerrada ? 'Reabrir la conversación' : 'Cerrar la conversación'}
-                  disabled={cerrando}
-                  onPress={() => {
-                    setCerrando(true);
-                    void cerrar(!c.cerrada).finally(() => setCerrando(false));
-                  }}
-                  style={[estilos.redondo, cerrando && { opacity: 0.5 }]}>
-                  {c.cerrada ? <LockOpen size={18} color={colores.tinta} strokeWidth={2.2} /> : <Lock size={18} color={colores.tinta} strokeWidth={2.2} />}
-                </Pressable>
-              ) : (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Reservar una cita con ${c.nombre}`}
-                  onPress={() => router.push(`/medico/${c.contraparteId}`)}
-                  style={estilos.redondo}>
-                  <CalendarPlus size={18} color={colores.tinta} strokeWidth={2.2} />
-                </Pressable>
-              )}
-            </>
-          ) : (
-            <View style={{ flex: 1 }} />
-          )}
+            </View>
+          ) : null}
         </View>
 
         {!c ? (
@@ -106,14 +107,14 @@ function Chat({ token, contraparteId }: { token: string; contraparteId: string }
               scrollEventThrottle={100}>
               {c.proximaCita ? (
                 <View style={estilos.chip}>
-                  <CalendarClock size={14} color={colores.tinta} strokeWidth={2.2} />
+                  <CalendarClock size={24} color={colores.tinta} strokeWidth={2.2} />
                   <Texto variante="cuerpoSm" style={{ fontSize: 17 }}>
-                    Próxima cita: {cuandoAmigable(c.proximaCita)}
+                    Próxima cita: {diaHablado(c.proximaCita)}, {horaHablada(c.proximaCita).reloj} {horaHablada(c.proximaCita).parte}
                   </Texto>
                 </View>
               ) : null}
               <View style={estilos.seguro}>
-                <ShieldCheck size={14} color={colores.tenue} strokeWidth={2.2} />
+                <ShieldCheck size={24} color={colores.tenue} strokeWidth={2.2} />
                 <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1, fontSize: 17 }}>
                   {esEquipo
                     ? 'Respondes como «Equipo de Sanu»: la persona no ve quién del equipo escribe. Los mensajes se guardan cifrados.'
@@ -160,7 +161,7 @@ function Chat({ token, contraparteId }: { token: string; contraparteId: string }
                   onChangeText={setTexto}
                   multiline
                   maxLength={2000}
-                  placeholder={soporte && !esEquipo ? 'Escribe al equipo de Sanu…' : `Escribe a ${c.nombre}…`}
+                  placeholder="Escribe aquí"
                   placeholderTextColor={colores.tenue}
                   accessibilityLabel={`Mensaje para ${c.nombre}`}
                   style={estilos.caja}
@@ -172,7 +173,7 @@ function Chat({ token, contraparteId }: { token: string; contraparteId: string }
                   accessibilityLabel="Enviar"
                   accessibilityState={{ disabled: !texto.trim() }}
                   style={[estilos.enviar, !texto.trim() && { opacity: 0.45 }]}>
-                  <SendHorizontal size={20} color={colores.sobreTinta} strokeWidth={2.2} />
+                  <SendHorizontal size={30} color={colores.sobreTinta} strokeWidth={2.2} />
                 </Pressable>
               </View>
             ) : (
@@ -218,22 +219,7 @@ function Burbuja({ m, junta, reintentar }: { m: Mensaje; junta: boolean; reinten
 
 const estilos = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: colores.fondo },
-  cabeza: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: espacios.md,
-    paddingVertical: 10,
-    backgroundColor: colores.superficie,
-  },
-  redondo: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colores.superficie2,
-  },
+  cabeza: { gap: 12, paddingHorizontal: 20, paddingTop: espacios.md, paddingBottom: 12 },
   cuerpo: { padding: espacios.md, paddingBottom: espacios.lg, width: '100%', maxWidth: 720, alignSelf: 'center' },
   chip: {
     flexDirection: 'row',
@@ -259,7 +245,7 @@ const estilos = StyleSheet.create({
     fontSize: 17,
     color: colores.tenue,
   },
-  burbuja: { maxWidth: '82%', paddingHorizontal: 15, paddingVertical: 10, borderRadius: 20, gap: 2 },
+  burbuja: { maxWidth: '88%', paddingHorizontal: 15, paddingVertical: 10, borderRadius: 20, gap: 2 },
   mia: { backgroundColor: colores.relleno, borderBottomRightRadius: 6 },
   suya: { backgroundColor: colores.superficie2, borderBottomLeftRadius: 6 },
   fallida: { opacity: 0.6 },
@@ -273,20 +259,20 @@ const estilos = StyleSheet.create({
   },
   caja: {
     flex: 1,
-    minHeight: TOQUE_MINIMO,
-    maxHeight: 140,
+    minHeight: 64,
+    maxHeight: 160,
     paddingHorizontal: 14,
-    paddingTop: 12,
-    paddingBottom: 12,
-    borderRadius: 24,
+    paddingTop: 16,
+    paddingBottom: 16,
+    borderRadius: 28,
     backgroundColor: colores.superficie2,
     ...tipografia.cuerpo,
     color: colores.tinta,
   },
   enviar: {
-    width: TOQUE_MINIMO,
-    height: TOQUE_MINIMO,
-    borderRadius: TOQUE_MINIMO / 2,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     backgroundColor: colores.relleno,
     alignItems: 'center',
     justifyContent: 'center',

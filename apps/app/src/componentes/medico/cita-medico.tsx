@@ -7,7 +7,7 @@ import { type CitaMedico, ErrorApi, type HoraLibre, pedir } from '@/api/cliente'
 import { Aviso, Boton, Campo, Cargando, InsigniaEstado, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { permisosCita } from '@/datos/solicitudes';
 import { useSesion } from '@/sesion/sesion';
-import { colores, espacios, TOQUE_MINIMO } from '@/tema/tokens';
+import { colorAviso, colores, espacios } from '@/tema/tokens';
 import { claveDia, formatoDiaMes, formatoDiaSemana, formatoFechaHora, formatoHora } from '@/util/fechas';
 import { abrirRuta } from '@/util/ruta';
 
@@ -66,8 +66,8 @@ export function TarjetaCitaMedico({
 
   return (
     <Tarjeta style={{ gap: 6 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start' }}>
-        <Texto variante="subtitulo" style={{ flex: 1 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+        <Texto variante="subtitulo" style={{ flexShrink: 1 }}>
           {cuando(c.estado === 'cambio_propuesto' && c.inicioPropuesto && soloHora && !c.conservaHora ? c.inicioPropuesto : c.inicio)}
         </Texto>
         <InsigniaEstado estado={c.estado} />
@@ -79,7 +79,7 @@ export function TarjetaCitaMedico({
       {c.modalidad === 'domicilio' ? (
         <View style={{ gap: 6 }}>
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-            <Home size={16} color={colores.tenue} strokeWidth={1.9} />
+            <Home size={24} color={colores.tenue} strokeWidth={1.9} />
             <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1 }}>
               {c.domicilioDireccion
                 ? `A domicilio · ${c.domicilioDireccion}${c.domicilioReferencia ? ` (${c.domicilioReferencia})` : ''}`
@@ -98,7 +98,7 @@ export function TarjetaCitaMedico({
         </View>
       ) : (
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-          <MapPin size={16} color={colores.tenue} strokeWidth={1.9} />
+          <MapPin size={24} color={colores.tenue} strokeWidth={1.9} />
           <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1 }}>
             {c.estado === 'cambio_propuesto' && soloHora && c.consultorioPropuesto ? c.consultorioPropuesto : c.consultorioNombre}
           </Texto>
@@ -111,8 +111,8 @@ export function TarjetaCitaMedico({
       ) : null}
       {c.estado === 'pendiente' && c.venceEn ? (
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-          <Clock size={16} color="#7A4F00" strokeWidth={1.9} />
-          <Texto variante="cuerpoSm" color="#7A4F00" style={{ flex: 1 }}>
+          <Clock size={24} color={colorAviso} strokeWidth={1.9} />
+          <Texto variante="cuerpoSm" color={colorAviso} style={{ flex: 1 }}>
             Responde antes del {formatoFechaHora(c.venceEn)}. Si no, la solicitud vence sola.
           </Texto>
         </View>
@@ -151,12 +151,11 @@ export function TarjetaCitaMedico({
               La hora quedará libre y el paciente recibirá un aviso con el motivo.
             </Texto>
           ) : null}
-          <View style={{ flexDirection: 'row', gap: espacios.sm }}>
+          <View style={{ gap: espacios.sm }}>
             <Boton
               titulo={panel === 'declinar' ? 'Declinar solicitud' : 'Cancelar cita'}
               variante="peligro"
               compacto
-              style={{ flex: 1 }}
               desactivado={panel === 'cancelar' && motivo.trim().length < 3}
               cargando={accion.cargando(c.id, panel === 'declinar' ? 'declinar' : 'cancelar-medico')}
               onPress={() =>
@@ -165,7 +164,7 @@ export function TarjetaCitaMedico({
                   : enviar('cancelar-medico', { motivo: motivo.trim() })
               }
             />
-            <Boton titulo="Volver" variante="secundario" compacto style={{ flex: 1 }} onPress={() => setPanel(null)} />
+            <Boton titulo="Volver" variante="secundario" compacto onPress={() => setPanel(null)} />
           </View>
         </View>
       ) : panel === 'proponer' ? (
@@ -193,9 +192,9 @@ export function TarjetaCitaMedico({
             cargando={accion.cargando(c.id, 'aceptar')}
             onPress={() => enviar('aceptar')}
           />
-          <View style={{ flexDirection: 'row', gap: espacios.sm }}>
-            <Boton titulo="Proponer otra hora" variante="secundario" compacto style={{ flex: 1 }} onPress={() => abrir('proponer')} />
-            <Boton titulo="Declinar" variante="peligro" compacto style={{ flex: 1 }} onPress={() => abrir('declinar')} />
+          <View style={{ gap: espacios.sm }}>
+            <Boton titulo="Proponer otra hora" variante="secundario" compacto onPress={() => abrir('proponer')} />
+            <Boton titulo="Declinar" variante="peligro" compacto onPress={() => abrir('declinar')} />
           </View>
         </View>
       ) : c.estado === 'confirmada' && yaEmpezo ? (
@@ -203,12 +202,11 @@ export function TarjetaCitaMedico({
           <Texto variante="cuerpoSm" color={colores.tenue}>
             ¿Cómo fue la consulta?
           </Texto>
-          <View style={{ flexDirection: 'row', gap: espacios.sm }}>
+          <View style={{ gap: espacios.sm }}>
             <Boton
               titulo="Atendida"
               icono={UserCheck}
               compacto
-              style={{ flex: 1 }}
               desactivado={accion.cargando(c.id, 'resultado')}
               onPress={() => enviar('resultado', { resultado: 'atendida' })}
             />
@@ -217,19 +215,18 @@ export function TarjetaCitaMedico({
               icono={UserX}
               variante="secundario"
               compacto
-              style={{ flex: 1 }}
               desactivado={accion.cargando(c.id, 'resultado')}
               onPress={() => enviar('resultado', { resultado: 'no_asistio' })}
             />
           </View>
         </View>
       ) : activa && (puedeProponer || puedeCancelar) ? (
-        <View style={{ flexDirection: 'row', gap: espacios.sm, marginTop: 6 }}>
+        <View style={{ gap: espacios.sm, marginTop: 6 }}>
           {puedeProponer ? (
-            <Boton titulo="Proponer otra hora" variante="secundario" compacto style={{ flex: 1 }} onPress={() => abrir('proponer')} />
+            <Boton titulo="Proponer otra hora" variante="secundario" compacto onPress={() => abrir('proponer')} />
           ) : null}
           {puedeCancelar ? (
-            <Boton titulo="Cancelar cita" variante="peligro" compacto style={{ flex: 1 }} onPress={() => abrir('cancelar')} />
+            <Boton titulo="Cancelar cita" variante="peligro" compacto onPress={() => abrir('cancelar')} />
           ) : null}
         </View>
       ) : null}
@@ -374,16 +371,15 @@ function ProponerHora({
           {variosConsultorios ? ` en ${elegida.consultorioNombre}` : ''}.
         </Texto>
       ) : null}
-      <View style={{ flexDirection: 'row', gap: espacios.sm }}>
+      <View style={{ gap: espacios.sm }}>
         <Boton
           titulo="Enviar propuesta"
           compacto
-          style={{ flex: 1 }}
           desactivado={!elegida}
           cargando={enviando}
           onPress={() => elegida && onEnviar(elegida)}
         />
-        <Boton titulo="Volver" variante="secundario" compacto style={{ flex: 1 }} onPress={onCerrar} />
+        <Boton titulo="Volver" variante="secundario" compacto onPress={onCerrar} />
       </View>
     </View>
   );
@@ -391,21 +387,21 @@ function ProponerHora({
 
 const estilos = StyleSheet.create({
   dia: {
-    minWidth: 64,
-    minHeight: TOQUE_MINIMO + 8,
+    minWidth: 84,
+    minHeight: 68,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 16,
+    borderRadius: 22,
     backgroundColor: colores.superficie2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   hora: {
-    minWidth: 92,
-    minHeight: TOQUE_MINIMO,
+    minWidth: 120,
+    minHeight: 58,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 16,
+    borderRadius: 22,
     backgroundColor: colores.superficie2,
     alignItems: 'center',
     justifyContent: 'center',

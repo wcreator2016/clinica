@@ -11,7 +11,7 @@ import { EstadoCuentaMovil } from '@/componentes/medico/estado-cuenta';
 import { InvitacionesSedeMovil } from '@/componentes/medico/invitaciones';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { useCitasEnEspera } from '@/datos/solicitudes';
-import { colores, espacios, radios, TOQUE_MINIMO } from '@/tema/tokens';
+import { colores, espacios, radios } from '@/tema/tokens';
 import { claveDia } from '@/util/fechas';
 
 /**
@@ -107,7 +107,7 @@ function VistaAgenda({ token }: { token: string }) {
 
   return (
     <Pantalla>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espacios.sm, marginTop: espacios.sm }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: espacios.sm }}>
         <Texto variante="display" accessibilityRole="header">
           Agenda
         </Texto>
@@ -141,7 +141,7 @@ function VistaAgenda({ token }: { token: string }) {
               accessibilityLabel={modo === 'dia' ? 'Día anterior' : 'Semana anterior'}
               onPress={() => setDesde((d) => sumarDias(d, -dias))}
               style={estilos.flecha}>
-              <ChevronLeft size={22} color={colores.tinta} strokeWidth={2} />
+              <ChevronLeft size={34} color={colores.tinta} strokeWidth={2} />
             </Pressable>
             <Texto variante="subtitulo" style={{ flex: 1, textAlign: 'center' }} accessibilityLiveRegion="polite">
               {titulo}
@@ -151,7 +151,7 @@ function VistaAgenda({ token }: { token: string }) {
               accessibilityLabel={modo === 'dia' ? 'Día siguiente' : 'Semana siguiente'}
               onPress={() => setDesde((d) => sumarDias(d, dias))}
               style={estilos.flecha}>
-              <ChevronRight size={22} color={colores.tinta} strokeWidth={2} />
+              <ChevronRight size={34} color={colores.tinta} strokeWidth={2} />
             </Pressable>
           </View>
           {esHoy ? null : <Boton titulo="Volver a hoy" variante="secundario" compacto onPress={() => setDesde(hoy())} />}
@@ -168,7 +168,7 @@ function VistaAgenda({ token }: { token: string }) {
                     accessibilityLabel={co ?? 'Todos los consultorios'}
                     onPress={() => setConsultorio(co)}
                     style={[estilos.chip, activo && estilos.activo]}>
-                    <Texto variante="cuerpoSm" color={activo ? colores.sobreTinta : colores.tinta}>
+                    <Texto variante="cuerpo" color={activo ? colores.sobreTinta : colores.tinta}>
                       {co ?? 'Todos los consultorios'}
                     </Texto>
                   </Pressable>
@@ -197,12 +197,13 @@ function VistaAgenda({ token }: { token: string }) {
               <View key={dia} style={{ gap: espacios.sm }}>
                 <Texto variante="encabezado" accessibilityRole="header" style={{ marginTop: espacios.sm }}>
                   {mayuscula(fechaLarga.format(mediodia(dia)))}
+                  {lista.length === 0 ? (
+                    <Texto variante="cuerpo" color={colores.tenue}>
+                      {'  Libre'}
+                    </Texto>
+                  ) : null}
                 </Texto>
-                {lista.length === 0 ? (
-                  <Texto variante="cuerpoSm" color={colores.tenue}>
-                    Día libre.
-                  </Texto>
-                ) : (
+                {lista.length === 0 ? null : (
                   lista.map((c) => <TarjetaCitaMedico key={c.id} cita={c} token={token} accion={accion} soloHora />)
                 )}
               </View>
@@ -267,17 +268,17 @@ function EnEspera({
 const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', gap: espacios.sm },
   chip: {
-    minHeight: TOQUE_MINIMO - 4,
-    paddingHorizontal: 16,
+    minHeight: 56,
+    paddingHorizontal: 18,
     borderRadius: radios.completo,
     backgroundColor: colores.superficie2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  activo: { backgroundColor: colores.tinta },
+  activo: { backgroundColor: colores.relleno },
   flecha: {
-    width: TOQUE_MINIMO,
-    height: TOQUE_MINIMO,
+    width: 64,
+    height: 64,
     borderRadius: radios.completo,
     backgroundColor: colores.superficie2,
     alignItems: 'center',

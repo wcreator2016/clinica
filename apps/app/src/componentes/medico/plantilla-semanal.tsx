@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { Boton, Tarjeta, Texto } from '@/componentes/base';
 import { type ConsultorioHorario, type DatosBloque, DURACIONES, horaLegible, minutosBloque, NOMBRE_DIA, SEMANA, type useHorarios } from '@/datos/horarios';
 import { conPunto } from '@/datos/mis-citas';
-import { colores, espacios, fuentes, radios } from '@/tema/tokens';
+import { bordeVidrio, colores, espacios, fuentes, radios } from '@/tema/tokens';
 
 type Edicion = (DatosBloque & { id: string | null }) | null;
 const PASO = 15;
@@ -26,7 +26,7 @@ export function PlantillaSemanalMovil({ consultorios, datos }: { consultorios: C
   return (
     <View style={{ gap: espacios.sm }}>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-        <Zap size={15} color={colores.tinta2} strokeWidth={2.2} style={{ marginTop: 2 }} />
+        <Zap size={24} color={colores.tinta2} strokeWidth={2.2} style={{ marginTop: 2 }} />
         <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
           Tus pacientes reservan en estas horas y la cita queda confirmada al instante.
         </Texto>
@@ -46,7 +46,7 @@ export function PlantillaSemanalMovil({ consultorios, datos }: { consultorios: C
                   setEdicion(null);
                 }}
                 style={[estiloFicha, activo && estiloFichaActiva]}>
-                <Texto variante="cuerpoSm" color={activo ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
+                <Texto variante="cuerpo" color={activo ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
                   {c.nombre}
                   {c.activo ? '' : ' · pausado'}
                 </Texto>
@@ -56,64 +56,47 @@ export function PlantillaSemanalMovil({ consultorios, datos }: { consultorios: C
         </View>
       ) : null}
 
-      <Tarjeta plana>
-        {SEMANA.map((dia, i) => {
+      <View style={{ gap: 12 }}>
+        {SEMANA.map((dia) => {
           const bloques = actual.bloques.filter((b) => b.diaSemana === dia).sort((a, b) => a.inicio.localeCompare(b.inicio));
           const editandoAqui = edicion?.diaSemana === dia && edicion.medicoConsultorioId === actual.medicoConsultorioId;
           return (
-            <View key={dia} style={{ paddingVertical: 12, gap: 8, borderTopWidth: i === 0 ? 0 : 1, borderColor: colores.linea }}>
+            <Tarjeta key={dia} style={{ gap: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Texto variante="encabezado" style={{ fontSize: 20, width: 92 }}>
-                  {NOMBRE_DIA[dia]}
-                </Texto>
-                <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                <View style={{ flex: 1 }}>
+                  <Texto variante="encabezado">{NOMBRE_DIA[dia]}</Texto>
                   {bloques.length === 0 ? (
                     <Texto variante="cuerpoSm" color={colores.tenue}>
-                      Sin consulta
+                      No atiendes
                     </Texto>
-                  ) : (
-                    bloques.map((b) => (
-                      <Pressable
-                        key={b.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${NOMBRE_DIA[dia]} de ${horaLegible(b.inicio)} a ${horaLegible(b.fin)}, citas de ${b.duracionMinutos} minutos. Editar`}
-                        onPress={() => setEdicion({ ...b, medicoConsultorioId: actual.medicoConsultorioId })}
-                        style={({ pressed }) => ({
-                          paddingHorizontal: 10,
-                          paddingVertical: 6,
-                          minHeight: 44,
-                          justifyContent: 'center',
-                          borderRadius: radios.md,
-                          backgroundColor: pressed ? colores.linea : colores.superficie2,
-                          borderWidth: 1.5,
-                          borderColor: edicion?.id === b.id ? colores.tinta : 'transparent',
-                        })}>
-                        <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
-                          {b.inicio}–{b.fin}
-                        </Texto>
-                        <Texto variante="cuerpoSm" color={colores.tinta2} style={{ fontSize: 15 }}>
-                          Citas de {b.duracionMinutos} min
-                        </Texto>
-                      </Pressable>
-                    ))
-                  )}
+                  ) : null}
                 </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Añadir horario el ${NOMBRE_DIA[dia]}`}
-                  onPress={() => nuevo(dia)}
-                  hitSlop={4}
-                  style={({ pressed }) => ({
-                    width: 44,
-                    height: 44,
-                    borderRadius: 22,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: pressed ? colores.linea : colores.superficie2,
-                  })}>
-                  <Plus size={18} color={colores.tinta} strokeWidth={2.4} />
-                </Pressable>
+                <BotonPaso icono={Plus} etiqueta={`Añadir horario el ${NOMBRE_DIA[dia]}`} onPress={() => nuevo(dia)} />
               </View>
+              {bloques.map((b) => (
+                <Pressable
+                  key={b.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${NOMBRE_DIA[dia]} de ${horaLegible(b.inicio)} a ${horaLegible(b.fin)}, citas de ${b.duracionMinutos} minutos. Cambiar`}
+                  onPress={() => setEdicion({ ...b, medicoConsultorioId: actual.medicoConsultorioId })}
+                  style={({ pressed }) => ({
+                    paddingHorizontal: 18,
+                    paddingVertical: 10,
+                    minHeight: 64,
+                    justifyContent: 'center',
+                    borderRadius: 22,
+                    backgroundColor: pressed ? colores.linea : colores.superficie2,
+                    borderWidth: 1.5,
+                    borderColor: edicion?.id === b.id ? colores.relleno : bordeVidrio,
+                  })}>
+                  <Texto variante="cuerpo" style={{ fontFamily: fuentes.semi }}>
+                    {horaLegible(b.inicio)} a {horaLegible(b.fin)}
+                  </Texto>
+                  <Texto variante="cuerpoSm" color={colores.tinta2}>
+                    Citas de {b.duracionMinutos} minutos
+                  </Texto>
+                </Pressable>
+              ))}
               {editandoAqui && edicion ? (
                 <EditorBloque
                   key={`${edicion.id ?? 'nuevo'}-${edicion.diaSemana}`}
@@ -123,10 +106,10 @@ export function PlantillaSemanalMovil({ consultorios, datos }: { consultorios: C
                   cerrar={() => setEdicion(null)}
                 />
               ) : null}
-            </View>
+            </Tarjeta>
           );
         })}
-      </Tarjeta>
+      </View>
       <Texto variante="cuerpoSm" color={colores.tenue}>
         Cambiar o quitar un horario no cancela las citas ya reservadas: solo cambia las horas que se ofrecen.
       </Texto>
@@ -176,7 +159,7 @@ function EditorBloque({
   return (
     <View
       accessibilityLabel={b.id ? 'Editar horario' : 'Nuevo horario'}
-      style={{ gap: espacios.md, padding: espacios.md, borderRadius: radios.lg, borderWidth: 1, borderColor: colores.linea, backgroundColor: colores.superficie }}>
+      style={{ gap: espacios.md, paddingTop: espacios.sm }}>
       <View style={{ gap: 2 }}>
         <Texto variante="encabezado" style={{ fontSize: 20 }}>
           {b.id ? 'Editar horario' : 'Nuevo horario'}
@@ -202,7 +185,7 @@ function EditorBloque({
                 accessibilityLabel={`${d} minutos`}
                 onPress={() => cambiar({ duracionMinutos: d })}
                 style={[estiloFicha, activo && estiloFichaActiva]}>
-                <Texto variante="cuerpoSm" color={activo ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
+                <Texto variante="cuerpo" color={activo ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
                   {d} min
                 </Texto>
               </Pressable>
@@ -223,18 +206,17 @@ function EditorBloque({
       {borrando ? (
         <View style={{ gap: espacios.sm }}>
           <Texto variante="cuerpoSm">¿Quitar este horario? Las citas ya reservadas se mantienen.</Texto>
-          <View style={{ flexDirection: 'row', gap: espacios.sm }}>
-            <Boton titulo="Sí, quitar" variante="peligro" compacto style={{ flex: 1 }} cargando={ocupado} onPress={() => void quitar()} />
+          <View style={{ gap: espacios.sm }}>
+            <Boton titulo="Sí, quitar" variante="peligro" compacto cargando={ocupado} onPress={() => void quitar()} />
             <Boton titulo="No" variante="secundario" compacto onPress={() => setBorrando(false)} />
           </View>
         </View>
       ) : (
         <View style={{ gap: espacios.sm }}>
-          <View style={{ flexDirection: 'row', gap: espacios.sm }}>
+          <View style={{ gap: espacios.sm }}>
             <Boton
               titulo={b.id ? 'Guardar cambios' : 'Añadir horario'}
               compacto
-              style={{ flex: 1 }}
               cargando={ocupado}
               desactivado={citas === 0}
               onPress={() => void guardar()}
@@ -253,15 +235,17 @@ function SelectorHora({ etiqueta, valor, onCambio }: { etiqueta: string; valor: 
   const m = aMinutos(valor);
   const mover = (d: number) => onCambio(aHora(Math.min(24 * 60 - PASO, Math.max(0, m + d))));
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi, width: 52 }}>
+    <View style={{ gap: 6 }}>
+      <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
         {etiqueta}
       </Texto>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <BotonPaso icono={Minus} etiqueta={`${etiqueta}: 15 minutos antes`} onPress={() => mover(-PASO)} />
       <Texto variante="encabezado" style={{ flex: 1, textAlign: 'center', fontSize: 22 }} accessibilityLiveRegion="polite" accessibilityLabel={`${etiqueta} ${horaLegible(valor)}`}>
         {horaLegible(valor)}
       </Texto>
       <BotonPaso icono={Plus} etiqueta={`${etiqueta}: 15 minutos después`} onPress={() => mover(PASO)} />
+      </View>
     </View>
   );
 }
@@ -273,23 +257,23 @@ function BotonPaso({ icono: Icono, etiqueta, onPress }: { icono: typeof Plus; et
       accessibilityLabel={etiqueta}
       onPress={onPress}
       style={({ pressed }) => ({
-        width: 48,
-        height: 48,
-        borderRadius: 24,
+        width: 60,
+        height: 60,
+        borderRadius: 30,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: pressed ? colores.linea : colores.superficie2,
       })}>
-      <Icono size={18} color={colores.tinta} strokeWidth={2.4} />
+      <Icono size={30} color={colores.tinta} strokeWidth={2.4} />
     </Pressable>
   );
 }
 
 const estiloFicha = {
-  minHeight: 40,
-  paddingHorizontal: 14,
+  minHeight: 56,
+  paddingHorizontal: 18,
   justifyContent: 'center' as const,
   borderRadius: radios.completo,
   backgroundColor: colores.superficie2,
 };
-const estiloFichaActiva = { backgroundColor: colores.tinta };
+const estiloFichaActiva = { backgroundColor: colores.relleno };

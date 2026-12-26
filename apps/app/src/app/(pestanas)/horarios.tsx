@@ -46,7 +46,7 @@ function Contenido({ token }: { token: string }) {
       <EstadoCuentaMovil key={recarga} token={token} />
       <ConsultoriosMovil token={token} onCambio={cambio} />
 
-      <Encabezado titulo="Tu semana" texto="Toca un horario para cambiarlo, o «+» para añadir uno ese día." />
+      <Encabezado titulo="Tu semana" texto="Toca un horario para cambiarlo. Con el botón «+» añades otro ese día." />
       {error && !consultorios ? (
         <Aviso
           icono={WifiOff}

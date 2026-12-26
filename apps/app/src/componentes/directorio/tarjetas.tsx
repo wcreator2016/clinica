@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { Building2, ChevronRight, Clock3, FlaskConical, MapPin, Navigation, Pill, ScanLine } from 'lucide-react-native';
+import { Building2, Clock3, FlaskConical, MapPin, Navigation, Pill, ScanLine } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { ClinicaListada, Establecimiento } from '@/api/cliente';
-import { colores, espacios, radios, sombras } from '@/tema/tokens';
+import { bordeVidrio, colores, espacios, radios, sombras } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 import { Texto } from '../base';
 import { BotonTarjeta } from '../boton-tarjeta';
@@ -12,7 +12,7 @@ function Icono({ tipo }: { tipo: 'clinica' | 'farmacia' | 'laboratorio' | 'image
   const Elegido = tipo === 'clinica' ? Building2 : tipo === 'farmacia' ? Pill : tipo === 'imagen' ? ScanLine : FlaskConical;
   return (
     <View style={estilos.icono}>
-      <Elegido size={24} color={colores.tinta} strokeWidth={1.9} />
+      <Elegido size={28} color={colores.tinta} strokeWidth={1.9} />
     </View>
   );
 }
@@ -36,17 +36,16 @@ export function TarjetaClinica({ clinica, compacta, ancho }: { clinica: ClinicaL
         onPress={() => abrirClinica(clinica.slug)}
         accessibilityRole="button"
         accessibilityLabel={`${clinica.nombre}, ${resumenClinica(clinica)}`}
-        style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.6 }]}>
+        style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
         <Icono tipo="clinica" />
         <View style={{ flex: 1, gap: 2 }}>
-          <Texto variante="encabezado" numberOfLines={1}>
+          <Texto variante="encabezado">
             {clinica.nombre}
           </Texto>
-          <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={1}>
+          <Texto variante="cuerpoSm" color={colores.tenue}>
             {[clinica.ciudades.join(', '), resumenClinica(clinica)].filter(Boolean).join(' · ')}
           </Texto>
         </View>
-        <ChevronRight size={20} color={colores.tenue} strokeWidth={1.9} />
       </Pressable>
     );
   }
@@ -97,17 +96,16 @@ export function TarjetaLugar({ lugar, compacta, ancho }: { lugar: Establecimient
         onPress={() => abrirLugar(lugar.slug)}
         accessibilityRole="button"
         accessibilityLabel={`${lugar.nombre}, ${lugar.direccion}`}
-        style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.6 }]}>
+        style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
         <Icono tipo={lugar.tipo} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Texto variante="encabezado" numberOfLines={1}>
+          <Texto variante="encabezado">
             {lugar.nombre}
           </Texto>
-          <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={1}>
+          <Texto variante="cuerpoSm" color={colores.tenue}>
             {lugar.direccion}
           </Texto>
         </View>
-        <ChevronRight size={20} color={colores.tenue} strokeWidth={1.9} />
       </Pressable>
     );
   }
@@ -190,6 +188,10 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingVertical: 14,
+    padding: 18,
+    borderRadius: 28,
+    borderWidth: 1.5,
+    borderColor: bordeVidrio,
+    backgroundColor: colores.superficie2,
   },
 });

@@ -240,6 +240,9 @@ Una sola marca (colores, tipografía, logo, formas) con dos composiciones:
   - **Vidrio sin desenfoque en vivo:** luces de color fijas al fondo (`componentes/luces.tsx`) y paneles translúcidos con borde claro (`superficie-2` y `bordeVidrio`). `superficie` es opaca y queda para la barra, las hojas y lo que flota.
   - **El pase** (degradado de cuatro colores, letras siempre oscuras) es solo para la cita: la próxima, la hora que se elige y la confirmada.
   - **Barra flotante de tres destinos** con icono y nombre: Inicio, Mis citas y Ayuda. El médico y el negocio conservan los suyos.
+  - **Listas en tarjetas de vidrio,** una por fila, de diez en diez con «Ver más». Los botones de una tarjeta van apilados, a todo lo ancho.
+  - **Farmacias, Clínicas y Exámenes** se abren desde Inicio cada uno en su lista, ya en la ciudad del perfil y con un botón «Ciudad: …» para cambiarla. Las fichas empiezan por lo que se necesita: dónde queda, horario, «Cómo llegar» y «Llamar».
+  - **Se diseña para 360 px de ancho,** con letra grande: si algo no cabe, se apila; nunca se encoge la letra.
   - **El mapa es claro en los dos aspectos:** sus marcas y letras no usan los colores del tema.
   - Un color por fondo: sobre un lavado, `tintaLavado`; los avisos, `colorAviso`. Nunca un color fijo que se pierda en oscuro.
   - Las piezas propias están en `componentes/cristal.tsx`, `barra-app.tsx` y `app.tsx`. Las pantallas sin versión `.web.tsx` las comparte la web: ahí todo cambio de estilo de la app va con `ES_APP`.

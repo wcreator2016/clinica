@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { CalendarPlus, Hospital, Inbox, LogIn, MapPinned, Microscope, Pill, Stethoscope, UserRound } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import type { MiCita } from '@/api/cliente';
@@ -19,6 +19,9 @@ export default function Inicio() {
   const { usuario, token } = useSesion();
   const nombre = usuario?.nombre.split(' ')[0];
   const noLeidos = useNoLeidos(token);
+  // Este inicio es de los pacientes: a los demás, «Volver» los lleva a lo suyo.
+  if (usuario?.rol === 'medico') return <Redirect href="/agenda" />;
+  if (usuario?.rol === 'negocio') return <Redirect href="/perfil" />;
   return (
     <Pantalla>
       <Texto variante="subtitulo" accessibilityRole="header" style={{ marginTop: espacios.sm }}>

@@ -65,8 +65,8 @@ function ListaCitas({ token }: { token: string }) {
             const cancelable = puedeCancelar(c);
             return (
               <Tarjeta key={c.id} style={{ gap: 6 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start' }}>
-                  <Texto variante="subtitulo" style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+                  <Texto variante="subtitulo" style={{ flexShrink: 1 }}>
                     {`${diaHablado(c.inicio)}, ${horaHablada(c.inicio).reloj} ${horaHablada(c.inicio).parte}`}
                   </Texto>
                   <InsigniaEstado estado={c.estado} />
@@ -75,7 +75,7 @@ function ListaCitas({ token }: { token: string }) {
                   {c.medicoNombre}
                 </Texto>
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-                  <MapPin size={16} color={colores.tenue} strokeWidth={1.9} />
+                  <MapPin size={24} color={colores.tenue} strokeWidth={1.9} />
                   <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1 }}>
                     {c.modalidad === 'domicilio'
                       ? `A domicilio · ${c.domicilioDireccion ?? 'en tu casa'}`
@@ -117,26 +117,24 @@ function ListaCitas({ token }: { token: string }) {
                             ? `¿Mantener tu hora? Seguirás con tu cita del ${formatoFechaHora(c.inicio)}.`
                             : '¿Rechazar la nueva hora? La cita se cancelará y podrás pedir otra con este médico.'}
                         </Texto>
-                        <View style={{ flexDirection: 'row', gap: espacios.sm }}>
+                        <View style={{ gap: espacios.sm }}>
                           <Boton
                             titulo={c.conservaHora ? 'Sí, mantenerla' : 'Sí, rechazar'}
                             variante={c.conservaHora ? 'primario' : 'peligro'}
                             compacto
-                            style={{ flex: 1 }}
                             cargando={cambio.cargando(c.id, 'rechazar-cambio')}
                             onPress={() =>
                               void cambio.ejecutar(c.id, 'rechazar-cambio').then((ok) => ok && setRechazando(null))
                             }
                           />
-                          <Boton titulo="No" variante="secundario" compacto style={{ flex: 1, backgroundColor: colores.superficie }} onPress={() => setRechazando(null)} />
+                          <Boton titulo="No" variante="secundario" compacto style={{ backgroundColor: colores.superficie }} onPress={() => setRechazando(null)} />
                         </View>
                       </View>
                     ) : (
-                      <View style={{ flexDirection: 'row', gap: espacios.sm, marginTop: 4 }}>
+                      <View style={{ gap: espacios.sm, marginTop: 4 }}>
                         <Boton
                           titulo="Aceptar nueva hora"
                           compacto
-                          style={{ flex: 1 }}
                           cargando={cambio.cargando(c.id, 'aceptar-cambio')}
                           onPress={() => void cambio.ejecutar(c.id, 'aceptar-cambio')}
                         />
@@ -144,7 +142,7 @@ function ListaCitas({ token }: { token: string }) {
                           titulo={c.conservaHora ? 'Mantener mi hora' : 'Rechazar'}
                           variante={c.conservaHora ? 'secundario' : 'peligro'}
                           compacto
-                          style={{ flex: 1, backgroundColor: colores.superficie }}
+                          style={{ backgroundColor: colores.superficie }}
                           onPress={() => setRechazando(c.id)}
                         />
                       </View>
@@ -160,36 +158,33 @@ function ListaCitas({ token }: { token: string }) {
                 {confirmando === c.id ? (
                   <View style={{ gap: espacios.sm, marginTop: 6 }}>
                     <Texto variante="cuerpo">¿Cancelar esta cita? La hora quedará libre para otros pacientes.</Texto>
-                    <View style={{ flexDirection: 'row', gap: espacios.sm }}>
+                    <View style={{ gap: espacios.sm }}>
                       <Boton
                         titulo="Sí, cancelar"
                         variante="peligro"
                         compacto
-                        style={{ flex: 1 }}
                         cargando={cancelando === c.id}
                         onPress={() => void cancelar(c.id).then((ok) => ok && setConfirmando(null))}
                       />
-                      <Boton titulo="No" variante="secundario" compacto style={{ flex: 1 }} onPress={() => setConfirmando(null)} />
+                      <Boton titulo="No" variante="secundario" compacto onPress={() => setConfirmando(null)} />
                     </View>
                   </View>
                 ) : (
-                  <View style={{ flexDirection: 'row', gap: espacios.sm, marginTop: 6 }}>
+                  <View style={{ gap: espacios.sm, marginTop: 6 }}>
                     {c.modalidad === 'domicilio' ? null : (
                       <Boton
                         titulo="Cómo llegar"
                         icono={Navigation}
                         variante="secundario"
                         compacto
-                        style={{ flex: 1 }}
                         onPress={() => abrirRuta(c.lat, c.lng)}
                       />
                     )}
                     {cancelable ? (
                       <Boton
-                        titulo="Cancelar"
+                        titulo="Cancelar la cita"
                         variante="peligro"
                         compacto
-                        style={{ flex: 1 }}
                         onPress={() => setConfirmando(c.id)}
                       />
                     ) : null}

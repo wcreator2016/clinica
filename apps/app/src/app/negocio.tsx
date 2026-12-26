@@ -70,7 +70,7 @@ function Contenido({ token }: { token: string }) {
         <>
           <View style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-              <Store size={15} color={colores.tenue} strokeWidth={2.2} />
+              <Store size={24} color={colores.tenue} strokeWidth={2.2} />
               <Texto variante="cuerpoSm" color={colores.tenue} style={{ fontFamily: fuentes.semi }}>
                 {MARCA[cuenta.tipo]}
               </Texto>
@@ -179,8 +179,8 @@ function Estado({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaN
 function Cabeza({ icono: Icono, titulo }: { icono: typeof Hourglass; titulo: string }) {
   return (
     <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colores.superficie2, alignItems: 'center', justifyContent: 'center' }}>
-        <Icono size={19} color={colores.tinta} strokeWidth={2} />
+      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colores.superficie2, alignItems: 'center', justifyContent: 'center' }}>
+        <Icono size={26} color={colores.tinta} strokeWidth={2} />
       </View>
       <Texto variante="encabezado" style={{ flex: 1, fontSize: 22 }}>
         {titulo}
