@@ -41,7 +41,7 @@ import { Iniciales } from "@/componentes/tarjeta-medico";
 import { PaginaWeb } from "@/componentes/web/marco";
 import { useReservaMedico } from "@/datos/reserva-medico";
 import { useTasa } from "@/datos/tasa";
-import { colores, espacios, fuentes, lavadoDe, radios } from "@/tema/tokens";
+import { colores, espacios, fuentes, radios } from "@/tema/tokens";
 import {
   formatoDiaMes,
   formatoDiaSemana,
@@ -327,7 +327,7 @@ export default function PerfilMedicoPantalla() {
       </View>
       {horas}
       {pasoDireccion}
-      {campoMotivo ? <Tarjeta>{campoMotivo}</Tarjeta> : null}
+      {campoMotivo}
       {ES_WEB ? <Tarjeta>{resumen}</Tarjeta> : null}
     </Envoltura>
   );
@@ -369,20 +369,10 @@ function BotonVolver() {
 
 function CabeceraPerfil({ medico }: { medico: PerfilMedico }) {
   return (
-    <Tarjeta style={{ padding: 0, overflow: "hidden" }}>
-      <View
-        style={[estilos.lavado, { backgroundColor: lavadoDe(medico.medicoId) }]}
-      />
-      <View
-        style={{
-          paddingHorizontal: espacios.lg,
-          paddingBottom: espacios.lg,
-          marginTop: -48,
-          gap: espacios.sm,
-        }}
-      >
-        <Iniciales nombre={medico.nombre} id={medico.medicoId} tamano={96} />
-        <View style={{ gap: 2 }}>
+    <View style={{ gap: espacios.md }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+        <Iniciales nombre={medico.nombre} id={medico.medicoId} tamano={80} />
+        <View style={{ flex: 1, gap: 2 }}>
           <Texto variante="titulo" accessibilityRole="header">
             {medico.nombre}
           </Texto>
@@ -392,13 +382,13 @@ function CabeceraPerfil({ medico }: { medico: PerfilMedico }) {
               : medico.profesion}
           </Texto>
         </View>
-        {medico.presentacion ? (
-          <Texto variante="cuerpo" color={colores.tinta2}>
-            {medico.presentacion}
-          </Texto>
-        ) : null}
       </View>
-    </Tarjeta>
+      {medico.presentacion ? (
+        <Texto variante="cuerpo" color={colores.tinta2}>
+          {medico.presentacion}
+        </Texto>
+      ) : null}
+    </View>
   );
 }
 
@@ -431,7 +421,10 @@ function ListaConsultorios({
             accessibilityRole="radio"
             accessibilityState={{ checked: activo }}
             accessibilityLabel={`${c.nombre}, ${c.direccion}`}
-            style={[estilos.consultorio, activo && estilos.consultorioActivo]}
+            style={[
+              estilos.consultorio,
+              activo && consultorios.length > 1 && estilos.consultorioActivo,
+            ]}
           >
             <View
               style={{
@@ -441,9 +434,11 @@ function ListaConsultorios({
                 flexWrap: "wrap",
               }}
             >
-              <View style={[estilos.radio, activo && estilos.radioActivo]}>
-                {activo ? <View style={estilos.radioPunto} /> : null}
-              </View>
+              {consultorios.length > 1 ? (
+                <View style={[estilos.radio, activo && estilos.radioActivo]}>
+                  {activo ? <View style={estilos.radioPunto} /> : null}
+                </View>
+              ) : null}
               <View
                 style={{ flexGrow: 1, flexShrink: 1, flexBasis: 200, gap: 4 }}
               >
@@ -563,7 +558,8 @@ function SelectorHoras(props: {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: espacios.sm }}
+        style={{ marginHorizontal: -20 }}
+        contentContainerStyle={{ gap: espacios.sm, paddingHorizontal: 20 }}
       >
         {props.dias.map(([k, lista]) => {
           const activo = k === props.dia;
@@ -644,18 +640,15 @@ const estilos = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colores.superficie,
-    borderWidth: 1,
-    borderColor: colores.linea,
+    backgroundColor: colores.superficie2,
     alignItems: "center",
     justifyContent: "center",
   },
-  lavado: { height: 96 },
   consultorio: {
-    backgroundColor: colores.superficie,
-    borderRadius: radios.lg,
-    borderWidth: 1.5,
-    borderColor: colores.linea,
+    backgroundColor: colores.superficie2,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: colores.superficie2,
     padding: espacios.md,
   },
   consultorioActivo: { borderColor: colores.tinta },
@@ -684,25 +677,21 @@ const estilos = StyleSheet.create({
   },
   dia: {
     width: 72,
-    minHeight: 70,
-    borderRadius: radios.md,
-    backgroundColor: colores.superficie,
-    borderWidth: 1,
-    borderColor: colores.linea,
+    minHeight: 76,
+    borderRadius: 20,
+    backgroundColor: colores.superficie2,
     alignItems: "center",
     justifyContent: "center",
   },
-  diaActivo: { backgroundColor: colores.relleno, borderColor: colores.relleno },
+  diaActivo: { backgroundColor: colores.relleno },
   leyenda: { flexDirection: "row", flexWrap: "wrap", gap: espacios.md },
   horas: { flexDirection: "row", flexWrap: "wrap", gap: espacios.sm },
   hora: {
     flexGrow: 1,
     flexBasis: "30%",
     minHeight: 50,
-    borderRadius: 12,
-    backgroundColor: colores.superficie,
-    borderWidth: 1,
-    borderColor: colores.linea,
+    borderRadius: 16,
+    backgroundColor: colores.superficie2,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -710,8 +699,6 @@ const estilos = StyleSheet.create({
   },
   horaActiva: {
     backgroundColor: colores.agua,
-    borderColor: colores.agua,
-    borderWidth: 1.5,
   },
   resumen: { flexDirection: "row", alignItems: "center", gap: 6 },
 });

@@ -73,7 +73,7 @@ export function useMisCitas(token: string) {
   const proximas = (citas ?? []).filter((c) => ESTADOS_ACTIVOS.includes(c.estado));
   const anteriores = (citas ?? []).filter((c) => !ESTADOS_ACTIVOS.includes(c.estado));
 
-  return { citas, error, cargar, proximas, anteriores, cancelar, cancelando, errorCancelar, puedeCancelar, cambio };
+  return { citas, ahora, error, cargar, proximas, anteriores, cancelar, cancelando, errorCancelar, puedeCancelar, cambio };
 }
 
 /** Termina una frase con punto sin duplicarlo («… 2:15 p. m.» no lleva otro). */

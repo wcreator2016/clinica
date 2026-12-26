@@ -8,6 +8,12 @@ const paleta = paletas[paletaGuardada()];
 
 export const colores = paleta.colores;
 
+/** App de Android o iPhone: estilo «Blanco», plano y sin sombras (DESIGN.md, App móvil). */
+export const ES_APP = !!process.env.EXPO_OS && process.env.EXPO_OS !== 'web';
+
+/** Fondo de la pantalla de inicio de la app: gris claro para que los bloques blancos se distingan. */
+export const fondoBloques = '#F1F2F4';
+
 /** Tono de las sombras («r, g, b») para usar en CSS, dentro de rgba(). */
 export const tonoSombra = paleta.sombra;
 
@@ -96,9 +102,9 @@ export const TOQUE_MINIMO = 48;
 export const sombras = {
   tarjeta: {
     shadowColor: `rgb(${paleta.sombra})`,
-    shadowOpacity: 0.1,
+    shadowOpacity: ES_APP ? 0 : 0.1,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
-    elevation: 2,
+    elevation: ES_APP ? 0 : 2,
   },
 } as const;

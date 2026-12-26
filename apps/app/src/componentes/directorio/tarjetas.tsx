@@ -12,7 +12,7 @@ function Icono({ tipo }: { tipo: 'clinica' | 'farmacia' | 'laboratorio' | 'image
   const Elegido = tipo === 'clinica' ? Building2 : tipo === 'farmacia' ? Pill : tipo === 'imagen' ? ScanLine : FlaskConical;
   return (
     <View style={estilos.icono}>
-      <Elegido size={22} color={colores.aguaTexto} strokeWidth={1.9} />
+      <Elegido size={24} color={colores.tinta} strokeWidth={1.9} />
     </View>
   );
 }
@@ -36,7 +36,7 @@ export function TarjetaClinica({ clinica, compacta, ancho }: { clinica: ClinicaL
         onPress={() => abrirClinica(clinica.slug)}
         accessibilityRole="button"
         accessibilityLabel={`${clinica.nombre}, ${resumenClinica(clinica)}`}
-        style={({ pressed }) => [estilos.fila, pressed && { backgroundColor: colores.superficie2 }]}>
+        style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.6 }]}>
         <Icono tipo="clinica" />
         <View style={{ flex: 1, gap: 2 }}>
           <Texto variante="encabezado" numberOfLines={1}>
@@ -97,7 +97,7 @@ export function TarjetaLugar({ lugar, compacta, ancho }: { lugar: Establecimient
         onPress={() => abrirLugar(lugar.slug)}
         accessibilityRole="button"
         accessibilityLabel={`${lugar.nombre}, ${lugar.direccion}`}
-        style={({ pressed }) => [estilos.fila, pressed && { backgroundColor: colores.superficie2 }]}>
+        style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.6 }]}>
         <Icono tipo={lugar.tipo} />
         <View style={{ flex: 1, gap: 2 }}>
           <Texto variante="encabezado" numberOfLines={1}>
@@ -168,10 +168,10 @@ const estilos = StyleSheet.create({
   },
   cuerpo: { gap: 6, paddingHorizontal: 4 },
   icono: {
-    width: 48,
-    height: 48,
-    borderRadius: radios.md,
-    backgroundColor: colores.aguaSuave,
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: colores.superficie2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -189,9 +189,7 @@ const estilos = StyleSheet.create({
   fila: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: espacios.md,
-    backgroundColor: colores.superficie,
+    gap: 14,
+    paddingVertical: 14,
   },
 });

@@ -8,7 +8,7 @@ import { FilaMedico, TarjetaMedico } from '@/componentes/tarjeta-medico';
 import { PaginaWeb } from '@/componentes/web/marco';
 import { useDatos } from '@/datos/usar-datos';
 import { useTasa } from '@/datos/tasa';
-import { colores, espacios, radios, sombras } from '@/tema/tokens';
+import { colores, espacios, radios } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 
 const ES_WEB = Platform.OS === 'web';
@@ -130,12 +130,9 @@ export default function ClinicaPantalla() {
           ))}
         </View>
       ) : (
-        <View style={estilos.grupo}>
-          {datos.medicos.map((m, i) => (
-            <Fragment key={m.medicoId}>
-              {i > 0 ? <View style={estilos.separador} /> : null}
-              <FilaMedico medico={m} tasa={tasa} />
-            </Fragment>
+        <View>
+          {datos.medicos.map((m) => (
+            <FilaMedico key={m.medicoId} medico={m} tasa={tasa} />
           ))}
         </View>
       )}
@@ -160,9 +157,7 @@ const estilos = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colores.superficie,
-    borderWidth: 1,
-    borderColor: colores.linea,
+    backgroundColor: colores.superficie2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -174,6 +169,4 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  grupo: { borderRadius: radios.lg, overflow: 'hidden', backgroundColor: colores.superficie, ...sombras.tarjeta },
-  separador: { height: 1, backgroundColor: colores.linea, marginLeft: 80 },
 });

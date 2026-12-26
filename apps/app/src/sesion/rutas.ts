@@ -19,9 +19,12 @@ const SOLO_ADMIN = ['/admin'];
 const SOLO_NEGOCIO = ['/negocio'];
 const enAlguna = (ruta: string, lista: string[]) => lista.some((r) => ruta === r || ruta.startsWith(`${r}/`));
 
-/** Inicio de cada rol: el médico, su Agenda; el equipo de Sanu, su panel; los demás, el directorio. */
+// La app de Android y iPhone tiene su pantalla de inicio; en la web, el paciente empieza en el directorio.
+const INICIO_PACIENTE = process.env.EXPO_OS && process.env.EXPO_OS !== 'web' ? '/inicio' : '/buscar';
+
+/** Inicio de cada rol: el médico, su Agenda; el equipo de Sanu, su panel; los demás, el suyo. */
 export const inicioDe = (rol: string | undefined) =>
-  rol === 'medico' ? '/agenda' : rol === 'admin' ? '/admin' : rol === 'negocio' ? '/negocio' : '/buscar';
+  rol === 'medico' ? '/agenda' : rol === 'admin' ? '/admin' : rol === 'negocio' ? '/negocio' : INICIO_PACIENTE;
 
 /**
  * Destino tras entrar: solo rutas internas de la app (nunca otra web, ni la presentación o el acceso).

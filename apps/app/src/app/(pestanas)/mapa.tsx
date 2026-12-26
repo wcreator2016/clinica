@@ -1,5 +1,6 @@
-import { Map as IconoMapa, MapPin, Navigation, WifiOff } from 'lucide-react-native';
-import { View } from 'react-native';
+import { router } from 'expo-router';
+import { ArrowLeft, Map as IconoMapa, MapPin, Navigation, WifiOff } from 'lucide-react-native';
+import { Pressable, View } from 'react-native';
 import { Aviso, Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { lugaresDeMapa, type PuntosMapa } from '@/datos/lugares';
 import { useDatos } from '@/datos/usar-datos';
@@ -34,9 +35,19 @@ export default function Mapa() {
 
   return (
     <Pantalla>
-      <Texto variante="display" accessibilityRole="header" style={{ marginTop: espacios.sm }}>
-        Lugares
-      </Texto>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: espacios.sm }}>
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/inicio'))}
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
+          hitSlop={6}
+          style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.superficie2 }}>
+          <ArrowLeft size={20} color={colores.tinta} strokeWidth={2.2} />
+        </Pressable>
+        <Texto variante="titulo" accessibilityRole="header">
+          Cómo llegar
+        </Texto>
+      </View>
       <View
         style={{
           borderRadius: radios.lg,

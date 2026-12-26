@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { Building2, CalendarPlus, ChevronRight, Clock, Home, MapPin, Stethoscope, UserRound, Wallet, Zap } from 'lucide-react-native';
+import { Building2, CalendarPlus, Clock, Home, MapPin, Stethoscope, UserRound, Wallet, Zap } from 'lucide-react-native';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import type { MedicoListado, ProximaHora, TasaBcv } from '@/api/cliente';
-import { colores, espacios, lavadoDe, sombras } from '@/tema/tokens';
-import { cuandoAmigable, distancia, formatoFechaHora } from '@/util/fechas';
+import { colores, ES_APP, fuentes, lavadoDe, sombras } from '@/tema/tokens';
+import { cuandoAmigable, cuandoCorto, distancia, formatoFechaHora } from '@/util/fechas';
 import { formatoPrecio } from '@/util/precio';
 import { Texto } from './base';
 import { BotonTarjeta } from './boton-tarjeta';
@@ -27,7 +27,7 @@ export function Iniciales({ nombre, id, tamano = 72 }: { nombre: string; id: str
         width: tamano,
         height: tamano,
         borderRadius: tamano / 2,
-        borderWidth: tamano > 40 ? 3 : 2,
+        borderWidth: ES_APP ? 0 : tamano > 40 ? 3 : 2,
         borderColor: '#FFFFFF',
         backgroundColor: lavadoDe(id),
         alignItems: 'center',
@@ -251,18 +251,28 @@ export function TarjetaMedico({ medico, tasa, ancho }: { medico: MedicoListado; 
   );
 }
 
-/** Fila compacta de médico para la app móvil (DESIGN.md, Web y app móvil). */
+/** Fila de médico de la app: sin tarjeta ni línea; a la derecha el precio, en azul la próxima hora. */
 export function FilaMedico({ medico, tasa }: { medico: MedicoListado; tasa: TasaBcv | null }) {
   const precio = formatoPrecio(medico.precioUsd, tasa);
   const lejos = distancia(medico.distanciaMetros);
+  const lugar = lugarDe(medico);
+  const proxima = medico.proximaHora ? cuandoCorto(medico.proximaHora.inicio) : null;
   return (
     <Pressable
-      onPress={() => abrirPerfil(medico.medicoId)}
+      // Si la fila es de su servicio a domicilio, la ficha abre con esa opción elegida.
+      onPress={() =>
+        router.push({
+          pathname: '/medico/[id]',
+          params: { id: medico.medicoId, ...(medico.modalidad === 'domicilio' && { mc: medico.medicoConsultorioId }) },
+        })
+      }
       accessibilityRole="button"
-      accessibilityLabel={`${medico.nombre}, ${lineaEspecialidad(medico)}, ${lugarDe(medico)}. Ver horas`}
-      style={({ pressed }) => [estilos.fila, pressed && { backgroundColor: colores.superficie2 }]}>
-      <Iniciales nombre={medico.nombre} id={medico.medicoId} tamano={52} />
-      <View style={{ flex: 1, gap: 2 }}>
+      accessibilityLabel={[medico.nombre, lineaEspecialidad(medico), lugar, proxima ? `próxima hora ${proxima}` : null, precio?.usd]
+        .filter(Boolean)
+        .join(', ')}
+      style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.6 }]}>
+      <Iniciales nombre={medico.nombre} id={medico.medicoId} tamano={56} />
+      <View style={{ flex: 1, gap: 1 }}>
         <Texto variante="encabezado" numberOfLines={1}>
           {medico.nombre}
         </Texto>
@@ -270,12 +280,14 @@ export function FilaMedico({ medico, tasa }: { medico: MedicoListado; tasa: Tasa
           {lineaEspecialidad(medico)}
         </Texto>
         <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={1}>
-          {lugarDe(medico)}
-          {lejos && medico.modalidad !== 'domicilio' ? ` · ${lejos}` : ''} · {precio ? precio.usd : 'Consultar precio'}
+          {lugar}
+          {lejos && medico.modalidad !== 'domicilio' ? ` · ${lejos}` : ''}
         </Texto>
-        <TextoProximaHora proxima={medico.proximaHora} />
+        <Texto variante="cuerpoSm" color={proxima ? colores.aguaTexto : colores.tenue} numberOfLines={1} style={{ fontFamily: fuentes.semi }}>
+          {proxima ?? 'Sin horas en 14 días'}
+        </Texto>
       </View>
-      <ChevronRight size={20} color={colores.tenue} strokeWidth={1.9} />
+      {precio ? <Texto variante="encabezado">{precio.usd}</Texto> : null}
     </Pressable>
   );
 }
@@ -350,9 +362,7 @@ const estilos = StyleSheet.create({
   fila: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: espacios.md,
-    backgroundColor: colores.superficie,
+    gap: 14,
+    paddingVertical: 14,
   },
 });

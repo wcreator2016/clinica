@@ -46,6 +46,12 @@ export function distancia(metros: number | null): string | null {
   return metros < 1000 ? `${metros} m` : `${(metros / 1000).toLocaleString('es-VE', { maximumFractionDigits: 1 })} km`;
 }
 
+/** Como `cuandoAmigable`, en una frase corta: «Mañana, 9:30 a. m.» o «Vie. 5 dic., 8:00 a. m.». */
+export function cuandoCorto(iso: string): string {
+  const t = cuandoAmigable(iso).replace('., ', '. ').replace(' · ', ', ');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 /** «Hoy · 8:00 a. m.», «Mañana · 9:30 a. m.» o «vie. 5 dic. · 8:00 a. m.», en hora de Caracas. */
 export function cuandoAmigable(iso: string, ahora = new Date()): string {
   const dia = claveDia(iso);

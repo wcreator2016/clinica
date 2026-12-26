@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   colores,
+  ES_APP,
   espacios,
   estadosCita,
   type EstadoCita,
@@ -42,15 +43,17 @@ export function Pantalla({
   desplazable = true,
   pie,
   refDesplazable,
+  fondo,
 }: {
   children: ReactNode;
   desplazable?: boolean;
+  fondo?: string;
   pie?: ReactNode;
   /** Para llevar la vista a una parte de la pantalla (por ejemplo, desde el pie). */
   refDesplazable?: RefObject<ComponentRef<typeof ScrollView> | null>;
 }) {
   return (
-    <SafeAreaView style={estilos.pantalla} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={[estilos.pantalla, fondo ? { backgroundColor: fondo } : null]} edges={['top', 'left', 'right']}>
       {desplazable ? (
         <ScrollView ref={refDesplazable} contentContainerStyle={estilos.contenido} keyboardShouldPersistTaps="handled">
           <View style={estilos.columna}>{children}</View>
@@ -117,8 +120,9 @@ export function Boton({
         estilos.boton,
         compacto && estilos.botonCompacto,
         { backgroundColor: pressed ? v.fondoPulsado : v.fondo, borderColor: v.borde },
-        variante === 'primario' && !inactivo && { boxShadow: sombrasWeb.brillo },
+        !ES_APP && variante === 'primario' && !inactivo && { boxShadow: sombrasWeb.brillo },
         inactivo && { opacity: 0.55 },
+        ES_APP && pressed && { transform: [{ scale: 0.98 }] },
         style,
       ]}>
       {cargando ? (
@@ -230,17 +234,18 @@ export function Cargando() {
 
 const estilos = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: colores.fondo },
-  contenido: { paddingHorizontal: espacios.md, paddingTop: espacios.md, paddingBottom: espacios.xl },
+  contenido: { paddingHorizontal: ES_APP ? 20 : espacios.md, paddingTop: espacios.md, paddingBottom: espacios.xl },
   columna: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: espacios.md },
   pie: {
     backgroundColor: colores.superficie,
     borderTopWidth: 1,
     borderTopColor: colores.linea,
     padding: espacios.md,
+    ...(ES_APP && { borderTopWidth: 0, paddingHorizontal: 20, paddingTop: espacios.sm }),
   },
   boton: {
-    minHeight: TOQUE_MINIMO,
-    borderRadius: radios.md,
+    minHeight: ES_APP ? 54 : TOQUE_MINIMO,
+    borderRadius: ES_APP ? 16 : radios.md,
     borderWidth: 1,
     paddingHorizontal: 20,
     flexDirection: 'row',
@@ -254,6 +259,8 @@ const estilos = StyleSheet.create({
     borderRadius: radios.lg,
     padding: espacios.md,
     ...sombras.tarjeta,
+    // Sin sombra, una línea fina separa la tarjeta del fondo blanco.
+    ...(ES_APP && { borderWidth: 1, borderColor: colores.linea }),
   },
   campo: {
     minHeight: 52,
@@ -264,6 +271,7 @@ const estilos = StyleSheet.create({
     paddingHorizontal: espacios.md,
     ...tipografia.cuerpo,
     color: colores.tinta,
+    ...(ES_APP && { borderRadius: 16, borderColor: colores.superficie2, backgroundColor: colores.superficie2 }),
   },
   insignia: {
     flexDirection: 'row',

@@ -40,6 +40,35 @@ export interface Paleta {
 }
 
 export const paletas = {
+  blanco: {
+    nombre: 'Blanco (app móvil)',
+    descripcion: 'Fondo blanco, grises neutros y azul solo en lo que se toca. Es la de la app de Android y iPhone.',
+    colores: {
+      fondo: '#FFFFFF',
+      superficie: '#FFFFFF',
+      superficie2: '#F3F4F6',
+      linea: '#E9EBEF',
+      lineaFuerte: '#CBCFD6',
+      tinta: '#14161F',
+      tintaHover: '#2A2D3A',
+      tinta2: '#3B3F4C',
+      tenue: '#626775',
+      sobreTinta: '#FFFFFF',
+      sobreTintaSuave: '#C9CCD6',
+      sobreTintaTenue: '#9A9FAD',
+      agua: '#3553E6',
+      aguaHover: '#2743CC',
+      aguaSuave: '#EBEFFE',
+      aguaBorde: '#C3CEFB',
+      aguaTexto: '#2F4FE0',
+      sobreAgua: '#FFFFFF',
+      relleno: '#3553E6',
+      rellenoHover: '#2743CC',
+      error: '#C92F43',
+    },
+    sombra: '20, 22, 31',
+    lavados: ['#F3F4F6', '#F3F4F6', '#F3F4F6', '#F3F4F6', '#F3F4F6'],
+  },
   indigo: {
     nombre: 'Índigo (nueva)',
     descripcion: 'Fondo casi blanco, tarjetas blancas, cabeceras claras con halos y azul intenso con texto blanco.',
@@ -225,6 +254,8 @@ const esIdPaleta = (v: unknown): v is IdPaleta => typeof v === 'string' && v in 
 
 /** Paleta guardada en el navegador; en el móvil, la de por defecto. */
 export function paletaGuardada(): IdPaleta {
+  // La app de Android y iPhone tiene su propio estilo; `EXPO_OS` lo fija Expo al compilar.
+  if (process.env.EXPO_OS && process.env.EXPO_OS !== 'web') return 'blanco';
   try {
     const v = typeof localStorage === 'undefined' ? null : localStorage.getItem(CLAVE);
     return esIdPaleta(v) ? v : PALETA_POR_DEFECTO;

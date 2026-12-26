@@ -232,12 +232,15 @@ Una sola familia: **Urbanist** (Google Fonts, licencia libre OFL), con `system-u
 Una sola marca (colores, tipografía, logo, formas) con dos composiciones:
 
 - **Web:** el lenguaje inspirado en Curava descrito en este archivo: barra lateral estrecha, cabecera con fecha, buscador y «Reservar cita», pestañas subrayadas, chips de especialidad y rejilla de tarjetas de médico con cabecera pastel.
-- **App móvil (Android e iPhone): nativa con la misma marca.**
-  - Título grande al inicio de cada pestaña, que se reduce al desplazar.
-  - Barra inferior de 5 destinos (ver Navegación en móvil).
-  - Médicos en **filas compactas**: avatar o iniciales sobre su lavado (48 px), nombre, especialidad · consultorio y «Próxima hora» con un botón compacto «Reservar». Sin cabecera pastel grande.
-  - Elegir hora en una **hoja inferior** con días y horas; botón «Reservar» fijo abajo, dentro de la zona segura.
-  - Mapa a pantalla completa con la ficha del consultorio en una hoja inferior.
+- **App móvil (Android e iPhone): estilo «Blanco»** (elegido el 26 de diciembre de 2026). Misma marca, tipografía y logo; paleta `blanco` de `paletas.ts`, que solo usa la app.
+  - **Fondo blanco, plano.** Sin sombras ni cabeceras pastel; los lavados son gris neutro. Los campos, días y horas van en gris (`superficie-2`), sin borde. `Tarjeta` lleva una línea fina, y solo cuando agrupa datos con acciones.
+  - **El azul marca lo que se toca o está elegido.** Las categorías activas y la opción de consultorio elegida se marcan en `tinta`.
+  - **Inicio con bloques** sobre gris `#F1F2F4`: arriba un bloque oscuro con la próxima cita (o la invitación a entrar) y debajo los accesos, con «Buscar profesional» en azul. Solo para pacientes y visitantes: el médico abre en su Agenda y el negocio, en Mi negocio.
+  - Barra inferior de 5 destinos (ver Navegación en móvil), sin línea ni relleno en el activo.
+  - **Buscar:** una fila de categorías; los filtros, en una hoja inferior, y los que están puestos, encima de la lista para quitarlos de un toque.
+  - **Filas sin tarjeta ni línea:** iniciales (56 px), nombre, especialidad, lugar, próxima hora en azul y precio a la derecha.
+  - **Ficha:** iniciales y nombre en una línea, dónde atiende, días y horas, y un único botón «Reservar» fijo abajo.
+  - Márgenes laterales de 20 px, botones de 54 px con radio 16, y bloques con radio 26.
   - Gestos y transiciones del sistema (volver deslizando en iPhone, botón atrás en Android).
 
 ## Elevation & Depth
