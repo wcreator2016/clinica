@@ -7,13 +7,11 @@ import { Cuenta, IconoRedondo, Pestanas } from '@/componentes/app';
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { AvatarContacto } from '@/componentes/mensajes/avatar';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
+import { rutaDeAviso } from '@/datos/avisos-rutas';
 import { type Conversacion, refrescarInsignia, useConversaciones, useNoLeidos } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, fuentes } from '@/tema/tokens';
 import { cuandoCorto, horaLista } from '@/util/fechas';
-
-/** En el teléfono las invitaciones de las clínicas se responden en la Agenda; en la web, en Horarios. */
-const HORARIOS = '/agenda';
 
 export default function Avisos() {
   return <RequiereSesion titulo="Bandeja">{(token) => <Bandeja token={token} />}</RequiereSesion>;
@@ -142,8 +140,6 @@ function ListaAvisos({ token }: { token: string }) {
   const [avisos, setAvisos] = useState<AvisoBandeja[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const rol = useSesion().usuario?.rol;
-  const esMedico = rol === 'medico';
-  const esNegocio = rol === 'negocio';
 
   const cargar = useCallback(async () => {
     setError(null);
@@ -167,10 +163,8 @@ function ListaAvisos({ token }: { token: string }) {
         .then(refrescarInsignia)
         .catch(() => undefined);
     }
-    if (a.destino === 'cita') router.push(esMedico ? '/agenda' : '/citas');
-    else if (a.destino === 'perfil' && esNegocio) router.push('/negocio');
-    else if (a.destino === 'servicio') router.push(esNegocio ? '/negocio' : '/servicios');
-    else if (a.destino === 'horarios') router.push(HORARIOS);
+    const ruta = rutaDeAviso(a.destino, rol);
+    if (ruta) router.push(ruta);
   };
 
   if (error) {

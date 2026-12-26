@@ -113,7 +113,7 @@ Cada aviso (cita confirmada, cambio de hora, recordatorio, médico aprobado…) 
   - Correo (más adelante): se usará el `aviso_id` en el identificador del mensaje, pero el correo no permite eliminar duplicados en destino. Ahí se acepta que, en un fallo así, pueda llegar repetido.
 - Cada envío (`ENVIO_AVISO`) guarda el aviso, el canal, el **dispositivo** al que se envió, el estado (pendiente, enviando, enviado, fallido o descartado), los intentos, la hora del último intento y el error.
 - Los avisos push **no llevan datos clínicos**: «Tienes un cambio en tu cita». El detalle se ve al abrir la app.
-- Los móviles registran su token de notificaciones en `DISPOSITIVO`.
+- Los móviles registran su token de notificaciones en `DISPOSITIVO`, unido a su sesión: al cerrarla dejan de recibir. Los mensajes nuevos van aparte, en `ENVIO_MENSAJE`. Cómo se activa: `avisos-telefono.md`.
 
 **Canales en la versión 1 (decidido):**
 - **La bandeja de avisos dentro de la app es la fuente de verdad** en Android, iPhone y web. Sale de `AVISO` y muestra todos los avisos, se haya entregado o no el push.

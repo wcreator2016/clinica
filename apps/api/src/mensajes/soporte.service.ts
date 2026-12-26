@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import type { z } from 'zod';
 import type { UsuarioSesion } from '../auth/auth.service';
+import { avisarMensaje } from '../citas/avisos';
 import { Almacen } from '../comun/almacen';
 import { cifrar, descifrar } from '../comun/cifrado';
 import { ErrorNegocio } from '../comun/errores';
@@ -146,6 +147,7 @@ export class SoporteService {
       `update conversacion_soporte set ultimo_mensaje_en = $2, ${delEquipo ? 'leido_equipo_en' : 'leido_usuario_en'} = $2 where id = $1`,
       [conversacionId, creadoEn],
     );
+    if (delEquipo) await avisarMensaje(c, usuarioId, EQUIPO_ID);
     return creadoEn;
   }
 

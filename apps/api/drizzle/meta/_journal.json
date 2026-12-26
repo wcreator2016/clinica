@@ -162,6 +162,13 @@
       "when": 1797452858032,
       "tag": "0022_avisos_correo",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798304969956,
+      "tag": "0023_telefonos",
+      "breakpoints": true
     }
   ]
 }

@@ -45,6 +45,14 @@
           "cameraPermission": "Sanu usa la cámara para que fotografíes tu carnet profesional, tu título o tu RIF.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icono-notificacion.png",
+          "color": "#4567F5",
+          "defaultChannel": "avisos"
+        }
       ]
     ],
     "experiments": {

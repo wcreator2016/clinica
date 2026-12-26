@@ -62,6 +62,7 @@ UptimeRobot consulta con `HEAD`; la API responde igual que a `GET`, también con
    - **`reservas_fallidas` o `errores_5xx`:** busca en `rutasConErrores` la ruta y en journald las líneas con `"estado":5` para tener el `id` de la petición.
    - **`tarea_vencimientos`:** journald, buscando «vencimientos». Reiniciar la API la vuelve a lanzar.
    - **`correos_atrasados`:** `select estado, intentos, error from envio_aviso where canal = 'correo' and estado in ('pendiente','enviando')`, y el panel de Resend (clave, dominio, límites).
+   - **`telefono_atrasados`:** journald, buscando «Telefono». Ver `docs/avisos-telefono.md`.
 3. Si hiciste un cambio, anótalo. Si la alerta vino de una publicación, vuelve a la versión anterior (cambia `release.conf` y la raíz de nginx a la versión anterior y reinicia).
 
 ## Prueba de restauración (O5)
@@ -76,7 +77,7 @@ sudo bash probar-restauracion.sh /root/x.dump     # un respaldo concreto
 Hace lo siguiente:
 1. Restaura el respaldo en una base aparte (`clinic_restauracion`), sin tocar la de verdad.
 2. Compara las filas de las tablas principales con la base actual.
-3. Arranca la versión publicada de la API contra esa base, en el puerto 17699 y sin la tarea de vencimientos.
+3. Arranca la versión publicada de la API contra esa base, en el puerto 17699 y sin las tareas de vencimientos, correos y notificaciones (una copia no debe escribir a nadie).
 4. Comprueba `/salud` y el directorio.
 5. Lo borra todo al terminar, salga bien o mal.
 

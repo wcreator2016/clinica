@@ -10,7 +10,9 @@ import { CitasController } from './citas/citas.controller';
 import { CitasService } from './citas/citas.service';
 import { RespuestasService } from './citas/respuestas.service';
 import { TareaCorreos } from './citas/tarea-correos';
+import { TareaTelefono } from './citas/tarea-telefono';
 import { TareaVencimientos } from './citas/tarea-vencimientos';
+import { Telefono } from './comun/telefono';
 import { Correo } from './comun/correo';
 import { NegocioController } from './registro/negocio.controller';
 import { ProveedorController, SolicitudesController } from './servicios/servicios.controller';
@@ -45,11 +47,13 @@ export class AppModule {
         AuthService,
         Almacen,
         Correo,
+        Telefono,
         VerificadorProveedores,
         CitasService,
         RespuestasService,
         TareaVencimientos,
         TareaCorreos,
+        TareaTelefono,
         MensajesService,
         SoporteService,
         HorariosService,

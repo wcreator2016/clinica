@@ -11,3 +11,7 @@ apps/app/android/
 .playwright-mcp/
 .impeccable/hook.cache.json
 storage/
+
+# Cuentas de servicio de Firebase (secretas)
+*firebase-adminsdk*.json
+fcm*.json

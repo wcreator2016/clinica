@@ -78,7 +78,7 @@ echo "  migraciones aplicadas en el respaldo: $MIGRACIONES"
 paso "Arrancar la API ($RELEASE) contra la base restaurada"
 (
   set -a; . "$ENTORNO"; set +a
-  export DATABASE_URL="$URL_PRUEBA" PORT=$PUERTO CITAS_VENCIMIENTOS_SEGUNDOS=0 REGISTRO_PETICIONES=0
+  export DATABASE_URL="$URL_PRUEBA" PORT=$PUERTO CITAS_VENCIMIENTOS_SEGUNDOS=0 CORREOS_SEGUNDOS=0 TELEFONO_SEGUNDOS=0 REGISTRO_PETICIONES=0
   cd "$RELEASE" && exec "$NODE" start.cjs
 ) >/tmp/restauracion-api.log 2>&1 &
 PID_API=$!

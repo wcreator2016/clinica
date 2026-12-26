@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import type { UsuarioSesion } from '../auth/auth.service';
+import { avisarMensaje } from '../citas/avisos';
 import { Almacen } from '../comun/almacen';
 import { cifrar, descifrar } from '../comun/cifrado';
 import { ErrorNegocio } from '../comun/errores';
@@ -170,6 +171,7 @@ export class MensajesService {
         `update conversacion set ultimo_mensaje_en = $2, ${l.leido} = $2, cerrada_en = null where id = $1`,
         [conversacionId, creadoEn],
       );
+      await avisarMensaje(c, contraparteId, usuario.id);
       return { id: datos.id, texto: datos.texto, deMi: true, creadoEn: creadoEn.toISOString() };
     });
   }

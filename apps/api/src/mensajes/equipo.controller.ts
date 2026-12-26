@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post
 import { z } from 'zod';
 import { Roles, Usuario } from '../auth/auth.guard';
 import type { UsuarioSesion } from '../auth/auth.service';
-import { puntuar } from '../citas/avisos';
+import { puntuar, TELEFONOS } from '../citas/avisos';
 import { ErrorNegocio } from '../comun/errores';
 import { BaseDatos } from '../db/db.module';
 
@@ -149,9 +149,13 @@ export class EquipoController {
       );
       const comunicado = rows[0];
       await c.query(
-        `insert into aviso (usuario_id, clave_evento, tipo, destino, titulo, cuerpo)
-         select d.id, $1, 'equipo', 'equipo', $2, $3 from unnest($4::uuid[]) as d(id)
-         on conflict (usuario_id, clave_evento) do nothing`,
+        `with nuevos as (
+           insert into aviso (usuario_id, clave_evento, tipo, destino, titulo, cuerpo)
+           select p.id, $1, 'equipo', 'equipo', $2, $3 from unnest($4::uuid[]) as p(id)
+           on conflict (usuario_id, clave_evento) do nothing
+           returning id, usuario_id)
+         insert into envio_aviso (aviso_id, canal, dispositivo_id)
+         select n.id, 'app', d.id from nuevos n join ${TELEFONOS} on d.usuario_id = n.usuario_id`,
         [`comunicado:${comunicado.id}`, datos.titulo, texto, ids.map((r) => r.id)],
       );
       return { id: comunicado.id, enviados: ids.length, creadoEn: comunicado.creado_en.toISOString() };

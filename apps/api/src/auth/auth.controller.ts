@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Ip, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Ip, Param, Post, Put, Req } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import {
   AuthService,
@@ -10,6 +10,7 @@ import {
   esquemaRegistro,
   esquemaRegistroNegocio,
   esquemaRegistroProfesional,
+  esquemaTelefono,
 } from './auth.service';
 import { ErrorNegocio } from '../comun/errores';
 import { LimitePeticiones } from '../comun/limite';
@@ -106,6 +107,13 @@ export class AuthController {
   async cerrar(@Req() peticion: FastifyRequest) {
     const token = tokenDe(peticion);
     if (token) await this.auth.cerrarSesion(token);
+  }
+
+  /** El teléfono de esta sesión recibe los avisos (4.4). Se puede repetir sin efecto. */
+  @Put('telefono')
+  @HttpCode(204)
+  async telefono(@Req() peticion: FastifyRequest, @Usuario() usuario: UsuarioSesion, @Body() cuerpo: unknown) {
+    await this.auth.registrarTelefono(tokenDe(peticion)!, usuario.id, esquemaTelefono.parse(cuerpo));
   }
 
   @Get('yo')

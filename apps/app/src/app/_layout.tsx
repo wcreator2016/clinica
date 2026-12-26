@@ -8,6 +8,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Notificaciones } from '@/componentes/notificaciones';
 import { ProveedorSesion } from '@/sesion/sesion';
 import { colores } from '@/tema/tokens';
 
@@ -25,6 +26,7 @@ export default function Raiz() {
   return (
     <ProveedorSesion>
       <StatusBar style="dark" />
+      <Notificaciones />
       <Navegacion />
     </ProveedorSesion>
   );

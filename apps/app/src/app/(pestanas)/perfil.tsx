@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { FilaMenu } from '@/componentes/app';
 import { Cargando, Pantalla, Texto } from '@/componentes/base';
 import { CiudadPacienteMovil } from '@/componentes/ciudad-paciente';
+import { FilaNotificaciones } from '@/componentes/notificaciones';
 import { iniciales } from '@/componentes/directorio/portada';
 import { EstadoCuentaMovil } from '@/componentes/medico/estado-cuenta';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
@@ -44,6 +45,7 @@ export default function Perfil() {
       {sesion.usuario.rol === 'medico' && sesion.token ? <EstadoCuentaMovil token={sesion.token} siempre /> : null}
       <View>
         {sesion.usuario.rol === 'paciente' && sesion.token ? <CiudadPacienteMovil token={sesion.token} /> : null}
+        <FilaNotificaciones />
         {sesion.usuario.rol === 'medico' ? (
           <FilaMenu icono={CalendarClock} titulo="Horarios y consultorios" detalle="Cuándo y dónde atiendes" onPress={() => router.push('/horarios')} />
         ) : null}

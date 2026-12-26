@@ -76,6 +76,9 @@ export const esquemaNuevaClave = z.object({
   clave: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.').max(200),
 });
 
+/** Token nativo de FCM. iPhone (APNs) se añadirá con su cuenta de desarrollador. */
+export const esquemaTelefono = z.object({ plataforma: z.literal('android'), token: z.string().trim().min(20).max(4096) });
+
 export const esquemaInicio = z.object({
   correo: z.email('Escribe un correo válido.'),
   clave: z.string().min(1, 'Escribe tu contraseña.'),
@@ -350,7 +353,31 @@ export class AuthService {
   }
 
   async cerrarSesion(token: string): Promise<void> {
-    await this.base.pool.query(`update sesion set revocada_en = now() where token_hash = $1`, [hashToken(token)]);
+    await this.base.pool.query(
+      `with cerrada as (update sesion set revocada_en = now() where token_hash = $1 returning id)
+       delete from dispositivo where sesion_id in (select id from cerrada)`,
+      [hashToken(token)],
+    );
+  }
+
+  /**
+   * Une el teléfono a la sesión abierta para mandarle notificaciones. Un teléfono tiene un solo dueño: si
+   * entró otra persona se crea de nuevo, así lo que estaba en cola para la anterior no le llega a ella.
+   */
+  async registrarTelefono(token: string, usuarioId: string, datos: z.infer<typeof esquemaTelefono>): Promise<void> {
+    await this.base.transaccion(async (c) => {
+      const { rows } = await c.query<{ id: string }>(`select id from sesion where token_hash = $1`, [hashToken(token)]);
+      const sesionId = rows[0].id;
+      await c.query(
+        `delete from dispositivo where (token_push = $1 and usuario_id <> $2) or (sesion_id = $3 and token_push <> $1)`,
+        [datos.token, usuarioId, sesionId],
+      );
+      await c.query(
+        `insert into dispositivo (usuario_id, sesion_id, plataforma, token_push) values ($1, $2, $3, $4)
+         on conflict (token_push) do update set usuario_id = excluded.usuario_id, sesion_id = excluded.sesion_id`,
+        [usuarioId, sesionId, datos.plataforma, datos.token],
+      );
+    });
   }
 
   /** Devuelve el usuario de un token vigente, o `null`. */

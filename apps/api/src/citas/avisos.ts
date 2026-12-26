@@ -24,9 +24,45 @@ export async function crearAviso(c: PoolClient, a: NuevoAviso): Promise<void> {
        insert into aviso (usuario_id, clave_evento, tipo, destino, cita_id, version_cita, titulo, cuerpo)
        values ($1, $2, $3, $4, $5, $6, $7, $8)
        on conflict (usuario_id, clave_evento) do nothing
-       returning id)
-     insert into envio_aviso (aviso_id, canal) select id, 'correo' from nuevo where $9::boolean`,
-    [a.usuarioId, a.claveEvento, a.tipo, a.destino, a.citaId ?? null, a.versionCita ?? null, a.titulo, cuerpo, vaPorCorreo(a.claveEvento)],
+       returning id),
+     correo as (insert into envio_aviso (aviso_id, canal) select id, 'correo' from nuevo where $9::boolean)
+     insert into envio_aviso (aviso_id, canal, dispositivo_id)
+     select n.id, 'app', d.id from nuevo n join ${TELEFONOS} on d.usuario_id = $1 where $10::boolean`,
+    [a.usuarioId, a.claveEvento, a.tipo, a.destino, a.citaId ?? null, a.versionCita ?? null, a.titulo, cuerpo, vaPorCorreo(a.claveEvento), vaAlTelefono(a.claveEvento)],
+  );
+}
+
+/** Teléfonos con la sesión abierta. Se usa como `join ${TELEFONOS} on …`, con el alias `d`. */
+export const TELEFONOS = `(select d0.id, d0.usuario_id, d0.token_push from dispositivo d0 join sesion s0 on s0.id = d0.sesion_id
+  where s0.revocada_en is null and s0.expira_en > now()) d`;
+
+/** Todos los avisos llegan al teléfono, menos el acuse de lo que la propia persona acaba de hacer. */
+export const vaAlTelefono = (claveEvento: string) => !/^cita:[^:]+:solicitada$/.test(claveEvento);
+
+/**
+ * Lo que se lee en la pantalla bloqueada: siempre genérico, sin nombres, especialidades ni lugares (4.4).
+ * El detalle se ve al abrir la app.
+ */
+const TEXTOS: [RegExp, string][] = [
+  [/^cita:[^:]+:v\d+:confirmada$/, 'Tu cita está confirmada'],
+  [/^cita:[^:]+:v\d+:recordatorio:/, 'Recuerda: tienes una cita pronto'],
+  [/^cita:[^:]+:solicitud$/, 'Nueva solicitud de cita'],
+  [/^(cita|cambio):/, 'Hay un cambio en una cita'],
+  [/^(solicitud|presupuesto):/, 'Hay novedades de un servicio'],
+  [/^(invitacion|quitado):/, 'Hay novedades de una sede'],
+  [/^(cuenta|negocio|pago):/, 'Hay novedades de tu cuenta'],
+  [/^comunicado:/, 'Aviso del equipo de Sanu'],
+];
+export function textoTelefono(claveEvento: string): { titulo: string; cuerpo: string } {
+  return { titulo: TEXTOS.find(([r]) => r.test(claveEvento))?.[1] ?? 'Tienes un aviso nuevo', cuerpo: 'Toca para verlo en Sanu.' };
+}
+
+/** «Mensaje nuevo» para los teléfonos de quien lo recibe. `contraparteId` es la conversación que abre. */
+export async function avisarMensaje(c: Pick<PoolClient, 'query'>, usuarioId: string, contraparteId: string): Promise<void> {
+  await c.query(
+    `insert into envio_mensaje (dispositivo_id, contraparte_id) select d.id, $2 from ${TELEFONOS} where d.usuario_id = $1
+     on conflict (dispositivo_id, contraparte_id) where estado = 'pendiente' do nothing`,
+    [usuarioId, contraparteId],
   );
 }
 

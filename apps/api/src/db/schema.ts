@@ -887,16 +887,49 @@ export const aviso = pgTable(
   ],
 );
 
-export const dispositivo = pgTable('dispositivo', {
+export const dispositivo = pgTable(
+  'dispositivo',
+  {
   id: id(),
   usuarioId: uuid()
     .notNull()
     .references(() => usuario.id, { onDelete: 'cascade' }),
+  /** El teléfono recibe avisos mientras esta sesión siga abierta: al cerrarla o vencer, dejan de llegar. */
+  sesionId: uuid()
+    .notNull()
+    .references(() => sesion.id, { onDelete: 'cascade' }),
   plataforma: plataforma().notNull(),
   /** Token nativo de FCM o APNs (no el de Expo). */
   tokenPush: text().notNull().unique(),
   creadoEn: ahora(),
-});
+},
+  (t) => [index('dispositivo_usuario').on(t.usuarioId), index('dispositivo_sesion').on(t.sesionId)],
+);
+
+/**
+ * Notificación de «mensaje nuevo» para un teléfono. Los mensajes no son avisos de la bandeja, por eso van
+ * aparte de `envio_aviso`. Mientras hay una pendiente de la misma conversación no se crea otra.
+ */
+export const envioMensaje = pgTable(
+  'envio_mensaje',
+  {
+    id: id(),
+    dispositivoId: uuid()
+      .notNull()
+      .references(() => dispositivo.id, { onDelete: 'cascade' }),
+    /** La conversación que abre: la otra persona o el equipo de Sanu (`EQUIPO_ID`, que no es un usuario). */
+    contraparteId: uuid().notNull(),
+    estado: estadoEnvio().notNull().default('pendiente'),
+    intentos: integer().notNull().default(0),
+    ultimoIntentoEn: timestamp({ withTimezone: true }),
+    error: text(),
+    creadoEn: ahora(),
+  },
+  (t) => [
+    uniqueIndex('envio_mensaje_pendiente').on(t.dispositivoId, t.contraparteId).where(sql`${t.estado} = 'pendiente'`),
+    index('envio_mensaje_por_enviar').on(t.estado).where(sql`${t.estado} in ('pendiente', 'enviando')`),
+  ],
+);
 
 export const envioAviso = pgTable(
   'envio_aviso',
