@@ -18,6 +18,8 @@ export function useGoogle(): AccesoProveedor {
       }
       try {
         await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+        // Olvida la cuenta anterior: en un teléfono compartido hay que poder elegir otra.
+        await GoogleSignin.signOut().catch(() => null);
         const r = await GoogleSignin.signIn();
         return isSuccessResponse(r) ? r.data.idToken : null;
       } catch (e) {
