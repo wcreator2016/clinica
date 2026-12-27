@@ -82,8 +82,8 @@ export function FormularioAcceso({
   };
   // En la web lo envía el propio `<form>`.
   const envio = { onSubmitEditing: ES_APP ? alEnviar : undefined, returnKeyType: 'go' as const, submitBehavior: 'blurAndSubmit' as const };
-  // Solo se ofrecen los proveedores configurados en este entorno.
-  const proveedores = (['google', 'facebook'] as const).filter((p) => (p === 'google' ? google : facebook).disponible);
+  // Solo se ofrecen los proveedores configurados. En desarrollo salen siempre, para poder ver el diseño.
+  const proveedores = (['google', 'facebook'] as const).filter((p) => __DEV__ || (p === 'google' ? google : facebook).disponible);
 
   return (
     <View style={{ gap: espacios.lg }}>
