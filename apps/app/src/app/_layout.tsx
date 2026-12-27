@@ -10,7 +10,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Notificaciones } from '@/componentes/notificaciones';
 import { ProveedorSesion } from '@/sesion/sesion';
-import { colores, ES_NOCHE } from '@/tema/tokens';
+import { VeloTema } from '@/componentes/velo-tema';
+import { useNoche } from '@/tema/cambiar-aspecto';
+import { colores } from '@/tema/tokens';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -21,13 +23,16 @@ export default function Raiz() {
     if (fuentesListas || errorFuentes) SplashScreen.hideAsync();
   }, [fuentesListas, errorFuentes]);
 
+  const noche = useNoche();
   if (!fuentesListas && !errorFuentes) return null;
 
   return (
     <ProveedorSesion>
-      <StatusBar style={ES_NOCHE ? 'light' : 'dark'} />
+      <StatusBar style={noche ? 'light' : 'dark'} />
       <Notificaciones />
-      <Navegacion />
+      {/* Con otra clave, las pantallas se dibujan de nuevo con los colores nuevos; la navegación se conserva. */}
+      <Navegacion key={noche ? 'noche' : 'claro'} />
+      <VeloTema />
     </ProveedorSesion>
   );
 }

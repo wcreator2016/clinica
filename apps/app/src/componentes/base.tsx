@@ -4,7 +4,7 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
-  StyleSheet,
+ 
   Text,
   TextInput,
   type TextInputProps,
@@ -14,6 +14,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Luces } from './luces';
+import { BordeFoco, Correcto, Sacudible } from './movimiento-campo';
+import { Tocable } from './tocable';
+import { crearEstilos, porTema } from '@/tema/estilos';
 import {
   bordeVidrio,
   colores,
@@ -116,6 +119,30 @@ export function Boton({
       </View>
     );
   }
+  const dentro = cargando ? (
+    <ActivityIndicator color={v.texto} />
+  ) : (
+    <>
+      {Icono ? <Icono size={ES_APP ? 23 : 18} color={v.texto} strokeWidth={2} /> : null}
+      <Texto variante="encabezado" color={v.texto} style={compacto ? estilos.textoCompacto : estilos.textoBoton}>
+        {titulo}
+      </Texto>
+    </>
+  );
+  if (ES_APP) {
+    return (
+      <Tocable
+        accessibilityRole="button"
+        accessibilityLabel={etiquetaAccesible ?? titulo}
+        accessibilityState={{ disabled: inactivo, busy: cargando }}
+        disabled={inactivo}
+        vibra={variante === 'primario' ? 'toque' : undefined}
+        onPress={onPress}
+        style={[estilos.boton, compacto && estilos.botonCompacto, { backgroundColor: v.fondo, borderColor: v.borde, opacity: inactivo ? 0.55 : 1 }, style]}>
+        {dentro}
+      </Tocable>
+    );
+  }
   return (
     <Pressable
       accessibilityRole="button"
@@ -127,26 +154,16 @@ export function Boton({
         estilos.boton,
         compacto && estilos.botonCompacto,
         { backgroundColor: pressed ? v.fondoPulsado : v.fondo, borderColor: v.borde },
-        !ES_APP && variante === 'primario' && !inactivo && { boxShadow: sombrasWeb.brillo },
+        variante === 'primario' && !inactivo && { boxShadow: sombrasWeb.brillo },
         { opacity: inactivo ? 0.55 : 1 },
-        ES_APP && pressed && { transform: [{ scale: 0.98 }] },
         style,
       ]}>
-      {cargando ? (
-        <ActivityIndicator color={v.texto} />
-      ) : (
-        <>
-          {Icono ? <Icono size={ES_APP ? 23 : 18} color={v.texto} strokeWidth={2} /> : null}
-          <Texto variante="encabezado" color={v.texto} style={compacto ? estilos.textoCompacto : estilos.textoBoton}>
-            {titulo}
-          </Texto>
-        </>
-      )}
+      {dentro}
     </Pressable>
   );
 }
 
-const variantesBoton: Record<VarianteBoton, { fondo: string; fondoPulsado: string; texto: string; borde: string }> = {
+const variantesBoton = porTema<Record<VarianteBoton, { fondo: string; fondoPulsado: string; texto: string; borde: string }>>(() => ({
   primario: { fondo: colores.relleno, fondoPulsado: colores.rellenoHover, texto: sobreRelleno, borde: colores.relleno },
   // Acciones de apoyo («Cómo llegar», «Continuar»): el azul queda para pedir y confirmar.
   utilidad: { fondo: fondoActivo, fondoPulsado: colores.tintaHover, texto: colores.sobreTinta, borde: fondoActivo },
@@ -157,7 +174,7 @@ const variantesBoton: Record<VarianteBoton, { fondo: string; fondoPulsado: strin
   peligro: ES_APP
     ? { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.error, borde: bordeVidrio }
     : { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.error, borde: colores.linea },
-};
+}));
 
 /** `plana`: en la app va directa sobre el fondo, sin línea ni relleno (formularios). En la web no cambia. */
 export function Tarjeta({ children, style, plana = false }: { children: ReactNode; style?: ViewStyle; plana?: boolean }) {
@@ -175,8 +192,22 @@ export function Campo({
   nombre,
   secureTextEntry = false,
   refEntrada,
+  correcto = false,
+  intento,
   ...resto
-}: TextInputProps & { etiqueta: string; ayuda?: string; error?: string; nombre?: string; /** Para pasar a este campo desde el anterior. */ refEntrada?: RefObject<ComponentRef<typeof TextInput> | null> }) {
+}: TextInputProps & {
+  etiqueta: string;
+  ayuda?: string;
+  error?: string;
+  nombre?: string;
+  /** Para pasar a este campo desde el anterior. */
+  refEntrada?: RefObject<ComponentRef<typeof TextInput> | null>;
+  /** Solo en la app: marca verde cuando lo escrito vale. */
+  correcto?: boolean;
+  /** Solo en la app: al subir, el campo con error se sacude. */
+  intento?: number;
+}) {
+  const [enfocado, setEnfocado] = useState(false);
   const [visible, setVisible] = useState(false);
   const propia = useRef<ComponentRef<typeof TextInput>>(null);
   const entrada = refEntrada ?? propia;
@@ -190,7 +221,7 @@ export function Campo({
       <Texto variante="cuerpoSm" style={{ fontFamily: tipografia.encabezado.fontFamily }}>
         {etiqueta}
       </Texto>
-      <View>
+      <Sacudible mal={!!error} intento={intento}>
         <TextInput
           ref={entrada}
           id={nombre}
@@ -198,9 +229,19 @@ export function Campo({
           aria-invalid={!ES_APP && error ? true : undefined}
           placeholderTextColor={colores.tenue}
           {...resto}
+          onFocus={(e) => {
+            if (ES_APP) setEnfocado(true);
+            resto.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            if (ES_APP) setEnfocado(false);
+            resto.onBlur?.(e);
+          }}
           secureTextEntry={secureTextEntry && !visible}
-          style={[estilos.campo, secureTextEntry && { paddingRight: ES_APP ? 72 : 52 }, error ? { borderColor: colores.error } : null, resto.style]}
+          style={[estilos.campo, secureTextEntry ? { paddingRight: ES_APP ? (correcto ? 100 : 72) : 52 } : ES_APP && correcto && { paddingRight: 52 }, error ? { borderColor: colores.error } : null, resto.style]}
         />
+        <BordeFoco activo={enfocado && !error} radio={18} />
+        <Correcto visible={correcto && !error} derecha={secureTextEntry ? 68 : 18} />
         {secureTextEntry ? (
           <Pressable
             onPress={() => setVisible((v) => !v)}
@@ -210,7 +251,7 @@ export function Campo({
             <Ojo size={ES_APP ? 28 : 20} color={colores.tinta2} strokeWidth={2} />
           </Pressable>
         ) : null}
-      </View>
+      </Sacudible>
       {error ? (
         <Texto variante="cuerpoSm" color={colores.error} accessibilityLiveRegion="polite">
           {error}
@@ -269,7 +310,7 @@ export function Aviso({
 
 export { Cargando } from './cargando';
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   pantalla: { flex: 1, backgroundColor: colores.fondo },
   contenido: { paddingHorizontal: ES_APP ? 20 : espacios.md, paddingTop: espacios.md, paddingBottom: espacios.xl },
   columna: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: espacios.md },
@@ -332,4 +373,4 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: espacios.xs,
   },
-});
+}));

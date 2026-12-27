@@ -1,7 +1,7 @@
 import { Redirect, router } from 'expo-router';
 import { ArrowLeft, BadgeCheck, CalendarDays, Check, CircleCheck } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { ErrorApi, pedir, type ProfesionRegistro } from '@/api/cliente';
 import { AvisoLegalCuenta } from '@/componentes/aviso-legal';
 import { Aviso, Boton, Campo, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
@@ -9,6 +9,7 @@ import { MarcaSanu } from '@/componentes/marca-sanu';
 import { SubirDocumentoMovil } from '@/componentes/subir-documento';
 import { DIAS_PRUEBA } from '@/datos/registro-profesional';
 import { useSesion } from '@/sesion/sesion';
+import { crearEstilos } from '@/tema/estilos';
 import { fondoActivo, colores, espacios, fuentes, radios, TOQUE_MINIMO } from '@/tema/tokens';
 
 /**
@@ -313,7 +314,7 @@ function Fichas({
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   marca: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: espacios.sm },
   volver: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.superficie2 },
   fichas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -337,4 +338,4 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   casillaMarcada: { backgroundColor: fondoActivo, borderColor: fondoActivo },
-});
+}));

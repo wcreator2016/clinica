@@ -1,4 +1,5 @@
 import type { Map as MapaMaplibre } from 'maplibre-gl';
+import { porTema } from '@/tema/estilos';
 import { colores, ES_NOCHE } from '@/tema/tokens';
 
 /**
@@ -14,7 +15,7 @@ export const ESTILO = process.env.EXPO_PUBLIC_ESTILO_MAPA || 'https://tiles.open
  * Tierra casi blanca con un toque azul, agua en azul suave, parques en verde muy claro, calles
  * blancas sin bordes y pocos nombres. Se aplica sobre el estilo de OpenFreeMap al cargarlo.
  */
-const PLANO_CLARO = {
+const PLANO_CLARO = () => ({
   tierra: '#EEF2FB',
   agua: '#D3DEFC',
   verde: '#DCF0E8',
@@ -23,10 +24,10 @@ const PLANO_CLARO = {
   borde: '#DCE2F1',
   frontera: colores.aguaBorde,
   estado: '#C9D2EC',
-};
+});
 
 /** El mismo plano para la app en oscuro. La web no tiene aspecto oscuro. */
-const PLANO_OSCURO: typeof PLANO_CLARO = {
+const PLANO_OSCURO: ReturnType<typeof PLANO_CLARO> = {
   tierra: '#12151E',
   agua: '#172B4D',
   verde: '#14271F',
@@ -36,7 +37,7 @@ const PLANO_OSCURO: typeof PLANO_CLARO = {
   frontera: '#4B5B80',
   estado: '#2E3648',
 };
-export const PLANO = ES_NOCHE ? PLANO_OSCURO : PLANO_CLARO;
+export const PLANO = porTema(() => (ES_NOCHE ? PLANO_OSCURO : PLANO_CLARO()));
 
 /** Capas del estilo base que sobran en un plano limpio: nombres de calles, escudos, vías de tren y otras etiquetas. */
 const CAPAS_OCULTAS = /^(highway-name|highway-shield|road_shield|airport|label_other|waterway_line_label|water_name_line_label|railway|aeroway-taxiway|road_pier|road_area_pier|tunnel_)/;

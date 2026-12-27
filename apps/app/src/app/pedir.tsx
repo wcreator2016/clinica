@@ -4,7 +4,7 @@ import {
   Hand, HandHeart, HeartPulse, type LucideIcon, MapPin, ScanLine, Search, Smile, Soup, Sparkles, Stethoscope, Syringe, UserRound, UserRoundX, Wind, WifiOff, X,
 } from 'lucide-react-native';
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Pressable, type ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { BackHandler, type ScrollView, TextInput, View } from 'react-native';
 import type { Especialidad, MedicoListado, Profesion } from '@/api/cliente';
 import { Aviso, Boton, Pantalla, Texto } from '@/componentes/base';
 import { CabezaPaso, Chip, FilaChips } from '@/componentes/cristal';
@@ -17,6 +17,8 @@ import { simple } from '@/datos/ciudades';
 import { conHoraLibre, filtrarOpciones } from '@/datos/pedir-logica';
 import { useTasa } from '@/datos/tasa';
 import { conParametros, useDatos } from '@/datos/usar-datos';
+import { Tocable } from '@/componentes/tocable';
+import { crearEstilos } from '@/tema/estilos';
 import { ambar, bordeVidrio, colores, fuentes, verde } from '@/tema/tokens';
 import { diaBreve } from '@/util/fechas';
 
@@ -183,11 +185,11 @@ function QueNecesitas({ profesion, onProfesion, onElegir }: { profesion: string;
             ) : null}
           </FilaChips>
           {actual ? (
-            <Pressable
+            <Tocable
               onPress={() => (general ? elegir(general) : entera(actual))}
               accessibilityRole="button"
               accessibilityLabel={`¿No sabes cuál? ${general ? 'Medicina general' : 'Ver todos'}`}
-              style={({ pressed }) => [estilos.guia, pressed && { opacity: 0.8 }]}>
+              style={[estilos.guia]}>
               <CircleHelp size={26} color={ambar.punto} strokeWidth={2.2} />
               <View style={{ flex: 1 }}>
                 <Texto variante="cuerpoSm" color={ambar.texto}>
@@ -196,7 +198,7 @@ function QueNecesitas({ profesion, onProfesion, onElegir }: { profesion: string;
                 <Texto variante="encabezado">{general ? 'Medicina general' : 'Ver todos'}</Texto>
               </View>
               <ArrowRight size={22} color={colores.tinta} strokeWidth={2.2} />
-            </Pressable>
+            </Tocable>
           ) : null}
           {conCuadricula ? (
             <>
@@ -204,17 +206,17 @@ function QueNecesitas({ profesion, onProfesion, onElegir }: { profesion: string;
                 {primeras.map((e) => {
                   const Icono = ICONOS[e.nombre] ?? Stethoscope;
                   return (
-                    <Pressable
+                    <Tocable
                       key={e.id}
                       onPress={() => elegir(e)}
                       accessibilityRole="button"
                       accessibilityLabel={e.nombre}
-                      style={({ pressed }) => [estilos.celda, pressed && { opacity: 0.8 }]}>
+                      style={[estilos.celda]}>
                       <Icono size={28} color={colores.aguaTexto} strokeWidth={2} />
                       <Texto variante="cuerpo" numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fuentes.semi }}>
                         {CORTAS[e.nombre] ?? e.nombre}
                       </Texto>
-                    </Pressable>
+                    </Tocable>
                   );
                 })}
               </View>
@@ -243,13 +245,13 @@ function QueNecesitas({ profesion, onProfesion, onElegir }: { profesion: string;
 
 function Fila({ nombre, icono: Icono = Accessibility, onPress }: { nombre: string; icono?: LucideIcon; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={nombre} style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.8 }]}>
+    <Tocable onPress={onPress} accessibilityRole="button" accessibilityLabel={nombre} style={[estilos.fila]}>
       <Icono size={26} color={colores.aguaTexto} strokeWidth={2} />
       <Texto variante="encabezado" style={{ flex: 1 }}>
         {nombre}
       </Texto>
       <ChevronRight size={22} color={colores.tenue} strokeWidth={2} />
-    </Pressable>
+    </Tocable>
   );
 }
 
@@ -341,7 +343,7 @@ function Resultados({ servicio }: { servicio: Servicio }) {
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   buscador: {
     minHeight: 58,
     flexDirection: 'row',
@@ -391,4 +393,4 @@ const estilos = StyleSheet.create({
     borderColor: bordeVidrio,
     backgroundColor: colores.superficie,
   },
-});
+}));

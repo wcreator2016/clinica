@@ -1,11 +1,12 @@
 import * as Location from 'expo-location';
 import { Home, LocateFixed, Plus, RotateCw, TriangleAlert } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { Direccion } from '@/api/cliente';
 import { Boton, Campo, Tarjeta, Texto } from '@/componentes/base';
 import { ElegirLugar } from '@/componentes/elegir-lugar';
 import { dentroDeZona, distanciaKm } from '@/datos/reserva-logica';
+import { crearEstilos } from '@/tema/estilos';
 import { colores, ES_APP, espacios, radios } from '@/tema/tokens';
 
 type Punto = { lat: number; lng: number };
@@ -252,7 +253,7 @@ function NuevaDireccion({
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   opcion: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -275,5 +276,5 @@ const estilos = StyleSheet.create({
     borderRadius: radios.md,
     backgroundColor: '#FFF1DC',
   },
-});
+}));
 

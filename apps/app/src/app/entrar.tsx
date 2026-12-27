@@ -1,22 +1,37 @@
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useCanGoBack, useLocalSearchParams } from 'expo-router';
 import { ArrowRight, Moon, Sun } from 'lucide-react-native';
-import { type ComponentRef, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, type TextInput, View } from 'react-native';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, type TextInput, View } from 'react-native';
+import type { MedicoListado } from '@/api/cliente';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BotonProveedor, SeparadorCorreo } from '@/componentes/acceso-social';
-import { AvisoLegalCuenta } from '@/componentes/aviso-legal';
 import { Boton, Campo, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { BotonRedondo, Volver } from '@/componentes/cristal';
+import { Sacudible } from '@/componentes/movimiento-campo';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 import { PlanoVivo } from '@/componentes/plano-vivo';
+import { Segmento } from '@/componentes/segmento';
+import { conHoraHoy } from '@/datos/directorio';
+import { contarLugares, type PuntosMapa } from '@/datos/lugares';
+import { useDatos } from '@/datos/usar-datos';
+import { correoValido } from '@/datos/validar';
 import { guardarPreferencia, leerPreferencia } from '@/datos/preferencias';
 import { destinoSeguro } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
-import { useAcceso } from '@/sesion/usar-acceso';
-import { elegirAspecto } from '@/tema/aspecto';
-import { bordeVidrio, colores, ES_NOCHE, fondoActivo, fuentes, TOQUE_MINIMO } from '@/tema/tokens';
+import { type ModoAcceso, useAcceso } from '@/sesion/usar-acceso';
+import { elegirAspecto } from '@/tema/cambiar-aspecto';
+import { Tocable } from '@/componentes/tocable';
+import { crearEstilos } from '@/tema/estilos';
+import { vibrar } from '@/tema/movimiento';
+import { bordeVidrio, colores, ES_NOCHE, fuentes, TOQUE_MINIMO, verde } from '@/tema/tokens';
 
 const ALTO_PLANO = 220;
+
+/** Lo escrito, para no perderlo al cambiar entre claro y oscuro. La contraseña no se guarda. */
+let borrador: { modo: ModoAcceso; nombre: string; correo: string } | null = null;
+const guardarBorrador = (b: NonNullable<typeof borrador>) => {
+  borrador = b;
+};
 
 /** Primera pantalla de la app: crear la cuenta o entrar, con correo, Google o Facebook, o explorar sin cuenta. */
 export default function Entrar() {
@@ -34,12 +49,20 @@ export default function Entrar() {
     const bienvenida = usuario?.rol === 'paciente' && !volver && !leerPreferencia('bienvenida');
     return <Redirect href={(bienvenida ? '/bienvenida' : destinoSeguro(volver, usuario?.rol)) as never} />;
   }
-  return <Acceso crear={modo !== 'iniciar'} conDestino={!!volver} />;
+  return <Acceso crear={modo !== 'iniciar'} />;
 }
 
-function Acceso({ crear: crearPrimero, conDestino }: { crear: boolean; conDestino: boolean }) {
+function Acceso({ crear: crearPrimero }: { crear: boolean }) {
   // Al entrar, el `Redirect` de arriba lleva a donde toque.
-  const a = useAcceso(crearPrimero ? 'crear' : 'iniciar', () => undefined);
+  const a = useAcceso(borrador?.modo ?? (crearPrimero ? 'crear' : 'iniciar'), () => undefined, borrador ?? undefined);
+  const { modo, nombre, correo: correoEscrito, intento } = a;
+  useEffect(() => {
+    borrador = null;
+  }, []);
+  useEffect(() => {
+    if (intento > 0) vibrar('error');
+  }, [intento]);
+  const hayAtras = useCanGoBack();
   const [masDatos, setMasDatos] = useState(false);
   const crear = a.modo === 'crear';
   const envio = { onSubmitEditing: a.enviar, returnKeyType: 'go' as const, submitBehavior: 'blurAndSubmit' as const };
@@ -58,56 +81,51 @@ function Acceso({ crear: crearPrimero, conDestino }: { crear: boolean; conDestin
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
         <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={estilos.cabecera}>
-            {router.canGoBack() ? <Volver /> : null}
+            {hayAtras ? <Volver /> : null}
             <View style={estilos.marca}>
               <MarcaSanu tamano={28} />
               <Texto variante="subtitulo">sanu</Texto>
             </View>
             <View style={{ flex: 1 }} />
-            <Pressable
+            <Tocable
               onPress={() => router.push('/sanu-pro')}
               accessibilityRole="button"
               accessibilityLabel="Sanu Pro, para profesionales y negocios"
-              style={({ pressed }) => [estilos.pildora, pressed && { opacity: 0.7 }]}>
+              style={[estilos.pildora]}>
               <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
                 Sanu Pro
               </Texto>
-            </Pressable>
-            {/* Cambiar de color reabre la app: a mitad de una reserva se perdería la hora elegida. */}
-            {conDestino ? null : (
-              <BotonRedondo
-                icono={ES_NOCHE ? Sun : Moon}
-                etiqueta={ES_NOCHE ? 'Usar colores claros' : 'Usar colores oscuros'}
-                onPress={() => void elegirAspecto(ES_NOCHE ? 'cristal' : 'noche')}
-              />
-            )}
+            </Tocable>
+            <BotonRedondo
+              icono={ES_NOCHE ? Sun : Moon}
+              etiqueta={ES_NOCHE ? 'Usar colores claros' : 'Usar colores oscuros'}
+              onPress={() => {
+                guardarBorrador({ modo, nombre, correo: correoEscrito });
+                elegirAspecto(ES_NOCHE ? 'cristal' : 'noche');
+              }}
+            />
           </View>
 
+          <EnVivo />
+
           <View style={estilos.hoja}>
-            <View style={estilos.segmento} accessibilityRole="tablist">
-              {(['crear', 'iniciar'] as const).map((m) => {
-                const puesto = a.modo === m;
-                return (
-                  <Pressable
-                    key={m}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: puesto }}
-                    onPress={() => a.cambiarModo(m)}
-                    style={[estilos.opcion, puesto && { backgroundColor: fondoActivo }]}>
-                    <Texto style={{ fontFamily: fuentes.semi }} color={puesto ? colores.sobreTinta : colores.tinta2}>
-                      {m === 'iniciar' ? 'Iniciar sesión' : 'Crear cuenta'}
-                    </Texto>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <Segmento
+              opciones={[
+                { id: 'crear', texto: 'Crear cuenta' },
+                { id: 'iniciar', texto: 'Iniciar sesión' },
+              ]}
+              activa={a.modo}
+              onCambio={a.cambiarModo}
+            />
 
             {crear ? (
-              <Campo etiqueta="Nombre completo" error={a.faltaEn('nombre')} placeholder="Ej. Ana Pérez" value={a.nombre} onChangeText={a.setNombre} autoComplete="name" {...paso} onSubmitEditing={() => correo.current?.focus()} />
+              <Campo etiqueta="Nombre completo" error={a.faltaEn('nombre')} intento={intento} correcto={nombre.trim().length >= 2} placeholder="Ej. Ana Pérez" value={a.nombre} onChangeText={a.setNombre} autoComplete="name" {...paso} onSubmitEditing={() => correo.current?.focus()} />
             ) : null}
             <Campo
               etiqueta="Correo electrónico"
               error={a.faltaEn('correo')}
+              intento={intento}
+              correcto={correoValido(correoEscrito)}
               placeholder="nombre@correo.com"
               value={a.correo}
               onChangeText={a.setCorreo}
@@ -121,6 +139,8 @@ function Acceso({ crear: crearPrimero, conDestino }: { crear: boolean; conDestin
             <Campo
               etiqueta="Contraseña"
               error={a.faltaEn('clave')}
+              intento={intento}
+              correcto={crear && a.clave.length >= 8}
               placeholder={crear ? 'Mínimo 8 caracteres' : 'Tu contraseña'}
               value={a.clave}
               onChangeText={a.setClave}
@@ -138,9 +158,11 @@ function Acceso({ crear: crearPrimero, conDestino }: { crear: boolean; conDestin
             {crear && !masDatos ? <Enlace texto="Añadir teléfono y cédula" onPress={() => setMasDatos(true)} /> : null}
             {crear ? null : <Enlace texto="Olvidé mi contraseña" onPress={() => router.push('/clave')} />}
             {a.error ? (
-              <Texto variante="cuerpoSm" color={colores.error} accessibilityRole="alert">
-                {a.error}
-              </Texto>
+              <Sacudible mal intento={intento}>
+                <Texto variante="cuerpoSm" color={colores.error} accessibilityRole="alert">
+                  {a.error}
+                </Texto>
+              </Sacudible>
             ) : null}
             <Boton
               titulo={crear ? 'Crear cuenta' : 'Entrar'}
@@ -162,13 +184,39 @@ function Acceso({ crear: crearPrimero, conDestino }: { crear: boolean; conDestin
               </>
             ) : null}
 
-            <Pressable onPress={explorar} accessibilityRole="button" style={({ pressed }) => [estilos.explorar, pressed && { opacity: 0.6 }]}>
+            <Tocable onPress={explorar} accessibilityRole="button" style={[estilos.explorar]}>
               <Texto variante="encabezado">Explorar sin cuenta</Texto>
-            </Pressable>
-            <AvisoLegalCuenta />
+            </Tocable>
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 28 }}>
+              <Enlace texto="Términos" onPress={() => router.push('/terminos')} />
+              <Enlace texto="Privacidad" onPress={() => router.push('/privacidad')} />
+            </View>
           </View>
         </ScrollView>
       </SafeAreaView>
+    </View>
+  );
+}
+
+/** Dos cifras reales sobre el plano. Si no llegan, no se muestran. */
+function EnVivo() {
+  const mapa = useDatos<PuntosMapa>('/mapa');
+  const medicos = useDatos<MedicoListado[]>('/medicos');
+  const lugares = mapa.datos ? contarLugares(mapa.datos, null).todos : 0;
+  const hoy = conHoraHoy(medicos.datos);
+  return (
+    <View style={estilos.vivo}>
+      {hoy > 0 ? (
+        <View style={estilos.dato} accessible accessibilityLabel={`${hoy} profesionales con hora hoy`}>
+          <View style={estilos.punto} />
+          <Texto variante="etiqueta">{hoy} hoy</Texto>
+        </View>
+      ) : null}
+      {lugares > 0 ? (
+        <View style={estilos.dato}>
+          <Texto variante="etiqueta">{lugares} lugares</Texto>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -183,9 +231,12 @@ function Enlace({ texto, onPress }: { texto: string; onPress: () => void }) {
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   plano: { position: 'absolute', top: 0, left: 0, right: 0, height: ALTO_PLANO },
-  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 72 },
+  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8 },
+  vivo: { height: 84, flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 20, paddingBottom: 14 },
+  dato: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 34, paddingHorizontal: 13, borderRadius: 17, borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie },
+  punto: { width: 9, height: 9, borderRadius: 5, backgroundColor: verde.punto },
   marca: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -207,7 +258,5 @@ const estilos = StyleSheet.create({
     borderTopRightRadius: 28,
     backgroundColor: colores.fondo,
   },
-  segmento: { flexDirection: 'row', padding: 5, gap: 4, borderRadius: 30, borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie },
-  opcion: { flex: 1, minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
   explorar: { minHeight: 52, alignItems: 'center', justifyContent: 'center' },
-});
+}));

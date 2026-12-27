@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Boton, Texto } from '@/componentes/base';
+import { Tocable } from '@/componentes/tocable';
+import { crearEstilos } from '@/tema/estilos';
 import { bordeVidrio, colores, espacios, fondoActivo, fuentes } from '@/tema/tokens';
 
 /** Opción que se marca o se quita: tarjeta en reposo, negra (o blanca en oscuro) al elegirla. */
@@ -19,15 +21,16 @@ export function Opcion({
   mitad?: boolean;
 }) {
   return (
-    <Pressable
+    <Tocable
+      vibra="seleccion"
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: activo }}
-      style={({ pressed }) => [estilos.opcion, mitad && { flexGrow: 1, flexBasis: '45%', alignItems: 'center' }, activo && { backgroundColor: fondoActivo }, pressed && { opacity: 0.75 }]}>
+      style={[estilos.opcion, mitad && { flexGrow: 1, flexBasis: '45%', alignItems: 'center' }, activo && { backgroundColor: fondoActivo }]}>
       <Texto variante="cuerpo" color={activo ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
         {texto}
       </Texto>
-    </Pressable>
+    </Tocable>
   );
 }
 
@@ -87,7 +90,7 @@ export function HojaFiltros({
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   velo: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(20, 22, 31, 0.45)' },
   hoja: {
     maxHeight: '86%',
@@ -115,4 +118,4 @@ const estilos = StyleSheet.create({
     backgroundColor: colores.superficie,
     justifyContent: 'center',
   },
-});
+}));

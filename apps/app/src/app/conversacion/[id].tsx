@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { CalendarClock, CalendarPlus, Lock, LockOpen, SendHorizontal, ShieldCheck } from 'lucide-react-native';
 import { type ComponentRef, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Aviso, Boton, Cargando, Texto } from '@/componentes/base';
 import { Volver } from '@/componentes/cristal';
@@ -10,6 +10,7 @@ import { AvatarContacto } from '@/componentes/mensajes/avatar';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { type Mensaje, useConversacion } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
+import { crearEstilos } from '@/tema/estilos';
 import { colores, espacios, fuentes, radios, sobreRelleno, tipografia } from '@/tema/tokens';
 import { diaHablado, formatoHora, horaHablada, nombreDia } from '@/util/fechas';
 
@@ -217,7 +218,7 @@ function Burbuja({ m, junta, reintentar }: { m: Mensaje; junta: boolean; reinten
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   pantalla: { flex: 1, backgroundColor: colores.fondo },
   cabeza: { gap: 12, paddingHorizontal: 20, paddingTop: espacios.md, paddingBottom: 12 },
   cuerpo: { padding: espacios.md, paddingBottom: espacios.lg, width: '100%', maxWidth: 720, alignSelf: 'center' },
@@ -277,4 +278,4 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

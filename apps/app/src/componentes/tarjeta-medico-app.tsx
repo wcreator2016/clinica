@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import { ArrowRight, BadgeCheck, House } from 'lucide-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import type { MedicoListado, TasaBcv } from '@/api/cliente';
 import { Boton, Texto } from '@/componentes/base';
 import { Precio, Retrato } from '@/componentes/cristal';
+import { Tocable } from '@/componentes/tocable';
+import { crearEstilos } from '@/tema/estilos';
 import { ambar, bordeVidrio, colores, fuentes, verde } from '@/tema/tokens';
 import { cuandoBreve, diaBreve } from '@/util/fechas';
 
@@ -14,11 +16,11 @@ export function TarjetaMedicoApp({ m, tasa, conServicio = false }: { m: MedicoLi
   const hoy = !!inicio && diaBreve(inicio) === 'Hoy';
   const casa = m.modalidad === 'domicilio';
   return (
-    <Pressable
+    <Tocable
       onPress={() => router.push({ pathname: '/medico/[id]', params: { id: m.medicoId, mc: m.medicoConsultorioId } })}
       accessibilityRole="button"
       accessibilityLabel={`${m.nombre}. ${casa ? 'A domicilio' : m.consultorioNombre}. ${cuando}`}
-      style={({ pressed }) => [estilos.tarjeta, pressed && { opacity: 0.85 }]}>
+      style={[estilos.tarjeta]}>
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
         <View>
           <Retrato nombre={m.nombre} fotoUrl={m.fotoUrl} tamano={60} />
@@ -49,11 +51,11 @@ export function TarjetaMedicoApp({ m, tasa, conServicio = false }: { m: MedicoLi
       </View>
       <Precio usd={m.precioUsd} tasa={tasa} />
       <Boton titulo={inicio ? 'Ver horarios' : 'Ver ficha'} icono={ArrowRight} variante="secundario" compacto soloVisual style={{ flexDirection: 'row-reverse' }} onPress={() => undefined} />
-    </Pressable>
+    </Tocable>
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   tarjeta: { gap: 12, padding: 18, borderRadius: 24, borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie },
   sello: { position: 'absolute', right: -4, bottom: -2 },
-});
+}));

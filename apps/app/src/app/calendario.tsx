@@ -1,6 +1,6 @@
 import { CalendarOff, CalendarRange, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Pencil, Plus, RotateCcw, Stethoscope, Trash2, WifiOff } from 'lucide-react-native';
 import { type ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, type ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, type ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { CabeceraVolver, Nota } from '@/componentes/app';
 import { Aviso, Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
@@ -24,6 +24,7 @@ import {
   useCalendario,
   useHorarios,
 } from '@/datos/horarios';
+import { crearEstilos } from '@/tema/estilos';
 import { fondoActivo, bordeVidrio, colores, espacios, fuentes } from '@/tema/tokens';
 import { useAtras } from '@/util/atras';
 
@@ -435,10 +436,10 @@ function Editor({
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   mes: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   celda: { flex: 1, height: 58, padding: 2 },
   dia: { flex: 1, borderRadius: 16, borderWidth: 1.5, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   punto: { position: 'absolute', bottom: 5, width: 9, height: 9, borderRadius: 5, backgroundColor: '#F2A33A' },
   muestra: { width: 40, height: 40, borderRadius: 14, borderWidth: 1.5, borderColor: colores.linea, alignItems: 'center' },
-});
+}));

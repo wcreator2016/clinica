@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
+import { crearEstilos } from '@/tema/estilos';
 import { colores, sobreRelleno } from '@/tema/tokens';
 import { Boton, Texto } from './base';
 
@@ -43,7 +44,7 @@ export function BotonTarjeta({
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   boton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -53,4 +54,4 @@ const estilos = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: colores.relleno,
   },
-});
+}));

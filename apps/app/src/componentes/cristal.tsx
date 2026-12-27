@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { ArrowLeft, type LucideIcon } from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
-import { Image, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Texto } from '@/componentes/base';
 import { fotoValida, iniciales } from '@/componentes/directorio/portada';
 import type { TasaBcv } from '@/api/cliente';
+import { Tocable } from '@/componentes/tocable';
+import { crearEstilos } from '@/tema/estilos';
 import { fondoActivo, bordeVidrio, colores, fuentes } from '@/tema/tokens';
 import { precioDual } from '@/util/precio';
 
@@ -51,13 +53,14 @@ export function Pase({ children, style, onPress, etiqueta }: { children: ReactNo
   );
   if (!onPress) return <View style={[estilos.pase, style]}>{dentro}</View>;
   return (
-    <Pressable
+    <Tocable
+      vibra="toque"
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
-      style={({ pressed }) => [estilos.pase, style, pressed && estilos.pulsado]}>
+      style={[estilos.pase, style]}>
       {dentro}
-    </Pressable>
+    </Tocable>
   );
 }
 
@@ -86,9 +89,9 @@ export function Retrato({ nombre, icono: Icono, fotoUrl, tamano = 118 }: { nombr
 /** Botón redondo con un icono: volver, compartir, cambiar el tema… */
 export function BotonRedondo({ icono: Icono, etiqueta, onPress }: { icono: LucideIcon; etiqueta: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={etiqueta} style={({ pressed }) => [estilos.redondo, pressed && estilos.pulsado]}>
+    <Tocable onPress={onPress} accessibilityRole="button" accessibilityLabel={etiqueta} style={[estilos.redondo]}>
       <Icono size={24} color={colores.tinta} strokeWidth={2.1} />
-    </Pressable>
+    </Tocable>
   );
 }
 
@@ -118,18 +121,19 @@ export function CabezaPaso({ paso, de = 2, onVolver }: { paso: number; de?: numb
 export function Chip({ texto, activo = false, punto, icono: Icono, onPress }: { texto: string; activo?: boolean; punto?: string; icono?: LucideIcon; onPress: () => void }) {
   const color = activo ? colores.sobreTinta : colores.tinta;
   return (
-    <Pressable
+    <Tocable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={texto}
+      vibra="seleccion"
       accessibilityState={{ selected: activo }}
-      style={({ pressed }) => [estilos.chip, activo && { backgroundColor: fondoActivo, borderColor: fondoActivo }, pressed && estilos.pulsado]}>
+      style={[estilos.chip, activo && { backgroundColor: fondoActivo, borderColor: fondoActivo }]}>
       {punto ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: punto }} /> : null}
       <Texto variante="cuerpo" color={color} style={{ fontFamily: fuentes.semi }}>
         {texto}
       </Texto>
       {Icono ? <Icono size={18} color={color} strokeWidth={2.2} /> : null}
-    </Pressable>
+    </Tocable>
   );
 }
 
@@ -167,11 +171,11 @@ export function Acceso({
   cuenta?: number;
 }) {
   return (
-    <Pressable
+    <Tocable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={cuenta > 0 ? `${titulo}, ${cuenta} sin leer` : titulo}
-      style={({ pressed }) => [estilos.acceso, pressed && estilos.pulsado]}>
+      style={[estilos.acceso]}>
       <Icono size={28} color={colores.tinta} strokeWidth={2} />
       <Texto variante="encabezado" style={{ textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit>
         {titulo}
@@ -183,7 +187,7 @@ export function Acceso({
           </Texto>
         </View>
       ) : null}
-    </Pressable>
+    </Tocable>
   );
 }
 
@@ -203,12 +207,12 @@ export function OpcionGrande({
 }) {
   const color = elegida ? colores.sobreTinta : colores.tinta;
   return (
-    <Pressable
+    <Tocable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: elegida }}
       accessibilityLabel={detalle ? `${titulo}. ${detalle}` : titulo}
-      style={({ pressed }) => [estilos.opcion, elegida && { backgroundColor: fondoActivo, borderColor: fondoActivo }, pressed && estilos.pulsado]}>
+      style={[estilos.opcion, elegida && { backgroundColor: fondoActivo, borderColor: fondoActivo }]}>
       {Icono ? <Icono size={28} color={color} strokeWidth={2} /> : null}
       <View style={{ flex: 1 }}>
         <Texto variante="encabezado" color={color}>
@@ -220,7 +224,7 @@ export function OpcionGrande({
           </Texto>
         ) : null}
       </View>
-    </Pressable>
+    </Tocable>
   );
 }
 
@@ -236,9 +240,8 @@ export function Dato({ icono: Icono, children }: { icono: LucideIcon; children: 
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   pase: { borderRadius: 24, padding: 20, overflow: 'hidden' },
-  pulsado: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   redondo: {
     width: 48,
     height: 48,
@@ -301,4 +304,4 @@ const estilos = StyleSheet.create({
     borderColor: bordeVidrio,
     backgroundColor: colores.superficie,
   },
-});
+}));

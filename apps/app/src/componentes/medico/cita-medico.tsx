@@ -1,12 +1,13 @@
 import { useFocusEffect } from 'expo-router';
 import { CalendarCheck, Clock, Home, MapPin, Navigation, Stethoscope, UserCheck, UserX } from 'lucide-react-native';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import type { useAccionCita } from '@/api/acciones';
 import { type CitaMedico, ErrorApi, type HoraLibre, pedir } from '@/api/cliente';
 import { Aviso, Boton, Campo, Cargando, InsigniaEstado, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { permisosCita } from '@/datos/solicitudes';
 import { useSesion } from '@/sesion/sesion';
+import { crearEstilos } from '@/tema/estilos';
 import { ES_APP, fondoActivo, colorAviso, colores, espacios } from '@/tema/tokens';
 import { codigoCita } from '@/util/codigo-cita';
 import { claveDia, cuandoBreve, formatoDiaMes, formatoDiaSemana, formatoHora } from '@/util/fechas';
@@ -387,7 +388,7 @@ function ProponerHora({
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   dia: {
     minWidth: ES_APP ? '30%' : 84,
     minHeight: 68,
@@ -409,4 +410,4 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   activo: { backgroundColor: fondoActivo },
-});
+}));

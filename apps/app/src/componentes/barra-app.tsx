@@ -1,10 +1,13 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useEffect, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Texto } from '@/componentes/base';
+import { Pildora, usePildora } from '@/componentes/pildora';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { bordeVidrio, colores, fondoActivo } from '@/tema/tokens';
+import { crearEstilos } from '@/tema/estilos';
+import { vibrar } from '@/tema/movimiento';
+import { bordeVidrio, colores } from '@/tema/tokens';
 
 /** Alto de la barra flotante con su margen, sin contar la zona segura del teléfono. */
 export const ALTO_BARRA = 96;
@@ -22,10 +25,11 @@ export function BarraApp({ state, descriptors, emitter, navigateToTab, visibles 
     };
   }, []);
   const { width } = useWindowDimensions();
-  if (teclado) return null;
   const actual = state.routes[state.index]?.name;
   // Los directorios y los mensajes del paciente se abren desde Inicio: esa pestaña sigue marcada.
   const marcada = visibles.includes(actual) ? actual : 'inicio';
+  const pildora = usePildora(marcada);
+  if (teclado) return null;
   const alto = ALTO_BARRA + bottom + 24;
   return (
     <>
@@ -44,6 +48,7 @@ export function BarraApp({ state, descriptors, emitter, navigateToTab, visibles 
       </View>
     )}
     <View style={[estilos.barra, { bottom: Math.max(bottom, 6) + 8 }]} accessibilityRole="tablist">
+      <Pildora estilo={pildora.estilo} radio={30} />
       {visibles.map((nombre) => {
         const i = state.routes.findIndex((r) => r.name === nombre);
         const ruta = state.routes[i];
@@ -58,11 +63,15 @@ export function BarraApp({ state, descriptors, emitter, navigateToTab, visibles 
             accessibilityRole="tab"
             accessibilityState={{ selected: activa }}
             accessibilityLabel={cuenta ? `${options.title}, ${cuenta} sin leer` : options.title}
+            onLayout={(e) => pildora.medir(nombre, e.nativeEvent.layout)}
             onPress={() => {
+              if (!activa) vibrar('seleccion');
               const e = emitter.emit({ type: 'tabPress', target: ruta.key, canPreventDefault: true });
-              if (state.index !== i && !e.defaultPrevented) navigateToTab(ruta.key);
+              if (e.defaultPrevented) return;
+              pildora.hacia(nombre);
+              if (state.index !== i) navigateToTab(ruta.key);
             }}
-            style={[estilos.boton, activa && { backgroundColor: fondoActivo }]}>
+            style={estilos.boton}>
             {options.tabBarIcon?.({ focused: activa, color, size: 25 })}
             <Texto variante="etiqueta" color={color} numberOfLines={1} adjustsFontSizeToFit>
               {options.title}
@@ -76,7 +85,7 @@ export function BarraApp({ state, descriptors, emitter, navigateToTab, visibles 
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   velo: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   barra: {
     position: 'absolute',
@@ -98,4 +107,4 @@ const estilos = StyleSheet.create({
   },
   boton: { flex: 1, minHeight: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', gap: 1, paddingHorizontal: 4 },
   punto: { position: 'absolute', top: 8, right: '28%', width: 13, height: 13, borderRadius: 7, backgroundColor: '#C22A3F', borderWidth: 2, borderColor: '#FFFFFF' },
-});
+}));

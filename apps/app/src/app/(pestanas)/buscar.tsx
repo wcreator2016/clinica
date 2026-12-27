@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronDown, Map as IconoMapa, MapPin, Search, SearchX, SlidersHorizontal, WifiOff, X } from 'lucide-react-native';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, TextInput, View } from 'react-native';
 import { Pestanas } from '@/componentes/app';
 import { Aviso, Boton, Pantalla, Texto } from '@/componentes/base';
 import { BotonRedondo, Chip, FilaChips, Volver } from '@/componentes/cristal';
@@ -17,6 +17,7 @@ import { useInventario } from '@/datos/inventario';
 import { useTasa } from '@/datos/tasa';
 import { useUbicacion } from '@/datos/ubicacion';
 import { useSesion } from '@/sesion/sesion';
+import { crearEstilos } from '@/tema/estilos';
 import { ambar, bordeVidrio, colores, fuentes, verde } from '@/tema/tokens';
 
 const DIAGNOSTICO = [
@@ -328,7 +329,7 @@ export default function Buscar() {
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   buscador: {
     minHeight: 58,
     flexDirection: 'row',
@@ -341,4 +342,4 @@ const estilos = StyleSheet.create({
     backgroundColor: colores.superficie,
   },
   entrada: { flex: 1, minHeight: 56, fontFamily: fuentes.media, fontSize: 18, color: colores.tinta },
-});
+}));

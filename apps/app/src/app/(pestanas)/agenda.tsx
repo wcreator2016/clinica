@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { CalendarCheck2, CalendarClock, CalendarX, ChevronLeft, ChevronRight, WifiOff } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useAccionCita } from '@/api/acciones';
 import { type CitaMedico, ErrorApi, pedir } from '@/api/cliente';
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
@@ -11,6 +11,7 @@ import { EstadoCuentaMovil } from '@/componentes/medico/estado-cuenta';
 import { InvitacionesSedeMovil } from '@/componentes/medico/invitaciones';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { useCitasEnEspera } from '@/datos/solicitudes';
+import { crearEstilos } from '@/tema/estilos';
 import { fondoActivo, colores, espacios, radios } from '@/tema/tokens';
 import { claveDia } from '@/util/fechas';
 
@@ -269,7 +270,7 @@ function EnEspera({
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   fila: { flexDirection: 'row', alignItems: 'center', gap: espacios.sm },
   chip: {
     minHeight: 56,
@@ -288,4 +289,4 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

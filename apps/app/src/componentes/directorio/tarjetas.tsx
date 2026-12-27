@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { Building2, Clock3, FlaskConical, MapPin, Navigation, Pill, ScanLine } from 'lucide-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { ClinicaListada, Establecimiento } from '@/api/cliente';
+import { crearEstilos } from '@/tema/estilos';
 import { colores, espacios, radios, sombras } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 import { Texto } from '../base';
@@ -105,7 +106,7 @@ export function TarjetaLugar({ lugar, ancho }: { lugar: Establecimiento; ancho?:
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   tarjeta: {
     backgroundColor: colores.superficie,
     borderRadius: radios.lg,
@@ -129,4 +130,4 @@ const estilos = StyleSheet.create({
     gap: espacios.sm,
     marginTop: 'auto',
   },
-});
+}));

@@ -2,6 +2,7 @@ import { Building2, FlaskConical, type LucideIcon, Pill, ScanLine, Stethoscope }
 import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { URL_API } from '@/api/cliente';
+import { crearEstilos } from '@/tema/estilos';
 import { colores, lavadoDe, lavados } from '@/tema/tokens';
 import { Texto } from '../base';
 
@@ -115,7 +116,7 @@ export function Portada({
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   portada: { position: 'relative', overflow: 'hidden', borderRadius: 18 },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   marca: {
@@ -147,4 +148,4 @@ const estilos = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.88)',
   },
-});
+}));

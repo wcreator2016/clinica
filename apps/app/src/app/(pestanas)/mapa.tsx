@@ -15,6 +15,8 @@ import { type Lugar, lugaresDeMapa, type PuntosMapa, type TipoLugar } from '@/da
 import { direccionLugar, mismoSitio, NOMBRE_TIPO, nombreLugar } from '@/datos/mapa-logica';
 import { type Punto, useUbicacion } from '@/datos/ubicacion';
 import { useDatos } from '@/datos/usar-datos';
+import { Tocable } from '@/componentes/tocable';
+import { crearEstilos } from '@/tema/estilos';
 import { bordeVidrio, colores, ES_NOCHE, espacios, fondoActivo, fuentes } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 
@@ -93,16 +95,16 @@ export default function Mapa() {
         ) : (
           <View style={{ flex: 1 }} pointerEvents="none" />
         )}
-        <Pressable
+        <Tocable
           accessibilityRole="button"
           onPress={() => {
             setEnLista(!enLista);
             setAviso(null);
           }}
-          style={({ pressed }) => [estilos.cambio, !enLista && estilos.flotante, pressed && { opacity: 0.7 }]}>
+          style={[estilos.cambio, !enLista && estilos.flotante]}>
           {enLista ? <IconoMapa size={18} color={colores.tinta} /> : <List size={18} color={colores.tinta} />}
           <Texto style={{ fontFamily: fuentes.semi }}>{enLista ? 'Mapa' : 'Lista'}</Texto>
-        </Pressable>
+        </Tocable>
       </View>
       <View style={estilos.tipos} pointerEvents="box-none">
         {tipos.map((t) => {
@@ -202,15 +204,15 @@ function BotonRedondo({
   cargando?: boolean;
 }) {
   return (
-    <Pressable
+    <Tocable
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
       accessibilityState={{ busy: cargando }}
       disabled={cargando}
       onPress={onPress}
-      style={({ pressed }) => [estilos.redondo, flotante && estilos.flotante, pressed && { opacity: 0.7 }]}>
+      style={[estilos.redondo, flotante && estilos.flotante]}>
       {cargando ? <ActivityIndicator color={colores.tinta} /> : <Icono size={21} color={colores.tinta} strokeWidth={2.1} />}
-    </Pressable>
+    </Tocable>
   );
 }
 
@@ -296,7 +298,7 @@ function FilaLugar({ lugar, yo }: { lugar: Lugar; yo: Punto | null }) {
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   barra: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 10 },
   flotante: {
     backgroundColor: colores.superficie,
@@ -318,4 +320,4 @@ const estilos = StyleSheet.create({
   // A medias en 360 px: con el relleno normal, «Cómo llegar» se parte en dos líneas.
   medio: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', paddingHorizontal: 10 },
   cerrar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.superficie2 },
-});
+}));

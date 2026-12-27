@@ -1,6 +1,7 @@
 import { Link } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useAcceso } from '@/sesion/usar-acceso';
+import { crearEstilos } from '@/tema/estilos';
 import { colores, espacios, radios } from '@/tema/tokens';
 import { BotonProveedor, SeparadorCorreo } from './acceso-social';
 import { AvisoLegalCuenta } from './aviso-legal';
@@ -129,7 +130,7 @@ export function FormularioAcceso({
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   olvido: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginTop: -8 },
   segmento: {
     flexDirection: 'row',
@@ -142,4 +143,4 @@ const estilos = StyleSheet.create({
   },
   opcion: { flex: 1, minHeight: 44, borderRadius: radios.sm, alignItems: 'center', justifyContent: 'center' },
   opcionActiva: { backgroundColor: colores.superficie },
-});
+}));

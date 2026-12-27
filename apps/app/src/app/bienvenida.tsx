@@ -2,7 +2,7 @@ import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { ArrowRight, Bell, LocateFixed } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Switch, View } from 'react-native';
+import { Platform, Switch, View } from 'react-native';
 import { ErrorApi } from '@/api/cliente';
 import { Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { Opcion } from '@/componentes/directorio/hoja-filtros';
@@ -13,7 +13,8 @@ import { ciudadCercana } from '@/datos/ciudades';
 import { guardarPreferencia } from '@/datos/preferencias';
 import { useDatos } from '@/datos/usar-datos';
 import { useSesion } from '@/sesion/sesion';
-import { bordeVidrio, colores } from '@/tema/tokens';
+import { crearEstilos } from '@/tema/estilos';
+import { bordeVidrio, colores, fondoActivo } from '@/tema/tokens';
 
 /** Una sola vez, tras crear la cuenta: la ciudad y los avisos. Todo se puede cambiar después en el Perfil. */
 export default function Bienvenida() {
@@ -107,8 +108,8 @@ export default function Bienvenida() {
             value={avisos}
             onValueChange={setAvisos}
             accessibilityLabel="Avisos de citas"
-            trackColor={{ true: colores.agua, false: colores.lineaFuerte }}
-            thumbColor="#FFFFFF"
+            trackColor={{ true: fondoActivo, false: colores.lineaFuerte }}
+            thumbColor={avisos ? colores.sobreTinta : '#FFFFFF'}
           />
         </View>
       ) : null}
@@ -116,7 +117,7 @@ export default function Bienvenida() {
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   avisos: {
@@ -130,4 +131,4 @@ const estilos = StyleSheet.create({
     borderColor: bordeVidrio,
     backgroundColor: colores.superficie,
   },
-});
+}));

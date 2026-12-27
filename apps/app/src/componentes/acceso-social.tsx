@@ -1,5 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { crearEstilos } from '@/tema/estilos';
 import { colores, ES_APP, fuentes, radios, TOQUE_MINIMO } from '@/tema/tokens';
 import { Texto } from './base';
 
@@ -92,7 +93,7 @@ export function SeparadorCorreo({ texto = 'o con tu correo' }: { texto?: string 
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   boton: {
     minHeight: TOQUE_MINIMO,
     borderRadius: radios.md,
@@ -108,4 +109,4 @@ const estilos = StyleSheet.create({
   },
   separador: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   linea: { flex: 1, height: 1, backgroundColor: colores.linea },
-});
+}));

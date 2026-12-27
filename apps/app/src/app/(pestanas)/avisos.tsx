@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { BellOff, CalendarCheck2, Lock, Megaphone, MessagesSquare, Stethoscope, WifiOff } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { type AvisoBandeja, ErrorApi, pedir } from '@/api/cliente';
 import { Cuenta, IconoRedondo, Pestanas } from '@/componentes/app';
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
@@ -11,6 +11,7 @@ import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { rutaDeAviso } from '@/datos/avisos-rutas';
 import { type Conversacion, refrescarInsignia, useConversaciones, useNoLeidos } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
+import { crearEstilos } from '@/tema/estilos';
 import { bordeVidrio, colores, espacios, fuentes } from '@/tema/tokens';
 import { diaHablado, formatoHora, horaLista } from '@/util/fechas';
 
@@ -231,7 +232,7 @@ function ListaAvisos({ token }: { token: string }) {
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   fila: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -245,4 +246,4 @@ const estilos = StyleSheet.create({
   filaArriba: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   punto: { width: 16, height: 16, borderRadius: 8, backgroundColor: colores.relleno },
   seccion: { fontFamily: fuentes.semi, fontSize: 20, lineHeight: 26, color: colores.tinta },
-});
+}));

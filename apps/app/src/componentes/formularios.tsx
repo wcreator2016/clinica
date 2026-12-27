@@ -1,9 +1,10 @@
 import { Check, ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react-native';
 import { type ReactNode, useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Texto } from '@/componentes/base';
 import { fechaLarga, sumarDias } from '@/datos/calendario';
 import { horaLegible } from '@/datos/horarios';
+import { crearEstilos } from '@/tema/estilos';
 import { fondoActivo, bordeVidrio, colores, fuentes, radios } from '@/tema/tokens';
 
 /** Piezas grandes para los formularios de la app: elegir, marcar, y mover un día o una hora sin escribir. */
@@ -177,7 +178,7 @@ export function SelectorDia({
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   fichas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ficha: {
     minHeight: 58,
@@ -204,4 +205,4 @@ const estilos = StyleSheet.create({
   paso: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.superficie2 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   valor: { flex: 1, textAlign: 'center' },
-});
+}));

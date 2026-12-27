@@ -13,6 +13,7 @@ import { ESTILO, pintarPlano, PLANO } from '@/componentes/web/plano-mapa';
 import type { Lugar, TipoLugar } from '@/datos/lugares';
 import type { Punto } from '@/datos/ubicacion';
 import { puntosDe, recuadroDe } from '@/datos/mapa-logica';
+import { crearEstilos } from '@/tema/estilos';
 import { colores, ES_NOCHE } from '@/tema/tokens';
 
 /** Los mismos colores que el mapa de la web. */
@@ -28,10 +29,11 @@ export type { Punto };
 
 type Estilo = Exclude<ComponentProps<typeof MapaNativo>['mapStyle'], string>;
 
-/** Descarga el mapa base una vez y le aplica el plano de Sanu, el mismo de la web, antes de dibujarlo. */
-const guardados: { limpio: Estilo | null; calles: Estilo | null } = { limpio: null, calles: null };
+/** Descarga el mapa base una vez por aspecto y le aplica el plano de Sanu, el mismo de la web, antes de dibujarlo. */
+const guardados: Partial<Record<string, Estilo>> = {};
+const claveEstilo = (calles: boolean) => `${calles ? 'calles' : 'limpio'}-${ES_NOCHE ? 'oscuro' : 'claro'}`;
 async function cargarEstilo(calles: boolean): Promise<Estilo> {
-  const clave = calles ? 'calles' : 'limpio';
+  const clave = claveEstilo(calles);
   const guardado = guardados[clave];
   if (guardado) return guardado;
   const r = await fetch(ESTILO);
@@ -56,7 +58,7 @@ async function cargarEstilo(calles: boolean): Promise<Estilo> {
 
 /** El mapa base ya pintado; con `calles`, con sus nombres, para ubicarse al marcar una dirección. */
 export function useEstiloMapa(onFallo: () => void, calles = false) {
-  const [estilo, setEstilo] = useState(guardados[calles ? 'calles' : 'limpio']);
+  const [estilo, setEstilo] = useState<Estilo | null>(guardados[claveEstilo(calles)] ?? null);
   useEffect(() => {
     let vivo = true;
     cargarEstilo(calles).then(
@@ -238,7 +240,7 @@ export function CreditosMapa({ abajo = 0 }: { abajo?: number }) {
 /** Las marcas llevan borde blanco y se ven igual sobre el plano claro y el oscuro. */
 export const AZUL = '#2B54FF';
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   lienzo: { flex: 1, backgroundColor: PLANO.tierra, overflow: 'hidden' },
   creditos: { position: 'absolute', left: 6, backgroundColor: ES_NOCHE ? 'rgba(20, 23, 32, 0.85)' : 'rgba(255, 255, 255, 0.8)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-});
+}));

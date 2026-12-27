@@ -1,13 +1,14 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, MailCheck, TimerOff } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { ErrorApi, pedir } from '@/api/cliente';
 import { Aviso, Boton, Campo, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { enviarFormulario, Formulario } from '@/componentes/formulario';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 import { inicioDe } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
+import { crearEstilos } from '@/tema/estilos';
 import { colores, espacios } from '@/tema/tokens';
 
 const ES_WEB = Platform.OS === 'web';
@@ -246,8 +247,8 @@ function ElegirClave({ enlace, onListo }: { enlace: string; onListo: () => void 
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   web: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: espacios.lg },
   marca: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   volver: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44 },
-});
+}));

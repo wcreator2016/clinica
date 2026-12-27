@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { Building2, CalendarPlus, Clock, Home, MapPin, Stethoscope, UserRound, Wallet, Zap } from 'lucide-react-native';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import type { MedicoListado, ProximaHora, TasaBcv } from '@/api/cliente';
+import { crearEstilos } from '@/tema/estilos';
 import { bordeVidrio, colores, ES_APP, fuentes, lavadoDe, sombras, tintaLavado } from '@/tema/tokens';
 import { cuandoAmigable, diaHablado, distancia, formatoFechaHora, horaHablada } from '@/util/fechas';
 import { formatoPrecio, precioHablado } from '@/util/precio';
@@ -289,7 +290,7 @@ export function FilaMedico({ medico, tasa }: { medico: MedicoListado; tasa: Tasa
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   tarjeta: {
     backgroundColor: colores.superficie,
     borderRadius: 28,
@@ -365,4 +366,4 @@ const estilos = StyleSheet.create({
     borderColor: bordeVidrio,
     backgroundColor: colores.superficie2,
   },
-});
+}));

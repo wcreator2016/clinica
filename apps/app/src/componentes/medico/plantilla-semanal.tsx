@@ -5,6 +5,7 @@ import { Boton, Tarjeta, Texto } from '@/componentes/base';
 import { BotonPaso, Fichas, SelectorHora } from '@/componentes/formularios';
 import { type ConsultorioHorario, type DatosBloque, DURACIONES, horaLegible, minutosBloque, NOMBRE_DIA, SEMANA, type useHorarios } from '@/datos/horarios';
 import { conPunto } from '@/datos/mis-citas';
+import { crearEstilos } from '@/tema/estilos';
 import { fondoActivo, bordeVidrio, colores, espacios, fuentes, radios } from '@/tema/tokens';
 
 type Edicion = (DatosBloque & { id: string | null }) | null;
@@ -43,7 +44,7 @@ export function PlantillaSemanalMovil({ consultorios, datos }: { consultorios: C
                   setElegido(c.medicoConsultorioId);
                   setEdicion(null);
                 }}
-                style={[estiloFicha, activo && estiloFichaActiva]}>
+                style={[estilos.ficha, activo && estilos.fichaActiva]}>
                 <Texto variante="cuerpo" color={activo ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
                   {c.nombre}
                   {c.activo ? '' : ' · pausado'}
@@ -211,11 +212,7 @@ function EditorBloque({
   );
 }
 
-const estiloFicha = {
-  minHeight: 56,
-  paddingHorizontal: 18,
-  justifyContent: 'center' as const,
-  borderRadius: radios.completo,
-  backgroundColor: colores.superficie2,
-};
-const estiloFichaActiva = { backgroundColor: fondoActivo };
+const estilos = crearEstilos(() => ({
+  ficha: { minHeight: 56, paddingHorizontal: 18, justifyContent: 'center', borderRadius: radios.completo, backgroundColor: colores.superficie2 },
+  fichaActiva: { backgroundColor: fondoActivo },
+}));

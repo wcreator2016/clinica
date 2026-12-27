@@ -8,6 +8,7 @@ import { Aviso, Boton, Texto } from '@/componentes/base';
 import { AZUL, CreditosMapa, PAIS, type Punto, useEstiloMapa } from '@/componentes/mapa-app';
 import { enVenezuela, puntoDeCiudad } from '@/datos/ciudades';
 import { circuloDe } from '@/datos/mapa-logica';
+import { crearEstilos } from '@/tema/estilos';
 import { colores, fuentes } from '@/tema/tokens';
 
 export type { Punto };
@@ -213,7 +214,7 @@ function Redondo({ icono: Icono, etiqueta, onPress, ocupado = false }: { icono: 
 /** El plano es claro en los dos aspectos: lo que flota encima también. */
 const TINTA = '#141A33';
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   arriba: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   volver: {
     flexDirection: 'row',
@@ -235,4 +236,4 @@ const estilos = StyleSheet.create({
     borderTopRightRadius: 32,
     backgroundColor: colores.superficie,
   },
-});
+}));

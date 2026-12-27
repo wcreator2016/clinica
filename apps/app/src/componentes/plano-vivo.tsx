@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Path, Rect } from 'react-native-svg';
+import { porTema } from '@/tema/estilos';
 import { colores, ES_NOCHE } from '@/tema/tokens';
 
-const TONOS = ES_NOCHE
-  ? { suelo: '#12151E', calle: '#262C3B', agua: '#172B4D', parque: '#13291F' }
-  : { suelo: '#E9EEF8', calle: '#FFFFFF', agua: '#CFE2FF', parque: '#D5EFDF' };
+const TONOS = porTema(() =>
+  ES_NOCHE
+    ? { suelo: '#12151E', calle: '#262C3B', agua: '#172B4D', parque: '#13291F' }
+    : { suelo: '#E9EEF8', calle: '#FFFFFF', agua: '#CFE2FF', parque: '#D5EFDF' },
+);
 
 /** Pines en tanto por uno del plano, con el color de su tipo de lugar. */
 const PINES = [
@@ -53,9 +56,9 @@ function Pin({ color, tamano, espera, left, top }: { color: string; tamano: numb
   const onda = useSharedValue(0);
   useEffect(() => {
     if (quieto) return;
-    onda.set(withDelay(espera, withRepeat(withTiming(1, { duration: 2400, easing: Easing.out(Easing.quad) }), -1)));
+    onda.set(withDelay(espera, withRepeat(withTiming(1, { duration: 2200, easing: Easing.out(Easing.quad) }), -1)));
   }, [quieto, espera, onda]);
-  const halo = useAnimatedStyle(() => ({ opacity: 0.4 * (1 - onda.get()), transform: [{ scale: 1 + onda.get() * 2.2 }] }));
+  const halo = useAnimatedStyle(() => ({ opacity: 0.4 * (1 - onda.get()), transform: [{ scale: 1 + onda.get() * 0.85 }] }));
   const base = { width: tamano, height: tamano, borderRadius: tamano / 2, backgroundColor: color };
   return (
     <View style={{ position: 'absolute', left: left - tamano / 2, top: top - tamano / 2 }}>

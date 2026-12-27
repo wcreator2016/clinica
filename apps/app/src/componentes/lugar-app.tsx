@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
 import { type LucideIcon, Navigation, Share2 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Texto } from '@/componentes/base';
 import { BotonRedondo, Volver } from '@/componentes/cristal';
 import { MiniMapa } from '@/componentes/mini-mapa';
 import { estadoHorario, type EstadoHorario } from '@/datos/horario-texto';
 import type { Punto } from '@/datos/ubicacion';
+import { Tocable } from '@/componentes/tocable';
+import { crearEstilos } from '@/tema/estilos';
 import { bordeVidrio, colores, espacios, fuentes, verde } from '@/tema/tokens';
 import { distancia } from '@/util/fechas';
 import { abrirRuta } from '@/util/ruta';
@@ -59,7 +61,7 @@ export function TarjetaLugarApp({
   const etiqueta = [nombre, detalle, estado && PALABRA[estado], distancia(metros), direccion].filter(Boolean).join('. ');
   return (
     <View style={estilos.tarjeta}>
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={etiqueta} style={({ pressed }) => [estilos.texto, pressed && { opacity: 0.7 }]}>
+      <Tocable onPress={onPress} accessibilityRole="button" accessibilityLabel={etiqueta} style={[estilos.texto]}>
         <Texto variante="encabezado">{nombre}</Texto>
         <LineaEstado horario={horario} metros={metros} />
         {detalle ? (
@@ -72,15 +74,15 @@ export function TarjetaLugarApp({
             {direccion}
           </Texto>
         ) : null}
-      </Pressable>
+      </Tocable>
       {destino ? (
-        <Pressable
+        <Tocable
           onPress={() => abrirRuta(destino.lat, destino.lng)}
           accessibilityRole="button"
           accessibilityLabel={`Cómo llegar a ${nombre}`}
-          style={({ pressed }) => [estilos.ruta, pressed && { opacity: 0.7 }]}>
+          style={[estilos.ruta]}>
           <Navigation size={24} color={colores.aguaTexto} strokeWidth={2.1} />
-        </Pressable>
+        </Tocable>
       ) : null}
     </View>
   );
@@ -125,7 +127,7 @@ export function TituloLugar({ icono: Icono, nombre, detalle, horario }: { icono:
 export const abrirClinica = (slug: string) => router.push({ pathname: '/clinica/[slug]', params: { slug } });
 export const abrirLugar = (slug: string) => router.push({ pathname: '/lugar/[slug]', params: { slug } });
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   tarjeta: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -140,4 +142,4 @@ const estilos = StyleSheet.create({
   ruta: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.aguaSuave },
   contenido: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: espacios.lg, gap: espacios.md },
   arriba: { position: 'absolute', left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between' },
-});
+}));

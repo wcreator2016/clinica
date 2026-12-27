@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Ambulance, ArrowRight, CalendarClock, LogOut, MapPin, MessageCircleQuestion, MessagesSquare, Moon, Stethoscope, Store, Sun, UserRound } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { FilaMenu } from '@/componentes/app';
 import { Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { HojaCiudad } from '@/componentes/hoja-ciudad';
@@ -11,8 +11,10 @@ import { Retrato } from '@/componentes/cristal';
 import { useCiudad } from '@/datos/ciudad';
 import { EQUIPO_ID } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
-import { elegirAspecto } from '@/tema/aspecto';
-import { bordeVidrio, colores, ES_NOCHE, espacios, fondoActivo, fuentes } from '@/tema/tokens';
+import { elegirAspecto } from '@/tema/cambiar-aspecto';
+import { Segmento } from '@/componentes/segmento';
+import { crearEstilos } from '@/tema/estilos';
+import { colores, ES_NOCHE, espacios } from '@/tema/tokens';
 
 const ROLES = { paciente: 'Paciente', medico: 'Médico', admin: 'Administrador', negocio: 'Negocio' } as const;
 
@@ -89,36 +91,20 @@ function Apariencia() {
       <Texto variante="encabezado" accessibilityRole="header">
         Apariencia
       </Texto>
-      <View style={estilos.segmento} accessibilityRole="radiogroup">
-        {([
-          ['cristal', 'Claro', Sun],
-          ['noche', 'Oscuro', Moon],
-        ] as const).map(([id, texto, Icono]) => {
-          const puesto = (id === 'noche') === ES_NOCHE;
-          const color = puesto ? colores.sobreTinta : colores.tinta2;
-          return (
-            <Pressable
-              key={id}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: puesto }}
-              accessibilityLabel={texto}
-              onPress={() => (puesto ? undefined : void elegirAspecto(id))}
-              style={[estilos.opcion, puesto && { backgroundColor: fondoActivo }]}>
-              <Icono size={22} color={color} strokeWidth={2.1} />
-              <Texto color={color} style={{ fontFamily: fuentes.semi }}>
-                {texto}
-              </Texto>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Segmento
+        papel="radio"
+        opciones={[
+          { id: 'cristal', texto: 'Claro', icono: Sun },
+          { id: 'noche', texto: 'Oscuro', icono: Moon },
+        ]}
+        activa={ES_NOCHE ? 'noche' : 'cristal'}
+        onCambio={elegirAspecto}
+      />
     </View>
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   persona: { flexDirection: 'row', gap: 16, alignItems: 'center' },
   filas: { paddingVertical: 6 },
-  segmento: { flexDirection: 'row', padding: 5, gap: 4, borderRadius: 30, borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie },
-  opcion: { flex: 1, minHeight: 50, flexDirection: 'row', gap: 8, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
-});
+}));

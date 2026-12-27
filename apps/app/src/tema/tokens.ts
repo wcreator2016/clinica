@@ -7,31 +7,51 @@ import { type IdPaleta, paletaGuardada, paletas } from './paletas';
 const idPaleta: IdPaleta = paletaGuardada();
 const paleta = paletas[idPaleta];
 
-export const colores = paleta.colores;
+/** Los colores en uso. En la app el objeto es siempre el mismo y cambia por dentro al pasar de claro a oscuro. */
+export const colores = { ...paleta.colores };
 
 /** App de Android o iPhone: tarjetas limpias, letra y botones grandes (DESIGN.md, App móvil). */
 export const ES_APP = !!process.env.EXPO_OS && process.env.EXPO_OS !== 'web';
 
 /** La app en su aspecto oscuro. */
-export const ES_NOCHE = idPaleta === 'noche';
+export let ES_NOCHE = idPaleta === 'noche';
 
 /** Texto de aviso (faltan datos, por confirmar) directamente sobre el fondo. */
-export const colorAviso = ES_NOCHE ? '#FFD58A' : ES_APP ? '#633F00' : '#7A4F00';
+const avisoDe = () => (ES_NOCHE ? '#FFD58A' : ES_APP ? '#633F00' : '#7A4F00');
+export let colorAviso = avisoDe();
 
 /** Borde fino de las tarjetas, los campos y la barra de la app. */
-export const bordeVidrio = colores.linea;
+export let bordeVidrio: string = colores.linea;
 
 /** Lo elegido (pestaña, chip, día) y las acciones de utilidad: negro en claro, blanco en oscuro. El texto encima, `sobreTinta`. */
-export const fondoActivo = ES_APP ? colores.tinta : colores.relleno;
+export let fondoActivo: string = ES_APP ? colores.tinta : colores.relleno;
 
 /** Texto encima del botón principal. */
 export const sobreRelleno = ES_APP ? '#FFFFFF' : colores.sobreTinta;
 
 /** Hay hora, verificado, abierto. */
-export const verde = { punto: '#10B981', texto: ES_NOCHE ? '#5EE0B0' : '#0B6B4C', fondo: ES_NOCHE ? 'rgba(16, 185, 129, 0.18)' : '#DDF6EC' };
+const verdeDe = () => ({ punto: '#10B981', texto: ES_NOCHE ? '#5EE0B0' : '#0B6B4C', fondo: ES_NOCHE ? 'rgba(16, 185, 129, 0.18)' : '#DDF6EC' });
+export const verde = verdeDe();
 
 /** Orientar («¿No sabes cuál?») y a domicilio. */
-export const ambar = { punto: '#F59E0B', texto: colorAviso, fondo: ES_NOCHE ? 'rgba(245, 158, 11, 0.12)' : '#FFF7ED', borde: 'rgba(245, 158, 11, 0.45)' };
+const ambarDe = () => ({ punto: '#F59E0B', texto: colorAviso, fondo: ES_NOCHE ? 'rgba(245, 158, 11, 0.12)' : '#FFF7ED', borde: 'rgba(245, 158, 11, 0.45)' });
+export const ambar = ambarDe();
+
+const alCambiar = new Set<() => void>();
+/** Avisa a lo que se calculó con los colores de antes (ver `porTema`). */
+export const alCambiarColores = (avisar: () => void) => void alCambiar.add(avisar);
+
+/** Solo la app: pone los colores claros u oscuros. Se usa desde `elegirAspecto`, que además redibuja las pantallas. */
+export function ponerColores(id: 'cristal' | 'noche') {
+  ES_NOCHE = id === 'noche';
+  Object.assign(colores, paletas[id].colores);
+  colorAviso = avisoDe();
+  bordeVidrio = colores.linea;
+  fondoActivo = colores.tinta;
+  Object.assign(verde, verdeDe());
+  Object.assign(ambar, ambarDe());
+  alCambiar.forEach((avisar) => avisar());
+}
 
 /** Tono de las sombras («r, g, b») para usar en CSS, dentro de rgba(). */
 export const tonoSombra = paleta.sombra;

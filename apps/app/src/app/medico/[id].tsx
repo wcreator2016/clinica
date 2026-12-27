@@ -12,6 +12,7 @@ import { MiniMapa } from '@/componentes/mini-mapa';
 import { conPunto } from '@/datos/mis-citas';
 import { porPartes } from '@/datos/pedir-logica';
 import { type CitaCreada, useReservaMedico } from '@/datos/reserva-medico';
+import { crearEstilos } from '@/tema/estilos';
 import { ambar, bordeVidrio, colores, espacios, fondoActivo, fuentes, verde } from '@/tema/tokens';
 import { abrirCalendario } from '@/util/calendario-externo';
 import { codigoCita } from '@/util/codigo-cita';
@@ -390,7 +391,7 @@ function Sello({ lista }: { lista: boolean }) {
   );
 }
 
-const estilos = StyleSheet.create({
+const estilos = crearEstilos(() => ({
   centro: { textAlign: 'center' },
   puesto: { backgroundColor: fondoActivo, borderColor: fondoActivo },
   dia: {
@@ -420,4 +421,4 @@ const estilos = StyleSheet.create({
   aura: { width: 148, height: 148, alignItems: 'center', justifyContent: 'center' },
   aura2: { position: 'absolute', width: 116, height: 116, borderRadius: 58 },
   visto: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center' },
-});
+}));

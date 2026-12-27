@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AreaSalud, ClinicaListada, Especialidad, Establecimiento, MedicoListado, Profesion } from '@/api/cliente';
+import { claveDia } from '@/util/fechas';
 import { conParametros, useDatos } from './usar-datos';
 
 export type Vista = 'medicos' | 'clinicas' | 'farmacias' | 'laboratorios';
@@ -11,6 +12,12 @@ export const vistas: { id: Vista; titulo: string }[] = [
   // La pestaña conserva su id (enlaces ?ver=laboratorios), pero reúne laboratorios y centros de imagen.
   { id: 'laboratorios', titulo: 'Diagnóstico' },
 ];
+
+/** Cuántos profesionales tienen una hora libre hoy. */
+export function conHoraHoy(medicos: MedicoListado[] | null | undefined): number {
+  const hoy = claveDia(new Date().toISOString());
+  return new Set(medicos?.filter((m) => m.proximaHora && claveDia(m.proximaHora.inicio) === hoy).map((m) => m.medicoId)).size;
+}
 
 export const esVista = (v: unknown): v is Vista => vistas.some((x) => x.id === v);
 
