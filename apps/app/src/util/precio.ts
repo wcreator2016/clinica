@@ -15,6 +15,15 @@ export function formatoPrecio(precioUsd: number | null, tasa: TasaBcv | null) {
   };
 }
 
+const bsEntero = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 0 });
+
+/** Precio de la app: «USD 40» y, si hay tasa, «Bs. 2.180 BCV» sin céntimos. Sin tarifa, «A consultar». */
+export function precioDual(precioUsd: number | null, tasa: Pick<TasaBcv, 'valor'> | null): { usd: string; bs: string | null } {
+  if (precioUsd === null) return { usd: 'A consultar', bs: null };
+  if (precioUsd === 0) return { usd: 'Gratis', bs: null };
+  return { usd: `USD ${usd.format(precioUsd)}`, bs: tasa && tasa.valor > 0 ? `Bs. ${bsEntero.format(precioUsd * tasa.valor)} BCV` : null };
+}
+
 /** El precio como se dice: «30 dólares (Bs. 3.015,00)». Para la app. */
 export function precioHablado(precioUsd: number | null, tasa: TasaBcv | null): string {
   const p = formatoPrecio(precioUsd, tasa);

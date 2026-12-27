@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Direccion, ErrorApi, nuevaClave, type PerfilMedico, pedir, type Turno } from '@/api/cliente';
 import { useTasa } from '@/datos/tasa';
 import { consultorioVigente, dentroDeZona, direccionVigente, soltarPedido as soltar } from '@/datos/reserva-logica';
 import { useDatos } from '@/datos/usar-datos';
 import { useSesion } from '@/sesion/sesion';
+import { ES_APP } from '@/tema/tokens';
 import { claveDia } from '@/util/fechas';
 
 export interface CitaCreada {
@@ -53,6 +54,17 @@ function borrarMotivo() {
 }
 
 /**
+ * La hora que un invitado confirmó en la app antes de entrar: al volver con su cuenta se reserva sola. Vive solo en
+ * memoria y se gasta al leerla, así que un enlace a la ficha nunca puede reservar por la persona.
+ */
+let confirmadaSinCuenta: string | null = null;
+function tomarConfirmada(clave: string) {
+  if (confirmadaSinCuenta !== clave) return false;
+  confirmadaSinCuenta = null;
+  return true;
+}
+
+/**
  * Todo lo que necesita la ficha pública del médico para reservar: el perfil, el consultorio,
  * los días y horas libres, la hora elegida y la reserva. La usan la pantalla nativa y la web.
  * `mc` y `hora` llegan al volver del acceso: la hora que la persona eligió antes de entrar.
@@ -71,6 +83,8 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
   const [motivo, setMotivo] = useState(() => (mc && hora ? leerMotivo(`${id}|${mc}|${hora}`) : ''));
   // Ya está en el campo: no se vuelve a usar.
   useEffect(() => borrarMotivo(), []);
+  // Confirmó antes de entrar: falta reservar sin que toque otra vez.
+  const [sola, setSola] = useState(() => ES_APP && !!mc && !!hora && tomarConfirmada(`${id}|${mc}|${hora}`));
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hecha, setHecha] = useState<CitaCreada | null>(null);
@@ -164,6 +178,7 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
     if (!token) {
       // Se pide la cuenta al reservar y se vuelve a esta misma hora. El motivo no viaja en la
       // dirección: se guarda aparte y se recupera al volver.
+      if (ES_APP) confirmadaSinCuenta = `${id}|${mcId}|${elegido.inicio}`;
       if (motivo.trim()) guardarMotivo(`${id}|${mcId}|${elegido.inicio}`, motivo);
       const volver = `/medico/${id}?${new URLSearchParams({ mc: mcId, hora: elegido.inicio })}`;
       router.push({ pathname: '/entrar', params: { volver } });
@@ -197,6 +212,16 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
   };
 
   const reservar = () => reservarHora(elegido);
+
+  // A domicilio no: antes tiene que ver y elegir la dirección.
+  const reservandoSola = sola && usarPedido && !!token && !aDomicilio && !hecha && !error && !perfil.error && !consultaHoras.error && (turnos === null || !!horaPedida);
+  const lanzada = useRef(false);
+  const lista = reservandoSola && !!perfil.datos && !!horaPedida;
+  useEffect(() => {
+    if (!lista || lanzada.current) return;
+    lanzada.current = true;
+    void reservarHora(horaPedida).finally(() => setSola(false));
+  });
 
   const textoBoton = !token ? 'Inicia sesión para reservar' : elegido?.tipo === 'flexible' ? 'Solicitar cita' : 'Reservar cita';
 
@@ -234,6 +259,8 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
     enviando,
     error,
     hecha,
+    /** Acaba de entrar y su reserva se está enviando. */
+    reservandoSola,
     reservar,
     reservarHora,
     textoBoton,

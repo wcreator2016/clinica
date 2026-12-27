@@ -67,6 +67,9 @@ const fechaCorta = new Intl.DateTimeFormat('es-VE', { timeZone: ZONA, weekday: '
 const diaYNumero = new Intl.DateTimeFormat('es-VE', { timeZone: ZONA, weekday: 'long', day: 'numeric' });
 const hora24 = new Intl.DateTimeFormat('en-GB', { timeZone: ZONA, hour: '2-digit', minute: '2-digit' });
 
+/** La hora del reloj en Caracas, de 0 a 23. */
+export const horaCaracas = (iso: string) => Number(hora24.format(new Date(iso)).slice(0, 2));
+
 /** La hora como se dice: { reloj: «8:00», parte: «de la mañana» }. Para la app, que evita «a. m.» y «p. m.». */
 export function horaHablada(iso: string): { reloj: string; parte: string } {
   const [h, m] = hora24.format(new Date(iso)).split(':').map(Number);
@@ -82,6 +85,17 @@ export function diaHablado(iso: string, ahora = new Date()): string {
   const t = diaYNumero.format(new Date(iso)).replace(',', '');
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
+
+/** «Hoy», «Mañana» o «Lun 28», en hora de Caracas. */
+export function diaBreve(iso: string, ahora = new Date()): string {
+  const d = diaHablado(iso, ahora);
+  if (d === 'Hoy' || d === 'Mañana') return d;
+  const [semana, numero] = d.split(' ');
+  return `${semana.slice(0, 3)} ${numero}`;
+}
+
+/** «Lun 28 · 9:30 a. m.» */
+export const cuandoBreve = (iso: string, ahora = new Date()) => `${diaBreve(iso, ahora)} · ${formatoHora(iso)}`;
 
 /** «Buenos días», «Buenas tardes» o «Buenas noches», según la hora de Caracas. */
 export function saludo(ahora = new Date()): string {

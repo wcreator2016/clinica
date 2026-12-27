@@ -1,41 +1,55 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { CalendarCheck2, CalendarDays, CalendarX, Check, ChevronDown, ChevronUp, House, MapPin, Navigation, PencilLine, UserRoundX, WifiOff } from 'lucide-react-native';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import type { PerfilMedico } from '@/api/cliente';
-import { Aviso, Boton, Campo, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
-import { OpcionGrande, Pase, Retrato, TINTA_PASE, Volver } from '@/componentes/cristal';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { ArrowRight, BadgeCheck, CalendarPlus, CalendarX, Check, Clock, House, MapPin, Navigation, PencilLine, Share2, UserRoundX, WifiOff } from 'lucide-react-native';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { BackHandler, Pressable, Share, StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import type { ConsultorioPerfil, PerfilMedico, Turno } from '@/api/cliente';
+import { Aviso, Boton, Campo, Pantalla, Tarjeta, Texto } from '@/componentes/base';
+import { BotonRedondo, FilaChips, OpcionGrande, Precio, Retrato, Volver } from '@/componentes/cristal';
+import { Esqueleto, ListaEsqueleto } from '@/componentes/esqueleto';
 import { DireccionDomicilioNativa } from '@/componentes/medico/direccion-domicilio';
+import { MiniMapa } from '@/componentes/mini-mapa';
 import { conPunto } from '@/datos/mis-citas';
-import { horaVecina } from '@/datos/pedir-logica';
-import { useReservaMedico } from '@/datos/reserva-medico';
-import { useSesion } from '@/sesion/sesion';
-import { colores, espacios } from '@/tema/tokens';
-import { diaHablado, formatoFechaHora, horaHablada } from '@/util/fechas';
-import { precioHablado } from '@/util/precio';
+import { porPartes } from '@/datos/pedir-logica';
+import { type CitaCreada, useReservaMedico } from '@/datos/reserva-medico';
+import { ambar, bordeVidrio, colores, espacios, fondoActivo, fuentes, verde } from '@/tema/tokens';
+import { abrirCalendario } from '@/util/calendario-externo';
+import { codigoCita } from '@/util/codigo-cita';
+import { claveDia, cuandoBreve, diaBreve, diaHablado, formatoFechaHora, horaCaracas, horaHablada } from '@/util/fechas';
+import { precioDual } from '@/util/precio';
 import { abrirRuta } from '@/util/ruta';
 
-/** Elegir la hora y reservar, sin iniciar sesión hasta el final. La web tiene su propia ficha. */
+/** Ficha del profesional: quién es, dónde atiende y qué horas tiene. La cuenta se pide al confirmar. La web tiene la suya. */
 export default function PerfilMedicoPantalla() {
   // `mc` y `hora` llegan al volver del acceso: la hora que la persona eligió antes de entrar.
   const { id, mc, hora } = useLocalSearchParams<{ id: string; mc?: string; hora?: string }>();
   const r = useReservaMedico(id, mc, hora);
-  const { usuario } = useSesion();
-  const [abierto, setAbierto] = useState<'dias' | 'lugares' | null>(null);
   const [conMotivo, setConMotivo] = useState(false);
   const { perfil, consultorio, turnos } = r;
 
   if (perfil.error) {
-    const noExiste = perfil.error.includes('directorio');
+    const noExiste = /directorio|No encontramos/.test(perfil.error);
     return (
       <Pantalla>
         <Volver />
         <Aviso
           icono={noExiste ? UserRoundX : WifiOff}
-          titulo={noExiste ? 'Ya no está en Sanu' : 'No pudimos cargar sus horas'}
-          texto={perfil.error}
-          accion={noExiste ? <Boton titulo="Buscar a otro" onPress={() => router.replace('/pedir')} /> : <Boton titulo="Intentar otra vez" onPress={() => perfil.recargar()} />}
+          titulo={noExiste ? 'No encontramos este perfil' : 'No pudimos cargar sus horas'}
+          texto={noExiste ? undefined : perfil.error}
+          accion={noExiste ? <Boton titulo="Buscar a otro" onPress={() => router.replace('/pedir')} /> : <Boton titulo="Reintentar" variante="secundario" onPress={() => perfil.recargar()} />}
         />
+      </Pantalla>
+    );
+  }
+  if (r.reservandoSola) {
+    return (
+      <Pantalla>
+        <View accessible accessibilityLiveRegion="polite" accessibilityLabel="Confirmando tu cita" style={{ gap: espacios.lg, marginTop: 80 }}>
+          <Texto variante="display" style={estilos.centro}>
+            Confirmando tu cita…
+          </Texto>
+          <Esqueleto alto={180} />
+        </View>
       </Pantalla>
     );
   }
@@ -43,59 +57,23 @@ export default function PerfilMedicoPantalla() {
     return (
       <Pantalla>
         <Volver />
-        <Cargando />
+        <ListaEsqueleto filas={3} alto={170} />
       </Pantalla>
     );
   }
   const medico = perfil.datos;
+  const actual = r.elegido ?? turnos?.[0] ?? null;
 
   if (r.hecha) {
-    const lista = r.hecha.estado === 'confirmada';
-    const h = horaHablada(r.hecha.inicio);
     const lugar = r.aDomicilio
       ? `En tu casa: ${r.direcciones?.find((d) => d.id === r.direccionId)?.nombre ?? 'tu dirección'}`
-      : [consultorio?.nombre, consultorio?.ciudad].filter(Boolean).join(', ');
-    const nombre = usuario?.nombre.split(' ')[0];
-    return (
-      <Pantalla
-        pie={
-          <View style={{ gap: 12 }}>
-            {!r.aDomicilio && consultorio ? <Boton titulo="Cómo llegar" icono={Navigation} onPress={() => abrirRuta(consultorio.lat, consultorio.lng)} /> : null}
-            <Boton titulo="Volver al inicio" variante={r.aDomicilio ? 'primario' : 'secundario'} onPress={() => router.dismissTo('/inicio')} />
-          </View>
-        }>
-        <View style={{ alignItems: 'center', gap: espacios.md, marginTop: espacios.lg }}>
-          <Retrato icono={Check} tamano={80} />
-          <Texto variante="display" accessibilityRole="header" accessibilityLiveRegion="assertive" style={estilos.centro}>
-            {lista ? `¡Listo${nombre ? `, ${nombre}` : ''}!` : 'Solicitud enviada'}
-          </Texto>
-          <Texto variante="cuerpo" color={colores.tenue} style={estilos.centro}>
-            {lista ? 'Tu cita está confirmada. Te avisaremos antes.' : conPunto(`Te confirmará antes del ${formatoFechaHora(r.hecha.venceEn as string)}`)}
-          </Texto>
-        </View>
-        <Pase>
-          <Texto variante="display" color={TINTA_PASE}>
-            {diaHablado(r.hecha.inicio)}
-          </Texto>
-          <Texto variante="titulo" color={TINTA_PASE}>
-            {h.reloj} {h.parte}
-          </Texto>
-          <Texto variante="cuerpo" color={TINTA_PASE} style={{ marginTop: 14 }}>
-            {medico.nombre}
-          </Texto>
-          <Texto variante="cuerpo" color={TINTA_PASE}>
-            {lugar}
-          </Texto>
-        </Pase>
-      </Pantalla>
-    );
+      : [consultorio?.nombre, consultorio?.direccion].filter(Boolean).join('. ');
+    return <Confirmada cita={r.hecha} fin={turnos?.find((t) => t.inicio === r.hecha?.inicio)?.fin ?? null} medico={medico.nombre} lugar={lugar} consultorio={r.aDomicilio ? null : consultorio} />;
   }
 
-  const actual = r.elegido ?? turnos?.[0] ?? null;
-  const antes = horaVecina(turnos ?? [], actual, -1);
-  const despues = horaVecina(turnos ?? [], actual, 1);
-  const h = actual ? horaHablada(actual.inicio) : null;
   const flexible = actual?.tipo === 'flexible';
+  const h = actual ? horaHablada(actual.inicio) : null;
+  const varias = medico.consultorios.length > 1;
 
   return (
     <Pantalla
@@ -103,171 +81,324 @@ export default function PerfilMedicoPantalla() {
         actual ? (
           <View style={{ gap: 10 }}>
             {r.horaPerdida || r.error ? (
-              <Texto variante="cuerpo" color={colores.error} accessibilityLiveRegion="polite" style={estilos.centro}>
+              <Texto variante="cuerpo" color={colores.error} accessibilityRole="alert" style={estilos.centro}>
                 {r.error ?? 'Esa hora ya no está libre. Elige otra.'}
               </Texto>
             ) : null}
+            <Texto variante="encabezado" numberOfLines={1} adjustsFontSizeToFit style={estilos.centro}>
+              {`${cuandoBreve(actual.inicio)} · ${precioDual(consultorio?.precioUsd ?? null, null).usd}`}
+            </Texto>
             <Boton
-              titulo={r.fueraDeZona ? 'Elige otra dirección' : !r.token ? 'Entrar y reservar' : flexible ? 'Pedir esta hora' : 'Reservar'}
-              icono={CalendarCheck2}
+              titulo={r.fueraDeZona ? 'Elige otra dirección' : flexible ? 'Pedir esta hora' : 'Confirmar cita'}
+              icono={ArrowRight}
               cargando={r.enviando}
               desactivado={r.fueraDeZona}
               onPress={() => void r.reservarHora(actual)}
-              style={{ minHeight: 86, borderRadius: 32 }}
-              etiquetaAccesible={h ? `Reservar ${diaHablado(actual.inicio)} a las ${h.reloj} ${h.parte}` : undefined}
+              style={{ minHeight: 66, borderRadius: 33, flexDirection: 'row-reverse' }}
+              etiquetaAccesible={h ? `Confirmar cita, ${diaHablado(actual.inicio)} a las ${h.reloj} ${h.parte}` : undefined}
             />
           </View>
         ) : undefined
       }>
-      <Volver />
-      <Texto variante="display" accessibilityRole="header">
-        ¿A qué hora?
-      </Texto>
-      <Texto variante="cuerpo" color={colores.tenue}>
-        {`Con ${medico.nombre}`}
-      </Texto>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Volver />
+        <BotonRedondo
+          icono={Share2}
+          etiqueta="Compartir"
+          onPress={() => void Share.share({ message: `${medico.nombre}, en Sanu: https://sanuapp.com/medico/${medico.medicoId}` }).catch(() => undefined)}
+        />
+      </View>
 
-      {r.errorHoras ? (
-        <Aviso icono={WifiOff} titulo="No pudimos cargar las horas" texto={r.errorHoras} accion={<Boton titulo="Intentar otra vez" onPress={() => void r.cargarHoras()} />} />
-      ) : turnos === null ? (
-        <Cargando />
-      ) : !actual || !h ? (
-        <Aviso icono={CalendarX} titulo="No tiene horas libres" texto="Mira otro lugar donde atienda o elige a otro profesional." accion={<Boton titulo="Buscar a otro" onPress={() => router.replace('/pedir')} />} />
-      ) : (
-        <>
-          {/* Sin más horas, el botón queda apagado en su sitio: que no se muevan los demás. */}
-          <Boton titulo="Más temprano" icono={ChevronUp} variante="secundario" desactivado={!antes} onPress={() => antes && r.elegirHora(antes)} />
-          <Pase style={{ alignItems: 'center' }}>
-            <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${diaHablado(actual.inicio)}, ${h.reloj} ${h.parte}`} style={{ alignItems: 'center' }}>
-              <Texto variante="subtitulo" color={TINTA_PASE}>
-                {diaHablado(actual.inicio)}
-              </Texto>
-              <Texto variante="display" color={TINTA_PASE} style={estilos.reloj}>
-                {h.reloj}
-              </Texto>
-              <Texto variante="subtitulo" color={TINTA_PASE}>
-                {h.parte}
-              </Texto>
-            </View>
-          </Pase>
-          <Boton titulo="Más tarde" icono={ChevronDown} variante="secundario" desactivado={!despues} onPress={() => despues && r.elegirHora(despues)} />
-          {flexible ? (
-            <Texto variante="cuerpoSm" color={colores.tenue} style={estilos.centro}>
-              Esta hora la confirma el profesional.
-            </Texto>
-          ) : null}
-          {r.dias.length > 1 ? (
-            <Boton titulo={abierto === 'dias' ? 'Cerrar los días' : 'Cambiar de día'} icono={CalendarDays} variante="secundario" onPress={() => setAbierto(abierto === 'dias' ? null : 'dias')} />
-          ) : null}
-          {abierto === 'dias'
-            ? r.dias.map(([k, lista]) => (
-                <OpcionGrande
-                  key={k}
-                  titulo={diaHablado(lista[0].inicio)}
-                  detalle={lista.length === 1 ? '1 hora libre' : `${lista.length} horas libres`}
-                  elegida={lista.some((t) => t.inicio === actual.inicio)}
-                  onPress={() => {
-                    r.elegirDia(k);
-                    r.elegirHora(lista[0]);
-                    setAbierto(null);
-                  }}
-                />
-              ))
-            : null}
-        </>
-      )}
+      <Cabeza medico={medico} consultorio={consultorio} tasa={r.tasa} />
 
-      {r.aDomicilio && actual ? (
-        <View style={{ gap: espacios.sm }}>
-          <Texto variante="subtitulo" accessibilityRole="header">
-            ¿Dónde te atienden?
-          </Texto>
-          <DireccionDomicilioNativa
-            conSesion={!!r.token}
-            direcciones={r.direcciones}
-            errorCarga={r.errorDirecciones}
-            onReintentar={r.reintentarDirecciones}
-            elegida={r.direccionId}
-            onElegir={r.elegirDireccion}
-            onAgregar={r.agregarDireccion}
-            zona={consultorio}
-            ciudad={consultorio?.ciudad ?? null}
-          />
-        </View>
-      ) : null}
-
-      {consultorio ? (
-        <Tarjeta style={{ gap: 10 }}>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            {r.aDomicilio ? <House size={28} color={colores.tinta} strokeWidth={2} /> : <MapPin size={28} color={colores.tinta} strokeWidth={2} />}
-            <View style={{ flex: 1, gap: 2 }}>
-              <Texto variante="encabezado">{r.aDomicilio ? 'Va a tu casa' : consultorio.nombre}</Texto>
-              <Texto variante="cuerpoSm" color={colores.tenue}>
-                {consultorio.direccion}
-              </Texto>
-              <Texto variante="cuerpo">{precioHablado(consultorio.precioUsd, r.tasa)}</Texto>
+      <Seccion titulo="Dónde atiende">
+        {varias ? (
+          <View style={{ gap: 8 }}>
+            {medico.consultorios.map((c) => (
+              <OpcionGrande
+                key={c.medicoConsultorioId}
+                icono={c.modalidad === 'domicilio' ? House : MapPin}
+                titulo={c.modalidad === 'domicilio' ? 'A domicilio' : c.nombre}
+                detalle={[c.ciudad, precioDual(c.precioUsd, null).usd].filter(Boolean).join(' · ')}
+                elegida={c.medicoConsultorioId === r.mcId}
+                onPress={() => r.elegirConsultorio(c.medicoConsultorioId)}
+              />
+            ))}
+          </View>
+        ) : null}
+        {consultorio && !r.aDomicilio ? (
+          <View style={estilos.sede}>
+            <MiniMapa lat={consultorio.lat} lng={consultorio.lng} />
+            <View style={{ padding: 18, gap: 12 }}>
+              <View>
+                <Texto variante="encabezado">{consultorio.nombre}</Texto>
+                <Texto variante="cuerpoSm" color={colores.tenue}>
+                  {consultorio.direccion}
+                </Texto>
+              </View>
+              <Boton titulo="Cómo llegar" icono={Navigation} variante="utilidad" compacto onPress={() => abrirRuta(consultorio.lat, consultorio.lng)} />
             </View>
           </View>
-          {r.aDomicilio ? null : <Boton titulo="Cómo llegar" icono={Navigation} variante="secundario" compacto onPress={() => abrirRuta(consultorio.lat, consultorio.lng)} />}
-          {medico.consultorios.length > 1 ? (
-            <Boton titulo={abierto === 'lugares' ? 'Cerrar los lugares' : 'Atiende en otros lugares'} variante="secundario" compacto onPress={() => setAbierto(abierto === 'lugares' ? null : 'lugares')} />
-          ) : null}
-        </Tarjeta>
-      ) : null}
-      {abierto === 'lugares'
-        ? medico.consultorios.map((c) => (
-            <OpcionGrande
-              key={c.medicoConsultorioId}
-              icono={c.modalidad === 'domicilio' ? House : MapPin}
-              titulo={c.modalidad === 'domicilio' ? 'En tu casa' : c.nombre}
-              detalle={`${[c.ciudad, precioHablado(c.precioUsd, r.tasa)].filter(Boolean).join('. ')}`}
-              elegida={c.medicoConsultorioId === r.mcId}
-              onPress={() => {
-                r.elegirConsultorio(c.medicoConsultorioId);
-                setAbierto(null);
-              }}
+        ) : null}
+        {r.aDomicilio ? (
+          <>
+            {varias ? null : (
+              <View style={estilos.casa}>
+                <House size={26} color={ambar.punto} strokeWidth={2.2} />
+                <Texto variante="encabezado">Va a tu casa</Texto>
+              </View>
+            )}
+            <DireccionDomicilioNativa
+              conSesion={!!r.token}
+              direcciones={r.direcciones}
+              errorCarga={r.errorDirecciones}
+              onReintentar={r.reintentarDirecciones}
+              elegida={r.direccionId}
+              onElegir={r.elegirDireccion}
+              onAgregar={r.agregarDireccion}
+              zona={consultorio}
+              ciudad={consultorio?.ciudad ?? null}
             />
-          ))
-        : null}
+          </>
+        ) : null}
+      </Seccion>
+
+      <Seccion titulo="Elige tu horario" detalle={actual ? `Hora de Caracas · ${flexible ? 'La confirma el profesional' : 'Confirmación al instante'}` : undefined}>
+        {r.errorHoras ? (
+          <Aviso icono={WifiOff} titulo="No pudimos cargar las horas" texto={r.errorHoras} accion={<Boton titulo="Reintentar" variante="secundario" onPress={() => void r.cargarHoras()} />} />
+        ) : turnos === null ? (
+          <ListaEsqueleto filas={3} alto={64} />
+        ) : !actual ? (
+          <Aviso icono={CalendarX} titulo="No tiene horas libres" accion={<Boton titulo="Buscar a otro" onPress={() => router.replace('/pedir')} />} />
+        ) : (
+          <Horario dias={r.dias} actual={actual} onDia={r.elegirDia} onHora={r.elegirHora} />
+        )}
+      </Seccion>
 
       {actual ? (
         conMotivo || r.motivo ? (
-          <Campo
-            etiqueta="¿Por qué vas? (opcional)"
-            ayuda="Si es para otra persona, escribe su nombre."
-            value={r.motivo}
-            onChangeText={r.setMotivo}
-            maxLength={500}
-            multiline
-          />
+          <Campo etiqueta="¿Por qué vas? (opcional)" value={r.motivo} onChangeText={r.setMotivo} maxLength={500} multiline />
         ) : (
           <Boton titulo="Contarle por qué voy" icono={PencilLine} variante="secundario" compacto onPress={() => setConMotivo(true)} />
         )
       ) : null}
-
-      <SobreMedico medico={medico} />
     </Pantalla>
   );
 }
 
-function SobreMedico({ medico }: { medico: PerfilMedico }) {
+function Seccion({ titulo, detalle, children }: { titulo: string; detalle?: string; children: ReactNode }) {
   return (
-    <Tarjeta style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Retrato nombre={medico.nombre} tamano={72} />
-        <View style={{ flex: 1 }}>
-          <Texto variante="encabezado">{medico.nombre}</Texto>
+    <View style={{ gap: 12, marginTop: 8 }}>
+      <View>
+        <Texto variante="subtitulo" accessibilityRole="header">
+          {titulo}
+        </Texto>
+        {detalle ? (
           <Texto variante="cuerpoSm" color={colores.tenue}>
-            {medico.especialidades.length > 0 ? medico.especialidades.join(', ') : medico.profesion}
+            {detalle}
+          </Texto>
+        ) : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function Cabeza({ medico, consultorio, tasa }: { medico: PerfilMedico; consultorio: ConsultorioPerfil | null; tasa: ReturnType<typeof useReservaMedico>['tasa'] }) {
+  return (
+    <Tarjeta style={{ gap: 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        <Retrato nombre={medico.nombre} fotoUrl={medico.fotoUrl} tamano={76} />
+        <View style={{ flex: 1 }}>
+          <Texto variante="subtitulo" accessibilityRole="header">
+            {medico.nombre}
+          </Texto>
+          <Texto variante="cuerpoSm" color={colores.tenue}>
+            {medico.especialidades.join(', ') || medico.profesion}
           </Texto>
         </View>
       </View>
+      <View style={estilos.verificado}>
+        <BadgeCheck size={20} color={verde.texto} strokeWidth={2.2} />
+        <Texto variante="cuerpoSm" color={verde.texto} style={{ fontFamily: fuentes.semi }}>
+          {medico.profesionSlug === 'medicina' ? 'MPPS verificado' : 'Verificado'}
+        </Texto>
+      </View>
+      {consultorio ? <Precio usd={consultorio.precioUsd} tasa={tasa} /> : null}
       {medico.presentacion ? <Texto variante="cuerpo">{medico.presentacion}</Texto> : null}
     </Tarjeta>
   );
 }
 
+function Horario({ dias, actual, onDia, onHora }: { dias: [string, Turno[]][]; actual: Turno; onDia: (k: string) => void; onHora: (t: Turno) => void }) {
+  const elegido = claveDia(actual.inicio);
+  const delDia = dias.find(([k]) => k === elegido)?.[1] ?? [];
+  return (
+    <>
+      <FilaChips>
+        {dias.map(([k, lista]) => {
+          const puesto = k === elegido;
+          const [arriba, abajo] = diaBreve(lista[0].inicio).split(' ');
+          const color = puesto ? colores.sobreTinta : colores.tinta;
+          return (
+            <Pressable
+              key={k}
+              onPress={() => {
+                onDia(k);
+                onHora(lista[0]);
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: puesto }}
+              accessibilityLabel={`${diaHablado(lista[0].inicio)}, ${lista.length === 1 ? '1 hora libre' : `${lista.length} horas libres`}`}
+              style={[estilos.dia, puesto && estilos.puesto]}>
+              <Texto variante={abajo ? 'cuerpoSm' : 'cuerpo'} color={color} style={{ fontFamily: fuentes.semi }}>
+                {arriba}
+              </Texto>
+              {abajo ? (
+                <Texto variante="subtitulo" color={color}>
+                  {abajo}
+                </Texto>
+              ) : null}
+            </Pressable>
+          );
+        })}
+      </FilaChips>
+      {porPartes(delDia, horaCaracas).map((g) => (
+        <View key={g.parte} style={{ gap: 8 }}>
+          <Texto variante="cuerpo" color={colores.tenue}>
+            {g.parte}
+          </Texto>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {g.turnos.map((t) => {
+              const puesto = t.inicio === actual.inicio;
+              const { reloj, parte } = horaHablada(t.inicio);
+              return (
+                <Pressable
+                  key={t.inicio}
+                  onPress={() => onHora(t)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: puesto }}
+                  accessibilityLabel={`${reloj} ${parte}`}
+                  style={[estilos.hora, puesto && estilos.puesto]}>
+                  <Texto variante="encabezado" color={puesto ? colores.sobreTinta : colores.tinta}>
+                    {reloj}
+                  </Texto>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ))}
+    </>
+  );
+}
+
+const alInicio = () => {
+  router.dismissTo('/inicio');
+  return true;
+};
+
+function Confirmada({ cita, fin, medico, lugar, consultorio }: { cita: CitaCreada; fin: string | null; medico: string; lugar: string; consultorio: ConsultorioPerfil | null }) {
+  const lista = cita.estado === 'confirmada';
+  const h = horaHablada(cita.inicio);
+  // Ya está hecha: «atrás» no vuelve a las horas.
+  useFocusEffect(
+    useCallback(() => {
+      const s = BackHandler.addEventListener('hardwareBackPress', alInicio);
+      return () => s.remove();
+    }, []),
+  );
+  return (
+    <Pantalla
+      pie={
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Boton titulo="Mis citas" variante="secundario" style={{ flex: 1 }} onPress={() => router.dismissTo('/citas')} />
+          <Boton titulo="Inicio" variante="secundario" style={{ flex: 1 }} onPress={alInicio} />
+        </View>
+      }>
+      <View style={{ alignItems: 'center', gap: 6 }}>
+        <Sello lista={lista} />
+        <Texto variante="display" accessibilityRole="header" accessibilityLiveRegion="assertive" style={estilos.centro}>
+          {lista ? 'Cita confirmada' : 'Solicitud enviada'}
+        </Texto>
+        <Texto variante="encabezado" color={colores.tenue}>
+          {codigoCita(cita.id)}
+        </Texto>
+        {!lista && cita.venceEn ? (
+          <Texto variante="cuerpo" color={ambar.texto} style={estilos.centro}>
+            {conPunto(`Te responderá antes del ${formatoFechaHora(cita.venceEn)}`)}
+          </Texto>
+        ) : null}
+      </View>
+      <Tarjeta style={{ gap: 4 }}>
+        <Texto variante="titulo">{diaHablado(cita.inicio)}</Texto>
+        <Texto variante="subtitulo">
+          {h.reloj} {h.parte}
+        </Texto>
+        <Texto variante="encabezado" style={{ marginTop: 12 }}>
+          {medico}
+        </Texto>
+        <Texto variante="cuerpo" color={colores.tenue}>
+          {lugar}
+        </Texto>
+      </Tarjeta>
+      {consultorio ? <Boton titulo="Cómo llegar" icono={Navigation} variante="utilidad" onPress={() => abrirRuta(consultorio.lat, consultorio.lng)} /> : null}
+      {lista && fin ? (
+        <Boton titulo="Añadir al calendario" icono={CalendarPlus} variante="secundario" onPress={() => abrirCalendario({ titulo: `Cita con ${medico}`, inicio: cita.inicio, fin, lugar })} />
+      ) : null}
+    </Pantalla>
+  );
+}
+
+/** El visto verde con su aura; crece una vez al aparecer. */
+function Sello({ lista }: { lista: boolean }) {
+  const quieto = useReducedMotion();
+  const s = useSharedValue(quieto ? 1 : 0.8);
+  useEffect(() => {
+    s.set(withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) }));
+  }, [s]);
+  const crece = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
+  const color = lista ? verde.punto : ambar.punto;
+  const Icono = lista ? Check : Clock;
+  return (
+    <Animated.View style={[estilos.aura, crece]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={[StyleSheet.absoluteFill, { borderRadius: 74, backgroundColor: color, opacity: 0.12 }]} />
+      <View style={[estilos.aura2, { backgroundColor: color, opacity: 0.2 }]} />
+      <View style={[estilos.visto, { backgroundColor: color }]}>
+        <Icono size={44} color="#FFFFFF" strokeWidth={3} />
+      </View>
+    </Animated.View>
+  );
+}
+
 const estilos = StyleSheet.create({
   centro: { textAlign: 'center' },
-  reloj: { fontSize: 84, lineHeight: 92, letterSpacing: -2.5 },
+  puesto: { backgroundColor: fondoActivo, borderColor: fondoActivo },
+  dia: {
+    minWidth: 68,
+    minHeight: 72,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: bordeVidrio,
+    backgroundColor: colores.superficie,
+  },
+  hora: {
+    width: '31%',
+    minHeight: 54,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: bordeVidrio,
+    backgroundColor: colores.superficie,
+  },
+  sede: { borderRadius: 24, borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie, overflow: 'hidden' },
+  casa: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 18, borderRadius: 24, borderWidth: 1, borderColor: ambar.borde, backgroundColor: ambar.fondo },
+  verificado: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 16, backgroundColor: verde.fondo },
+  aura: { width: 148, height: 148, alignItems: 'center', justifyContent: 'center' },
+  aura2: { position: 'absolute', width: 116, height: 116, borderRadius: 58 },
+  visto: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center' },
 });

@@ -241,6 +241,11 @@ Una sola marca (colores, tipografía, logo, formas) con dos composiciones:
   - **Barra flotante de cuatro destinos** para el paciente: Inicio, Mapa, Citas y Perfil. En los directorios que se abren desde Inicio sigue marcado Inicio. El médico y el negocio conservan los suyos.
   - **Volver** es siempre el mismo botón redondo con flecha, arriba a la izquierda (`Volver`, en `cristal.tsx`).
   - **Primera vez:** registro con mapa animado (`entrar.tsx`), «Explorar sin cuenta» y, tras crear la cuenta, una sola pantalla para la ciudad y los avisos (`bienvenida.tsx`). La ciudad vale también sin cuenta (`datos/ciudad.ts`).
+  - **Pedir cita, en dos pasos** (`pedir.tsx`): qué necesitas (buscador, profesión, «¿No sabes cuál?» en ámbar y ocho especialidades) y con quién (filtros y tarjetas). La hora se elige en la ficha, con el resumen y «Confirmar cita» fijos abajo.
+  - **El invitado confirma una sola vez:** tras entrar o crear la cuenta, su hora se reserva sola. A domicilio no: antes elige la dirección.
+  - **Precio** siempre «USD 40» y, con tasa, «Bs. 2.180 BCV» (`Precio`); sin tarifa, «A consultar». Horas de Caracas.
+  - **Ámbar** (`ambar`) para orientar y para «A domicilio»; **verde** (`verde`) para hoy, verificado y confirmado.
+  - Al cargar, huecos con la forma de lo que llega (`Esqueleto`), no una rueda.
   - **Una tarjeta cobalto por pantalla** (`Pase`): la acción o la cita principal.
   - **Se diseña para 360 px de ancho:** si algo no cabe, se apila; nunca se encoge la letra.
   - Un color por fondo: sobre un lavado, `tintaLavado`; los avisos, `colorAviso`; sobre el azul, `sobreRelleno`; sobre lo elegido, `sobreTinta`.

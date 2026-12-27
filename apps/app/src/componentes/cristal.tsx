@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { ArrowLeft, type LucideIcon } from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Texto } from '@/componentes/base';
-import { iniciales } from '@/componentes/directorio/portada';
-import { fondoActivo, bordeVidrio, colores } from '@/tema/tokens';
+import { fotoValida, iniciales } from '@/componentes/directorio/portada';
+import type { TasaBcv } from '@/api/cliente';
+import { fondoActivo, bordeVidrio, colores, fuentes } from '@/tema/tokens';
+import { precioDual } from '@/util/precio';
 
 /** Piezas grandes de la app, en claro y en oscuro (DESIGN.md, App móvil). */
 
@@ -60,7 +62,11 @@ export function Pase({ children, style, onPress, etiqueta }: { children: ReactNo
 }
 
 /** Iniciales de una persona, o un icono, en un círculo azul claro. */
-export function Retrato({ nombre, icono: Icono, tamano = 118 }: { nombre?: string; icono?: LucideIcon; tamano?: number }) {
+export function Retrato({ nombre, icono: Icono, fotoUrl, tamano = 118 }: { nombre?: string; icono?: LucideIcon; fotoUrl?: string | null; tamano?: number }) {
+  const [fallo, setFallo] = useState(false);
+  if (fotoValida(fotoUrl) && !fallo) {
+    return <Image source={{ uri: fotoUrl }} onError={() => setFallo(true)} accessible={false} style={{ width: tamano, height: tamano, borderRadius: tamano / 2 }} />;
+  }
   return (
     <View
       accessibilityElementsHidden
@@ -89,6 +95,66 @@ export function BotonRedondo({ icono: Icono, etiqueta, onPress }: { icono: Lucid
 /** «Volver»: el mismo botón redondo en todas las pantallas. */
 export function Volver({ onPress }: { onPress?: () => void }) {
   return <BotonRedondo icono={ArrowLeft} etiqueta="Volver" onPress={onPress ?? (() => (router.canGoBack() ? router.back() : router.replace('/inicio')))} />;
+}
+
+/** Arriba de cada paso de «Pedir cita»: volver, por dónde va y, si hace falta, otra acción. */
+export function CabezaPaso({ paso, de = 2, onVolver }: { paso: number; de?: number; onVolver: () => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+      <Volver onPress={onVolver} />
+      <View style={{ flex: 1, flexDirection: 'row', gap: 6 }} accessible accessibilityRole="progressbar" accessibilityLabel={`Paso ${paso} de ${de}`}>
+        {Array.from({ length: de }, (_, i) => (
+          <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < paso ? fondoActivo : colores.superficie2 }} />
+        ))}
+      </View>
+      <Texto variante="cuerpoSm" color={colores.tenue} accessibilityElementsHidden importantForAccessibility="no">
+        {`${paso}/${de}`}
+      </Texto>
+    </View>
+  );
+}
+
+/** Filtro que se marca de un toque: negro (o blanco en oscuro) cuando está puesto. */
+export function Chip({ texto, activo = false, punto, icono: Icono, onPress }: { texto: string; activo?: boolean; punto?: string; icono?: LucideIcon; onPress: () => void }) {
+  const color = activo ? colores.sobreTinta : colores.tinta;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={texto}
+      accessibilityState={{ selected: activo }}
+      style={({ pressed }) => [estilos.chip, activo && { backgroundColor: fondoActivo, borderColor: fondoActivo }, pressed && estilos.pulsado]}>
+      {punto ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: punto }} /> : null}
+      <Texto variante="cuerpo" color={color} style={{ fontFamily: fuentes.semi }}>
+        {texto}
+      </Texto>
+      {Icono ? <Icono size={18} color={color} strokeWidth={2.2} /> : null}
+    </Pressable>
+  );
+}
+
+/** Una fila de chips que se desliza hasta los bordes de la pantalla. */
+export function FilaChips({ children }: { children: ReactNode }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
+      {children}
+    </ScrollView>
+  );
+}
+
+/** «USD 40» grande y su equivalente en bolívares al lado. */
+export function Precio({ usd, tasa }: { usd: number | null; tasa: TasaBcv | null }) {
+  const p = precioDual(usd, tasa);
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }}>
+      <Texto variante="encabezado">{p.usd}</Texto>
+      {p.bs ? (
+        <Texto variante="cuerpoSm" color={colores.tenue}>
+          {p.bs}
+        </Texto>
+      ) : null}
+    </View>
+  );
 }
 
 /** Tarjeta pequeña con el icono encima de la palabra. */
@@ -199,6 +265,17 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: bordeVidrio,
+    backgroundColor: colores.superficie,
+  },
+  chip: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 18,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: bordeVidrio,
     backgroundColor: colores.superficie,

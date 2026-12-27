@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { conHoraLibre, horaVecina } from './pedir-logica';
+import { precioDual } from '@/util/precio';
+import { conHoraLibre, filtrarOpciones, porPartes } from './pedir-logica';
 
 const medico = (nombre: string, inicio: string | null) => ({ nombre, proximaHora: inicio ? { inicio, tipo: 'automatica' as const } : null });
 
@@ -10,12 +11,27 @@ describe('pedir una cita paso a paso', () => {
     expect(lista[0].nombre).toBe('Ana'); // no cambia la lista recibida
   });
 
-  it('pasa a la hora siguiente o anterior, también entre días, y se detiene en los extremos', () => {
-    const horas = ['2026-12-28T12:00:00Z', '2026-12-28T12:30:00Z', '2026-12-29T12:00:00Z'].map((inicio) => ({ inicio }));
-    expect(horaVecina(horas, horas[1], 1)).toBe(horas[2]);
-    expect(horaVecina(horas, horas[1], -1)).toBe(horas[0]);
-    expect(horaVecina(horas, horas[0], -1)).toBeNull();
-    expect(horaVecina(horas, horas[2], 1)).toBeNull();
-    expect(horaVecina(horas, null, 1)).toBeNull();
+  it('filtra por hoy y ordena por precio, sin tarifa al final', () => {
+    const con = (nombre: string, inicio: string, precioUsd: number | null) => ({ ...medico(nombre, inicio), precioUsd });
+    const lista = [con('Ana', '2026-12-28T12:00:00Z', null), con('Beto', '2026-12-28T13:00:00Z', 40), con('Carla', '2026-12-29T12:00:00Z', 20)];
+    const esHoy = (iso: string) => iso.startsWith('2026-12-28');
+    expect(filtrarOpciones(lista, { hoy: false, barato: true }, esHoy).map((m) => m.nombre)).toEqual(['Carla', 'Beto', 'Ana']);
+    expect(filtrarOpciones(lista, { hoy: true, barato: false }, esHoy).map((m) => m.nombre)).toEqual(['Ana', 'Beto']);
+  });
+
+  it('reparte las horas en mañana, tarde y noche', () => {
+    const horas = ['T08:00', 'T11:30', 'T12:00', 'T19:00'].map((inicio) => ({ inicio }));
+    const partes = porPartes(horas, (iso) => Number(iso.slice(1, 3)));
+    expect(partes.map((p) => [p.parte, p.turnos.length])).toEqual([['Mañana', 2], ['Tarde', 1], ['Noche', 1]]);
+    expect(porPartes(horas.slice(0, 1), () => 8).map((p) => p.parte)).toEqual(['Mañana']);
+  });
+});
+
+describe('precio en dólares y bolívares', () => {
+  it('usa la tasa si la hay', () => {
+    expect(precioDual(40, { valor: 54.5 })).toEqual({ usd: 'USD 40', bs: 'Bs. 2.180 BCV' });
+    expect(precioDual(40, null)).toEqual({ usd: 'USD 40', bs: null });
+    expect(precioDual(null, { valor: 54.5 })).toEqual({ usd: 'A consultar', bs: null });
+    expect(precioDual(0, { valor: 54.5 })).toEqual({ usd: 'Gratis', bs: null });
   });
 });

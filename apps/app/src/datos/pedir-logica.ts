@@ -7,9 +7,19 @@ export function conHoraLibre<T extends Pick<MedicoListado, 'proximaHora' | 'nomb
     .sort((a, b) => a.proximaHora!.inicio.localeCompare(b.proximaHora!.inicio) || a.nombre.localeCompare(b.nombre));
 }
 
-/** La hora libre siguiente (`1`) o anterior (`-1`), aunque caiga en otro día; `null` si no hay más. */
-export function horaVecina<T extends Pick<Turno, 'inicio'>>(turnos: T[], actual: T | null, paso: 1 | -1): T | null {
-  if (!actual) return null;
-  const i = turnos.findIndex((t) => t.inicio === actual.inicio);
-  return i < 0 ? null : (turnos[i + paso] ?? null);
+export interface FiltrosPedir {
+  hoy: boolean;
+  barato: boolean;
+}
+
+/** Los resultados con los filtros puestos. «Menor precio» deja al final a quien no publica su tarifa. */
+export function filtrarOpciones<T extends Pick<MedicoListado, 'proximaHora' | 'nombre' | 'precioUsd'>>(lista: T[], f: FiltrosPedir, esHoy: (iso: string) => boolean): T[] {
+  const libres = conHoraLibre(lista).filter((m) => !f.hoy || esHoy(m.proximaHora!.inicio));
+  return f.barato ? libres.sort((a, b) => (a.precioUsd ?? Infinity) - (b.precioUsd ?? Infinity) || 0) : libres;
+}
+
+/** Las horas de un día, por partes; las partes vacías no salen. `hora` da la hora (0–23) de cada turno. */
+export function porPartes<T extends Pick<Turno, 'inicio'>>(turnos: T[], hora: (iso: string) => number): { parte: 'Mañana' | 'Tarde' | 'Noche'; turnos: T[] }[] {
+  const de = (t: T) => (hora(t.inicio) < 12 ? 'Mañana' : hora(t.inicio) < 19 ? 'Tarde' : 'Noche');
+  return (['Mañana', 'Tarde', 'Noche'] as const).map((parte) => ({ parte, turnos: turnos.filter((t) => de(t) === parte) })).filter((g) => g.turnos.length > 0);
 }

@@ -30,6 +30,9 @@ export const sobreRelleno = ES_APP ? '#FFFFFF' : colores.sobreTinta;
 /** Hay hora, verificado, abierto. */
 export const verde = { punto: '#10B981', texto: ES_NOCHE ? '#5EE0B0' : '#0B6B4C', fondo: ES_NOCHE ? 'rgba(16, 185, 129, 0.18)' : '#DDF6EC' };
 
+/** Orientar («¿No sabes cuál?») y a domicilio. */
+export const ambar = { punto: '#F59E0B', texto: colorAviso, fondo: ES_NOCHE ? 'rgba(245, 158, 11, 0.12)' : '#FFF7ED', borde: 'rgba(245, 158, 11, 0.45)' };
+
 /** Tono de las sombras («r, g, b») para usar en CSS, dentro de rgba(). */
 export const tonoSombra = paleta.sombra;
 
