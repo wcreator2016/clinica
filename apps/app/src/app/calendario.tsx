@@ -355,7 +355,7 @@ function CopiarSemana({ fecha, copia, cal, onHecho }: { fecha: string; copia: Re
     setPreguntando(false);
     onHecho(`Listo: la semana del ${lunes} queda igual que esta.`);
   };
-  if (!preguntando) return <Boton titulo="Copiar a la semana siguiente" icono={Copy} variante="secundario" onPress={() => setPreguntando(true)} />;
+  if (!preguntando) return <Boton titulo="Copiar esta semana" icono={Copy} variante="secundario" onPress={() => setPreguntando(true)} />;
   return (
     <Tarjeta style={{ gap: 12 }}>
       <Texto variante="encabezado">¿Copiar estas horas a la semana del {lunes}?</Texto>

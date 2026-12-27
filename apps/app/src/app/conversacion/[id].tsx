@@ -13,8 +13,8 @@ import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { type Mensaje, useConversacion } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
 import { crearEstilos } from '@/tema/estilos';
-import { colores, espacios, fuentes, radios, sobreRelleno, tipografia } from '@/tema/tokens';
-import { diaHablado, formatoHora, horaHablada, nombreDia } from '@/util/fechas';
+import { colores, espacios, fuentes, sobreRelleno, tipografia } from '@/tema/tokens';
+import { cuandoBreve, formatoHora, nombreDia } from '@/util/fechas';
 
 /** Una conversación en la app: con un médico o paciente, o con el equipo de Sanu. */
 export default function PantallaConversacion() {
@@ -112,7 +112,7 @@ function Chat({ token, contraparteId }: { token: string; contraparteId: string }
                 <View style={estilos.chip}>
                   <CalendarClock size={24} color={colores.tinta} strokeWidth={2.2} />
                   <Texto variante="cuerpoSm" style={{ fontSize: 17 }}>
-                    Próxima cita: {diaHablado(c.proximaCita)}, {horaHablada(c.proximaCita).reloj} {horaHablada(c.proximaCita).parte}
+                    Próxima cita: {cuandoBreve(c.proximaCita)}
                   </Texto>
                 </View>
               ) : null}
@@ -231,9 +231,10 @@ const estilos = crearEstilos(() => ({
     alignItems: 'center',
     gap: 6,
     alignSelf: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: radios.completo,
+    maxWidth: '100%',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
     backgroundColor: colores.aguaSuave,
     marginBottom: espacios.sm,
   },
