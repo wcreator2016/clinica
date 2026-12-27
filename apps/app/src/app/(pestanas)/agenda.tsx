@@ -38,6 +38,7 @@ const fechaLarga = new Intl.DateTimeFormat('es-VE', {
   day: 'numeric',
   month: 'long',
 });
+const fechaMedia = new Intl.DateTimeFormat('es-VE', { timeZone: 'America/Caracas', weekday: 'long', day: 'numeric', month: 'short' });
 const fechaCorta = new Intl.DateTimeFormat('es-VE', { timeZone: 'America/Caracas', day: 'numeric', month: 'short' });
 
 /** Mediodía en Caracas de una fecha AAAA-MM-DD: así el día nunca se corre por la zona horaria. */
@@ -47,8 +48,15 @@ const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const hoy = () => claveDia(new Date().toISOString());
 
 function VistaAgenda({ token }: { token: string }) {
-  const { ver } = useLocalSearchParams<{ ver?: string }>();
+  // `t` marca cada llegada: un aviso abre «En espera» aunque la Agenda ya estuviera abierta.
+  const { ver, t } = useLocalSearchParams<{ ver?: string; t?: string }>();
   const [modo, setModo] = useState<Modo>(ver === 'espera' ? 'espera' : 'dia');
+  const llegada = `${ver ?? ''}|${t ?? ''}`;
+  const [atendida, setAtendida] = useState(llegada);
+  if (llegada !== atendida) {
+    setAtendida(llegada);
+    if (ver === 'espera') setModo('espera');
+  }
   const [desde, setDesde] = useState(hoy);
   const [consultorio, setConsultorio] = useState<string | null>(null);
   const [citas, setCitas] = useState<CitaMedico[] | null>(null);
@@ -101,7 +109,7 @@ function VistaAgenda({ token }: { token: string }) {
 
   const titulo =
     modo === 'dia'
-      ? mayuscula(fechaLarga.format(mediodia(desde)))
+      ? mayuscula(fechaMedia.format(mediodia(desde)))
       : `${fechaCorta.format(mediodia(desde))} – ${fechaCorta.format(mediodia(sumarDias(desde, 6)))}`;
   const esHoy = desde === hoy();
 
@@ -169,7 +177,7 @@ function VistaAgenda({ token }: { token: string }) {
                     onPress={() => setConsultorio(co)}
                     style={[estilos.chip, activo && estilos.activo]}>
                     <Texto variante="cuerpo" color={activo ? colores.sobreTinta : colores.tinta}>
-                      {co ?? 'Todos los consultorios'}
+                      {co ?? 'Todos'}
                     </Texto>
                   </Pressable>
                 );
@@ -188,7 +196,7 @@ function VistaAgenda({ token }: { token: string }) {
             <Cargando />
           ) : modo === 'dia' ? (
             visibles.length === 0 ? (
-              <Aviso icono={CalendarX} titulo="Día libre" texto="No tienes citas este día." />
+              <Aviso icono={CalendarX} titulo="Día libre" />
             ) : (
               visibles.map((c) => <TarjetaCitaMedico key={c.id} cita={c} token={token} accion={accion} soloHora />)
             )
@@ -233,7 +241,6 @@ function EnEspera({
       <Aviso
         icono={CalendarCheck2}
         titulo="Todo al día"
-        texto="Aquí verás las citas que esperan respuesta."
       />
     );
   }
@@ -243,9 +250,6 @@ function EnEspera({
         <View style={{ gap: espacios.sm }}>
           <Texto variante="subtitulo" accessibilityRole="header">
             Por responder
-          </Texto>
-          <Texto variante="cuerpoSm" color={colores.tenue}>
-            Solicitudes de antes: acéptalas, declínalas o propón otra hora.
           </Texto>
           {pendientes.map(tarjeta)}
         </View>

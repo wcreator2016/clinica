@@ -123,9 +123,9 @@ export function Notificaciones() {
 }
 
 const DETALLE: Record<Estado, string> = {
-  activas: 'Activadas en este teléfono',
-  sin_permiso: 'Desactivadas. Toca para activarlas',
-  fallo: 'No pudimos activarlas. Toca para reintentar',
+  activas: 'Activados',
+  sin_permiso: 'Desactivados. Toca para activar',
+  fallo: 'No se activaron. Toca para reintentar',
 };
 
 /** En el Perfil: dice si este teléfono recibe notificaciones y deja activarlas o abrir los ajustes. */

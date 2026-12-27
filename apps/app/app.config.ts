@@ -1,3 +1,4 @@
+import { AndroidConfig, withAndroidManifest } from 'expo/config-plugins';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
@@ -30,5 +31,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android.blockedPermissions = [...(android.blockedPermissions ?? []), 'android.permission.SYSTEM_ALERT_WINDOW'];
   }
 
-  return { ...config, android, name: config.name ?? 'Sanu', slug: config.slug ?? 'sanuapp', scheme: esquemas, plugins };
+  const listo: ExpoConfig = { ...config, android, name: config.name ?? 'Sanu', slug: config.slug ?? 'sanuapp', scheme: esquemas, plugins };
+
+  // Android solo deja usar `http://` si se pide: hace falta en una APK de prueba contra la API de un computador.
+  // Con la API publicada (`https://`) nunca se activa.
+  if (!process.env.EXPO_PUBLIC_API_URL?.startsWith('http://')) return listo;
+  return withAndroidManifest(listo, (c) => {
+    AndroidConfig.Manifest.getMainApplicationOrThrow(c.modResults).$['android:usesCleartextTraffic'] = 'true';
+    return c;
+  });
 };

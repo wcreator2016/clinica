@@ -233,11 +233,7 @@ function Sede({
         </View>
       </View>
 
-      {medicos.length === 0 && invitaciones.length === 0 ? (
-        <Texto variante="cuerpoSm" color={colores.tenue}>
-          Aún no hay médicos en esta sede.
-        </Texto>
-      ) : (
+      {medicos.length === 0 && invitaciones.length === 0 ? null : (
         <View>
           {medicos.map((m) => (
             <Fila

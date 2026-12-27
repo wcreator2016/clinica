@@ -43,7 +43,7 @@ export function EstadoCuentaMovil({ token, siempre = false }: { token: string; s
     if (c.visible && c.pruebaHasta && c.pruebaHasta >= hoy && !pagada) {
       return (
         <Nota icono={BadgeCheck}>
-          Tu ficha ya está publicada. Prueba gratis hasta el {fechaCorta(c.pruebaHasta)}.
+          Ficha publicada · gratis hasta el {fechaCorta(c.pruebaHasta)}
         </Nota>
       );
     }
@@ -56,7 +56,7 @@ export function EstadoCuentaMovil({ token, siempre = false }: { token: string; s
     }
     return siempre ? (
       <Nota icono={BadgeCheck}>
-        Tu cuenta está aprobada y tu ficha publicada{c.pagadoHasta ? `, pagada hasta el ${fechaCorta(c.pagadoHasta)}` : ''}.
+        Ficha publicada{c.pagadoHasta ? ` · pagada hasta el ${fechaCorta(c.pagadoHasta)}` : ''}
       </Nota>
     ) : null;
   }

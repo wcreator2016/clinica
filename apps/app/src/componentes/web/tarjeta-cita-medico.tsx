@@ -23,6 +23,7 @@ import { FichaFecha } from '@/componentes/web/citas-web';
 import { conPunto } from '@/datos/mis-citas';
 import { permisosCita, useHorasLibres } from '@/datos/solicitudes';
 import { colores, fuentes, lavadoDe } from '@/tema/tokens';
+import { codigoCita } from '@/util/codigo-cita';
 import { cuandoAmigable, formatoDiaMes, formatoDiaSemana, formatoFechaHora, formatoHora } from '@/util/fechas';
 import { abrirRuta } from '@/util/ruta';
 
@@ -78,6 +79,7 @@ export function TarjetaCitaMedicoWeb({
             <span>
               {c.pacienteNombre}
               {c.parentesco ? <span className="sl-parentesco"> · {c.parentesco}</span> : null}
+              <span className="sl-parentesco"> · {codigoCita(c.id)}</span>
             </span>
           </div>
           {c.modalidad === 'domicilio' ? (

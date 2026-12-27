@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { CalendarOff, Stethoscope, WifiOff } from 'lucide-react-native';
 import { useState } from 'react';
 import { CabeceraVolver, FilaMenu } from '@/componentes/app';
-import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
+import { Aviso, Boton, Cargando, Pantalla } from '@/componentes/base';
 import { SoloMedicos } from '@/componentes/medico/cita-medico';
 import { ConsultoriosMovil, Encabezado } from '@/componentes/medico/consultorios-movil';
 import { EstadoCuentaMovil } from '@/componentes/medico/estado-cuenta';
@@ -10,7 +10,6 @@ import { PlantillaSemanalMovil } from '@/componentes/medico/plantilla-semanal';
 import { ZonaDomicilioMovil } from '@/componentes/medico/zona-domicilio-movil';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { useHorarios } from '@/datos/horarios';
-import { colores } from '@/tema/tokens';
 
 /**
  * Horarios del médico en el teléfono: sus consultorios, su atención a domicilio, su semana típica y la
@@ -41,18 +40,14 @@ function Contenido({ token }: { token: string }) {
   return (
     <Pantalla>
       <CabeceraVolver titulo="Horarios" siNoHay="/agenda" />
-      <Texto variante="cuerpoSm" color={colores.tinta2}>
-        Elige los días y las horas en que atiendes.
-      </Texto>
-
       <EstadoCuentaMovil key={recarga} token={token} />
-      <FilaMenu icono={CalendarOff} titulo="Cambiar un día suelto" detalle="Un feriado, un viaje u otras horas" onPress={() => router.push('/calendario')} />
+      <FilaMenu icono={CalendarOff} titulo="Cambiar un día suelto" detalle="Feriados y viajes" onPress={() => router.push('/calendario')} />
       <ConsultoriosMovil token={token} onCambio={cambio} />
 
       <Encabezado titulo="A domicilio" />
       <ZonaDomicilioMovil token={token} onGuardada={cambio} />
 
-      <Encabezado titulo="Tu semana" texto="Toca un horario para cambiarlo, o «+» para añadir." />
+      <Encabezado titulo="Tu semana" />
       {error && !consultorios ? (
         <Aviso
           icono={WifiOff}

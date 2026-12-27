@@ -8,7 +8,8 @@ import { Aviso, Boton, Campo, Cargando, InsigniaEstado, Pantalla, Tarjeta, Texto
 import { permisosCita } from '@/datos/solicitudes';
 import { useSesion } from '@/sesion/sesion';
 import { ES_APP, fondoActivo, colorAviso, colores, espacios } from '@/tema/tokens';
-import { claveDia, formatoDiaMes, formatoDiaSemana, formatoFechaHora, formatoHora } from '@/util/fechas';
+import { codigoCita } from '@/util/codigo-cita';
+import { claveDia, cuandoBreve, formatoDiaMes, formatoDiaSemana, formatoHora } from '@/util/fechas';
 import { abrirRuta } from '@/util/ruta';
 
 type Accion = ReturnType<typeof useAccionCita>;
@@ -62,16 +63,19 @@ export function TarjetaCitaMedico({
 
   const { yaEmpezo, puedeProponer, puedeCancelar } = permisosCita(c, ahora);
   const activa = c.estado === 'pendiente' || c.estado === 'confirmada' || c.estado === 'cambio_propuesto';
-  const cuando = (iso: string) => (soloHora ? formatoHora(iso) : formatoFechaHora(iso));
+  const cuando = (iso: string) => (soloHora ? formatoHora(iso) : cuandoBreve(iso));
 
   return (
     <Tarjeta style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
-        <Texto variante="subtitulo" style={{ flexShrink: 1 }}>
-          {cuando(c.estado === 'cambio_propuesto' && c.inicioPropuesto && soloHora && !c.conservaHora ? c.inicioPropuesto : c.inicio)}
-        </Texto>
         <InsigniaEstado estado={c.estado} />
+        <Texto variante="cuerpoSm" color={colores.tenue}>
+          {codigoCita(c.id)}
+        </Texto>
       </View>
+      <Texto variante="subtitulo">
+        {cuando(c.estado === 'cambio_propuesto' && c.inicioPropuesto && soloHora && !c.conservaHora ? c.inicioPropuesto : c.inicio)}
+      </Texto>
       <Texto variante="encabezado">
         {c.pacienteNombre}
         {c.parentesco ? <Texto variante="cuerpoSm" color={colores.tenue}>{` · ${c.parentesco}`}</Texto> : null}
@@ -113,16 +117,16 @@ export function TarjetaCitaMedico({
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
           <Clock size={24} color={colorAviso} strokeWidth={1.9} />
           <Texto variante="cuerpoSm" color={colorAviso} style={{ flex: 1 }}>
-            Responde antes del {formatoFechaHora(c.venceEn)}. Si no, la solicitud vence sola.
+            Responde antes: {cuandoBreve(c.venceEn)}
           </Texto>
         </View>
       ) : null}
       {c.estado === 'cambio_propuesto' && c.inicioPropuesto ? (
         <View style={{ backgroundColor: colores.aguaSuave, borderRadius: 16, padding: 14, gap: 2 }}>
           <Texto variante="etiqueta" color={colores.tinta2}>
-            {soloHora && !c.conservaHora ? `Propuesta en lugar del ${formatoFechaHora(c.inicio)}` : 'Propusiste otra hora'}
+            {soloHora && !c.conservaHora ? `Antes: ${cuandoBreve(c.inicio)}` : 'Propusiste otra hora'}
           </Texto>
-          {soloHora && !c.conservaHora ? null : <Texto variante="encabezado">{formatoFechaHora(c.inicioPropuesto)}</Texto>}
+          {soloHora && !c.conservaHora ? null : <Texto variante="encabezado">{cuandoBreve(c.inicioPropuesto)}</Texto>}
           {(!soloHora || c.conservaHora) && c.consultorioPropuesto && c.consultorioPropuesto !== c.consultorioNombre ? (
             <Texto variante="cuerpoSm" color={colores.tinta2}>
               En {c.consultorioPropuesto}
@@ -130,8 +134,7 @@ export function TarjetaCitaMedico({
           ) : null}
           {c.propuestaVenceEn ? (
             <Texto variante="cuerpoSm" color={colores.tinta2}>
-              El paciente tiene hasta el {formatoFechaHora(c.propuestaVenceEn)} para responder.
-              {c.conservaHora ? ' Si no acepta, la cita sigue en su hora.' : ''}
+              El paciente responde hasta: {cuandoBreve(c.propuestaVenceEn)}
             </Texto>
           ) : null}
         </View>
@@ -140,17 +143,12 @@ export function TarjetaCitaMedico({
       {panel === 'declinar' || panel === 'cancelar' ? (
         <View style={{ gap: espacios.sm, marginTop: 6 }}>
           <Campo
-            etiqueta={panel === 'declinar' ? 'Motivo (opcional, lo verá el paciente)' : 'Motivo de la cancelación (lo verá el paciente)'}
+            etiqueta={panel === 'declinar' ? 'Motivo para el paciente (opcional)' : 'Motivo para el paciente'}
             value={motivo}
             onChangeText={setMotivo}
             maxLength={300}
             placeholder={panel === 'declinar' ? 'Por ejemplo: ese día no atiendo por la tarde' : 'Por ejemplo: tengo una emergencia'}
           />
-          {panel === 'cancelar' ? (
-            <Texto variante="cuerpoSm" color={colores.tenue}>
-              El paciente recibirá un aviso con el motivo.
-            </Texto>
-          ) : null}
           <View style={{ gap: espacios.sm }}>
             <Boton
               titulo={panel === 'declinar' ? 'Declinar solicitud' : 'Cancelar cita'}
@@ -363,7 +361,7 @@ function ProponerHora({
         </>
       )}
       <Campo
-        etiqueta="Motivo del cambio (opcional, lo verá el paciente)"
+        etiqueta="Motivo para el paciente (opcional)"
         value={motivo}
         onChangeText={onMotivo}
         maxLength={300}
@@ -371,9 +369,8 @@ function ProponerHora({
       />
       {elegida ? (
         <Texto variante="cuerpoSm" color={colores.tinta2}>
-          {cita.pacienteNombre} tendrá hasta 12 horas para aceptar el {formatoFechaHora(elegida.inicio)}
-          {/* La hora ya termina en punto («a. m.»). */}
-          {variosConsultorios ? ` en ${elegida.consultorioNombre}.` : ''}
+          {cuandoBreve(elegida.inicio)}
+          {variosConsultorios ? ` · ${elegida.consultorioNombre}` : ''}
         </Texto>
       ) : null}
       <View style={{ gap: espacios.sm }}>
@@ -392,7 +389,7 @@ function ProponerHora({
 
 const estilos = StyleSheet.create({
   dia: {
-    minWidth: 84,
+    minWidth: ES_APP ? '30%' : 84,
     minHeight: 68,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -402,7 +399,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   hora: {
-    minWidth: 120,
+    minWidth: ES_APP ? '47%' : 120,
     minHeight: 58,
     paddingHorizontal: 12,
     paddingVertical: 8,

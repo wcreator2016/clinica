@@ -174,10 +174,12 @@ export function Campo({
   error,
   nombre,
   secureTextEntry = false,
+  refEntrada,
   ...resto
-}: TextInputProps & { etiqueta: string; ayuda?: string; error?: string; nombre?: string }) {
+}: TextInputProps & { etiqueta: string; ayuda?: string; error?: string; nombre?: string; /** Para pasar a este campo desde el anterior. */ refEntrada?: RefObject<ComponentRef<typeof TextInput> | null> }) {
   const [visible, setVisible] = useState(false);
-  const entrada = useRef<ComponentRef<typeof TextInput>>(null);
+  const propia = useRef<ComponentRef<typeof TextInput>>(null);
+  const entrada = refEntrada ?? propia;
   const Ojo = visible ? EyeOff : Eye;
   // react-native-web no pasa `name` al `<input>`: se le pone a mano, y en cada dibujado porque React lo quita.
   useEffect(() => {

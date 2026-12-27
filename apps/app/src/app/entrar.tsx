@@ -1,7 +1,7 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { ArrowRight, Moon, Sun } from 'lucide-react-native';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { type ComponentRef, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, type TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BotonProveedor, SeparadorCorreo } from '@/componentes/acceso-social';
 import { AvisoLegalCuenta } from '@/componentes/aviso-legal';
@@ -43,6 +43,9 @@ function Acceso({ crear: crearPrimero, conDestino }: { crear: boolean; conDestin
   const [masDatos, setMasDatos] = useState(false);
   const crear = a.modo === 'crear';
   const envio = { onSubmitEditing: a.enviar, returnKeyType: 'go' as const, submitBehavior: 'blurAndSubmit' as const };
+  const correo = useRef<ComponentRef<typeof TextInput>>(null);
+  const clave = useRef<ComponentRef<typeof TextInput>>(null);
+  const paso = { returnKeyType: 'next' as const, submitBehavior: 'submit' as const };
   const explorar = () => {
     guardarPreferencia('entrada', '1');
     if (router.canGoBack()) router.back();
@@ -100,7 +103,7 @@ function Acceso({ crear: crearPrimero, conDestino }: { crear: boolean; conDestin
             </View>
 
             {crear ? (
-              <Campo etiqueta="Nombre completo" error={a.faltaEn('nombre')} placeholder="Ej. Ana Pérez" value={a.nombre} onChangeText={a.setNombre} autoComplete="name" {...envio} />
+              <Campo etiqueta="Nombre completo" error={a.faltaEn('nombre')} placeholder="Ej. Ana Pérez" value={a.nombre} onChangeText={a.setNombre} autoComplete="name" {...paso} onSubmitEditing={() => correo.current?.focus()} />
             ) : null}
             <Campo
               etiqueta="Correo electrónico"
@@ -111,7 +114,9 @@ function Acceso({ crear: crearPrimero, conDestino }: { crear: boolean; conDestin
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete={crear ? 'email' : 'username'}
-              {...envio}
+              refEntrada={correo}
+              {...paso}
+              onSubmitEditing={() => clave.current?.focus()}
             />
             <Campo
               etiqueta="Contraseña"
@@ -120,6 +125,7 @@ function Acceso({ crear: crearPrimero, conDestino }: { crear: boolean; conDestin
               value={a.clave}
               onChangeText={a.setClave}
               secureTextEntry
+              refEntrada={clave}
               autoComplete={crear ? 'new-password' : 'current-password'}
               {...envio}
             />
