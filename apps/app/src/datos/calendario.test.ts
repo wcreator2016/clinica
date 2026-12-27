@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diasDelMes, fechaLarga, moverMes, nombreMes, tramoNuevo } from './calendario';
+import { copiaDeSemana, diasDelMes, fechaLarga, moverMes, nombreMes, tramoNuevo } from './calendario';
 import { enVenezuela, puntoDeCiudad } from './ciudades';
 
 describe('calendario del médico', () => {
@@ -12,6 +12,18 @@ describe('calendario del médico', () => {
   it('escribe fechas y meses, y cambia de año', () => {
     expect(fechaLarga('2026-12-28')).toBe('Lunes 28 de diciembre');
     expect(nombreMes(moverMes('2026-12', 1))).toBe('Enero 2027');
+  });
+  it('copia una semana a la siguiente solo donde cambia algo', () => {
+    const t = { medicoConsultorioId: 'a', inicio: '08:00', fin: '12:00', duracionMinutos: 30, tipo: 'automatica' as const };
+    // Martes 29 cerrado solo ese día; el jueves 7 de la semana siguiente, también cerrado.
+    const cerrados = ['2026-12-29', '2027-01-07'];
+    const dia = (f: string) => ({ ajustado: cerrados.includes(f), bloques: cerrados.includes(f) ? [] : [t] });
+    expect(copiaDeSemana('2026-12-31', '2026-12-26', dia)).toEqual([
+      { fecha: '2027-01-05', bloques: [] },
+      { fecha: '2027-01-07', bloques: [t] },
+    ]);
+    expect(copiaDeSemana('2026-12-31', '2027-01-06', dia)).toEqual([{ fecha: '2027-01-07', bloques: [t] }]);
+    expect(copiaDeSemana('2027-01-12', '2026-12-26', dia)).toEqual([]);
   });
   it('propone horas a continuación de las que hay', () => {
     expect(tramoNuevo([], 'a')).toMatchObject({ medicoConsultorioId: 'a', inicio: '08:00', fin: '12:00' });

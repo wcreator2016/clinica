@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronDown, Map as IconoMapa, MapPin, Search, SearchX, SlidersHorizontal, WifiOff, X } from 'lucide-react-native';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Keyboard, Pressable, TextInput, View } from 'react-native';
+import { ConCuenta } from '@/componentes/animado';
 import { Pestanas } from '@/componentes/app';
 import { Aviso, Boton, Pantalla, Texto } from '@/componentes/base';
 import { BotonRedondo, Chip, FilaChips, Volver } from '@/componentes/cristal';
@@ -148,9 +149,7 @@ export default function Buscar() {
           <Texto variante="titulo" accessibilityRole="header">
             {titulo}
           </Texto>
-          <Texto variante="cuerpoSm" color={colores.tenue} accessibilityLiveRegion="polite">
-            {[ciudad ?? 'Venezuela', d.cargando || d.error ? null : lista?.length].filter((x) => x !== null && x !== undefined).join(' · ')}
-          </Texto>
+          <ConCuenta texto={ciudad ?? 'Venezuela'} n={d.cargando || d.error ? null : lista?.length} variante="cuerpoSm" color={colores.tenue} />
         </View>
         {aDomicilio || enLaBarra ? null : (
           <BotonRedondo
@@ -198,7 +197,7 @@ export default function Buscar() {
         />
         {vista === 'medicos' ? (
           <>
-            {inventario.domicilio && !guiada ? <Chip texto="A domicilio" punto={ambar.punto} activo={aDomicilio} icono={aDomicilio ? X : undefined} onPress={() => setADomicilio(!aDomicilio)} /> : null}
+            {inventario.domicilio && !guiada ? <Chip texto="A domicilio" punto={ambar.punto} activo={aDomicilio} onPress={() => setADomicilio(!aDomicilio)} /> : null}
             <Chip
               texto={nombreEspecialidad ?? profesionElegida?.plural ?? 'Profesión'}
               icono={SlidersHorizontal}
@@ -210,11 +209,11 @@ export default function Buscar() {
             />
           </>
         ) : null}
-        {hayHorarios ? <Chip texto="Abiertas" punto={verde.punto} activo={soloAbiertos} icono={soloAbiertos ? X : undefined} onPress={() => setSoloAbiertos(!soloAbiertos)} /> : null}
-        {haySiempre ? <Chip texto="24 horas" activo={siempre} icono={siempre ? X : undefined} onPress={() => setSiempre(!siempre)} /> : null}
-        {vista === 'medicos' ? null : <Chip texto={ubicando ? 'Buscándote…' : 'Más cerca'} activo={cerca} icono={cerca ? X : undefined} onPress={() => void ponerCerca()} />}
+        {hayHorarios ? <Chip texto="Abiertas" punto={verde.punto} activo={soloAbiertos} onPress={() => setSoloAbiertos(!soloAbiertos)} /> : null}
+        {haySiempre ? <Chip texto="24 horas" activo={siempre} onPress={() => setSiempre(!siempre)} /> : null}
+        {vista === 'medicos' ? null : <Chip texto={ubicando ? 'Buscándote…' : 'Más cerca'} activo={cerca} onPress={() => void ponerCerca()} />}
         {vista === 'laboratorios' && (inventario.imagen || diagnostico)
-          ? DIAGNOSTICO.map(([id, texto]) => <Chip key={id} texto={texto} activo={diagnostico === id} icono={diagnostico === id ? X : undefined} onPress={() => setDiagnostico(diagnostico === id ? null : id)} />)
+          ? DIAGNOSTICO.map(([id, texto]) => <Chip key={id} texto={texto} activo={diagnostico === id} onPress={() => setDiagnostico(diagnostico === id ? null : id)} />)
           : null}
       </FilaChips>
       {avisoUbicacion ? (

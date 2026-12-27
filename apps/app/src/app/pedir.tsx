@@ -1,11 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
 import {
   Accessibility, Activity, Apple, ArrowRight, Baby, Bone, Brain, ChevronDown, ChevronRight, ChevronUp, CircleHelp, Droplets, Ear, Eye, Flower2,
-  Hand, HandHeart, HeartPulse, type LucideIcon, MapPin, ScanLine, Search, Smile, Soup, Sparkles, Stethoscope, Syringe, UserRound, UserRoundX, Wind, WifiOff, X,
+  Hand, HandHeart, HeartPulse, type LucideIcon, MapPin, ScanLine, Search, Smile, Soup, Sparkles, Stethoscope, Syringe, UserRound, UserRoundX, Wind, WifiOff,
 } from 'lucide-react-native';
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, type ScrollView, TextInput, View } from 'react-native';
 import type { Especialidad, MedicoListado, Profesion } from '@/api/cliente';
+import { ConCuenta } from '@/componentes/animado';
 import { Aviso, Boton, Pantalla, Texto } from '@/componentes/base';
 import { CabezaPaso, Chip, FilaChips } from '@/componentes/cristal';
 import { HojaFiltros, Opcion } from '@/componentes/directorio/hoja-filtros';
@@ -293,15 +294,13 @@ function Resultados({ servicio }: { servicio: Servicio }) {
         <Texto variante="titulo" accessibilityRole="header">
           {servicio.nombre}
         </Texto>
-        <Texto variante="cuerpo" color={colores.tenue} accessibilityLiveRegion="polite">
-          {[ciudad || 'Venezuela', opciones?.length].filter((x) => x !== undefined).join(' · ')}
-        </Texto>
+        <ConCuenta texto={ciudad || 'Venezuela'} n={opciones?.length} color={colores.tenue} />
       </View>
       <FilaChips>
         <Chip texto={ciudad || 'Ciudad'} icono={ChevronDown} onPress={() => setEligiendo(true)} />
-        {hayHoy ? <Chip texto="Hoy" punto={verde.punto} activo={hoy} icono={hoy ? X : undefined} onPress={() => setHoy(!hoy)} /> : null}
-        <Chip texto="Menor precio" activo={barato} icono={barato ? X : undefined} onPress={() => setBarato(!barato)} />
-        {hayCasa ? <Chip texto="A domicilio" punto={ambar.punto} activo={domicilio} icono={domicilio ? X : undefined} onPress={() => setDomicilio(!domicilio)} /> : null}
+        {hayHoy ? <Chip texto="Hoy" punto={verde.punto} activo={hoy} onPress={() => setHoy(!hoy)} /> : null}
+        {barato || (opciones?.length ?? 2) > 1 ? <Chip texto="Menor precio" activo={barato} onPress={() => setBarato(!barato)} /> : null}
+        {hayCasa ? <Chip texto="A domicilio" punto={ambar.punto} activo={domicilio} onPress={() => setDomicilio(!domicilio)} /> : null}
       </FilaChips>
 
       {lista.error ? (

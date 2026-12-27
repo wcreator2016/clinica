@@ -8,6 +8,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Notificaciones } from '@/componentes/notificaciones';
 import { ProveedorSesion } from '@/sesion/sesion';
 import { VeloTema } from '@/componentes/velo-tema';
@@ -27,6 +28,7 @@ export default function Raiz() {
   if (!fuentesListas && !errorFuentes) return null;
 
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <ProveedorSesion>
       <StatusBar style={noche ? 'light' : 'dark'} />
       <Notificaciones />
@@ -34,6 +36,7 @@ export default function Raiz() {
       <Navegacion key={noche ? 'noche' : 'claro'} />
       <VeloTema />
     </ProveedorSesion>
+    </GestureHandlerRootView>
   );
 }
 

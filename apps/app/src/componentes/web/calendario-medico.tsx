@@ -5,6 +5,7 @@ import {
   diasDelMes,
   fechaDe,
   fechaLarga,
+  copiaDeSemana,
   lunesDe,
   mesDe,
   moverMes,
@@ -55,7 +56,8 @@ export function CalendarioMedico({
   const [elegido, setElegido] = useState(hoy);
   const [aviso, setAviso] = useState<string | null>(null);
   const dias = diasDelMes(mes);
-  const cal = useCalendario(token, dias[0], dias[dias.length - 1]);
+  // Una semana más de lo que se ve: hace falta para copiar la última a la siguiente.
+  const cal = useCalendario(token, dias[0], sumarDias(dias[dias.length - 1], 7));
   const activos = consultorios.filter((c) => c.activo);
   const nombreConsultorio = new Map(consultorios.map((c) => [c.medicoConsultorioId, c.nombre]));
 
@@ -76,16 +78,9 @@ export function CalendarioMedico({
     const lunes = lunesDe(elegido);
     let fallo: string | null = null;
     let copiados = 0;
-    for (let i = 0; i < 7 && !fallo; i++) {
-      const origen = sumarDias(lunes, i);
-      const destino = sumarDias(origen, 7);
-      if (destino < hoy) continue;
-      const a = efectivo(origen);
-      const b = efectivo(destino);
-      // Si los dos siguen la plantilla ya son iguales: no hace falta ajustar nada.
-      if (!a.ajustado && !b.ajustado) continue;
-      if (tramosIguales(a.bloques, b.bloques)) continue;
-      fallo = await cal.ajustarDia(destino, a.bloques);
+    for (const d of copiaDeSemana(elegido, hoy, efectivo)) {
+      fallo = await cal.ajustarDia(d.fecha, d.bloques);
+      if (fallo) break;
       copiados++;
     }
     setAviso(

@@ -3,6 +3,7 @@ import { Ambulance, ArrowRight, CalendarPlus, ChevronDown, Hospital, House, Inbo
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import type { MedicoListado, MiCita } from '@/api/cliente';
+import { PuntoVivo } from '@/componentes/animado';
 import { Cuenta } from '@/componentes/app';
 import { Boton, Pantalla, Texto } from '@/componentes/base';
 import { BotonRedondo, Pase, TINTA_PASE } from '@/componentes/cristal';
@@ -85,7 +86,7 @@ function InicioPaciente() {
       <View style={{ gap: 8 }}>
         {deHoy > 0 ? (
           <View style={estilos.hoy} accessible accessibilityLabel={deHoy === 1 ? 'Un profesional con hora hoy' : `${deHoy} profesionales con hora hoy`}>
-            <View style={estilos.punto} />
+            <PuntoVivo color={verde.punto} />
             <Texto variante="cuerpoSm" color={verde.texto} style={{ fontFamily: fuentes.semi }}>
               {deHoy} hoy
             </Texto>
@@ -206,7 +207,6 @@ const estilos = crearEstilos(() => ({
   ciudad: { ...pieza(), flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, paddingHorizontal: 14, borderRadius: 24, flexShrink: 1 },
   sinLeer: { position: 'absolute', top: -6, right: -6 },
   hoy: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 16, backgroundColor: verde.fondo },
-  punto: { width: 9, height: 9, borderRadius: 5, backgroundColor: verde.punto },
   buscador: { ...pieza(), flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingHorizontal: 18, borderRadius: 29 },
   pedir: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 92 },
   fila: { flexDirection: 'row', gap: 12 },

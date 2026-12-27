@@ -5,6 +5,7 @@ import { Pressable, ScrollView, type TextInput, View } from 'react-native';
 import type { MedicoListado } from '@/api/cliente';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BotonProveedor, SeparadorCorreo } from '@/componentes/acceso-social';
+import { PuntoVivo } from '@/componentes/animado';
 import { Boton, Campo, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { BotonRedondo, Volver } from '@/componentes/cristal';
 import { Sacudible } from '@/componentes/movimiento-campo';
@@ -208,7 +209,7 @@ function EnVivo() {
     <View style={estilos.vivo}>
       {hoy > 0 ? (
         <View style={estilos.dato} accessible accessibilityLabel={`${hoy} profesionales con hora hoy`}>
-          <View style={estilos.punto} />
+          <PuntoVivo color={verde.punto} />
           <Texto variante="etiqueta">{hoy} hoy</Texto>
         </View>
       ) : null}
@@ -236,7 +237,6 @@ const estilos = crearEstilos(() => ({
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8 },
   vivo: { height: 84, flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 20, paddingBottom: 14 },
   dato: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 34, paddingHorizontal: 13, borderRadius: 17, borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie },
-  punto: { width: 9, height: 9, borderRadius: 5, backgroundColor: verde.punto },
   marca: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,18 +1,21 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { ArrowRight, BadgeCheck, CalendarClock, CalendarPlus, CalendarX, Check, ChevronDown, Clock, House, MapPin, Navigation, PencilLine, Share2, UserRoundX, WifiOff } from 'lucide-react-native';
+import { ArrowRight, BadgeCheck, CalendarClock, CalendarPlus, CalendarX, ChevronDown, Clock, House, MapPin, Navigation, PencilLine, Share2, UserRoundX, WifiOff } from 'lucide-react-native';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { BackHandler, Pressable, Share, StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { BackHandler, Share, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { ConsultorioPerfil, PerfilMedico, Turno } from '@/api/cliente';
+import { Entra, MarcaDibujada, Rueda } from '@/componentes/animado';
 import { Aviso, Boton, Campo, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { BotonRedondo, OpcionGrande, Precio, Retrato, Volver } from '@/componentes/cristal';
 import { Esqueleto, ListaEsqueleto } from '@/componentes/esqueleto';
 import { DireccionDomicilioNativa } from '@/componentes/medico/direccion-domicilio';
 import { MiniMapa } from '@/componentes/mini-mapa';
+import { Tocable } from '@/componentes/tocable';
 import { conPunto } from '@/datos/mis-citas';
 import { porPartes } from '@/datos/pedir-logica';
 import { type CitaCreada, useReservaMedico } from '@/datos/reserva-medico';
 import { crearEstilos } from '@/tema/estilos';
+import { CURVA, useMovimiento, vibrar } from '@/tema/movimiento';
 import { ambar, bordeVidrio, colores, espacios, fondoActivo, fuentes, verde } from '@/tema/tokens';
 import { abrirCalendario } from '@/util/calendario-externo';
 import { codigoCita } from '@/util/codigo-cita';
@@ -87,9 +90,11 @@ export default function PerfilMedicoPantalla() {
                 {r.error ?? 'Esa hora ya no está libre. Elige otra.'}
               </Texto>
             ) : null}
-            <Texto variante="encabezado" numberOfLines={1} adjustsFontSizeToFit style={estilos.centro}>
-              {`${cuandoBreve(actual.inicio)} · ${precioDual(consultorio?.precioUsd ?? null, null).usd}`}
-            </Texto>
+            <Rueda clave={actual.inicio}>
+              <Texto variante="encabezado" numberOfLines={1} adjustsFontSizeToFit style={[estilos.centro, { fontVariant: ['tabular-nums'] }]}>
+                {`${cuandoBreve(actual.inicio)} · ${precioDual(consultorio?.precioUsd ?? null, null).usd}`}
+              </Texto>
+            </Rueda>
             <Boton
               titulo={r.fueraDeZona ? 'Elige otra dirección' : flexible ? 'Pedir esta hora' : cambia ? 'Confirmar cambio' : 'Confirmar cita'}
               icono={ArrowRight}
@@ -260,7 +265,9 @@ function Horario({ dias, actual, onDia, onHora }: { dias: [string, Turno[]][]; a
           const [arriba, abajo] = diaBreve(lista[0].inicio).split(' ');
           const color = puesto ? colores.sobreTinta : colores.tinta;
           return (
-            <Pressable
+            <Tocable
+                  vibra="seleccion"
+                  escala={0.96}
               key={k}
               onPress={() => {
                 onDia(k);
@@ -278,7 +285,7 @@ function Horario({ dias, actual, onDia, onHora }: { dias: [string, Turno[]][]; a
                   {abajo}
                 </Texto>
               ) : null}
-            </Pressable>
+            </Tocable>
           );
         })}
       </View>
@@ -293,7 +300,9 @@ function Horario({ dias, actual, onDia, onHora }: { dias: [string, Turno[]][]; a
               const puesto = t.inicio === actual.inicio;
               const { reloj, parte } = horaHablada(t.inicio);
               return (
-                <Pressable
+                <Tocable
+                  vibra="seleccion"
+                  escala={0.96}
                   key={t.inicio}
                   onPress={() => onHora(t)}
                   accessibilityRole="button"
@@ -303,7 +312,7 @@ function Horario({ dias, actual, onDia, onHora }: { dias: [string, Turno[]][]; a
                   <Texto variante="encabezado" color={puesto ? colores.sobreTinta : colores.tinta}>
                     {reloj}
                   </Texto>
-                </Pressable>
+                </Tocable>
               );
             })}
           </View>
@@ -351,16 +360,22 @@ function Confirmada({ cita, cambiada, fin, medico, lugar, consultorio }: { cita:
         ) : null}
       </View>
       <Tarjeta style={{ gap: 4 }}>
-        <Texto variante="titulo">{diaHablado(cita.inicio)}</Texto>
-        <Texto variante="subtitulo">
-          {h.reloj} {h.parte}
-        </Texto>
-        <Texto variante="encabezado" style={{ marginTop: 12 }}>
-          {medico}
-        </Texto>
-        <Texto variante="cuerpo" color={colores.tenue}>
-          {lugar}
-        </Texto>
+        <Entra orden={3}>
+          <Texto variante="titulo">{diaHablado(cita.inicio)}</Texto>
+        </Entra>
+        <Entra orden={4}>
+          <Texto variante="subtitulo">
+            {h.reloj} {h.parte}
+          </Texto>
+        </Entra>
+        <Entra orden={5} style={{ marginTop: 12 }}>
+          <Texto variante="encabezado">{medico}</Texto>
+        </Entra>
+        <Entra orden={6}>
+          <Texto variante="cuerpo" color={colores.tenue}>
+            {lugar}
+          </Texto>
+        </Entra>
       </Tarjeta>
       {consultorio ? <Boton titulo="Cómo llegar" icono={Navigation} variante="utilidad" onPress={() => abrirRuta(consultorio.lat, consultorio.lng)} /> : null}
       {lista && fin ? (
@@ -372,20 +387,20 @@ function Confirmada({ cita, cambiada, fin, medico, lugar, consultorio }: { cita:
 
 /** El visto verde con su aura; crece una vez al aparecer. */
 function Sello({ lista }: { lista: boolean }) {
-  const quieto = useReducedMotion();
-  const s = useSharedValue(quieto ? 1 : 0.8);
+  const { quieto } = useMovimiento();
+  const s = useSharedValue(quieto ? 1 : 0.94);
   useEffect(() => {
-    s.set(withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) }));
+    s.set(withTiming(1, { duration: 240, easing: CURVA }));
+    vibrar('exito');
   }, [s]);
   const crece = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
   const color = lista ? verde.punto : ambar.punto;
-  const Icono = lista ? Check : Clock;
   return (
     <Animated.View style={[estilos.aura, crece]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={[StyleSheet.absoluteFill, { borderRadius: 74, backgroundColor: color, opacity: 0.12 }]} />
       <View style={[estilos.aura2, { backgroundColor: color, opacity: 0.2 }]} />
       <View style={[estilos.visto, { backgroundColor: color }]}>
-        <Icono size={44} color="#FFFFFF" strokeWidth={3} />
+        {lista ? <MarcaDibujada tamano={52} color="#FFFFFF" /> : <Clock size={44} color="#FFFFFF" strokeWidth={3} />}
       </View>
     </Animated.View>
   );

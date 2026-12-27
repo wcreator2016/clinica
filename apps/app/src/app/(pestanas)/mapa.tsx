@@ -6,6 +6,7 @@ import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Aviso, Boton, EspacioBarra, Texto } from '@/componentes/base';
 import { OpcionGrande } from '@/componentes/cristal';
+import { HojaArrastrable } from '@/componentes/hoja-arrastrable';
 import { ListaEsqueleto } from '@/componentes/esqueleto';
 import { LineaEstado, TarjetaLugarApp } from '@/componentes/lugar-app';
 import { COLOR_TIPO, MapaApp } from '@/componentes/mapa-app';
@@ -110,7 +111,8 @@ export default function Mapa() {
         {tipos.map((t) => {
           const puesto = t.tipo === tipo;
           return (
-            <Pressable
+            <Tocable
+              vibra="seleccion"
               key={t.texto}
               accessibilityRole="button"
               accessibilityLabel={t.tipo === 'laboratorio' ? 'Laboratorios' : t.texto}
@@ -124,7 +126,7 @@ export default function Mapa() {
               <Texto numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={{ fontFamily: fuentes.semi, fontSize: 16, flexShrink: 1 }} color={puesto ? colores.sobreTinta : colores.tinta}>
                 {t.texto}
               </Texto>
-            </Pressable>
+            </Tocable>
           );
         })}
       </View>
@@ -223,7 +225,7 @@ function FichaLugar({ sitio, yo, onCerrar, onElegir }: { sitio: Lugar[]; yo: Pun
   const medicos = lugar.medicos.length;
   const [viendo, setViendo] = useState(false);
   return (
-    <View style={[estilos.ficha, estilos.flotante]}>
+    <HojaArrastrable onCerrar={onCerrar} style={[estilos.ficha, estilos.flotante]} asa={
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
@@ -249,6 +251,7 @@ function FichaLugar({ sitio, yo, onCerrar, onElegir }: { sitio: Lugar[]; yo: Pun
           <X size={18} color={colores.tinta} strokeWidth={2.2} />
         </Pressable>
       </View>
+      }>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Boton titulo="Cómo llegar" variante="utilidad" icono={Navigation} compacto style={estilos.medio} onPress={() => abrirRuta(lugar.lat, lugar.lng)} />
         {lugar.enlace ? (
@@ -277,7 +280,7 @@ function FichaLugar({ sitio, yo, onCerrar, onElegir }: { sitio: Lugar[]; yo: Pun
           </Texto>
         </Pressable>
       ) : null}
-    </View>
+    </HojaArrastrable>
   );
 }
 

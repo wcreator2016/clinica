@@ -1,4 +1,4 @@
-import { CalendarOff, CalendarRange, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Pencil, Plus, RotateCcw, Stethoscope, Trash2, WifiOff } from 'lucide-react-native';
+import { CalendarOff, CalendarRange, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Copy, Pencil, Plus, RotateCcw, Stethoscope, Trash2, WifiOff } from 'lucide-react-native';
 import { type ComponentRef, useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, type ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
@@ -8,7 +8,7 @@ import { Volver } from '@/componentes/cristal';
 import { BotonPaso, Fichas, SelectorHora, TextoError } from '@/componentes/formularios';
 import { SoloMedicos } from '@/componentes/medico/cita-medico';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
-import { diasDelMes, fechaDe, fechaLarga, mesDe, moverMes, nombreMes, PLURAL_DIA, tramoNuevo, tramosIguales } from '@/datos/calendario';
+import { copiaDeSemana, diasDelMes, fechaDe, fechaLarga, lunesDe, mesDe, moverMes, nombreMes, PLURAL_DIA, sumarDias, tramoNuevo, tramosIguales } from '@/datos/calendario';
 import {
   bloquesPlantilla,
   citaCubierta,
@@ -51,7 +51,8 @@ function Contenido({ token }: { token: string }) {
   const [hecho, setHecho] = useState<string | null>(null);
   const vista = useRef<ComponentRef<typeof ScrollView>>(null);
   const dias = useMemo(() => diasDelMes(mes), [mes]);
-  const cal = useCalendario(token, dias[0], dias[dias.length - 1]);
+  // Una semana más de lo que se ve: hace falta para copiar la última a la siguiente.
+  const cal = useCalendario(token, dias[0], sumarDias(dias[dias.length - 1], 7));
   const { consultorios, error, cargar } = useHorarios(token);
   const activos = useMemo(() => consultorios?.filter((c) => c.activo) ?? [], [consultorios]);
 
@@ -152,6 +153,18 @@ function Contenido({ token }: { token: string }) {
             }}
           />
         )}
+        {cal.datos && !editando ? (
+          <CopiarSemana
+            key={elegido}
+            fecha={elegido}
+            copia={copiaDeSemana(elegido, hoy, dia)}
+            cal={cal}
+            onHecho={(t) => {
+              setHecho(t);
+              arriba();
+            }}
+          />
+        ) : null}
       </Pantalla>
     );
   }
@@ -320,6 +333,43 @@ function Dia({
     </>
   );
 }
+
+/** Repite en la semana siguiente las horas de esta. Pregunta antes: puede cambiar varios días. */
+function CopiarSemana({ fecha, copia, cal, onHecho }: { fecha: string; copia: ReturnType<typeof copiaDeSemana>; cal: ReturnType<typeof useCalendario>; onHecho: (t: string) => void }) {
+  const [preguntando, setPreguntando] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Si ya es igual, no hay nada que ofrecer.
+  if (copia.length === 0 && !ocupado) return null;
+  const lunes = fechaCorta(sumarDias(lunesDe(fecha), 7));
+  const copiar = async () => {
+    setOcupado(true);
+    setError(null);
+    let fallo: string | null = null;
+    for (const d of copia) {
+      fallo = await cal.ajustarDia(d.fecha, d.bloques);
+      if (fallo) break;
+    }
+    setOcupado(false);
+    if (fallo) return setError(fallo);
+    setPreguntando(false);
+    onHecho(`Listo: la semana del ${lunes} queda igual que esta.`);
+  };
+  if (!preguntando) return <Boton titulo="Copiar a la semana siguiente" icono={Copy} variante="secundario" onPress={() => setPreguntando(true)} />;
+  return (
+    <Tarjeta style={{ gap: 12 }}>
+      <Texto variante="encabezado">¿Copiar estas horas a la semana del {lunes}?</Texto>
+      <Texto variante="cuerpo" color={colores.tinta2}>
+        {`Cambia: ${copia.map((d) => fechaLarga(d.fecha).split(' de ')[0].toLowerCase()).join(', ')}.`}
+      </Texto>
+      <TextoError>{error}</TextoError>
+      <Boton titulo="Sí, copiar" cargando={ocupado} onPress={() => void copiar()} />
+      <Boton titulo="Cancelar" variante="secundario" desactivado={ocupado} onPress={() => setPreguntando(false)} />
+    </Tarjeta>
+  );
+}
+
+const fechaCorta = (f: string) => fechaLarga(f).split(' ').slice(1).join(' ');
 
 /** Las citas ya reservadas; si alguna queda fuera de las horas, lo dice. */
 function CitasDelDia({ citas, bloques }: { citas: CitaDelDia[]; bloques: Tramo[] }) {

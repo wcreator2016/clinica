@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
-import { ArrowLeft, type LucideIcon } from 'lucide-react-native';
+import { ArrowLeft, Check, type LucideIcon } from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
 import { Image, StyleSheet, View, type ViewStyle } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Texto } from '@/componentes/base';
 import { fotoValida, iniciales } from '@/componentes/directorio/portada';
 import type { TasaBcv } from '@/api/cliente';
 import { Tocable } from '@/componentes/tocable';
 import { crearEstilos } from '@/tema/estilos';
+import { CURVA, DURACION } from '@/tema/movimiento';
 import { fondoActivo, bordeVidrio, colores, fuentes } from '@/tema/tokens';
 import { precioDual } from '@/util/precio';
 
@@ -117,9 +119,10 @@ export function CabezaPaso({ paso, de = 2, onVolver }: { paso: number; de?: numb
   );
 }
 
-/** Filtro que se marca de un toque: negro (o blanco en oscuro) cuando está puesto. */
+/** Filtro que se marca de un toque: negro (o blanco en oscuro) y con su ✓ cuando está puesto. */
 export function Chip({ texto, activo = false, punto, icono: Icono, onPress }: { texto: string; activo?: boolean; punto?: string; icono?: LucideIcon; onPress: () => void }) {
   const color = activo ? colores.sobreTinta : colores.tinta;
+  const marca = activo && !Icono;
   return (
     <Tocable
       onPress={onPress}
@@ -132,7 +135,13 @@ export function Chip({ texto, activo = false, punto, icono: Icono, onPress }: { 
       <Texto variante="cuerpo" color={color} style={{ fontFamily: fuentes.semi }}>
         {texto}
       </Texto>
-      {Icono ? <Icono size={18} color={color} strokeWidth={2.2} /> : null}
+      {marca ? (
+        <Animated.View entering={ZoomIn.duration(DURACION.corta).easing(CURVA).withInitialValues({ transform: [{ scale: 0.85 }] })}>
+          <Check size={18} color={color} strokeWidth={2.8} />
+        </Animated.View>
+      ) : Icono ? (
+        <Icono size={18} color={color} strokeWidth={2.2} />
+      ) : null}
     </Tocable>
   );
 }

@@ -47,6 +47,21 @@ export const nombreMes = (mes: string) => {
 
 export const tramosIguales = (a: Tramo[], b: Tramo[]) => JSON.stringify(a) === JSON.stringify(b);
 
+/**
+ * Lo que hay que cambiar para que la semana siguiente a la de `fecha` tenga las mismas horas. Los días que ya son
+ * iguales y los que ya pasaron no se tocan. `dia` da las horas de una fecha y si son distintas de las de siempre.
+ */
+export function copiaDeSemana(fecha: string, hoy: string, dia: (f: string) => { ajustado: boolean; bloques: Tramo[] }): { fecha: string; bloques: Tramo[] }[] {
+  const lunes = lunesDe(fecha);
+  return Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i)).flatMap((origen) => {
+    const destino = sumarDias(origen, 7);
+    const a = dia(origen);
+    const b = dia(destino);
+    if (destino < hoy || (!a.ajustado && !b.ajustado) || tramosIguales(a.bloques, b.bloques)) return [];
+    return [{ fecha: destino, bloques: a.bloques }];
+  });
+}
+
 /** AAAA-MM-DD en Caracas de un instante ISO. */
 export const fechaDe = claveDia;
 

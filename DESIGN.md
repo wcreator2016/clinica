@@ -311,6 +311,17 @@ Profundidad suave y escasa: la jerarquía la dan el color de superficie y el esp
 - Hoja inferior con la tarjeta del consultorio y el botón «Cómo llegar».
 - Atribución «© OpenStreetMap» siempre visible.
 
+### Movimiento (app)
+
+Las piezas están en `apps/app/src/tema/movimiento.ts`, `componentes/tocable.tsx`, `pildora.tsx`, `animado.tsx` y `hoja-arrastrable.tsx`.
+
+- Todo lo que se toca se encoge un poco al apoyar el dedo (`Tocable`). Vibración corta en la acción principal y al elegir.
+- Lo elegido se desliza (`Segmento`, barra de abajo). Los números ruedan al filtrar (`ConCuenta`).
+- Mientras carga, huecos con brillo (`Esqueleto`), nunca una rueda sola en la pantalla.
+- Curva `(0.23, 1, 0.32, 1)`, de 100 a 240 ms. Nada empieza desde tamaño cero.
+- Con «quitar animaciones» en el teléfono, solo fundidos.
+- Claro y oscuro cambian al momento. Los estilos de la app se crean con `crearEstilos(() => ({…}))`, no con `StyleSheet.create`: así siguen el cambio. Un color calculado fuera de un componente va dentro de `porTema`.
+
 ## Do's and Don'ts
 
 ### Do:

@@ -2,7 +2,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { CalendarClock, CalendarPlus, Lock, LockOpen, SendHorizontal, ShieldCheck } from 'lucide-react-native';
 import { type ComponentRef, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { LayoutAnimationConfig } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Entra } from '@/componentes/animado';
 import { Aviso, Boton, Cargando, Texto } from '@/componentes/base';
 import { Volver } from '@/componentes/cristal';
 import { Luces } from '@/componentes/luces';
@@ -135,17 +137,19 @@ function Chat({ token, contraparteId }: { token: string; contraparteId: string }
                       : 'Esta conversación no tiene mensajes.'}
                 </Texto>
               ) : (
-                mensajes.map((m, i) => {
+                <LayoutAnimationConfig skipEntering>
+                {mensajes.map((m, i) => {
                   const dia = nombreDia(m.creadoEn);
                   const nuevoDia = i === 0 || nombreDia(mensajes[i - 1].creadoEn) !== dia;
                   const junta = i > 0 && !nuevoDia && mensajes[i - 1].deMi === m.deMi;
                   return (
-                    <View key={m.id}>
+                    <Entra key={m.id}>
                       {nuevoDia ? <Texto style={estilos.dia}>{dia}</Texto> : null}
                       <Burbuja m={m} junta={junta} reintentar={reintentar} />
-                    </View>
+                    </Entra>
                   );
-                })
+                })}
+                </LayoutAnimationConfig>
               )}
             </ScrollView>
 
