@@ -107,6 +107,6 @@ const estilos = crearEstilos(() => ({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
   },
-  boton: { flex: 1, minHeight: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', gap: 1, paddingHorizontal: 4 },
+  boton: { flex: 1, minHeight: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', gap: 1, paddingHorizontal: 8 },
   punto: { position: 'absolute', top: 8, right: '28%', width: 13, height: 13, borderRadius: 7, backgroundColor: '#C22A3F', borderWidth: 2, borderColor: '#FFFFFF' },
 }));

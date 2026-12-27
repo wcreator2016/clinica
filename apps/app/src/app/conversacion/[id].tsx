@@ -111,7 +111,7 @@ function Chat({ token, contraparteId }: { token: string; contraparteId: string }
               {c.proximaCita ? (
                 <View style={estilos.chip}>
                   <CalendarClock size={24} color={colores.tinta} strokeWidth={2.2} />
-                  <Texto variante="cuerpoSm" style={{ fontSize: 17 }}>
+                  <Texto variante="cuerpoSm" style={{ flexShrink: 1, fontSize: 17 }}>
                     Próxima cita: {cuandoBreve(c.proximaCita)}
                   </Texto>
                 </View>

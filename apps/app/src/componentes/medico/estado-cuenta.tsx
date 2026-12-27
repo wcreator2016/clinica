@@ -69,7 +69,7 @@ export function EstadoCuentaMovil({ token, siempre = false }: { token: string; s
           Tu ficha no se ve. Tus citas ya reservadas se mantienen.
         </Texto>
         {c.motivo ? <Texto variante="cuerpoSm">Motivo: {c.motivo}</Texto> : null}
-        <Boton titulo="Escribir al equipo de Sanu" icono={MessagesSquare} variante="secundario" onPress={escribirEquipo} />
+        <Boton titulo="Escribir a Sanu" icono={MessagesSquare} variante="secundario" onPress={escribirEquipo} />
       </Tarjeta>
     );
   }

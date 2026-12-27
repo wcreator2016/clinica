@@ -107,7 +107,7 @@ function Contenido({ token }: { token: string }) {
           {esProveedor(cuenta) ? null : (
             <FilaMenu icono={Ambulance} titulo="Traslados y técnicos" detalle="Pide una ambulancia o quien repare un equipo" onPress={() => router.push('/servicios')} />
           )}
-          <Boton titulo="Escribir al equipo de Sanu" icono={MessagesSquare} variante="secundario" onPress={escribirEquipo} />
+          <Boton titulo="Escribir a Sanu" icono={MessagesSquare} variante="secundario" onPress={escribirEquipo} />
         </>
       )}
     </Pantalla>

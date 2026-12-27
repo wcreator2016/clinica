@@ -83,7 +83,7 @@ export function SubirDocumentoMovil<T = CuentaProfesional>({
         desactivado={subiendo}
         onPress={() => void elegir('camara')}
       />
-      <Boton titulo="Elegir de la galería" icono={ImageUp} variante="secundario" desactivado={subiendo} onPress={() => void elegir('galeria')} />
+      <Boton titulo="Elegir una foto" icono={ImageUp} variante="secundario" desactivado={subiendo} onPress={() => void elegir('galeria')} />
       <Texto variante="cuerpoSm" color={colores.tenue}>
         {pista}
       </Texto>
