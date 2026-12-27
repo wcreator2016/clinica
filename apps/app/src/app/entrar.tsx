@@ -100,10 +100,11 @@ function Acceso({ crear: crearPrimero, conDestino }: { crear: boolean; conDestin
             </View>
 
             {crear ? (
-              <Campo etiqueta="Nombre completo" placeholder="Ej. Ana Pérez" value={a.nombre} onChangeText={a.setNombre} autoComplete="name" {...envio} />
+              <Campo etiqueta="Nombre completo" error={a.faltaEn('nombre')} placeholder="Ej. Ana Pérez" value={a.nombre} onChangeText={a.setNombre} autoComplete="name" {...envio} />
             ) : null}
             <Campo
               etiqueta="Correo electrónico"
+              error={a.faltaEn('correo')}
               placeholder="nombre@correo.com"
               value={a.correo}
               onChangeText={a.setCorreo}
@@ -114,6 +115,7 @@ function Acceso({ crear: crearPrimero, conDestino }: { crear: boolean; conDestin
             />
             <Campo
               etiqueta="Contraseña"
+              error={a.faltaEn('clave')}
               placeholder={crear ? 'Mínimo 8 caracteres' : 'Tu contraseña'}
               value={a.clave}
               onChangeText={a.setClave}

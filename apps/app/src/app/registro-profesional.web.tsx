@@ -2,6 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { ArrowLeft, BadgeCheck, CalendarClock, CircleCheck, FileText, Hospital, UserRound } from 'lucide-react-native';
 import { type FormEvent, useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { primeraFalta } from '@/datos/validar';
 import { ErrorApi, pedir, type ProfesionRegistro } from '@/api/cliente';
 import { Cargando } from '@/componentes/base';
 import { MarcaSanu } from '@/componentes/marca-sanu';
@@ -162,6 +163,9 @@ function FormularioRegistro({ onInicio, onFallo, onCreada }: { onInicio: () => v
   const [acepta, setAcepta] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [falta, setFalta] = useState<string | null>(null);
+  // Sin esto, el navegador da por no válido todo campo obligatorio vacío antes de tocarlo.
+  const invalido = (campo: string) => ({ 'aria-invalid': falta === campo });
 
   useEffect(() => {
     let vigente = true;
@@ -187,11 +191,23 @@ function FormularioRegistro({ onInicio, onFallo, onCreada }: { onInicio: () => v
     setDatos((d) => ({ ...d, profesion: slug, titulo: p && p.titulos.length === 1 ? p.titulos[0] : '' }));
   };
 
+  /** Marca el campo y lleva a él, para que se vea qué falta. */
+  const faltar = (campo: string, mensaje: string) => {
+    setFalta(campo);
+    setError(mensaje);
+    document.getElementById(`rp-${campo}`)?.focus();
+  };
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
-    if (!datos.profesion) return setError('Elige tu profesión.');
-    if (!datos.titulo) return setError('Elige cómo aparece tu título en la ficha.');
-    if (!acepta) return setError('Marca la casilla de abajo para continuar.');
+    // De arriba abajo, en el orden en que se ven.
+    const f = primeraFalta({ nombre: datos.nombre, correo: datos.correo, telefono: datos.telefono, clave: datos.clave }, true);
+    if (f) return faltar(f.campo, f.mensaje);
+    if (!datos.profesion) return faltar('profesion', 'Elige tu profesión.');
+    if (!datos.titulo) return faltar('titulo', 'Elige cómo aparece tu título en la ficha.');
+    if (!datos.cedula.trim()) return faltar('cedula', 'Escribe tu cédula.');
+    if (!datos.matricula.trim()) return faltar('matricula', 'Escribe tu número de registro.');
+    if (!acepta) return faltar('acepta', 'Marca la casilla de abajo para continuar.');
+    setFalta(null);
     setEnviando(true);
     setError(null);
     onInicio();
@@ -230,21 +246,21 @@ function FormularioRegistro({ onInicio, onFallo, onCreada }: { onInicio: () => v
         <legend>Tus datos</legend>
         <label className="rp-campo">
           Nombre completo
-          <input id="rp-nombre" name="nombre" value={datos.nombre} onChange={cambiar('nombre')} autoComplete="name" maxLength={120} required />
+          <input id="rp-nombre" {...invalido('nombre')} name="nombre" value={datos.nombre} onChange={cambiar('nombre')} autoComplete="name" maxLength={120} required />
         </label>
         <div className="rp-fila">
           <label className="rp-campo">
             Correo
-            <input id="rp-correo" name="correo" type="email" value={datos.correo} onChange={cambiar('correo')} autoComplete="email" maxLength={200} required />
+            <input id="rp-correo" {...invalido('correo')} name="correo" type="email" value={datos.correo} onChange={cambiar('correo')} autoComplete="email" maxLength={200} required />
           </label>
           <label className="rp-campo">
             Teléfono
-            <input id="rp-telefono" name="telefono" type="tel" value={datos.telefono} onChange={cambiar('telefono')} autoComplete="tel" placeholder="0414 123 45 67" required />
+            <input id="rp-telefono" {...invalido('telefono')} name="telefono" type="tel" value={datos.telefono} onChange={cambiar('telefono')} autoComplete="tel" placeholder="0414 123 45 67" required />
           </label>
         </div>
         <label className="rp-campo">
           Contraseña
-          <CampoClaveWeb id="rp-clave" name="clave" aria-label="Contraseña" value={datos.clave} onChange={cambiar('clave')} autoComplete="new-password" minLength={8} required />
+          <CampoClaveWeb id="rp-clave" {...invalido('clave')} name="clave" aria-label="Contraseña" value={datos.clave} onChange={cambiar('clave')} autoComplete="new-password" minLength={8} required />
           <small>Al menos 8 caracteres.</small>
         </label>
       </fieldset>
@@ -261,7 +277,7 @@ function FormularioRegistro({ onInicio, onFallo, onCreada }: { onInicio: () => v
         ) : (
           <label className="rp-campo">
             Profesión
-            <select id="rp-profesion" name="profesion" value={datos.profesion} onChange={(e) => elegirProfesion(e.target.value)} disabled={!profesiones} required>
+            <select id="rp-profesion" {...invalido('profesion')} name="profesion" value={datos.profesion} onChange={(e) => elegirProfesion(e.target.value)} disabled={!profesiones} required>
               <option value="">{profesiones ? 'Elige tu profesión' : 'Cargando…'}</option>
               {profesiones?.map((p) => (
                 <option key={p.slug} value={p.slug}>
@@ -292,17 +308,17 @@ function FormularioRegistro({ onInicio, onFallo, onCreada }: { onInicio: () => v
         <div className="rp-fila">
           <label className="rp-campo">
             Cédula
-            <input id="rp-cedula" name="cedula" value={datos.cedula} onChange={cambiar('cedula')} placeholder="V-12345678" maxLength={14} required />
+            <input id="rp-cedula" {...invalido('cedula')} name="cedula" value={datos.cedula} onChange={cambiar('cedula')} placeholder="V-12345678" maxLength={14} required />
           </label>
           <label className="rp-campo">
             Número de registro
-            <input id="rp-matricula" name="matricula" value={datos.matricula} onChange={cambiar('matricula')} placeholder="MPPS o colegio" maxLength={40} required />
+            <input id="rp-matricula" {...invalido('matricula')} name="matricula" value={datos.matricula} onChange={cambiar('matricula')} placeholder="MPPS o colegio" maxLength={40} required />
           </label>
         </div>
       </fieldset>
 
       <label className="rp-acepta">
-        <input id="rp-acepta" name="acepta" type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
+        <input id="rp-acepta" {...invalido('acepta')} name="acepta" type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
         <span>
           Mis datos son ciertos y acepto la{' '}
           <a href="/privacidad" target="_blank" rel="noreferrer">

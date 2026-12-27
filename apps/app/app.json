@@ -23,6 +23,7 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      "./plugins/actividad-sin-reinicios",
       "expo-router",
       [
         "expo-splash-screen",

@@ -24,6 +24,15 @@ export class ErrorNegocio extends HttpException {
   }
 }
 
+const MENSAJE_HTTP: Partial<Record<number, string>> = {
+  [HttpStatus.BAD_REQUEST]: 'Revisa los datos enviados.',
+  [HttpStatus.UNAUTHORIZED]: 'Inicia sesión para continuar.',
+  [HttpStatus.FORBIDDEN]: 'No tienes permiso para hacer esto.',
+  [HttpStatus.NOT_FOUND]: 'No encontramos lo que buscas.',
+  [HttpStatus.PAYLOAD_TOO_LARGE]: 'El archivo es demasiado grande.',
+  [HttpStatus.TOO_MANY_REQUESTS]: 'Hiciste muchas peticiones seguidas. Espera unos minutos.',
+};
+
 /** Respuestas de error uniformes: `{ error, mensaje, detalle? }`. */
 @Catch()
 export class FiltroErrores implements ExceptionFilter {
@@ -47,7 +56,16 @@ export class FiltroErrores implements ExceptionFilter {
       if (typeof cuerpo === 'object' && cuerpo !== null && 'error' in cuerpo && 'mensaje' in cuerpo) {
         respuesta.status(estado).send(cuerpo);
       } else {
-        respuesta.status(estado).send({ error: 'error_http', mensaje: excepcion.message });
+        // Los mensajes propios de Nest y Fastify vienen en inglés y con detalles técnicos: nunca llegan a la persona.
+        const ruta = host.switchToHttp().getRequest<{ url?: string }>()?.url ?? '';
+        if (estado === HttpStatus.BAD_REQUEST && /uuid/i.test(excepcion.message)) {
+          respuesta.status(HttpStatus.NOT_FOUND).send({
+            error: 'no_encontrado',
+            mensaje: /\/medicos\//.test(ruta) ? 'No encontramos este perfil.' : 'No encontramos lo que buscas.',
+          });
+          return;
+        }
+        respuesta.status(estado).send({ error: 'error_http', mensaje: MENSAJE_HTTP[estado] ?? 'No pudimos completar la operación.' });
       }
       return;
     }

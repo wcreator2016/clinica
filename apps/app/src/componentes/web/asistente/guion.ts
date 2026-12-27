@@ -12,6 +12,7 @@ export type IdPaso =
   | 'cancelar'
   | 'cuenta'
   | 'profesional'
+  | 'planes'
   | 'urgencia'
   | 'contacto'
   | 'no-entendi';
@@ -99,6 +100,10 @@ export const pasos: Record<IdPaso, Respuesta> = {
       volver,
     ],
   },
+  planes: {
+    textos: ['Aquí están los planes y sus precios.'],
+    opciones: [{ tipo: 'ir', etiqueta: 'Ver planes', ruta: '/planes' }, volver],
+  },
   urgencia: {
     textos: [
       'Si es una urgencia, llama al 911 o acude ya a emergencias.',
@@ -136,6 +141,7 @@ export const normalizar = (t: string) =>
 
 const reglas: { paso: IdPaso; palabras: RegExp }[] = [
   { paso: 'urgencia', palabras: /\b(urgencia|emergencia|urgente|desmay|sangr|no puedo respirar|dolor (de|en el) pecho)/ },
+  { paso: 'planes', palabras: /\b(plan|planes|suscripcion|suscribir\w*|mensualidad|prueba gratis)\b|\b(cuanto (cuesta|cobra|vale|se paga)|precio|tarifa|costo)\w*\b.*\b(sanu|registr|publicar|ser parte|mi (clinica|consultorio|farmacia|laboratorio|negocio))/ },
   { paso: 'cancelar', palabras: /\b(cancel|anul|mis citas|mi cita|reprogram|cambiar (la|mi) cita)/ },
   { paso: 'reservar', palabras: /\b(reserv|agend|pedir (una )?cita|sacar (una )?cita|como (hago|hacer|saco|pido))/ },
   { paso: 'profesional', palabras: /\b(soy (medico|doctor|doctora)|mi consultorio|mi clinica|mi farmacia|mi laboratorio|registrar(me)? como|publicar)/ },
@@ -150,10 +156,11 @@ export type Interpretacion =
   | { tipo: 'buscar'; termino: string };
 
 /**
- * Lee lo que escribió el usuario. Si nombra una especialidad que existe en el directorio, va directo a
+ * Lee lo que escribió el usuario. Preguntar por planes o precios de Sanu lleva a /planes. Si nombra una ciudad
+ * del directorio, va en el resultado junto con lo que busca. Si nombra una especialidad que existe en el directorio, va directo a
  * los resultados; si coincide con un tema conocido, responde con ese paso; si no, ofrece buscarlo.
  */
-export function interpretar(texto: string, especialidades: string[]): Interpretacion {
+export function interpretar(texto: string, especialidades: string[], ciudades: string[] = []): Interpretacion {
   const t = normalizar(texto);
   if (!t) return { tipo: 'paso', paso: 'no-entendi' };
   if (/^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|menu|inicio|ayuda)\b/.test(t) && t.split(' ').length <= 3) {
@@ -162,6 +169,15 @@ export function interpretar(texto: string, especialidades: string[]): Interpreta
 
   const regla = reglas.find((r) => r.palabras.test(t));
   if (regla?.paso === 'urgencia') return { tipo: 'paso', paso: 'urgencia' };
+  if (regla?.paso === 'planes') return { tipo: 'ir', ruta: '/planes', texto: 'Te muestro los planes y sus precios.' };
+
+  // La más larga primero: «San Cristóbal» antes que otra que esté contenida en ella.
+  const ciudad = [...ciudades].sort((a, b) => b.length - a.length).find((c) => ` ${t.replace(/[^a-z0-9ñ ]/g, ' ')} `.includes(` ${normalizar(c)} `));
+  const enCiudad = ciudad ? ` en ${ciudad}` : '';
+  const buscar = (parametros: string) => {
+    const p = [parametros, ciudad ? `ciudad=${encodeURIComponent(ciudad)}` : ''].filter(Boolean).join('&');
+    return p ? `/buscar?${p}` : '/buscar';
+  };
 
   const especialidad = especialidades.find((e) => {
     const n = normalizar(e);
@@ -169,20 +185,23 @@ export function interpretar(texto: string, especialidades: string[]): Interpreta
     return t.includes(n) || n.split(' ').some((p) => p.length >= 5 && t.includes(p.slice(0, Math.max(5, p.length - 2))));
   });
   if (especialidad && (!regla || regla.paso === 'mapa')) {
-    return { tipo: 'ir', ruta: `/buscar?q=${encodeURIComponent(especialidad)}`, texto: `Te muestro los médicos de ${especialidad}.` };
+    return { tipo: 'ir', ruta: buscar(`q=${encodeURIComponent(especialidad)}`), texto: `Te muestro los médicos de ${especialidad}${enCiudad}.` };
   }
 
-  if (/\bfarmacia/.test(t)) return { tipo: 'ir', ruta: '/buscar?ver=farmacias', texto: 'Te muestro las farmacias del directorio.' };
+  if (/\bfarmacia/.test(t)) return { tipo: 'ir', ruta: buscar('ver=farmacias'), texto: `Te muestro las farmacias${enCiudad || ' del directorio'}.` };
   if (/\b(radiograf|rayos|ecograf|tomograf|placa)/.test(t)) {
-    return { tipo: 'ir', ruta: '/buscar?ver=laboratorios&tipo=imagen', texto: 'Te muestro los centros de rayos X y ecografía.' };
+    return { tipo: 'ir', ruta: buscar('ver=laboratorios&tipo=imagen'), texto: `Te muestro los centros de rayos X y ecografía${enCiudad}.` };
   }
   if (/\blaboratorio/.test(t) && regla?.paso !== 'profesional') {
-    return { tipo: 'ir', ruta: '/buscar?ver=laboratorios', texto: 'Te muestro los laboratorios del directorio.' };
+    return { tipo: 'ir', ruta: buscar('ver=laboratorios'), texto: `Te muestro los laboratorios${enCiudad || ' del directorio'}.` };
   }
   if (/\bclinica/.test(t) && regla?.paso !== 'profesional') {
-    return { tipo: 'ir', ruta: '/buscar?ver=clinicas', texto: 'Te muestro las clínicas del directorio.' };
+    return { tipo: 'ir', ruta: buscar('ver=clinicas'), texto: `Te muestro las clínicas${enCiudad || ' del directorio'}.` };
   }
   if (regla) return { tipo: 'paso', paso: regla.paso };
+  if (ciudad && /\b(medicos?|doctor|doctora|doctores|especialistas?|profesional|profesionales)\b/.test(t)) {
+    return { tipo: 'ir', ruta: buscar(''), texto: `Te muestro los profesionales${enCiudad}.` };
+  }
   if (/\b(medico|doctor|doctora|especialista)\b/.test(t)) return { tipo: 'paso', paso: 'buscar' };
 
   // Texto corto sin tema conocido: probablemente un nombre o especialidad que no conocemos.

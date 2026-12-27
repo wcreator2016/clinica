@@ -62,7 +62,7 @@ export function Pantalla({
     <SafeAreaView style={estilos.pantalla} edges={ES_APP && pie ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}>
       <Luces />
       {desplazable ? (
-        <ScrollView ref={refDesplazable} contentContainerStyle={[estilos.contenido, barra > 0 && { paddingBottom: barra + espacios.md }]} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={refDesplazable} contentContainerStyle={[estilos.contenido, barra > 0 && { paddingBottom: barra + espacios.md }, ES_APP && !!pie && { paddingBottom: espacios.xxl }]} keyboardShouldPersistTaps="handled">
           <View style={estilos.columna}>{children}</View>
         </ScrollView>
       ) : (
@@ -193,6 +193,7 @@ export function Campo({
           ref={entrada}
           id={nombre}
           accessibilityLabel={etiqueta}
+          aria-invalid={!ES_APP && error ? true : undefined}
           placeholderTextColor={colores.tenue}
           {...resto}
           secureTextEntry={secureTextEntry && !visible}

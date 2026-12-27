@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ErrorApi } from '@/api/cliente';
+import { type CampoAcceso, primeraFalta } from '@/datos/validar';
 import { useSesion } from './sesion';
 import { useFacebook } from './social/facebook';
 import { useGoogle } from './social/google';
@@ -20,10 +21,14 @@ export function useAcceso(modoInicial: ModoAcceso, onListo: () => void) {
   const [clave, setClave] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [falta, setFalta] = useState<ReturnType<typeof primeraFalta>>(null);
 
   const enviar = async () => {
-    setEnviando(true);
     setError(null);
+    const f = primeraFalta(modo === 'crear' ? { nombre, correo, clave } : { correo, clave }, modo === 'crear');
+    setFalta(f);
+    if (f) return;
+    setEnviando(true);
     try {
       if (modo === 'iniciar') {
         await iniciar(correo.trim(), clave);
@@ -71,12 +76,13 @@ export function useAcceso(modoInicial: ModoAcceso, onListo: () => void) {
   const cambiarModo = (m: ModoAcceso) => {
     setModo(m);
     setError(null);
+    setFalta(null);
   };
   // Solo se ofrecen los proveedores configurados. En desarrollo salen siempre, para poder ver el diseño.
   const proveedores = (['google', 'facebook'] as const).filter((p) => __DEV__ || (p === 'google' ? google : facebook).disponible);
 
   return {
     modo, cambiarModo, nombre, setNombre, correo, setCorreo, telefono, setTelefono, cedula, setCedula, clave, setClave,
-    enviando, conProveedor, ocupado, error, enviar: enviarSiLibre, entrarCon, proveedores,
+    enviando, conProveedor, ocupado, error, faltaEn: (c: CampoAcceso) => (falta?.campo === c ? falta.mensaje : undefined), enviar: enviarSiLibre, entrarCon, proveedores,
   };
 }

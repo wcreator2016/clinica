@@ -52,6 +52,7 @@ export function Asistente() {
   const [pensando, setPensando] = useState(false);
   const [ia, setIa] = useState(false);
   const [especialidades, setEspecialidades] = useState<string[]>([]);
+  const [ciudades, setCiudades] = useState<string[]>([]);
   const preparado = useRef(false);
   const entrada = useRef<HTMLInputElement>(null);
   const burbuja = useRef<HTMLButtonElement>(null);
@@ -80,6 +81,9 @@ export function Asistente() {
       .catch(() => undefined);
     pedir<Especialidad[]>('/especialidades')
       .then((lista) => setEspecialidades(lista.map((e) => e.nombre)))
+      .catch(() => undefined);
+    pedir<string[]>('/ciudades')
+      .then(setCiudades)
       .catch(() => undefined);
   };
 
@@ -134,7 +138,7 @@ export function Asistente() {
   };
 
   const responderLocal = (escrito: string) => {
-    const r = interpretar(escrito, especialidades);
+    const r = interpretar(escrito, especialidades, ciudades);
     if (r.tipo === 'paso') responder(pasos[r.paso]);
     else if (r.tipo === 'ir') ir(r.ruta, r.texto);
     else

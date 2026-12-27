@@ -15,7 +15,7 @@ export function FormularioAcceso({
   modoInicial?: 'iniciar' | 'crear';
   onListo: () => void;
 }) {
-  const { modo, cambiarModo, nombre, setNombre, correo, setCorreo, telefono, setTelefono, cedula, setCedula, clave, setClave, enviando, conProveedor, ocupado, error, enviar, entrarCon, proveedores } =
+  const { modo, cambiarModo, nombre, setNombre, correo, setCorreo, telefono, setTelefono, cedula, setCedula, clave, setClave, enviando, conProveedor, ocupado, error, faltaEn, enviar, entrarCon, proveedores } =
     useAcceso(modoInicial, onListo);
   // Enter lo envía el propio `<form>`.
   const envio = { returnKeyType: 'go' as const, submitBehavior: 'blurAndSubmit' as const };
@@ -30,7 +30,7 @@ export function FormularioAcceso({
           <Pressable
             key={m}
             accessibilityRole="tab"
-            accessibilityState={{ selected: modo === m }}
+            aria-selected={modo === m}
             onPress={() => cambiarModo(m)}
             style={[estilos.opcion, modo === m && estilos.opcionActiva]}>
             <Texto variante="encabezado" style={{ fontSize: 15 }} color={modo !== m ? colores.tenue : colores.tinta}>
@@ -53,10 +53,11 @@ export function FormularioAcceso({
         {proveedores.length > 0 ? <SeparadorCorreo /> : null}
         <Formulario id="form-acceso" onEnviar={enviar} style={{ gap: espacios.md }}>
         {modo === 'crear' ? (
-          <Campo nombre="nombre" etiqueta="Nombre completo" value={nombre} onChangeText={setNombre} autoComplete="name" textContentType="name" {...envio} />
+          <Campo nombre="nombre" error={faltaEn('nombre')} etiqueta="Nombre completo" value={nombre} onChangeText={setNombre} autoComplete="name" textContentType="name" {...envio} />
         ) : null}
         <Campo
           nombre="correo"
+          error={faltaEn('correo')}
           etiqueta="Correo"
           value={correo}
           onChangeText={setCorreo}
@@ -92,6 +93,7 @@ export function FormularioAcceso({
         ) : null}
         <Campo
           nombre="clave"
+          error={faltaEn('clave')}
           etiqueta="Contraseña"
           value={clave}
           onChangeText={setClave}

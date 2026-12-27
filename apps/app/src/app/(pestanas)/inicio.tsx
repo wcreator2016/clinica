@@ -11,6 +11,7 @@ import { MarcaSanu } from '@/componentes/marca-sanu';
 import { PlanoVivo } from '@/componentes/plano-vivo';
 import { useCiudad } from '@/datos/ciudad';
 import type { Vista } from '@/datos/directorio';
+import { useInventario } from '@/datos/inventario';
 import { contarLugares, type PuntosMapa } from '@/datos/lugares';
 import { useNoLeidos } from '@/datos/mensajes';
 import { useMisCitas } from '@/datos/mis-citas';
@@ -39,6 +40,7 @@ function InicioPaciente() {
   const [eligiendo, setEligiendo] = useState(false);
   const noLeidos = useNoLeidos(token);
   const sinLeer = noLeidos.mensajes + noLeidos.avisos;
+  const inventario = useInventario();
   const mapa = useDatos<PuntosMapa>('/mapa');
   const medicos = useDatos<MedicoListado[]>(conParametros('/medicos', { ciudad }));
   // Las cifras son un extra: si no llegan, los bloques salen sin número.
@@ -130,7 +132,7 @@ function InicioPaciente() {
       </View>
       <View style={estilos.fila}>
         <Bloque titulo="Exámenes" n={n?.examenes} icono={Microscope} onPress={() => irABuscar('laboratorios')} />
-        <Bloque titulo="A domicilio" icono={House} onPress={() => irABuscar('medicos', { domicilio: '1' })} />
+        {inventario.domicilio ? <Bloque titulo="A domicilio" icono={House} onPress={() => irABuscar('medicos', { domicilio: '1' })} /> : null}
       </View>
       <Boton titulo="Traslados y técnicos" icono={Ambulance} variante="secundario" onPress={() => router.push('/servicios')} />
 

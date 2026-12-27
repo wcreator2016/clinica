@@ -133,6 +133,34 @@ describe('Directorio público', () => {
   });
 });
 
+describe('direcciones que no existen', () => {
+  it('responden en español, sin mensajes técnicos', async () => {
+    const perfil = await obtener('/medicos/999999999');
+    expect(perfil).toEqual({ estado: 404, cuerpo: { error: 'no_encontrado', mensaje: 'No encontramos este perfil.' } });
+    const ruta = await obtener('/no-existe');
+    expect(ruta.estado).toBe(404);
+    expect(ruta.cuerpo.mensaje).toBe('No encontramos lo que buscas.');
+  });
+});
+
+describe('GET /inventario', () => {
+  it('dice qué filtros tienen resultados', async () => {
+    await e.pool.query(`delete from establecimiento where tipo = 'imagen'`);
+    await e.pool.query(`update consultorio set modalidad = 'consultorio', radio_km = null where modalidad = 'domicilio'`);
+    expect((await obtener('/inventario')).cuerpo).toEqual({ domicilio: false, rayosDomicilio: false, imagen: false });
+    await e.pool.query(
+      `insert into establecimiento (tipo, slug, nombre, direccion, ciudad, ubicacion, estado)
+       values ('imagen', 'rayos-inventario', 'Rayos', 'Dir', 'Caracas', st_makepoint(-66.9, 10.5)::geography, 'aprobado')`,
+    );
+    const medico = await crearMedico(e.pool, 'Médico a domicilio');
+    await e.pool.query(
+      `update consultorio set modalidad = 'domicilio', radio_km = 10 where id = (select consultorio_id from medico_consultorio where id = $1)`,
+      [medico.consultorioA],
+    );
+    expect((await obtener('/inventario')).cuerpo).toEqual({ domicilio: true, rayosDomicilio: false, imagen: true });
+  });
+});
+
 describe('CORS para la web', () => {
   it('permite cerrar sesión (DELETE) y fijar la tasa (PUT) desde otro origen', async () => {
     for (const metodo of ['DELETE', 'PUT']) {

@@ -6,11 +6,12 @@ import { useCallback, useContext, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Aviso, Boton, Cargando, EspacioBarra, Texto } from '@/componentes/base';
+import { OpcionGrande } from '@/componentes/cristal';
 import { COLOR_TIPO, MapaApp, type Punto } from '@/componentes/mapa-app';
 import { type Lugar, lugaresDeMapa, type PuntosMapa, type TipoLugar } from '@/datos/lugares';
 import { direccionLugar, mismoSitio, NOMBRE_TIPO, nombreLugar } from '@/datos/mapa-logica';
 import { useDatos } from '@/datos/usar-datos';
-import { colores, espacios, fuentes } from '@/tema/tokens';
+import { colores, ES_NOCHE, espacios, fuentes } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 
 const TIPOS: { tipo: TipoLugar | null; texto: string }[] = [
@@ -35,6 +36,8 @@ export default function Mapa() {
   const [ubicando, setUbicando] = useState(false);
 
   const todos = useMemo(() => (datos ? lugaresDeMapa(datos) : null), [datos]);
+  // Un tipo sin ningún lugar no se ofrece: llevaría a un mapa vacío.
+  const tipos = TIPOS.filter((t) => !t.tipo || t.tipo === tipo || todos?.some((l) => l.tipo === t.tipo));
   const lugares = useMemo(() => (todos ?? []).filter((l) => !tipo || l.tipo === tipo), [todos, tipo]);
   const elegido = lugares.find((l) => l.clave === clave) ?? null;
 
@@ -93,7 +96,7 @@ export default function Mapa() {
         showsHorizontalScrollIndicator={false}
         style={{ flexGrow: 0 }}
         contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingBottom: 8 }}>
-        {TIPOS.map((t) => {
+        {tipos.map((t) => {
           const puesto = t.tipo === tipo;
           return (
             <Pressable
@@ -157,8 +160,7 @@ export default function Mapa() {
 
   return (
     <View style={{ flex: 1 }}>
-      {/* El plano es claro también de noche. */}
-      {enfocada ? <StatusBar style="dark" /> : null}
+      {enfocada ? <StatusBar style={ES_NOCHE ? 'light' : 'dark'} /> : null}
       <MapaApp lugares={lugares} elegido={elegido} yo={yo} onElegir={setClave} onFallo={sinMapa} abajo={barra} />
       <SafeAreaView style={StyleSheet.absoluteFill} edges={['top', 'left', 'right']} pointerEvents="box-none">
         {cabecera}
@@ -205,6 +207,7 @@ function FichaLugar({ sitio, onCerrar, onElegir }: { sitio: Lugar[]; onCerrar: (
   const lugar = sitio[0];
   const otros = sitio.slice(1);
   const medicos = lugar.medicos.length;
+  const [viendo, setViendo] = useState(false);
   return (
     <View style={[estilos.ficha, estilos.flotante]}>
       <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -235,8 +238,23 @@ function FichaLugar({ sitio, onCerrar, onElegir }: { sitio: Lugar[]; onCerrar: (
         <Boton titulo="Cómo llegar" variante="utilidad" icono={Navigation} compacto style={{ flex: 1 }} onPress={() => abrirRuta(lugar.lat, lugar.lng)} />
         {lugar.enlace ? (
           <Boton titulo="Ver ficha" variante="secundario" compacto style={{ flex: 1 }} onPress={() => router.push(lugar.enlace as never)} />
+        ) : medicos > 1 ? (
+          <Boton titulo={viendo ? 'Cerrar' : 'Ver médicos'} variante="secundario" compacto style={{ flex: 1 }} onPress={() => setViendo(!viendo)} />
         ) : null}
       </View>
+      {/* Un consultorio compartido no tiene ficha propia: se abre la de cada médico. */}
+      {viendo ? (
+        <ScrollView style={{ maxHeight: 240 }} contentContainerStyle={{ gap: 8 }}>
+          {lugar.medicos.map((m) => (
+            <OpcionGrande
+              key={m.medicoId}
+              titulo={m.nombre}
+              detalle={m.especialidades.join(', ') || m.profesion}
+              onPress={() => router.push({ pathname: '/medico/[id]', params: { id: m.medicoId } })}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
       {otros.length > 0 ? (
         <Pressable accessibilityRole="button" onPress={() => onElegir(otros[otros.length - 1].clave)} style={{ paddingVertical: 8 }}>
           <Texto variante="cuerpoSm" color={colores.aguaTexto} style={{ fontFamily: fuentes.semi, textAlign: 'center' }}>

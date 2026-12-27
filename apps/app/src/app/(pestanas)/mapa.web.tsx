@@ -9,7 +9,7 @@ import { FiltrosDirectorio } from '@/componentes/web/filtros-directorio';
 import { MapaLugares, TINTA_TIPO } from '@/componentes/web/mapa-lugares';
 import { type Lugar, lugaresDeMapa, type PuntosMapa, type TipoLugar } from '@/datos/lugares';
 import { useDatos } from '@/datos/usar-datos';
-import { colores, espacios, radios } from '@/tema/tokens';
+import { colores, espacios, fuentes, radios } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 import { useVentana } from '@/componentes/web/use-ventana';
 
@@ -276,6 +276,31 @@ function TarjetaLugarMapa({
           <BotonTarjeta texto="Ver ficha" icono={Icono} onPress={() => router.push(lugar.enlace as never)} />
         ) : null}
       </View>
+      {/* Un consultorio compartido no tiene ficha propia: se abre la de cada médico. */}
+      {!lugar.enlace && lugar.medicos.length > 0 ? (
+        <View style={estilos.medicos}>
+          {lugar.medicos.map((m) => (
+            <Pressable
+              key={m.medicoId}
+              onPress={() => router.push({ pathname: '/medico/[id]', params: { id: m.medicoId } })}
+              accessibilityRole="link"
+              accessibilityLabel={`Ver ficha de ${m.nombre}`}
+              style={({ hovered }) => [estilos.medico, hovered && { borderColor: colores.lineaFuerte }]}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Texto variante="cuerpoSm" numberOfLines={1} style={{ fontFamily: fuentes.semi }}>
+                  {m.nombre}
+                </Texto>
+                <Texto variante="etiqueta" color={colores.tenue} numberOfLines={1}>
+                  {m.especialidades.join(', ') || m.profesion}
+                </Texto>
+              </View>
+              <Texto variante="etiqueta" color={colores.aguaTexto}>
+                Ver ficha
+              </Texto>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -298,4 +323,16 @@ const estilos = StyleSheet.create({
   tarjetaCuerpo: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   miniatura: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingLeft: 66 },
+  medicos: { gap: 8, paddingLeft: 66 },
+  medico: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radios.sm,
+    borderWidth: 1,
+    borderColor: colores.linea,
+  },
 });

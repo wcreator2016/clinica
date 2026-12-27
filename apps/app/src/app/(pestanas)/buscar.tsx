@@ -11,6 +11,7 @@ import { FilaMedico } from '@/componentes/tarjeta-medico';
 import { VerMas } from '@/componentes/ver-mas';
 import { useCiudad } from '@/datos/ciudad';
 import { esVista, resumenDirectorio, useDirectorio, type Vista, vistas } from '@/datos/directorio';
+import { useInventario } from '@/datos/inventario';
 import { useTasa } from '@/datos/tasa';
 import { useSesion } from '@/sesion/sesion';
 import { bordeVidrio, colores, espacios, fuentes, tipografia } from '@/tema/tokens';
@@ -42,6 +43,7 @@ export default function Buscar() {
 
   const d = useDirectorio(vista, { q, profesion, especialidad, ciudad, aDomicilio, diagnostico });
   const tasa = useTasa();
+  const inventario = useInventario();
   const { usuario } = useSesion();
   /** Se llegó a una lista concreta desde Inicio: no hay que elegir categoría. */
   const guiada = esVista(ver) && ver !== 'medicos';
@@ -94,7 +96,7 @@ export default function Buscar() {
   }
   const conFiltros = puestos.length > 0 || !!d.busquedaAplicada;
   /** En clínicas y farmacias solo se elige la ciudad. */
-  const conFiltro = vista === 'medicos' || vista === 'laboratorios';
+  const conFiltro = vista === 'medicos' || (vista === 'laboratorios' && inventario.imagen);
   const resumen = resumenDirectorio(vista, lista?.length ?? null, 0, profesionElegida, diagnostico);
 
   /** Otra búsqueda, otra lista: vuelve a empezar por las diez primeras. */
@@ -197,13 +199,13 @@ export default function Buscar() {
         onLimpiar={puestos.length > 0 ? limpiar : undefined}
         textoLimpiar={conFiltro ? undefined : 'Todas las ciudades'}
         textoVer={resumen && !d.cargando ? `Ver ${resumen}` : 'Ver resultados'}>
-        {vista === 'medicos' ? (
+        {vista === 'medicos' && (inventario.domicilio || aDomicilio) ? (
           <GrupoFiltro titulo="Dónde te atienden">
             <Opcion activo={!aDomicilio} texto="Cualquier lugar" onPress={() => setADomicilio(false)} />
             <Opcion activo={aDomicilio} texto="A domicilio" onPress={() => setADomicilio(true)} />
           </GrupoFiltro>
         ) : null}
-        {vista === 'laboratorios' ? (
+        {vista === 'laboratorios' && (inventario.imagen || diagnostico) ? (
           <GrupoFiltro titulo="Tipo">
             {DIAGNOSTICO.map(([id, texto]) => (
               <Opcion key={id} activo={diagnostico === id} texto={texto} onPress={() => setDiagnostico(diagnostico === id ? null : id)} />

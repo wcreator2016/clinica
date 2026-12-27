@@ -163,6 +163,26 @@ export class DirectorioController {
     return rows.map((r) => r.ciudad);
   }
 
+  /** Qué filtros tienen hoy algún resultado: los que no, la web y la app no los enseñan. */
+  @Publica()
+  @Get('inventario')
+  async inventario(@Req() peticion: FastifyRequest) {
+    const pruebas = await verPruebas(this.base.pool, peticion);
+    const { rows } = await this.base.pool.query<{ domicilio: boolean; rayosDomicilio: boolean; imagen: boolean }>(
+      `with a_domicilio as (
+         select pf.slug from medico m
+           join profesion pf on pf.id = m.profesion_id
+           join medico_consultorio mc on mc.medico_id = m.usuario_id and mc.activo
+           join consultorio co on co.id = mc.consultorio_id and co.modalidad = 'domicilio'
+          where ${sqlMedicoVisible('m', pruebas)}
+       )
+       select exists (select 1 from a_domicilio) as domicilio,
+              exists (select 1 from a_domicilio where slug = 'radiologia') as "rayosDomicilio",
+              exists (select 1 from establecimiento e where tipo = 'imagen' and ${sqlEstablecimientoVisible('e', pruebas)}) as imagen`,
+    );
+    return rows[0];
+  }
+
   /**
    * Una tarjeta por médico: el consultorio más cercano si hay ubicación, si no
    * el que tenga antes una hora libre.

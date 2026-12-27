@@ -9,9 +9,10 @@ import {
 import { type ComponentProps, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Texto } from '@/componentes/base';
-import { ESTILO, pintarPlano } from '@/componentes/web/plano-mapa';
+import { ESTILO, pintarPlano, PLANO } from '@/componentes/web/plano-mapa';
 import type { Lugar, TipoLugar } from '@/datos/lugares';
 import { puntosDe, recuadroDe } from '@/datos/mapa-logica';
+import { colores, ES_NOCHE } from '@/tema/tokens';
 
 /** Los mismos colores que el mapa de la web. */
 export const COLOR_TIPO: Record<TipoLugar, string> = {
@@ -217,15 +218,15 @@ export function MapaApp({
 export function CreditosMapa({ abajo = 0 }: { abajo?: number }) {
   return (
     <View pointerEvents="none" style={[estilos.creditos, { bottom: 6 + abajo }]}>
-      <Texto style={{ fontSize: 10.5, lineHeight: 14, color: '#2A3150' }}>OpenFreeMap © OpenMapTiles © OpenStreetMap</Texto>
+      <Texto style={{ fontSize: 10.5, lineHeight: 14, color: colores.tinta2 }}>OpenFreeMap © OpenMapTiles © OpenStreetMap</Texto>
     </View>
   );
 }
 
-/** El plano es claro en los dos aspectos de la app: sus marcas no cambian de color. */
-export const AZUL = '#3553E6';
+/** Las marcas llevan borde blanco y se ven igual sobre el plano claro y el oscuro. */
+export const AZUL = '#2B54FF';
 
 const estilos = StyleSheet.create({
-  lienzo: { flex: 1, backgroundColor: '#EEF2FB', overflow: 'hidden' },
-  creditos: { position: 'absolute', left: 6, backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  lienzo: { flex: 1, backgroundColor: PLANO.tierra, overflow: 'hidden' },
+  creditos: { position: 'absolute', left: 6, backgroundColor: ES_NOCHE ? 'rgba(20, 23, 32, 0.85)' : 'rgba(255, 255, 255, 0.8)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
 });
