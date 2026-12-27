@@ -28,7 +28,7 @@ Las crea la persona dueña del proyecto, con su cuenta. Ninguna clave secreta va
 1. Pantalla de consentimiento de OAuth: tipo «Externo», nombre de la app, correo de soporte y dominios.
 2. Credenciales > Crear ID de cliente de OAuth, tres veces:
    - **Aplicación web**. Orígenes de JavaScript y URI de redirección: `http://localhost:8081` en desarrollo y el dominio real en producción.
-   - **Android**. Nombre de paquete de la app y la huella SHA-1 del certificado con que se firma (EAS la muestra con `eas credentials`).
+   - **Android**. Nombre de paquete de la app y la huella SHA-1 del certificado con que se firma (EAS la muestra con `eas credentials`). Paquete: `com.sanuapp.app`. Huella de las APK de EAS: `10:99:A3:35:CB:2C:CA:1C:06:A2:5C:D9:46:25:B5:69:07:BD:16:E7`. Google Play firma con otra: habrá que añadirla.
    - **iOS**. Identificador del paquete (bundle ID).
 
 Variables:
