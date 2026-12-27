@@ -306,15 +306,10 @@ function FormularioRegistro({ onInicio, onFallo, onCreada }: { onInicio: () => v
       <label className="rp-acepta">
         <input id="rp-acepta" name="acepta" type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
         <span>
-          Declaro que estos datos son ciertos y acepto que Sanu verifique mi registro profesional antes de publicar mi ficha. Acepto los{' '}
-          <a href="/terminos" target="_blank" rel="noreferrer">
-            Términos y condiciones
-          </a>{' '}
-          y la{' '}
+          Mis datos son ciertos y acepto la{' '}
           <a href="/privacidad" target="_blank" rel="noreferrer">
             Política de privacidad
           </a>
-          .
         </span>
       </label>
 

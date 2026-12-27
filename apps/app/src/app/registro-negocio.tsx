@@ -260,11 +260,9 @@ export default function RegistroNegocio() {
           setAcepta(v);
           setError(null);
         }}>
-        {proveedor
-          ? 'Los datos son ciertos y acepto que Sanu verifique el RIF y mi credencial.'
-          : 'Represento a este negocio, los datos son ciertos y acepto que Sanu verifique el RIF.'}
+        Mis datos son ciertos
       </Casilla>
-      <AvisoLegalCuenta paciente={false} />
+      <AvisoLegalCuenta />
     </Paso>
   );
 }

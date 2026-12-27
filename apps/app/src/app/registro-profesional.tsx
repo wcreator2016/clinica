@@ -259,15 +259,15 @@ function Formulario({ onInicio, onFallo, onCreada }: { onInicio: () => void; onF
       <Pressable
         onPress={() => setAcepta((a) => !a)}
         accessibilityRole="checkbox"
-        accessibilityLabel="Declaro que mis datos son ciertos y acepto que Sanu verifique mi registro profesional"
+        accessibilityLabel="Mis datos son ciertos"
         accessibilityState={{ checked: acepta }}
         style={estilos.acepta}>
         <View style={[estilos.casilla, acepta && estilos.casillaMarcada]}>{acepta ? <Check size={16} color={colores.sobreTinta} strokeWidth={3} /> : null}</View>
         <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
-          Declaro que estos datos son ciertos y acepto que Sanu verifique mi registro profesional antes de publicar mi ficha.
+          Mis datos son ciertos
         </Texto>
       </Pressable>
-      <AvisoLegalCuenta paciente={false} />
+      <AvisoLegalCuenta />
 
       {error ? (
         <Texto variante="cuerpoSm" color={colores.error} accessibilityRole="alert">

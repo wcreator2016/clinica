@@ -419,17 +419,10 @@ function FormularioNegocio({
       <label className="rp-acepta">
         <input id="rp-acepta" name="acepta" type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
         <span>
-          {conZona
-            ? 'Declaro que los datos son ciertos y acepto que Sanu verifique el RIF y mi credencial antes de enviarme solicitudes.'
-            : 'Declaro que represento a este negocio, que los datos son ciertos y acepto que Sanu verifique el RIF antes de publicar la ficha.'} Acepto los{' '}
-          <a href="/terminos" target="_blank" rel="noreferrer">
-            Términos y condiciones
-          </a>{' '}
-          y la{' '}
+          Mis datos son ciertos y acepto la{' '}
           <a href="/privacidad" target="_blank" rel="noreferrer">
             Política de privacidad
           </a>
-          .
         </span>
       </label>
 
