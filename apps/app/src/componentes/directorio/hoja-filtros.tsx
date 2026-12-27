@@ -47,7 +47,7 @@ export function GrupoFiltro({ titulo, children }: { titulo?: string; children: R
   );
 }
 
-/** Hoja inferior con los filtros del buscador. Se aplican al momento; el botón de abajo solo la cierra. */
+/** Hoja inferior con los filtros del buscador. Se aplican al momento; el botón de abajo solo la cierra (sin `textoVer`, no sale). */
 export function HojaFiltros({
   titulo,
   visible,
@@ -62,7 +62,7 @@ export function HojaFiltros({
   onCerrar: () => void;
   onLimpiar?: () => void;
   textoLimpiar?: string;
-  textoVer: string;
+  textoVer?: string;
   children: ReactNode;
 }) {
   const margen = useSafeAreaInsets();
@@ -81,7 +81,7 @@ export function HojaFiltros({
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: espacios.lg, paddingBottom: espacios.lg }}>{children}</ScrollView>
           <View style={{ gap: espacios.sm }}>
-            <Boton titulo={textoVer} onPress={onCerrar} />
+            {textoVer ? <Boton titulo={textoVer} onPress={onCerrar} /> : null}
             {onLimpiar ? <Boton titulo={textoLimpiar} variante="secundario" compacto onPress={onLimpiar} /> : null}
           </View>
         </View>

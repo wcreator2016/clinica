@@ -3,6 +3,7 @@ import {
   type CameraRef,
   GeoJSONSource,
   type GeoJSONSourceRef,
+  Images,
   Layer,
   Map as MapaNativo,
 } from '@maplibre/maplibre-react-native';
@@ -24,6 +25,22 @@ export const COLOR_TIPO: Record<TipoLugar, string> = {
   laboratorio: '#8A5A00',
   imagen: '#8E3B6E',
 };
+
+/** Las gotas con icono del mapa de la web, como imágenes; la del elegido va rellena de su color. */
+const PINES = {
+  'pin-consultorio': require('../../assets/images/mapa/pin-consultorio.png'),
+  'pin-clinica': require('../../assets/images/mapa/pin-clinica.png'),
+  'pin-farmacia': require('../../assets/images/mapa/pin-farmacia.png'),
+  'pin-laboratorio': require('../../assets/images/mapa/pin-laboratorio.png'),
+  'pin-imagen': require('../../assets/images/mapa/pin-imagen.png'),
+  'pin-consultorio-elegido': require('../../assets/images/mapa/pin-consultorio-elegido.png'),
+  'pin-clinica-elegido': require('../../assets/images/mapa/pin-clinica-elegido.png'),
+  'pin-farmacia-elegido': require('../../assets/images/mapa/pin-farmacia-elegido.png'),
+  'pin-laboratorio-elegido': require('../../assets/images/mapa/pin-laboratorio-elegido.png'),
+  'pin-imagen-elegido': require('../../assets/images/mapa/pin-imagen-elegido.png'),
+};
+/** Se clava por la punta: la imagen deja 4 puntos debajo para la sombra. */
+const CLAVADO = { 'icon-anchor': 'bottom', 'icon-offset': [0, 4] as [number, number], 'icon-allow-overlap': true, 'icon-ignore-placement': true } as const;
 
 export type { Punto };
 
@@ -141,6 +158,7 @@ export function MapaApp({
         attribution={false}
         onDidFinishLoadingMap={() => setListo(true)}
         onPress={() => onElegir(null)}>
+        <Images images={PINES} />
         <Camera ref={camara} initialViewState={{ bounds: recuadroDe(encuadre) ?? PAIS, padding: MARGEN }} minZoom={4} maxZoom={18} />
         <GeoJSONSource
           ref={fuente}
@@ -187,26 +205,20 @@ export function MapaApp({
           />
           <Layer
             id="puntos"
-            type="circle"
+            type="symbol"
             filter={['!', ['has', 'point_count']]}
-            paint={{
-              'circle-color': ['match', ['get', 'tipo'], ...Object.entries(COLOR_TIPO).flat(), AZUL] as never,
-              'circle-radius': 13,
-              'circle-stroke-width': 3,
-              'circle-stroke-color': '#FFFFFF',
+            layout={{
+              ...CLAVADO,
+              'icon-image': ['concat', 'pin-', ['get', 'tipo']],
+              'icon-size': ['interpolate', ['linear'], ['zoom'], 6, 0.85, 12, 1, 15, 1.15],
             }}
           />
         </GeoJSONSource>
         <GeoJSONSource id="elegido" data={puntosDe(elegido ? [elegido] : [])}>
           <Layer
             id="elegido-punto"
-            type="circle"
-            paint={{
-              'circle-color': elegido ? COLOR_TIPO[elegido.tipo] : AZUL,
-              'circle-radius': 18,
-              'circle-stroke-width': 4,
-              'circle-stroke-color': '#FFFFFF',
-            }}
+            type="symbol"
+            layout={{ ...CLAVADO, 'icon-image': ['concat', 'pin-', ['get', 'tipo'], '-elegido'], 'icon-size': 1.35 }}
           />
         </GeoJSONSource>
         <GeoJSONSource

@@ -1,11 +1,12 @@
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowLeft, List, LocateFixed, Map as IconoMapa, MapPin, MapPinOff, Navigation, WifiOff, X } from 'lucide-react-native';
+import { ArrowLeft, Check, ChevronDown, List, LocateFixed, Map as IconoMapa, MapPin, MapPinOff, Navigation, SlidersHorizontal, WifiOff, X } from 'lucide-react-native';
 import { useCallback, useContext, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Aviso, Boton, EspacioBarra, Texto } from '@/componentes/base';
 import { OpcionGrande } from '@/componentes/cristal';
+import { HojaFiltros } from '@/componentes/directorio/hoja-filtros';
 import { HojaArrastrable } from '@/componentes/hoja-arrastrable';
 import { ListaEsqueleto } from '@/componentes/esqueleto';
 import { LineaEstado, TarjetaLugarApp } from '@/componentes/lugar-app';
@@ -18,7 +19,7 @@ import { type Punto, useUbicacion } from '@/datos/ubicacion';
 import { useDatos } from '@/datos/usar-datos';
 import { Tocable } from '@/componentes/tocable';
 import { crearEstilos } from '@/tema/estilos';
-import { bordeVidrio, colores, ES_NOCHE, espacios, fondoActivo, fuentes } from '@/tema/tokens';
+import { bordeVidrio, colores, ES_NOCHE, fondoActivo, fuentes } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 
 const TIPOS: { tipo: TipoLugar | null; texto: string }[] = [
@@ -26,7 +27,7 @@ const TIPOS: { tipo: TipoLugar | null; texto: string }[] = [
   { tipo: 'consultorio', texto: 'Médicos' },
   { tipo: 'clinica', texto: 'Clínicas' },
   { tipo: 'farmacia', texto: 'Farmacias' },
-  { tipo: 'laboratorio', texto: 'Labs' },
+  { tipo: 'laboratorio', texto: 'Laboratorios' },
   { tipo: 'imagen', texto: 'Rayos X' },
 ];
 
@@ -37,6 +38,7 @@ export default function Mapa() {
   const { datos, error, recargar } = useDatos<PuntosMapa>('/mapa', 'No pudimos cargar los lugares.');
   const [tipo, setTipo] = useState<TipoLugar | null>(null);
   const [enLista, setEnLista] = useState(false);
+  const [filtrando, setFiltrando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [clave, setClave] = useState<string | null>(null);
   const [ir, setIr] = useState<Punto | null>(null);
@@ -89,46 +91,14 @@ export default function Mapa() {
           flotante={!enLista}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/inicio'))}
         />
-        {enLista ? (
+        {enLista && !tipo ? (
           <Texto variante="titulo" accessibilityRole="header" style={{ flex: 1 }}>
             Lugares
           </Texto>
         ) : (
           <View style={{ flex: 1 }} pointerEvents="none" />
         )}
-        <Tocable
-          accessibilityRole="button"
-          onPress={() => {
-            setEnLista(!enLista);
-            setAviso(null);
-          }}
-          style={[estilos.cambio, !enLista && estilos.flotante]}>
-          {enLista ? <IconoMapa size={18} color={colores.tinta} /> : <List size={18} color={colores.tinta} />}
-          <Texto style={{ fontFamily: fuentes.semi }}>{enLista ? 'Mapa' : 'Lista'}</Texto>
-        </Tocable>
-      </View>
-      <View style={estilos.tipos} pointerEvents="box-none">
-        {tipos.map((t) => {
-          const puesto = t.tipo === tipo;
-          return (
-            <Tocable
-              vibra="seleccion"
-              key={t.texto}
-              accessibilityRole="button"
-              accessibilityLabel={t.tipo === 'laboratorio' ? 'Laboratorios' : t.texto}
-              accessibilityState={{ selected: puesto }}
-              onPress={() => {
-                setTipo(t.tipo);
-                setClave(null);
-              }}
-              style={[estilos.chip, !enLista && estilos.flotante, enLista && { backgroundColor: colores.superficie, borderWidth: 1, borderColor: bordeVidrio }, puesto && { backgroundColor: fondoActivo, borderColor: fondoActivo }]}>
-              {t.tipo ? <View style={[estilos.punto, { backgroundColor: COLOR_TIPO[t.tipo] }]} /> : null}
-              <Texto numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={{ fontFamily: fuentes.semi, fontSize: 16, flexShrink: 1 }} color={puesto ? colores.sobreTinta : colores.tinta}>
-                {t.texto}
-              </Texto>
-            </Tocable>
-          );
-        })}
+        <BotonFiltrar tipo={tipo} flotante={!enLista} onPress={() => setFiltrando(true)} />
       </View>
       {aviso ? (
         <View style={[estilos.aviso, !enLista && estilos.flotante]} accessibilityLiveRegion="polite">
@@ -138,6 +108,42 @@ export default function Mapa() {
         </View>
       ) : null}
     </View>
+  );
+
+  const hoja = (
+    <HojaFiltros titulo="¿Qué buscas?" visible={filtrando} onCerrar={() => setFiltrando(false)}>
+      <View style={{ gap: 10 }}>
+        {tipos.map((t) => (
+          <OpcionTipo
+            key={t.texto}
+            tipo={t.tipo}
+            texto={t.texto}
+            puesta={t.tipo === tipo}
+            onPress={() => {
+              setTipo(t.tipo);
+              setClave(null);
+              setFiltrando(false);
+            }}
+          />
+        ))}
+      </View>
+    </HojaFiltros>
+  );
+  const cambiarVista = (
+    <Tocable
+      accessibilityRole="button"
+      accessibilityLabel={enLista ? 'Ver en el mapa' : 'Ver en lista'}
+      onPress={() => {
+        setEnLista(!enLista);
+        setAviso(null);
+      }}
+      // En la lista va relleno: blanco se confunde con las tarjetas que tapa.
+      style={[estilos.pildora, estilos.flotante, enLista && { backgroundColor: fondoActivo }]}>
+      {enLista ? <IconoMapa size={20} color={colores.sobreTinta} /> : <List size={20} color={colores.tinta} />}
+      <Texto maxFontSizeMultiplier={1.3} color={enLista ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
+        {enLista ? 'Mapa' : 'Lista'}
+      </Texto>
+    </Tocable>
   );
 
   if (error || todos === null || todos.length === 0 || enLista) {
@@ -160,7 +166,7 @@ export default function Mapa() {
             data={enOrden}
             keyExtractor={(l) => l.clave}
             renderItem={({ item }) => <FilaLugar lugar={item} yo={yo} />}
-            contentContainerStyle={{ gap: 12, paddingHorizontal: 20, paddingBottom: barra + espacios.md }}
+            contentContainerStyle={{ gap: 12, paddingHorizontal: 20, paddingTop: 8, paddingBottom: barra + 80 }}
             ListEmptyComponent={
               <Aviso
                 icono={tipo ? MapPinOff : MapPin}
@@ -170,6 +176,12 @@ export default function Mapa() {
             }
           />
         )}
+        {!error && todos !== null && todos.length > 0 ? (
+          <View style={[estilos.volverAlMapa, { bottom: barra + 12 }]} pointerEvents="box-none">
+            {cambiarVista}
+          </View>
+        ) : null}
+        {hoja}
       </SafeAreaView>
     );
   }
@@ -182,13 +194,52 @@ export default function Mapa() {
         {cabecera}
         <View style={{ flex: 1 }} pointerEvents="none" />
         <View style={[estilos.abajo, { paddingBottom: barra + 26 }]} pointerEvents="box-none">
-          <View style={{ alignItems: 'flex-end' }} pointerEvents="box-none">
+          <View style={estilos.acciones} pointerEvents="box-none">
+            {cambiarVista}
             <BotonRedondo icono={LocateFixed} etiqueta="Ir a mi ubicación" flotante cargando={ubicando} onPress={() => void ubicarme()} />
           </View>
           {elegido ? <FichaLugar key={elegido.clave} sitio={mismoSitio(lugares, elegido.clave)} yo={yo} onCerrar={() => setClave(null)} onElegir={setClave} /> : null}
         </View>
       </SafeAreaView>
+      {hoja}
     </View>
+  );
+}
+
+/** Un solo botón para los seis tipos: dice cuál está puesto y abre la lista grande. */
+function BotonFiltrar({ tipo, flotante, onPress }: { tipo: TipoLugar | null; flotante: boolean; onPress: () => void }) {
+  const texto = TIPOS.find((t) => t.tipo === tipo)?.texto;
+  const color = tipo ? colores.sobreTinta : colores.tinta;
+  return (
+    <Tocable
+      accessibilityRole="button"
+      accessibilityLabel={tipo ? `Viendo ${texto}. Cambiar` : 'Filtrar los lugares'}
+      onPress={onPress}
+      style={[estilos.pildora, flotante && estilos.flotante, tipo !== null && { backgroundColor: fondoActivo }]}>
+      {tipo ? <View style={[estilos.punto, { backgroundColor: COLOR_TIPO[tipo] }]} /> : <SlidersHorizontal size={20} color={color} strokeWidth={2.1} />}
+      <Texto maxFontSizeMultiplier={1.3} numberOfLines={1} color={color} style={{ fontFamily: fuentes.semi, flexShrink: 1 }}>
+        {tipo ? texto : 'Filtrar'}
+      </Texto>
+      {tipo ? <ChevronDown size={18} color={color} strokeWidth={2.2} /> : null}
+    </Tocable>
+  );
+}
+
+function OpcionTipo({ tipo, texto, puesta, onPress }: { tipo: TipoLugar | null; texto: string; puesta: boolean; onPress: () => void }) {
+  const color = puesta ? colores.sobreTinta : colores.tinta;
+  return (
+    <Tocable
+      vibra="seleccion"
+      accessibilityRole="button"
+      accessibilityState={{ selected: puesta }}
+      onPress={onPress}
+      style={[estilos.opcion, puesta && { backgroundColor: fondoActivo, borderColor: fondoActivo }]}>
+      {tipo ? <View style={[estilos.punto, estilos.puntoGrande, { backgroundColor: COLOR_TIPO[tipo] }]} /> : null}
+      <Texto variante="encabezado" color={color} style={{ flex: 1 }}>
+        {texto}
+      </Texto>
+      {puesta ? <Check size={24} color={color} strokeWidth={2.4} /> : null}
+    </Tocable>
   );
 }
 
@@ -312,10 +363,11 @@ const estilos = crearEstilos(() => ({
     shadowOffset: { width: 0, height: 3 },
   },
   redondo: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.superficie2 },
-  cambio: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, borderRadius: 24, paddingHorizontal: 16, backgroundColor: colores.superficie2 },
-  // Tres por fila, iguales: se ven los seis sin deslizar.
-  tipos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, paddingBottom: 8 },
-  chip: { flexGrow: 1, flexBasis: '30%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 50, borderRadius: 25, paddingHorizontal: 8 },
+  pildora: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, borderRadius: 24, paddingHorizontal: 16, flexShrink: 1, backgroundColor: colores.superficie2 },
+  acciones: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  volverAlMapa: { position: 'absolute', left: 16 },
+  opcion: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20, borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie },
+  puntoGrande: { width: 16, height: 16, borderRadius: 8 },
   punto: { width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: '#FFFFFF' },
   aviso: { marginHorizontal: 20, borderRadius: 16, padding: 14, backgroundColor: colores.superficie2 },
   abajo: { paddingHorizontal: 16, gap: 12 },
