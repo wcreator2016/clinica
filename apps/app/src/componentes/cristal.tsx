@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { ArrowLeft, type LucideIcon } from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Image, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Texto } from '@/componentes/base';
 import { fotoValida, iniciales } from '@/componentes/directorio/portada';
@@ -133,13 +133,9 @@ export function Chip({ texto, activo = false, punto, icono: Icono, onPress }: { 
   );
 }
 
-/** Una fila de chips que se desliza hasta los bordes de la pantalla. */
+/** Los filtros, todos a la vista: llenan el ancho y siguen en otra fila si no caben. Nunca se cortan en el borde. */
 export function FilaChips({ children }: { children: ReactNode }) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
-      {children}
-    </ScrollView>
-  );
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>;
 }
 
 /** «USD 40» grande y su equivalente en bolívares al lado. */
@@ -255,12 +251,15 @@ const estilos = StyleSheet.create({
     backgroundColor: colores.superficie,
   },
   chip: {
-    minHeight: 48,
+    flexGrow: 1,
+    minWidth: '47%',
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 18,
-    borderRadius: 24,
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 8,
+    borderRadius: 26,
     borderWidth: 1,
     borderColor: bordeVidrio,
     backgroundColor: colores.superficie,

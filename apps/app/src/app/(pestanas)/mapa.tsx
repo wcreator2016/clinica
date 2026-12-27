@@ -23,7 +23,7 @@ const TIPOS: { tipo: TipoLugar | null; texto: string }[] = [
   { tipo: 'consultorio', texto: 'Médicos' },
   { tipo: 'clinica', texto: 'Clínicas' },
   { tipo: 'farmacia', texto: 'Farmacias' },
-  { tipo: 'laboratorio', texto: 'Laboratorios' },
+  { tipo: 'laboratorio', texto: 'Labs' },
   { tipo: 'imagen', texto: 'Rayos X' },
 ];
 
@@ -104,17 +104,14 @@ export default function Mapa() {
           <Texto style={{ fontFamily: fuentes.semi }}>{enLista ? 'Mapa' : 'Lista'}</Texto>
         </Pressable>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ flexGrow: 0 }}
-        contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingBottom: 8 }}>
+      <View style={estilos.tipos} pointerEvents="box-none">
         {tipos.map((t) => {
           const puesto = t.tipo === tipo;
           return (
             <Pressable
               key={t.texto}
               accessibilityRole="button"
+              accessibilityLabel={t.tipo === 'laboratorio' ? 'Laboratorios' : t.texto}
               accessibilityState={{ selected: puesto }}
               onPress={() => {
                 setTipo(t.tipo);
@@ -122,13 +119,13 @@ export default function Mapa() {
               }}
               style={[estilos.chip, !enLista && estilos.flotante, enLista && { backgroundColor: colores.superficie, borderWidth: 1, borderColor: bordeVidrio }, puesto && { backgroundColor: fondoActivo, borderColor: fondoActivo }]}>
               {t.tipo ? <View style={[estilos.punto, { backgroundColor: COLOR_TIPO[t.tipo] }]} /> : null}
-              <Texto style={{ fontFamily: fuentes.semi }} color={puesto ? colores.sobreTinta : colores.tinta}>
+              <Texto numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={{ fontFamily: fuentes.semi, fontSize: 16, flexShrink: 1 }} color={puesto ? colores.sobreTinta : colores.tinta}>
                 {t.texto}
               </Texto>
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
       {aviso ? (
         <View style={[estilos.aviso, !enLista && estilos.flotante]} accessibilityLiveRegion="polite">
           <Texto variante="cuerpoSm" style={{ flex: 1 }}>
@@ -311,7 +308,9 @@ const estilos = StyleSheet.create({
   },
   redondo: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.superficie2 },
   cambio: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, borderRadius: 24, paddingHorizontal: 16, backgroundColor: colores.superficie2 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderRadius: 24, paddingHorizontal: 16 },
+  // Tres por fila, iguales: se ven los seis sin deslizar.
+  tipos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, paddingBottom: 8 },
+  chip: { flexGrow: 1, flexBasis: '30%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 50, borderRadius: 25, paddingHorizontal: 8 },
   punto: { width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: '#FFFFFF' },
   aviso: { marginHorizontal: 20, borderRadius: 16, padding: 14, backgroundColor: colores.superficie2 },
   abajo: { paddingHorizontal: 16, gap: 12 },

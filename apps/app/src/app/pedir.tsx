@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import {
   Accessibility, Activity, Apple, ArrowRight, Baby, Bone, Brain, ChevronDown, ChevronRight, ChevronUp, CircleHelp, Droplets, Ear, Eye, Flower2,
-  Hand, HandHeart, HeartPulse, type LucideIcon, MapPin, ScanLine, Search, Smile, Soup, Sparkles, Stethoscope, Syringe, UserRound, UserRoundX, Wind, WifiOff,
+  Hand, HandHeart, HeartPulse, type LucideIcon, MapPin, ScanLine, Search, Smile, Soup, Sparkles, Stethoscope, Syringe, UserRound, UserRoundX, Wind, WifiOff, X,
 } from 'lucide-react-native';
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Pressable, type ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -96,6 +96,7 @@ function QueNecesitas({ profesion, onProfesion, onElegir }: { profesion: string;
   const especialidades = useDatos<Especialidad[]>('/especialidades', 'No pudimos cargar esta pantalla.');
   const [texto, setTexto] = useState('');
   const [todas, setTodas] = useState(false);
+  const [masProfesiones, setMasProfesiones] = useState(false);
 
   const error = profesiones.error ?? especialidades.error;
   if (error) return <SinCargar texto={error} onReintentar={() => (profesiones.recargar(), especialidades.recargar())} />;
@@ -165,7 +166,7 @@ function QueNecesitas({ profesion, onProfesion, onElegir }: { profesion: string;
       ) : (
         <>
           <FilaChips>
-            {profesiones.datos?.map((p) => (
+            {profesiones.datos?.filter((p, i) => masProfesiones || i < 3 || p.slug === profesion).map((p) => (
               <Chip
                 key={p.slug}
                 texto={PROFESIONES[p.slug]?.corto ?? p.nombre}
@@ -177,6 +178,9 @@ function QueNecesitas({ profesion, onProfesion, onElegir }: { profesion: string;
                 }}
               />
             ))}
+            {(profesiones.datos?.length ?? 0) > 3 ? (
+              <Chip texto={masProfesiones ? 'Menos' : 'Más'} icono={masProfesiones ? ChevronUp : ChevronDown} onPress={() => setMasProfesiones(!masProfesiones)} />
+            ) : null}
           </FilaChips>
           {actual ? (
             <Pressable
@@ -293,10 +297,9 @@ function Resultados({ servicio }: { servicio: Servicio }) {
       </View>
       <FilaChips>
         <Chip texto={ciudad || 'Ciudad'} icono={ChevronDown} onPress={() => setEligiendo(true)} />
-        <Chip texto="Todos" activo={!hoy && !barato && !domicilio} onPress={limpiar} />
-        {hayHoy ? <Chip texto="Hoy" punto={verde.punto} activo={hoy} onPress={() => setHoy(!hoy)} /> : null}
-        <Chip texto="Menor precio" activo={barato} onPress={() => setBarato(!barato)} />
-        {hayCasa ? <Chip texto="A domicilio" punto={ambar.punto} activo={domicilio} onPress={() => setDomicilio(!domicilio)} /> : null}
+        {hayHoy ? <Chip texto="Hoy" punto={verde.punto} activo={hoy} icono={hoy ? X : undefined} onPress={() => setHoy(!hoy)} /> : null}
+        <Chip texto="Menor precio" activo={barato} icono={barato ? X : undefined} onPress={() => setBarato(!barato)} />
+        {hayCasa ? <Chip texto="A domicilio" punto={ambar.punto} activo={domicilio} icono={domicilio ? X : undefined} onPress={() => setDomicilio(!domicilio)} /> : null}
       </FilaChips>
 
       {lista.error ? (

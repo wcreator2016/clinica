@@ -1,11 +1,11 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { ArrowRight, BadgeCheck, CalendarClock, CalendarPlus, CalendarX, Check, Clock, House, MapPin, Navigation, PencilLine, Share2, UserRoundX, WifiOff } from 'lucide-react-native';
+import { ArrowRight, BadgeCheck, CalendarClock, CalendarPlus, CalendarX, Check, ChevronDown, Clock, House, MapPin, Navigation, PencilLine, Share2, UserRoundX, WifiOff } from 'lucide-react-native';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { BackHandler, Pressable, Share, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { ConsultorioPerfil, PerfilMedico, Turno } from '@/api/cliente';
 import { Aviso, Boton, Campo, Pantalla, Tarjeta, Texto } from '@/componentes/base';
-import { BotonRedondo, FilaChips, OpcionGrande, Precio, Retrato, Volver } from '@/componentes/cristal';
+import { BotonRedondo, OpcionGrande, Precio, Retrato, Volver } from '@/componentes/cristal';
 import { Esqueleto, ListaEsqueleto } from '@/componentes/esqueleto';
 import { DireccionDomicilioNativa } from '@/componentes/medico/direccion-domicilio';
 import { MiniMapa } from '@/componentes/mini-mapa';
@@ -243,13 +243,18 @@ function Cabeza({ medico, consultorio, tasa }: { medico: PerfilMedico; consultor
   );
 }
 
+const DIAS_A_LA_VISTA = 8;
+
 function Horario({ dias, actual, onDia, onHora }: { dias: [string, Turno[]][]; actual: Turno; onDia: (k: string) => void; onHora: (t: Turno) => void }) {
   const elegido = claveDia(actual.inicio);
+  const [todos, setTodos] = useState(false);
+  // Dos filas de días; el elegido se ve siempre.
+  const aLaVista = todos || dias.findIndex(([k]) => k === elegido) >= DIAS_A_LA_VISTA ? dias : dias.slice(0, DIAS_A_LA_VISTA);
   const delDia = dias.find(([k]) => k === elegido)?.[1] ?? [];
   return (
     <>
-      <FilaChips>
-        {dias.map(([k, lista]) => {
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {aLaVista.map(([k, lista]) => {
           const puesto = k === elegido;
           const [arriba, abajo] = diaBreve(lista[0].inicio).split(' ');
           const color = puesto ? colores.sobreTinta : colores.tinta;
@@ -264,7 +269,7 @@ function Horario({ dias, actual, onDia, onHora }: { dias: [string, Turno[]][]; a
               accessibilityState={{ selected: puesto }}
               accessibilityLabel={`${diaHablado(lista[0].inicio)}, ${lista.length === 1 ? '1 hora libre' : `${lista.length} horas libres`}`}
               style={[estilos.dia, puesto && estilos.puesto]}>
-              <Texto variante={abajo ? 'cuerpoSm' : 'cuerpo'} color={color} style={{ fontFamily: fuentes.semi }}>
+              <Texto variante={abajo ? 'cuerpoSm' : 'cuerpo'} color={color} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fuentes.semi }}>
                 {arriba}
               </Texto>
               {abajo ? (
@@ -275,7 +280,8 @@ function Horario({ dias, actual, onDia, onHora }: { dias: [string, Turno[]][]; a
             </Pressable>
           );
         })}
-      </FilaChips>
+      </View>
+      {aLaVista.length < dias.length ? <Boton titulo="Más días" icono={ChevronDown} variante="secundario" compacto style={{ flexDirection: 'row-reverse' }} onPress={() => setTodos(true)} /> : null}
       {porPartes(delDia, horaCaracas).map((g) => (
         <View key={g.parte} style={{ gap: 8 }}>
           <Texto variante="cuerpo" color={colores.tenue}>
@@ -388,9 +394,9 @@ const estilos = StyleSheet.create({
   centro: { textAlign: 'center' },
   puesto: { backgroundColor: fondoActivo, borderColor: fondoActivo },
   dia: {
-    minWidth: 68,
+    width: '23%',
     minHeight: 72,
-    paddingHorizontal: 14,
+    paddingHorizontal: 4,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 20,

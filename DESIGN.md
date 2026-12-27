@@ -249,6 +249,7 @@ Una sola marca (colores, tipografía, logo, formas) con dos composiciones:
   - **Lugares** (`componentes/lugar-app.tsx`): tocar la tarjeta abre la ficha y la flecha lleva hasta él. «Abierto», «Cerrado» o «24 horas» salen del horario escrito y la hora de Caracas; si no se entiende, no se dice nada. La distancia se calcula en el teléfono y solo tras tocar «Más cerca» o el GPS.
   - **Mapa:** abre en la ciudad de la persona. La ficha de un lugar lleva el mapa arriba, con volver y compartir encima.
   - **Citas:** Próximas y Pasadas. «Reprogramar» abre la ficha del profesional; la hora nueva sustituye a la anterior en un solo paso (`reemplaza` en `POST /citas`) y, si falla, se conserva la que tenía.
+  - **Filtros:** nunca en una fila que se desliza ni cortados en el borde. Van en dos columnas iguales (tres en el mapa) y siguen en otra fila; el filtro puesto lleva «×» para quitarlo.
   - **Una tarjeta cobalto por pantalla** (`Pase`): la acción o la cita principal.
   - **Se diseña para 360 px de ancho:** si algo no cabe, se apila; nunca se encoge la letra.
   - Un color por fondo: sobre un lavado, `tintaLavado`; los avisos, `colorAviso`; sobre el azul, `sobreRelleno`; sobre lo elegido, `sobreTinta`.

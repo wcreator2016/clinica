@@ -70,7 +70,7 @@ export function useEstiloMapa(onFallo: () => void, calles = false) {
   return estilo;
 }
 
-const MARGEN = { top: 130, right: 48, bottom: 60, left: 48 };
+const MARGEN = { top: 200, right: 48, bottom: 60, left: 48 };
 /** Venezuela entera, mientras llegan los lugares. */
 export const PAIS: [number, number, number, number] = [-73.4, 0.6, -59.8, 12.6];
 

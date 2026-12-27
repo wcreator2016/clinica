@@ -41,8 +41,8 @@ export function Pestanas<T extends string>({
             accessibilityState={{ selected: puesta }}
             accessibilityLabel={o.etiqueta ?? o.texto}
             onPress={() => onCambio(o.id)}
-            style={[estilos.pestana, puesta && { backgroundColor: fondoActivo, borderColor: fondoActivo }]}>
-            <Texto variante="cuerpo" color={puesta ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
+            style={[estilos.pestana, opciones.length === 4 && { minWidth: '47%' }, puesta && { backgroundColor: fondoActivo, borderColor: fondoActivo }]}>
+            <Texto variante="cuerpo" numberOfLines={1} adjustsFontSizeToFit color={puesta ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi, flexShrink: 1 }}>
               {o.texto}
             </Texto>
             {o.cuenta ? <Cuenta n={o.cuenta} invertida={puesta} /> : null}

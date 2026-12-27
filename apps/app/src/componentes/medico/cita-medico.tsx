@@ -7,7 +7,7 @@ import { type CitaMedico, ErrorApi, type HoraLibre, pedir } from '@/api/cliente'
 import { Aviso, Boton, Campo, Cargando, InsigniaEstado, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { permisosCita } from '@/datos/solicitudes';
 import { useSesion } from '@/sesion/sesion';
-import { fondoActivo, colorAviso, colores, espacios } from '@/tema/tokens';
+import { ES_APP, fondoActivo, colorAviso, colores, espacios } from '@/tema/tokens';
 import { claveDia, formatoDiaMes, formatoDiaSemana, formatoFechaHora, formatoHora } from '@/util/fechas';
 import { abrirRuta } from '@/util/ruta';
 
@@ -309,7 +309,11 @@ function ProponerHora({
         </Texto>
       ) : (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: espacios.sm }}>
+          <ScrollView
+            horizontal={!ES_APP}
+            scrollEnabled={!ES_APP}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={[{ gap: espacios.sm }, ES_APP && { flexDirection: 'row', flexWrap: 'wrap' }]}>
             {dias.map(([k, lista]) => {
               const activo = k === dia;
               return (
