@@ -21,7 +21,9 @@ import {
   espacios,
   estadosCita,
   type EstadoCita,
+  fondoActivo,
   radios,
+  sobreRelleno,
   sombras,
   sombrasWeb,
   TOQUE_MINIMO,
@@ -73,7 +75,7 @@ export function Pantalla({
   );
 }
 
-type VarianteBoton = 'primario' | 'secundario' | 'acento' | 'peligro';
+type VarianteBoton = 'primario' | 'utilidad' | 'secundario' | 'acento' | 'peligro';
 
 export function Boton({
   titulo,
@@ -107,7 +109,7 @@ export function Boton({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={[estilos.boton, compacto && estilos.botonCompacto, { backgroundColor: v.fondo, borderColor: v.borde }, style]}>
-        {Icono ? <Icono size={ES_APP ? 26 : 18} color={v.texto} strokeWidth={2} /> : null}
+        {Icono ? <Icono size={ES_APP ? 23 : 18} color={v.texto} strokeWidth={2} /> : null}
         <Texto variante="encabezado" color={v.texto} style={compacto ? estilos.textoCompacto : estilos.textoBoton}>
           {titulo}
         </Texto>
@@ -126,7 +128,7 @@ export function Boton({
         compacto && estilos.botonCompacto,
         { backgroundColor: pressed ? v.fondoPulsado : v.fondo, borderColor: v.borde },
         !ES_APP && variante === 'primario' && !inactivo && { boxShadow: sombrasWeb.brillo },
-        inactivo && { opacity: 0.55 },
+        { opacity: inactivo ? 0.55 : 1 },
         ES_APP && pressed && { transform: [{ scale: 0.98 }] },
         style,
       ]}>
@@ -134,7 +136,7 @@ export function Boton({
         <ActivityIndicator color={v.texto} />
       ) : (
         <>
-          {Icono ? <Icono size={ES_APP ? 26 : 18} color={v.texto} strokeWidth={2} /> : null}
+          {Icono ? <Icono size={ES_APP ? 23 : 18} color={v.texto} strokeWidth={2} /> : null}
           <Texto variante="encabezado" color={v.texto} style={compacto ? estilos.textoCompacto : estilos.textoBoton}>
             {titulo}
           </Texto>
@@ -145,14 +147,15 @@ export function Boton({
 }
 
 const variantesBoton: Record<VarianteBoton, { fondo: string; fondoPulsado: string; texto: string; borde: string }> = {
-  primario: { fondo: colores.relleno, fondoPulsado: colores.rellenoHover, texto: colores.sobreTinta, borde: colores.relleno },
-  // En la app, los botones secundarios son de vidrio.
+  primario: { fondo: colores.relleno, fondoPulsado: colores.rellenoHover, texto: sobreRelleno, borde: colores.relleno },
+  // Acciones de apoyo («Cómo llegar», «Continuar»): el azul queda para pedir y confirmar.
+  utilidad: { fondo: fondoActivo, fondoPulsado: colores.tintaHover, texto: colores.sobreTinta, borde: fondoActivo },
   secundario: ES_APP
-    ? { fondo: colores.superficie2, fondoPulsado: colores.linea, texto: colores.tinta, borde: bordeVidrio }
+    ? { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.tinta, borde: bordeVidrio }
     : { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.tinta, borde: colores.linea },
   acento: { fondo: colores.agua, fondoPulsado: colores.aguaHover, texto: colores.sobreAgua, borde: colores.agua },
   peligro: ES_APP
-    ? { fondo: colores.superficie2, fondoPulsado: colores.linea, texto: colores.error, borde: bordeVidrio }
+    ? { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.error, borde: bordeVidrio }
     : { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.error, borde: colores.linea },
 };
 
@@ -281,8 +284,8 @@ const estilos = StyleSheet.create({
     ...(ES_APP && { backgroundColor: 'transparent', borderTopWidth: 0, paddingHorizontal: 20, paddingTop: espacios.sm }),
   },
   boton: {
-    minHeight: ES_APP ? 72 : TOQUE_MINIMO,
-    borderRadius: ES_APP ? 28 : radios.md,
+    minHeight: ES_APP ? 60 : TOQUE_MINIMO,
+    borderRadius: ES_APP ? 30 : radios.md,
     borderWidth: 1,
     paddingHorizontal: 20,
     flexDirection: 'row',
@@ -290,16 +293,15 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     gap: espacios.sm,
   },
-  botonCompacto: { minHeight: ES_APP ? 58 : 44, paddingHorizontal: espacios.md, ...(ES_APP && { borderRadius: 22, paddingVertical: 8 }) },
-  textoBoton: { ...(ES_APP && { fontSize: 24, textAlign: 'center', flexShrink: 1 }) },
-  textoCompacto: { fontSize: ES_APP ? 20 : 16, ...(ES_APP && { lineHeight: 25, textAlign: 'center', flexShrink: 1 }) },
+  botonCompacto: { minHeight: ES_APP ? 52 : 44, paddingHorizontal: espacios.md, ...(ES_APP && { borderRadius: 26, paddingVertical: 6 }) },
+  textoBoton: { ...(ES_APP && { fontSize: 20, textAlign: 'center', flexShrink: 1 }) },
+  textoCompacto: { fontSize: ES_APP ? 18 : 16, ...(ES_APP && { lineHeight: 23, textAlign: 'center', flexShrink: 1 }) },
   tarjeta: {
     backgroundColor: colores.superficie,
     borderRadius: radios.lg,
     padding: espacios.md,
     ...sombras.tarjeta,
-    // En la app, un panel de vidrio.
-    ...(ES_APP && { backgroundColor: colores.superficie2, borderWidth: 1.5, borderColor: bordeVidrio, borderRadius: 32, padding: 20 }),
+    ...(ES_APP && { borderWidth: 1, borderColor: bordeVidrio, borderRadius: 24, padding: 18 }),
   },
   campo: {
     minHeight: 52,
@@ -310,7 +312,7 @@ const estilos = StyleSheet.create({
     paddingHorizontal: espacios.md,
     ...tipografia.cuerpo,
     color: colores.tinta,
-    ...(ES_APP && { minHeight: 66, borderRadius: 24, borderWidth: 1.5, borderColor: bordeVidrio, backgroundColor: colores.superficie2 }),
+    ...(ES_APP && { minHeight: 58, borderRadius: 18, borderColor: bordeVidrio }),
   },
   ojo: { position: 'absolute', right: 0, top: 0, bottom: 0, width: ES_APP ? 68 : 48, alignItems: 'center', justifyContent: 'center' },
   insignia: {

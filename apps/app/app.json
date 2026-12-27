@@ -9,6 +9,7 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.sanuapp.app",
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#0E2A47",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -51,7 +52,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/icono-notificacion.png",
-          "color": "#3553E6",
+          "color": "#2B54FF",
           "defaultChannel": "avisos"
         }
       ]

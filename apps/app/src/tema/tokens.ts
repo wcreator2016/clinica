@@ -9,7 +9,7 @@ const paleta = paletas[idPaleta];
 
 export const colores = paleta.colores;
 
-/** App de Android o iPhone: vidrio sobre luces de color, letra y botones grandes (DESIGN.md, App móvil). */
+/** App de Android o iPhone: tarjetas limpias, letra y botones grandes (DESIGN.md, App móvil). */
 export const ES_APP = !!process.env.EXPO_OS && process.env.EXPO_OS !== 'web';
 
 /** La app en su aspecto oscuro. */
@@ -18,8 +18,17 @@ export const ES_NOCHE = idPaleta === 'noche';
 /** Texto de aviso (faltan datos, por confirmar) directamente sobre el fondo. */
 export const colorAviso = ES_NOCHE ? '#FFD58A' : ES_APP ? '#633F00' : '#7A4F00';
 
-/** Borde claro de los paneles de vidrio de la app. */
-export const bordeVidrio = ES_NOCHE ? 'rgba(255, 255, 255, 0.24)' : 'rgba(255, 255, 255, 0.9)';
+/** Borde fino de las tarjetas, los campos y la barra de la app. */
+export const bordeVidrio = colores.linea;
+
+/** Lo elegido (pestaña, chip, día) y las acciones de utilidad: negro en claro, blanco en oscuro. El texto encima, `sobreTinta`. */
+export const fondoActivo = ES_APP ? colores.tinta : colores.relleno;
+
+/** Texto encima del botón principal. */
+export const sobreRelleno = ES_APP ? '#FFFFFF' : colores.sobreTinta;
+
+/** Hay hora, verificado, abierto. */
+export const verde = { punto: '#10B981', texto: ES_NOCHE ? '#5EE0B0' : '#0B6B4C', fondo: ES_NOCHE ? 'rgba(16, 185, 129, 0.18)' : '#DDF6EC' };
 
 /** Tono de las sombras («r, g, b») para usar en CSS, dentro de rgba(). */
 export const tonoSombra = paleta.sombra;
@@ -93,13 +102,13 @@ export const fuentes = {
 
 /** En la app todo es más grande: la mayoría de quienes la usan son personas mayores. */
 const tipografiaApp = {
-  display: { fontFamily: fuentes.negrita, fontSize: 38, lineHeight: 42, letterSpacing: -0.5 },
-  titulo: { fontFamily: fuentes.negrita, fontSize: 30, lineHeight: 35 },
-  subtitulo: { fontFamily: fuentes.negrita, fontSize: 25, lineHeight: 31 },
-  encabezado: { fontFamily: fuentes.negrita, fontSize: 22, lineHeight: 28 },
-  cuerpo: { fontFamily: fuentes.semi, fontSize: 20, lineHeight: 27 },
-  cuerpoSm: { fontFamily: fuentes.semi, fontSize: 18, lineHeight: 24 },
-  etiqueta: { fontFamily: fuentes.semi, fontSize: 17, lineHeight: 22, letterSpacing: 0 },
+  display: { fontFamily: fuentes.negrita, fontSize: 34, lineHeight: 38, letterSpacing: -0.9 },
+  titulo: { fontFamily: fuentes.negrita, fontSize: 28, lineHeight: 33, letterSpacing: -0.6 },
+  subtitulo: { fontFamily: fuentes.negrita, fontSize: 23, lineHeight: 28, letterSpacing: -0.4 },
+  encabezado: { fontFamily: fuentes.semi, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
+  cuerpo: { fontFamily: fuentes.media, fontSize: 18, lineHeight: 25 },
+  cuerpoSm: { fontFamily: fuentes.media, fontSize: 16, lineHeight: 22 },
+  etiqueta: { fontFamily: fuentes.semi, fontSize: 15, lineHeight: 20, letterSpacing: 0 },
 } as const;
 
 const tipografiaWeb = {

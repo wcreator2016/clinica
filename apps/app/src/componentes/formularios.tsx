@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Texto } from '@/componentes/base';
 import { fechaLarga, sumarDias } from '@/datos/calendario';
 import { horaLegible } from '@/datos/horarios';
-import { bordeVidrio, colores, fuentes, radios } from '@/tema/tokens';
+import { fondoActivo, bordeVidrio, colores, fuentes, radios } from '@/tema/tokens';
 
 /** Piezas grandes para los formularios de la app: elegir, marcar, y mover un día o una hora sin escribir. */
 
@@ -56,7 +56,7 @@ export function Casilla({ marcada, onCambiar, children }: { marcada: boolean; on
       accessibilityLabel={children}
       accessibilityState={{ checked: marcada }}
       style={estilos.acepta}>
-      <View style={[estilos.casilla, marcada && { backgroundColor: colores.relleno, borderColor: colores.relleno }]}>
+      <View style={[estilos.casilla, marcada && { backgroundColor: fondoActivo, borderColor: fondoActivo }]}>
         {marcada ? <Check size={24} color={colores.sobreTinta} strokeWidth={3} /> : null}
       </View>
       <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
@@ -189,7 +189,7 @@ const estilos = StyleSheet.create({
     borderColor: bordeVidrio,
     backgroundColor: colores.superficie2,
   },
-  fichaActiva: { backgroundColor: colores.relleno, borderColor: colores.relleno },
+  fichaActiva: { backgroundColor: fondoActivo, borderColor: fondoActivo },
   acepta: { flexDirection: 'row', gap: 14, alignItems: 'flex-start', minHeight: 56, paddingVertical: 6 },
   casilla: {
     width: 36,

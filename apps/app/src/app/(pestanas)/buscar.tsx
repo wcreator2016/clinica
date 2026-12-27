@@ -9,7 +9,7 @@ import { GrupoFiltro, HojaFiltros, Opcion } from '@/componentes/directorio/hoja-
 import { TarjetaClinica, TarjetaLugar } from '@/componentes/directorio/tarjetas';
 import { FilaMedico } from '@/componentes/tarjeta-medico';
 import { VerMas } from '@/componentes/ver-mas';
-import { useCiudadPerfil } from '@/datos/ciudad-perfil';
+import { useCiudad } from '@/datos/ciudad';
 import { esVista, resumenDirectorio, useDirectorio, type Vista, vistas } from '@/datos/directorio';
 import { useTasa } from '@/datos/tasa';
 import { useSesion } from '@/sesion/sesion';
@@ -31,7 +31,7 @@ export default function Buscar() {
   const { ver, domicilio, foco, t } = useLocalSearchParams<{ ver?: string; domicilio?: string; foco?: string; t?: string }>();
   const [vista, setVista] = useState<Vista>('medicos');
   const [q, setQ] = useState('');
-  const [ciudadPerfil, setCiudadPerfil] = useState<string | null>(null);
+  const { ciudad: ciudadPerfil } = useCiudad();
   const [profesion, setProfesion] = useState<string | null>(null);
   const [especialidad, setEspecialidad] = useState<string | null>(null);
   const [ciudad, setCiudad] = useState<string | null>(null);
@@ -42,14 +42,10 @@ export default function Buscar() {
 
   const d = useDirectorio(vista, { q, profesion, especialidad, ciudad, aDomicilio, diagnostico });
   const tasa = useTasa();
-  const { token, usuario } = useSesion();
+  const { usuario } = useSesion();
   /** Se llegó a una lista concreta desde Inicio: no hay que elegir categoría. */
   const guiada = esVista(ver) && ver !== 'medicos';
   const enLaBarra = usuario?.rol === 'medico' || usuario?.rol === 'negocio';
-  useCiudadPerfil(token, (suya) => {
-    setCiudadPerfil(suya);
-    if (guiada) setCiudad((antes) => antes ?? suya);
-  });
   const profesionElegida = d.profesiones.find((p) => p.slug === profesion) ?? null;
   const lista = vista === 'medicos' ? d.medicos : vista === 'clinicas' ? d.clinicas : d.lugares;
 

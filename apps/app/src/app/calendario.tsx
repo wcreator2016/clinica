@@ -24,7 +24,7 @@ import {
   useCalendario,
   useHorarios,
 } from '@/datos/horarios';
-import { bordeVidrio, colores, espacios, fuentes } from '@/tema/tokens';
+import { fondoActivo, bordeVidrio, colores, espacios, fuentes } from '@/tema/tokens';
 import { useAtras } from '@/util/atras';
 
 /** Días sueltos del médico: se toca un día del mes y se cierra o se le cambian las horas, sin tocar su semana. */
@@ -207,7 +207,7 @@ function Contenido({ token }: { token: string }) {
                       style={[
                         estilos.dia,
                         atiende && !pasado && { backgroundColor: colores.superficie2, borderColor: bordeVidrio },
-                        f === hoy && { borderColor: colores.relleno },
+                        f === hoy && { borderColor: fondoActivo },
                         pressed && { backgroundColor: colores.linea },
                       ]}>
                       <Texto variante="cuerpo" color={atiende && !pasado ? colores.tinta : colores.tenue} style={{ opacity: pasado ? 0.55 : 1 }}>

@@ -1,168 +1,205 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Stethoscope, Store } from 'lucide-react-native';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { FormularioAcceso } from '@/componentes/acceso';
-import { IlustracionAcceso } from '@/componentes/web/ilustracion-acceso';
-import { Cargando, Pantalla, Texto } from '@/componentes/base';
+import { ArrowRight, Moon, Sun } from 'lucide-react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { BotonProveedor, SeparadorCorreo } from '@/componentes/acceso-social';
+import { AvisoLegalCuenta } from '@/componentes/aviso-legal';
+import { Boton, Campo, Cargando, Pantalla, Texto } from '@/componentes/base';
+import { BotonRedondo, Volver } from '@/componentes/cristal';
+import { MarcaSanu } from '@/componentes/marca-sanu';
+import { PlanoVivo } from '@/componentes/plano-vivo';
+import { guardarPreferencia, leerPreferencia } from '@/datos/preferencias';
 import { destinoSeguro } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
-import { colores, espacios, fondosWeb, fuentes, radios, tonoSombra } from '@/tema/tokens';
-import { Volver } from '@/componentes/cristal';
-import { MarcaSanu } from '@/componentes/marca-sanu';
-import { useVentana } from '@/componentes/web/use-ventana';
+import { useAcceso } from '@/sesion/usar-acceso';
+import { elegirAspecto } from '@/tema/aspecto';
+import { bordeVidrio, colores, ES_NOCHE, fondoActivo, fuentes, TOQUE_MINIMO } from '@/tema/tokens';
 
-const ES_WEB = Platform.OS === 'web';
+const ALTO_PLANO = 220;
 
-/** Acceso: iniciar sesión o crear cuenta y volver a donde iba la persona. */
+/** Primera pantalla de la app: crear la cuenta o entrar, con correo, Google o Facebook, o explorar sin cuenta. */
 export default function Entrar() {
   const { volver, modo } = useLocalSearchParams<{ volver?: string; modo?: string }>();
   const { cargando, token, usuario } = useSesion();
-  const { width } = useVentana();
-  // Se calcula con el rol de quien entra: el médico va a su Agenda si no venía de otro sitio.
-  const destino = destinoSeguro(volver, usuario?.rol);
-
   if (cargando) {
-    return ES_WEB ? (
-      <View style={{ flex: 1, backgroundColor: colores.fondo, justifyContent: 'center' }}>
-        <Cargando />
-      </View>
-    ) : (
-      <Pantalla>
-        <Cargando />
-      </Pantalla>
-    );
-  }
-  if (token) return <Redirect href={destino as never} />;
-
-  const formulario = (
-    // Al entrar, la sesión ya tiene token y usuario: el `Redirect` de arriba lleva al destino de su rol.
-    <FormularioAcceso modoInicial={modo === 'crear' ? 'crear' : 'iniciar'} onListo={() => undefined} />
-  );
-
-  if (!ES_WEB) {
     return (
       <Pantalla>
-        <Volver />
-        <View style={[estilos.marcaMovil, { marginBottom: espacios.sm }]}>
-          <MarcaSanu tamano={38} />
-          <Texto variante="titulo">sanu</Texto>
-        </View>
-        {formulario}
-        <EnlaceRegistro {...PROFESIONAL} />
-        <EnlaceRegistro {...NEGOCIO} />
+        <Cargando />
       </Pantalla>
     );
   }
+  if (token) {
+    // La bienvenida, solo la primera vez y si no venía de reservar una hora.
+    const bienvenida = usuario?.rol === 'paciente' && !volver && !leerPreferencia('bienvenida');
+    return <Redirect href={(bienvenida ? '/bienvenida' : destinoSeguro(volver, usuario?.rol)) as never} />;
+  }
+  return <Acceso crear={modo !== 'iniciar'} conDestino={!!volver} />;
+}
 
-  const ancho = width >= 900;
+function Acceso({ crear: crearPrimero, conDestino }: { crear: boolean; conDestino: boolean }) {
+  // Al entrar, el `Redirect` de arriba lleva a donde toque.
+  const a = useAcceso(crearPrimero ? 'crear' : 'iniciar', () => undefined);
+  const [masDatos, setMasDatos] = useState(false);
+  const crear = a.modo === 'crear';
+  const envio = { onSubmitEditing: a.enviar, returnKeyType: 'go' as const, submitBehavior: 'blurAndSubmit' as const };
+  const explorar = () => {
+    guardarPreferencia('entrada', '1');
+    if (router.canGoBack()) router.back();
+    else router.replace('/inicio');
+  };
+
   return (
-    <View style={[estilos.web, { flexDirection: ancho ? 'row' : 'column' }]}>
-      {ancho ? (
-        <View style={estilos.panel}>
-          <Pressable onPress={() => router.replace('/')} accessibilityRole="link" style={estilos.marca}>
-            <MarcaSanu tamano={38} variante="oscura" />
-            <Texto variante="titulo" color={colores.sobreAgua}>
-              sanu
-            </Texto>
-          </Pressable>
-          <IlustracionAcceso />
-          <View style={{ gap: espacios.md, maxWidth: 420 }}>
-            <Texto variante="display" color={colores.sobreAgua} style={{ fontSize: 40, lineHeight: 46 }}>
-              Tu médico, tu hora y cómo llegar.
-            </Texto>
-            <Texto variante="cuerpo" color="#E6ECFF">
-              Encuentra, reserva y llega.
-            </Texto>
-          </View>
-          <Texto variante="cuerpoSm" color="#E6ECFF">
-            Venezuela
-          </Texto>
-        </View>
-      ) : null}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={estilos.lado}>
-        <View style={{ width: '100%', maxWidth: 440, gap: espacios.lg }}>
-          {!ancho ? (
-            <View style={estilos.marcaMovil}>
-              <MarcaSanu tamano={38} />
-              <Texto variante="titulo">sanu</Texto>
+    <View style={{ flex: 1, backgroundColor: colores.fondo }}>
+      <PlanoVivo style={estilos.plano} />
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={estilos.cabecera}>
+            {router.canGoBack() ? <Volver /> : null}
+            <View style={estilos.marca}>
+              <MarcaSanu tamano={28} />
+              <Texto variante="subtitulo">sanu</Texto>
             </View>
-          ) : null}
-          <Pressable
-            onPress={() => router.replace('/')}
-            accessibilityRole="link"
-            style={({ hovered }) => [estilos.volver, hovered && { opacity: 0.7 }]}>
-            <ArrowLeft size={18} color={colores.tinta2} strokeWidth={2} />
-            <Texto variante="cuerpoSm" color={colores.tinta2}>
-              Volver al inicio
-            </Texto>
-          </Pressable>
-          {formulario}
-          <EnlaceRegistro {...PROFESIONAL} />
-        </View>
-      </ScrollView>
+            <View style={{ flex: 1 }} />
+            <Pressable
+              onPress={() => router.push('/sanu-pro')}
+              accessibilityRole="button"
+              accessibilityLabel="Sanu Pro, para profesionales y negocios"
+              style={({ pressed }) => [estilos.pildora, pressed && { opacity: 0.7 }]}>
+              <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
+                Sanu Pro
+              </Texto>
+            </Pressable>
+            {/* Cambiar de color reabre la app: a mitad de una reserva se perdería la hora elegida. */}
+            {conDestino ? null : (
+              <BotonRedondo
+                icono={ES_NOCHE ? Sun : Moon}
+                etiqueta={ES_NOCHE ? 'Usar colores claros' : 'Usar colores oscuros'}
+                onPress={() => void elegirAspecto(ES_NOCHE ? 'cristal' : 'noche')}
+              />
+            )}
+          </View>
+
+          <View style={estilos.hoja}>
+            <View style={estilos.segmento} accessibilityRole="tablist">
+              {(['crear', 'iniciar'] as const).map((m) => {
+                const puesto = a.modo === m;
+                return (
+                  <Pressable
+                    key={m}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: puesto }}
+                    onPress={() => a.cambiarModo(m)}
+                    style={[estilos.opcion, puesto && { backgroundColor: fondoActivo }]}>
+                    <Texto style={{ fontFamily: fuentes.semi }} color={puesto ? colores.sobreTinta : colores.tinta2}>
+                      {m === 'iniciar' ? 'Iniciar sesión' : 'Crear cuenta'}
+                    </Texto>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {crear ? (
+              <Campo etiqueta="Nombre completo" placeholder="Ej. Ana Pérez" value={a.nombre} onChangeText={a.setNombre} autoComplete="name" {...envio} />
+            ) : null}
+            <Campo
+              etiqueta="Correo electrónico"
+              placeholder="nombre@correo.com"
+              value={a.correo}
+              onChangeText={a.setCorreo}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete={crear ? 'email' : 'username'}
+              {...envio}
+            />
+            <Campo
+              etiqueta="Contraseña"
+              placeholder={crear ? 'Mínimo 8 caracteres' : 'Tu contraseña'}
+              value={a.clave}
+              onChangeText={a.setClave}
+              secureTextEntry
+              autoComplete={crear ? 'new-password' : 'current-password'}
+              {...envio}
+            />
+            {crear && masDatos ? (
+              <>
+                <Campo etiqueta="Teléfono (opcional)" placeholder="0414 123 4567" value={a.telefono} onChangeText={a.setTelefono} keyboardType="phone-pad" autoComplete="tel" {...envio} />
+                <Campo etiqueta="Cédula (opcional)" placeholder="V-12345678" value={a.cedula} onChangeText={a.setCedula} autoCapitalize="characters" autoComplete="off" {...envio} />
+              </>
+            ) : null}
+            {crear && !masDatos ? <Enlace texto="Añadir teléfono y cédula" onPress={() => setMasDatos(true)} /> : null}
+            {crear ? null : <Enlace texto="Olvidé mi contraseña" onPress={() => router.push('/clave')} />}
+            {a.error ? (
+              <Texto variante="cuerpoSm" color={colores.error} accessibilityRole="alert">
+                {a.error}
+              </Texto>
+            ) : null}
+            <Boton
+              titulo={crear ? 'Crear cuenta' : 'Entrar'}
+              icono={ArrowRight}
+              cargando={a.enviando}
+              desactivado={a.conProveedor !== null}
+              onPress={a.enviar}
+              style={{ flexDirection: 'row-reverse' }}
+            />
+
+            {a.proveedores.length > 0 ? (
+              <>
+                <SeparadorCorreo texto="o continúa con" />
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  {a.proveedores.map((p) => (
+                    <BotonProveedor key={p} corto proveedor={p} cargando={a.conProveedor === p} desactivado={a.ocupado} onPress={() => void a.entrarCon(p)} />
+                  ))}
+                </View>
+              </>
+            ) : null}
+
+            <Pressable onPress={explorar} accessibilityRole="button" style={({ pressed }) => [estilos.explorar, pressed && { opacity: 0.6 }]}>
+              <Texto variante="encabezado">Explorar sin cuenta</Texto>
+            </Pressable>
+            <AvisoLegalCuenta />
+          </View>
+        </ScrollView>
+      </SafeAreaView>
     </View>
   );
 }
 
-const PROFESIONAL = { icono: Stethoscope, pregunta: '¿Eres profesional de salud?', accion: 'Crea tu cuenta de Sanu Pro', ruta: '/registro-profesional' } as const;
-const NEGOCIO = { icono: Store, pregunta: '¿Tienes una clínica, farmacia u otro negocio?', accion: 'Regístralo aquí', ruta: '/registro-negocio' } as const;
-
-function EnlaceRegistro({
-  icono: Icono,
-  pregunta,
-  accion,
-  ruta,
-}: {
-  icono: typeof Stethoscope;
-  pregunta: string;
-  accion: string;
-  ruta: '/registro-profesional' | '/registro-negocio';
-}) {
+function Enlace({ texto, onPress }: { texto: string; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={() => router.push(ruta)}
-      accessibilityRole="link"
-      style={({ hovered }) => [estilos.profesional, hovered && { borderColor: colores.lineaFuerte }]}>
-      <Icono size={20} color={colores.tinta} strokeWidth={2} />
-      <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
-        {pregunta}{' '}
-        <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
-          {accion}
-        </Texto>
+    <Pressable onPress={onPress} accessibilityRole="button" style={{ alignSelf: 'flex-start', minHeight: TOQUE_MINIMO, justifyContent: 'center', marginVertical: -6 }}>
+      <Texto variante="cuerpoSm" color={colores.aguaTexto} style={{ fontFamily: fuentes.semi }}>
+        {texto}
       </Texto>
     </Pressable>
   );
 }
 
 const estilos = StyleSheet.create({
-  web: { flex: 1, minHeight: '100%' as never, backgroundColor: colores.fondo },
-  panel: {
-    width: '42%',
-    maxWidth: 560,
-    backgroundColor: colores.agua,
-    backgroundImage: fondosWeb.vivo,
-    boxShadow: `0 30px 60px -30px rgba(${tonoSombra}, 0.55)`,
-    padding: espacios.xxl,
-    justifyContent: 'space-between',
-    margin: espacios.md,
-    borderRadius: radios.xl,
-    overflow: 'hidden',
-    gap: espacios.lg,
-  },
-  marca: { flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'flex-start' },
-  marcaMovil: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: espacios.sm },
-  lado: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: espacios.lg },
-  volver: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44 },
-  profesional: {
+  plano: { position: 'absolute', top: 0, left: 0, right: 0, height: ALTO_PLANO },
+  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 72 },
+  marca: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    minHeight: 56,
-    paddingHorizontal: espacios.md,
-    borderRadius: radios.lg,
+    gap: 6,
+    height: 48,
+    paddingLeft: 10,
+    paddingRight: 14,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: colores.linea,
+    borderColor: bordeVidrio,
     backgroundColor: colores.superficie,
-    ...(!ES_WEB && { borderWidth: 0, backgroundColor: colores.superficie2, marginTop: espacios.sm }),
   },
+  pildora: { height: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 24, borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie },
+  hoja: {
+    flexGrow: 1,
+    gap: 14,
+    padding: 20,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: colores.fondo,
+  },
+  segmento: { flexDirection: 'row', padding: 5, gap: 4, borderRadius: 30, borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie },
+  opcion: { flex: 1, minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
+  explorar: { minHeight: 52, alignItems: 'center', justifyContent: 'center' },
 });

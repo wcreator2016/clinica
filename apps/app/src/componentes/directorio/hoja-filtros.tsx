@@ -3,16 +3,27 @@ import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Boton, Texto } from '@/componentes/base';
-import { colores, espacios, fuentes } from '@/tema/tokens';
+import { bordeVidrio, colores, espacios, fondoActivo, fuentes } from '@/tema/tokens';
 
-/** Opción que se marca o se quita: gris en reposo, azul al elegirla. */
-export function Opcion({ activo, texto, onPress }: { activo: boolean; texto: string; onPress: () => void }) {
+/** Opción que se marca o se quita: tarjeta en reposo, negra (o blanca en oscuro) al elegirla. */
+export function Opcion({
+  activo,
+  texto,
+  onPress,
+  mitad = false,
+}: {
+  activo: boolean;
+  texto: string;
+  onPress: () => void;
+  /** Dos por fila, del mismo ancho. */
+  mitad?: boolean;
+}) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: activo }}
-      style={({ pressed }) => [estilos.opcion, activo && { backgroundColor: colores.relleno }, pressed && { opacity: 0.75 }]}>
+      style={({ pressed }) => [estilos.opcion, mitad && { flexGrow: 1, flexBasis: '45%', alignItems: 'center' }, activo && { backgroundColor: fondoActivo }, pressed && { opacity: 0.75 }]}>
       <Texto variante="cuerpo" color={activo ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
         {texto}
       </Texto>
@@ -62,7 +73,7 @@ export function HojaFiltros({
               {titulo}
             </Texto>
             <Pressable onPress={onCerrar} accessibilityRole="button" accessibilityLabel="Cerrar" style={estilos.cerrar}>
-              <X size={30} color={colores.tinta} strokeWidth={2} />
+              <X size={24} color={colores.tinta} strokeWidth={2} />
             </Pressable>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: espacios.lg, paddingBottom: espacios.lg }}>{children}</ScrollView>
@@ -88,18 +99,20 @@ const estilos = StyleSheet.create({
   },
   cabecera: { flexDirection: 'row', alignItems: 'center', marginBottom: espacios.md },
   cerrar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: colores.superficie2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   opcion: {
-    minHeight: 58,
-    paddingHorizontal: 20,
-    borderRadius: 999,
-    backgroundColor: colores.superficie2,
+    minHeight: 52,
+    paddingHorizontal: 18,
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: bordeVidrio,
+    backgroundColor: colores.superficie,
     justifyContent: 'center',
   },
 });

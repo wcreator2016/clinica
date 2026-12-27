@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { colores, fuentes, radios, TOQUE_MINIMO } from '@/tema/tokens';
+import { colores, ES_APP, fuentes, radios, TOQUE_MINIMO } from '@/tema/tokens';
 import { Texto } from './base';
 
 /** Logotipo de Google en sus colores (las pautas de marca de Google piden usarlo tal cual). */
@@ -48,11 +48,14 @@ export function BotonProveedor({
   onPress,
   cargando,
   desactivado,
+  corto = false,
 }: {
   proveedor: 'google' | 'facebook';
   onPress: () => void;
   cargando?: boolean;
   desactivado?: boolean;
+  /** Solo el nombre, para ponerlos lado a lado. */
+  corto?: boolean;
 }) {
   const nombre = proveedor === 'google' ? 'Google' : 'Facebook';
   return (
@@ -64,24 +67,25 @@ export function BotonProveedor({
       accessibilityState={{ busy: cargando, disabled: cargando || desactivado }}
       style={({ pressed, hovered }) => [
         estilos.boton,
+        corto && { flex: 1 },
         (hovered || pressed) && { backgroundColor: colores.superficie2 },
         desactivado && !cargando && { opacity: 0.6 },
       ]}>
       {cargando ? <ActivityIndicator color={colores.tinta} /> : proveedor === 'google' ? <LogoGoogle /> : <LogoFacebook />}
-      <Texto variante="encabezado" style={{ fontFamily: fuentes.semi, fontSize: 16 }}>
-        Continuar con {nombre}
+      <Texto variante="encabezado" style={{ fontFamily: fuentes.semi, fontSize: ES_APP ? 18 : 16 }}>
+        {corto ? nombre : `Continuar con ${nombre}`}
       </Texto>
     </Pressable>
   );
 }
 
-/** Separador «o con tu correo». */
-export function SeparadorCorreo() {
+/** Separador entre el correo y los proveedores. */
+export function SeparadorCorreo({ texto = 'o con tu correo' }: { texto?: string }) {
   return (
     <View style={estilos.separador} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={estilos.linea} />
       <Texto variante="cuerpoSm" color={colores.tenue}>
-        o con tu correo
+        {texto}
       </Texto>
       <View style={estilos.linea} />
     </View>
@@ -100,6 +104,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
     paddingHorizontal: 16,
+    ...(ES_APP && { minHeight: 56, borderRadius: 28 }),
   },
   separador: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   linea: { flex: 1, height: 1, backgroundColor: colores.linea },

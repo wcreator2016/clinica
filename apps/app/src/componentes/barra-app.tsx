@@ -1,12 +1,13 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useEffect, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Texto } from '@/componentes/base';
-import { bordeVidrio, colores } from '@/tema/tokens';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { bordeVidrio, colores, fondoActivo } from '@/tema/tokens';
 
 /** Alto de la barra flotante con su margen, sin contar la zona segura del teléfono. */
-export const ALTO_BARRA = 108;
+export const ALTO_BARRA = 96;
 
 /** Barra de abajo de la app: flota sobre el contenido, con icono y palabra grandes. */
 export function BarraApp({ state, descriptors, emitter, navigateToTab, visibles }: BottomTabBarProps & { visibles: readonly string[] }) {
@@ -20,16 +21,35 @@ export function BarraApp({ state, descriptors, emitter, navigateToTab, visibles 
       cierra.remove();
     };
   }, []);
-  // El mapa ocupa toda la pantalla y tiene su propio «Volver».
-  if (teclado || state.routes[state.index]?.name === 'mapa') return null;
+  const { width } = useWindowDimensions();
+  if (teclado) return null;
+  const actual = state.routes[state.index]?.name;
+  // Los directorios y los mensajes del paciente se abren desde Inicio: esa pestaña sigue marcada.
+  const marcada = visibles.includes(actual) ? actual : 'inicio';
+  const alto = ALTO_BARRA + bottom + 24;
   return (
-    <View style={[estilos.barra, { bottom: Math.max(bottom, 6) + 6 }]} accessibilityRole="tablist">
+    <>
+    {actual === 'mapa' ? null : (
+      <View style={[estilos.velo, { height: alto }]} pointerEvents="none">
+        <Svg width={width} height={alto}>
+          <Defs>
+            <LinearGradient id="velo" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colores.fondo} stopOpacity={0} />
+              <Stop offset="0.45" stopColor={colores.fondo} stopOpacity={0.94} />
+              <Stop offset="1" stopColor={colores.fondo} stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          <Rect width={width} height={alto} fill="url(#velo)" />
+        </Svg>
+      </View>
+    )}
+    <View style={[estilos.barra, { bottom: Math.max(bottom, 6) + 8 }]} accessibilityRole="tablist">
       {visibles.map((nombre) => {
         const i = state.routes.findIndex((r) => r.name === nombre);
         const ruta = state.routes[i];
         if (!ruta) return null;
         const { options } = descriptors[ruta.key];
-        const activa = state.index === i;
+        const activa = nombre === marcada;
         const color = activa ? colores.sobreTinta : colores.tinta;
         const cuenta = options.tabBarBadge;
         return (
@@ -40,11 +60,11 @@ export function BarraApp({ state, descriptors, emitter, navigateToTab, visibles 
             accessibilityLabel={cuenta ? `${options.title}, ${cuenta} sin leer` : options.title}
             onPress={() => {
               const e = emitter.emit({ type: 'tabPress', target: ruta.key, canPreventDefault: true });
-              if (!activa && !e.defaultPrevented) navigateToTab(ruta.key);
+              if (state.index !== i && !e.defaultPrevented) navigateToTab(ruta.key);
             }}
-            style={[estilos.boton, activa && { backgroundColor: colores.relleno }]}>
-            {options.tabBarIcon?.({ focused: activa, color, size: 30 })}
-            <Texto variante="cuerpoSm" color={color} numberOfLines={1} adjustsFontSizeToFit>
+            style={[estilos.boton, activa && { backgroundColor: fondoActivo }]}>
+            {options.tabBarIcon?.({ focused: activa, color, size: 25 })}
+            <Texto variante="etiqueta" color={color} numberOfLines={1} adjustsFontSizeToFit>
               {options.title}
             </Texto>
             {cuenta ? <View style={estilos.punto} /> : null}
@@ -52,23 +72,30 @@ export function BarraApp({ state, descriptors, emitter, navigateToTab, visibles 
         );
       })}
     </View>
+    </>
   );
 }
 
 const estilos = StyleSheet.create({
+  velo: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   barra: {
     position: 'absolute',
     left: 16,
     right: 16,
     flexDirection: 'row',
     gap: 4,
-    padding: 7,
+    padding: 6,
     borderRadius: 36,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: bordeVidrio,
     // Opaca: el contenido pasa por debajo y las letras no deben mezclarse.
     backgroundColor: colores.superficie,
+    elevation: 6,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.14,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
   },
-  boton: { flex: 1, minHeight: 74, borderRadius: 29, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 4 },
-  punto: { position: 'absolute', top: 9, right: '26%', width: 14, height: 14, borderRadius: 7, backgroundColor: '#C22A3F', borderWidth: 2, borderColor: '#FFFFFF' },
+  boton: { flex: 1, minHeight: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', gap: 1, paddingHorizontal: 4 },
+  punto: { position: 'absolute', top: 8, right: '28%', width: 13, height: 13, borderRadius: 7, backgroundColor: '#C22A3F', borderWidth: 2, borderColor: '#FFFFFF' },
 });

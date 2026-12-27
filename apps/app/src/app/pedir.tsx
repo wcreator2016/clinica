@@ -6,10 +6,9 @@ import { type Especialidad, type MedicoListado, type Profesion } from '@/api/cli
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { OpcionGrande, Retrato, Volver } from '@/componentes/cristal';
 import { conHoraLibre } from '@/datos/pedir-logica';
-import { useCiudadPerfil } from '@/datos/ciudad-perfil';
+import { useCiudad } from '@/datos/ciudad';
 import { conParametros, useDatos } from '@/datos/usar-datos';
 import { useTasa } from '@/datos/tasa';
-import { useSesion } from '@/sesion/sesion';
 import { bordeVidrio, colores } from '@/tema/tokens';
 import { diaHablado, horaHablada } from '@/util/fechas';
 import { precioHablado } from '@/util/precio';
@@ -49,10 +48,12 @@ type Servicio = { id: string | null; nombre: string };
 
 /** Pedir una cita paso a paso: qué necesitas, en qué ciudad y con quién. La hora se elige en la ficha. */
 export default function PedirCita() {
-  const { token } = useSesion();
   const [profesion, setProfesion] = useState<Profesion | null>(null);
   const [servicioElegido, setServicio] = useState<Servicio | null>(null);
-  const [ciudad, setCiudad] = useState<string | null>(null);
+  const { ciudad: suya } = useCiudad();
+  const [otraCiudad, setCiudad] = useState<string | null>(null);
+  // Se empieza por su ciudad y no se pregunta; aquí puede mirar otra.
+  const ciudad = otraCiudad ?? suya;
   const [cambiandoCiudad, setCambiandoCiudad] = useState(false);
   const [n, setN] = useState(0);
   const vista = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -72,9 +73,6 @@ export default function PedirCita() {
     'No pudimos cargar los profesionales.',
   );
   const tasa = useTasa();
-
-  // Con cuenta, se empieza por la ciudad del perfil y no se pregunta.
-  useCiudadPerfil(token, (c) => setCiudad((antes) => antes ?? c));
 
   const paso = !profesion ? 'que' : !servicio ? 'servicio' : !ciudad || cambiandoCiudad ? 'ciudad' : 'quien';
   useEffect(() => vista.current?.scrollTo({ y: 0, animated: false }), [paso]);

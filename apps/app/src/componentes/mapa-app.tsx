@@ -85,6 +85,7 @@ export function MapaApp({
   yo,
   onElegir,
   onFallo,
+  abajo = 0,
 }: {
   lugares: Lugar[];
   elegido: Lugar | null;
@@ -92,6 +93,8 @@ export function MapaApp({
   onElegir: (clave: string | null) => void;
   /** No se pudo cargar el mapa base (sin conexión, por ejemplo). */
   onFallo: () => void;
+  /** Alto de la barra de abajo: los créditos quedan por encima. */
+  abajo?: number;
 }) {
   const estilo = useEstiloMapa(onFallo);
   const [listo, setListo] = useState(false);
@@ -205,15 +208,15 @@ export function MapaApp({
           />
         </GeoJSONSource>
       </MapaNativo>
-      <CreditosMapa />
+      <CreditosMapa abajo={abajo} />
     </View>
   );
 }
 
 /** La licencia de los datos exige citarlos a la vista. */
-export function CreditosMapa() {
+export function CreditosMapa({ abajo = 0 }: { abajo?: number }) {
   return (
-    <View pointerEvents="none" style={estilos.creditos}>
+    <View pointerEvents="none" style={[estilos.creditos, { bottom: 6 + abajo }]}>
       <Texto style={{ fontSize: 10.5, lineHeight: 14, color: '#2A3150' }}>OpenFreeMap © OpenMapTiles © OpenStreetMap</Texto>
     </View>
   );
@@ -224,5 +227,5 @@ export const AZUL = '#3553E6';
 
 const estilos = StyleSheet.create({
   lienzo: { flex: 1, backgroundColor: '#EEF2FB', overflow: 'hidden' },
-  creditos: { position: 'absolute', left: 6, bottom: 6, backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  creditos: { position: 'absolute', left: 6, backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
 });

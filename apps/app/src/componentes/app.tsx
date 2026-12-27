@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Texto } from '@/componentes/base';
 import { Volver } from '@/componentes/cristal';
-import { bordeVidrio, colores, espacios, fuentes, radios } from '@/tema/tokens';
+import { fondoActivo, bordeVidrio, colores, espacios, fuentes, radios, sobreRelleno } from '@/tema/tokens';
 
 /** Piezas que solo usa la app de Android y iPhone (DESIGN.md, App móvil). */
 
@@ -41,7 +41,7 @@ export function Pestanas<T extends string>({
             accessibilityState={{ selected: puesta }}
             accessibilityLabel={o.etiqueta ?? o.texto}
             onPress={() => onCambio(o.id)}
-            style={[estilos.pestana, puesta && { backgroundColor: colores.relleno, borderColor: colores.relleno }]}>
+            style={[estilos.pestana, puesta && { backgroundColor: fondoActivo, borderColor: fondoActivo }]}>
             <Texto variante="cuerpo" color={puesta ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
               {o.texto}
             </Texto>
@@ -57,7 +57,7 @@ export function Pestanas<T extends string>({
 export function Cuenta({ n, invertida = false }: { n: number; /** Sobre un fondo de color. */ invertida?: boolean }) {
   return (
     <View style={[estilos.cuenta, invertida && { backgroundColor: colores.sobreTinta }]}>
-      <Texto style={{ fontFamily: fuentes.negrita, fontSize: 16, lineHeight: 20, color: invertida ? colores.relleno : colores.sobreTinta }}>{n > 99 ? '99+' : n}</Texto>
+      <Texto style={{ fontFamily: fuentes.negrita, fontSize: 16, lineHeight: 20, color: invertida ? colores.tinta : sobreRelleno }}>{n > 99 ? '99+' : n}</Texto>
     </View>
   );
 }
@@ -131,16 +131,16 @@ const estilos = StyleSheet.create({
   },
   pestana: {
     flexGrow: 1,
-    minHeight: 58,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
     paddingHorizontal: 14,
-    borderRadius: 24,
-    borderWidth: 1.5,
+    borderRadius: 26,
+    borderWidth: 1,
     borderColor: bordeVidrio,
-    backgroundColor: colores.superficie2,
+    backgroundColor: colores.superficie,
   },
   cuenta: {
     minWidth: 28,

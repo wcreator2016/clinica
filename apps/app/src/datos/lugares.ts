@@ -79,3 +79,15 @@ export function lugaresDeMapa(datos: PuntosMapa): Lugar[] {
     })),
   ];
 }
+
+/** Cuántos lugares hay de cada tipo en una ciudad (o en todas). Una clínica con varias sedes cuenta una vez. */
+export function contarLugares(datos: PuntosMapa, ciudad: string | null) {
+  const aqui = lugaresDeMapa(datos).filter((l) => !ciudad || l.ciudad === ciudad);
+  const de = (...tipos: TipoLugar[]) => aqui.filter((l) => tipos.includes(l.tipo));
+  return {
+    todos: aqui.length,
+    farmacias: de('farmacia').length,
+    clinicas: new Set(de('clinica').map((l) => l.titulo)).size,
+    examenes: de('laboratorio', 'imagen').length,
+  };
+}

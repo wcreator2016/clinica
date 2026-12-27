@@ -9,7 +9,7 @@ import { MarcaSanu } from '@/componentes/marca-sanu';
 import { SubirDocumentoMovil } from '@/componentes/subir-documento';
 import { DIAS_PRUEBA } from '@/datos/registro-profesional';
 import { useSesion } from '@/sesion/sesion';
-import { colores, espacios, fuentes, radios, TOQUE_MINIMO } from '@/tema/tokens';
+import { fondoActivo, colores, espacios, fuentes, radios, TOQUE_MINIMO } from '@/tema/tokens';
 
 /**
  * Registro de profesionales de salud (Sanu Pro) en la app: cuenta, foto del documento y siguiente paso.
@@ -336,5 +336,5 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  casillaMarcada: { backgroundColor: colores.relleno, borderColor: colores.relleno },
+  casillaMarcada: { backgroundColor: fondoActivo, borderColor: fondoActivo },
 });

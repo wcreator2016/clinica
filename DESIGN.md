@@ -232,19 +232,18 @@ Una sola familia: **Urbanist** (Google Fonts, licencia libre OFL), con `system-u
 Una sola marca (colores, tipografía, logo, formas) con dos composiciones:
 
 - **Web:** el lenguaje inspirado en Curava descrito en este archivo: barra lateral estrecha, cabecera con fecha, buscador y «Reservar cita», pestañas subrayadas, chips de especialidad y rejilla de tarjetas de médico con cabecera pastel.
-- **App móvil (Android e iPhone): estilo «Cristal» y «Noche»** (elegido el 26 de diciembre de 2026; sustituye a «Blanco»). La mayoría de sus usuarios son personas mayores con poca costumbre de usar tecnología: manda la facilidad. Misma marca, tipografía y logo; paletas `cristal` y `noche` de `paletas.ts`, que solo usa la app.
-  - **Un diseño, dos aspectos.** Claro por defecto; el oscuro se elige en Perfil («Colores de la app») y no cambia solo. Se guarda en el teléfono (`tema/aspecto.ts`) y la app se recarga para aplicarlo.
-  - **Letra grande:** textos de 18 a 20 px, títulos de 30 a 38 (`tipografiaApp`). Botones principales de 72 px y secundarios de 58.
-  - **Una decisión por pantalla.** Pedir cita: qué necesitas, qué médico, qué ciudad (se salta si el perfil la tiene), una persona cada vez y la hora con «Más temprano» y «Más tarde». Siempre hay un «Volver» con su palabra.
-  - **Palabras de todos los días:** «Lunes 28, 8:00 de la mañana», «30 dólares», y cada especialidad explicada («Cardiología: el corazón y la tensión»).
-  - **Vidrio sin desenfoque en vivo:** luces de color fijas al fondo (`componentes/luces.tsx`) y paneles translúcidos con borde claro (`superficie-2` y `bordeVidrio`). `superficie` es opaca y queda para la barra, las hojas y lo que flota.
-  - **El pase** (degradado de cuatro colores, letras siempre oscuras) es solo para la cita: la próxima, la hora que se elige y la confirmada.
-  - **Barra flotante de tres destinos** con icono y nombre: Inicio, Mis citas y Ayuda. El médico y el negocio conservan los suyos.
-  - **Listas en tarjetas de vidrio,** una por fila, de diez en diez con «Ver más». Los botones de una tarjeta van apilados, a todo lo ancho.
-  - **Farmacias, Clínicas y Exámenes** se abren desde Inicio cada uno en su lista, ya en la ciudad del perfil y con un botón «Ciudad: …» para cambiarla. Las fichas empiezan por lo que se necesita: dónde queda, horario, «Cómo llegar» y «Llamar».
-  - **Se diseña para 360 px de ancho,** con letra grande: si algo no cabe, se apila; nunca se encoge la letra.
-  - **El mapa es claro en los dos aspectos:** sus marcas y letras no usan los colores del tema.
-  - Un color por fondo: sobre un lavado, `tintaLavado`; los avisos, `colorAviso`. Nunca un color fijo que se pierda en oscuro.
+- **App móvil (Android e iPhone): claro y oscuro «Obsidian Pulse»** (26 de diciembre de 2026; especificación del dueño, sustituye al vidrio de «Cristal» y «Noche»). La mayoría de sus usuarios son personas mayores: manda la facilidad. Paletas `cristal` (claro) y `noche` (oscuro) de `paletas.ts`, que solo usa la app.
+  - **Un diseño, dos aspectos.** Claro por defecto; se cambia con la luna o el sol en Inicio y en el registro, o en Perfil → Apariencia. No cambia solo. Se guarda en el teléfono y la app se recarga para aplicarlo.
+  - **Pocas palabras:** etiquetas de una a tres palabras, cifras y estados. Sin explicaciones fuera de las fichas.
+  - **El azul cobalto (`relleno`) es solo para pedir, confirmar y entrar.** Lo elegido (pestaña, chip, día) y las acciones de apoyo («Cómo llegar», «Continuar») van en `fondoActivo`: negro en claro, blanco en oscuro. Lo demás, tarjeta con borde fino.
+  - **Tarjetas** de `superficie` con borde `bordeVidrio` de 1 px y radio 24; campos con radio 18; botones, chips y barra, redondos. Arriba, un brillo suave (`componentes/luces.tsx`).
+  - **Letra grande:** textos de 16 a 20 px, títulos de 28 a 34 (`tipografiaApp`). Botones principales de 60 px y secundarios de 52; nada que se toque baja de 48.
+  - **Barra flotante de cuatro destinos** para el paciente: Inicio, Mapa, Citas y Perfil. En los directorios que se abren desde Inicio sigue marcado Inicio. El médico y el negocio conservan los suyos.
+  - **Volver** es siempre el mismo botón redondo con flecha, arriba a la izquierda (`Volver`, en `cristal.tsx`).
+  - **Primera vez:** registro con mapa animado (`entrar.tsx`), «Explorar sin cuenta» y, tras crear la cuenta, una sola pantalla para la ciudad y los avisos (`bienvenida.tsx`). La ciudad vale también sin cuenta (`datos/ciudad.ts`).
+  - **Una tarjeta cobalto por pantalla** (`Pase`): la acción o la cita principal.
+  - **Se diseña para 360 px de ancho:** si algo no cabe, se apila; nunca se encoge la letra.
+  - Un color por fondo: sobre un lavado, `tintaLavado`; los avisos, `colorAviso`; sobre el azul, `sobreRelleno`; sobre lo elegido, `sobreTinta`.
   - Las piezas propias están en `componentes/cristal.tsx`, `barra-app.tsx` y `app.tsx`. Las pantallas sin versión `.web.tsx` las comparte la web: ahí todo cambio de estilo de la app va con `ES_APP`.
   - Gestos y transiciones del sistema (volver deslizando en iPhone, botón atrás en Android, que en los formularios por pasos retrocede un paso).
   - **Marcar un lugar** (`componentes/elegir-lugar.tsx`): mapa a pantalla completa con la marca quieta en el centro y el mapa moviéndose debajo; «Es aquí» solo vale de cerca (antes dice «Acercar más»). Se abre en la ciudad ya escrita. Nunca un mapa pequeño dentro de un formulario: pelea con el desplazamiento.

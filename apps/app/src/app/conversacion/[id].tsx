@@ -10,7 +10,7 @@ import { AvatarContacto } from '@/componentes/mensajes/avatar';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { type Mensaje, useConversacion } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
-import { colores, espacios, fuentes, radios, tipografia } from '@/tema/tokens';
+import { colores, espacios, fuentes, radios, sobreRelleno, tipografia } from '@/tema/tokens';
 import { diaHablado, formatoHora, horaHablada, nombreDia } from '@/util/fechas';
 
 /** Una conversación en la app: con un médico o paciente, o con el equipo de Sanu. */
@@ -173,7 +173,7 @@ function Chat({ token, contraparteId }: { token: string; contraparteId: string }
                   accessibilityLabel="Enviar"
                   accessibilityState={{ disabled: !texto.trim() }}
                   style={[estilos.enviar, !texto.trim() && { opacity: 0.45 }]}>
-                  <SendHorizontal size={30} color={colores.sobreTinta} strokeWidth={2.2} />
+                  <SendHorizontal size={30} color={sobreRelleno} strokeWidth={2.2} />
                 </Pressable>
               </View>
             ) : (
@@ -201,10 +201,10 @@ function Burbuja({ m, junta, reintentar }: { m: Mensaje; junta: boolean; reinten
   return (
     <View style={{ alignItems: m.deMi ? 'flex-end' : 'flex-start', marginTop: junta ? 3 : 10 }}>
       <View style={[estilos.burbuja, m.deMi ? estilos.mia : estilos.suya, fallida && estilos.fallida]}>
-        <Texto selectable style={{ ...tipografia.cuerpo, fontSize: 20, color: m.deMi ? colores.sobreTinta : colores.tinta }}>
+        <Texto selectable style={{ ...tipografia.cuerpo, fontSize: 20, color: m.deMi ? sobreRelleno : colores.tinta }}>
           {m.texto}
         </Texto>
-        <Texto style={{ fontSize: 15, alignSelf: 'flex-end', color: m.deMi ? colores.sobreTintaSuave : colores.tenue }}>
+        <Texto style={{ fontSize: 15, alignSelf: 'flex-end', color: m.deMi ? 'rgba(255, 255, 255, 0.85)' : colores.tenue }}>
           {m.estado === 'enviando' ? 'Enviando…' : fallida ? 'No se envió' : formatoHora(m.creadoEn)}
         </Texto>
       </View>

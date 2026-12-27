@@ -24,5 +24,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const android = { ...config.android };
   if (process.env.GOOGLE_SERVICES_JSON) android.googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
 
+  // «Mostrar sobre otras apps» solo lo usa el menú de desarrollo. Los de almacenamiento se quedan: ya acaban en
+  // Android 12, y sin ellos la cámara no abre en Android 9 o anterior.
+  if (process.env.EAS_BUILD && process.env.EAS_BUILD_PROFILE !== 'development') {
+    android.blockedPermissions = [...(android.blockedPermissions ?? []), 'android.permission.SYSTEM_ALERT_WINDOW'];
+  }
+
   return { ...config, android, name: config.name ?? 'Sanu', slug: config.slug ?? 'sanuapp', scheme: esquemas, plugins };
 };

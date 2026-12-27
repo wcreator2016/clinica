@@ -11,7 +11,7 @@ import { EstadoCuentaMovil } from '@/componentes/medico/estado-cuenta';
 import { InvitacionesSedeMovil } from '@/componentes/medico/invitaciones';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { useCitasEnEspera } from '@/datos/solicitudes';
-import { colores, espacios, radios } from '@/tema/tokens';
+import { fondoActivo, colores, espacios, radios } from '@/tema/tokens';
 import { claveDia } from '@/util/fechas';
 
 /**
@@ -275,7 +275,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  activo: { backgroundColor: colores.relleno },
+  activo: { backgroundColor: fondoActivo },
   flecha: {
     width: 64,
     height: 64,

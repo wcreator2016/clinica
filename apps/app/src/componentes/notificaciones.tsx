@@ -7,6 +7,7 @@ import { AppState, Linking, Platform } from 'react-native';
 import { pedir } from '@/api/cliente';
 import { FilaMenu } from '@/componentes/app';
 import { leerToque, rutaDeAviso } from '@/datos/avisos-rutas';
+import { leerPreferencia } from '@/datos/preferencias';
 import { refrescarInsignia } from '@/datos/mensajes';
 import { useSesion } from '@/sesion/sesion';
 
@@ -43,11 +44,11 @@ async function registrar(token: string, tokenTelefono: string) {
 type Estado = 'activas' | 'sin_permiso' | 'fallo';
 
 /** Pide permiso y une el teléfono a la sesión. Si algo falla, la Bandeja sigue siendo la fuente de verdad. */
-async function activar(token: string): Promise<Estado> {
+export async function activar(token: string, preguntar = true): Promise<Estado> {
   // En iPhone falta la clave de Apple (APNs).
   if (Platform.OS !== 'android') return 'fallo';
   try {
-    if (!(await pedirPermiso())) return 'sin_permiso';
+    if (!(preguntar ? await pedirPermiso() : (await Notifications.getPermissionsAsync()).granted)) return 'sin_permiso';
     const { data } = await Notifications.getDevicePushTokenAsync();
     await registrar(token, String(data));
     return 'activas';
@@ -79,7 +80,9 @@ export function Notificaciones() {
       return;
     }
     conSesion.current = true;
-    void activar(token);
+    // A quien acaba de crear su cuenta se lo pregunta la bienvenida, no un aviso suelto encima.
+    const preguntar = rol !== 'paciente' || !!leerPreferencia('bienvenida');
+    void activar(token, preguntar);
     const alCambiarToken = Notifications.addPushTokenListener((t) => {
       if (Platform.OS === 'android') void registrar(token, String(t.data)).catch(() => undefined);
     });
@@ -88,7 +91,7 @@ export function Notificaciones() {
       if (estado === 'background') enFondo = true;
       else if (estado === 'active' && enFondo) {
         enFondo = false;
-        void activar(token);
+        void activar(token, false);
       }
     });
     const alLlegar = Notifications.addNotificationReceivedListener(() => refrescarInsignia());
@@ -97,7 +100,7 @@ export function Notificaciones() {
       alVolver.remove();
       alLlegar.remove();
     };
-  }, [cargando, token]);
+  }, [cargando, token, rol]);
 
   useEffect(() => {
     if (cargando || !respuesta) return;
@@ -152,7 +155,7 @@ export function FilaNotificaciones() {
   return (
     <FilaMenu
       icono={estado === 'activas' ? Bell : BellOff}
-      titulo="Notificaciones"
+      titulo="Avisos de citas"
       detalle={DETALLE[estado]}
       onPress={() => void tocar()}
     />

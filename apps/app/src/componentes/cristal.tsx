@@ -5,15 +5,15 @@ import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Texto } from '@/componentes/base';
 import { iniciales } from '@/componentes/directorio/portada';
-import { bordeVidrio, colores } from '@/tema/tokens';
+import { fondoActivo, bordeVidrio, colores } from '@/tema/tokens';
 
-/** Piezas del estilo «Cristal» y «Noche» de la app (DESIGN.md, App móvil). */
+/** Piezas grandes de la app, en claro y en oscuro (DESIGN.md, App móvil). */
 
-/** Tinta de lo que va sobre el degradado, igual en los dos aspectos. */
-export const TINTA_PASE = '#10142B';
+/** Texto encima del degradado cobalto, igual en los dos aspectos. */
+export const TINTA_PASE = '#FFFFFF';
 
 /** Se mide en píxeles: con «100%», en Android el dibujo se queda con el primer tamaño y no llena la tarjeta. */
-function Degradado({ colores: tonos }: { colores: readonly string[] }) {
+export function Degradado({ colores: tonos }: { colores: readonly string[] }) {
   const [t, setT] = useState({ w: 0, h: 0 });
   return (
     <View
@@ -36,11 +36,14 @@ function Degradado({ colores: tonos }: { colores: readonly string[] }) {
   );
 }
 
-/** La tarjeta brillante de la cita: el sello de la app. Solo una por pantalla. */
+/** Degradado del botón y la tarjeta principales. */
+export const COBALTO = ['#1F4BE6', '#3B5BFF'] as const;
+
+/** La tarjeta cobalto: la acción o la cita principal. Solo una por pantalla. */
 export function Pase({ children, style, onPress, etiqueta }: { children: ReactNode; style?: ViewStyle; onPress?: () => void; etiqueta?: string }) {
   const dentro = (
     <>
-      <Degradado colores={['#A9D2FF', '#C9B4FF', '#FFC9DA', '#FFE0AE']} />
+      <Degradado colores={COBALTO} />
       {children}
     </>
   );
@@ -56,18 +59,17 @@ export function Pase({ children, style, onPress, etiqueta }: { children: ReactNo
   );
 }
 
-/** Iniciales de una persona, o un icono, sobre el degradado. */
+/** Iniciales de una persona, o un icono, en un círculo azul claro. */
 export function Retrato({ nombre, icono: Icono, tamano = 118 }: { nombre?: string; icono?: LucideIcon; tamano?: number }) {
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ width: tamano, height: tamano, borderRadius: tamano / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-      <Degradado colores={['#A9D2FF', '#C9B4FF', '#FFC9DA']} />
+      style={{ width: tamano, height: tamano, borderRadius: tamano / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.aguaSuave }}>
       {Icono ? (
-        <Icono size={tamano * 0.52} color={TINTA_PASE} strokeWidth={2.2} />
+        <Icono size={tamano * 0.48} color={colores.aguaTexto} strokeWidth={2.2} />
       ) : (
-        <Texto variante="titulo" color={TINTA_PASE} style={{ fontSize: tamano * 0.37, lineHeight: tamano * 0.46 }}>
+        <Texto variante="titulo" color={colores.aguaTexto} style={{ fontSize: tamano * 0.37, lineHeight: tamano * 0.46 }}>
           {iniciales(nombre ?? '')}
         </Texto>
       )}
@@ -75,21 +77,21 @@ export function Retrato({ nombre, icono: Icono, tamano = 118 }: { nombre?: strin
   );
 }
 
-/** «Volver», siempre con la palabra: una flecha sola no la entiende todo el mundo. */
-export function Volver({ onPress }: { onPress?: () => void }) {
+/** Botón redondo con un icono: volver, compartir, cambiar el tema… */
+export function BotonRedondo({ icono: Icono, etiqueta, onPress }: { icono: LucideIcon; etiqueta: string; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={onPress ?? (() => (router.canGoBack() ? router.back() : router.replace('/inicio')))}
-      accessibilityRole="button"
-      accessibilityLabel="Volver"
-      style={({ pressed }) => [estilos.volver, pressed && estilos.pulsado]}>
-      <ArrowLeft size={28} color={colores.tinta} strokeWidth={2.2} />
-      <Texto variante="cuerpo">Volver</Texto>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={etiqueta} style={({ pressed }) => [estilos.redondo, pressed && estilos.pulsado]}>
+      <Icono size={24} color={colores.tinta} strokeWidth={2.1} />
     </Pressable>
   );
 }
 
-/** Botón de vidrio con el icono encima de la palabra. */
+/** «Volver»: el mismo botón redondo en todas las pantallas. */
+export function Volver({ onPress }: { onPress?: () => void }) {
+  return <BotonRedondo icono={ArrowLeft} etiqueta="Volver" onPress={onPress ?? (() => (router.canGoBack() ? router.back() : router.replace('/inicio')))} />;
+}
+
+/** Tarjeta pequeña con el icono encima de la palabra. */
 export function Acceso({
   titulo,
   icono: Icono,
@@ -108,7 +110,7 @@ export function Acceso({
       accessibilityRole="button"
       accessibilityLabel={cuenta > 0 ? `${titulo}, ${cuenta} sin leer` : titulo}
       style={({ pressed }) => [estilos.acceso, pressed && estilos.pulsado]}>
-      <Icono size={34} color={colores.tinta} strokeWidth={2} />
+      <Icono size={28} color={colores.tinta} strokeWidth={2} />
       <Texto variante="encabezado" style={{ textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit>
         {titulo}
       </Texto>
@@ -144,8 +146,8 @@ export function OpcionGrande({
       accessibilityRole="button"
       accessibilityState={{ selected: elegida }}
       accessibilityLabel={detalle ? `${titulo}. ${detalle}` : titulo}
-      style={({ pressed }) => [estilos.opcion, elegida && { backgroundColor: colores.relleno, borderColor: colores.relleno }, pressed && estilos.pulsado]}>
-      {Icono ? <Icono size={34} color={color} strokeWidth={2} /> : null}
+      style={({ pressed }) => [estilos.opcion, elegida && { backgroundColor: fondoActivo, borderColor: fondoActivo }, pressed && estilos.pulsado]}>
+      {Icono ? <Icono size={28} color={color} strokeWidth={2} /> : null}
       <View style={{ flex: 1 }}>
         <Texto variante="encabezado" color={color}>
           {titulo}
@@ -188,20 +190,18 @@ export function Dato({ icono: Icono, children }: { icono: LucideIcon; children: 
 }
 
 const estilos = StyleSheet.create({
-  pase: { borderRadius: 36, padding: 24, overflow: 'hidden', borderWidth: 1.5, borderColor: 'rgba(255, 255, 255, 0.75)' },
+  pase: { borderRadius: 24, padding: 20, overflow: 'hidden' },
   pulsado: { opacity: 0.85, transform: [{ scale: 0.98 }] },
-  volver: {
-    flexDirection: 'row',
+  redondo: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
+    justifyContent: 'center',
     alignSelf: 'flex-start',
-    gap: 8,
-    minHeight: 56,
-    paddingLeft: 14,
-    paddingRight: 22,
-    borderRadius: 28,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: bordeVidrio,
-    backgroundColor: colores.superficie2,
+    backgroundColor: colores.superficie,
   },
   acceso: {
     flexGrow: 1,
@@ -211,10 +211,10 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     padding: 12,
-    borderRadius: 30,
-    borderWidth: 1.5,
+    borderRadius: 24,
+    borderWidth: 1,
     borderColor: bordeVidrio,
-    backgroundColor: colores.superficie2,
+    backgroundColor: colores.superficie,
   },
   cuenta: {
     position: 'absolute',
@@ -229,15 +229,15 @@ const estilos = StyleSheet.create({
     backgroundColor: '#C22A3F',
   },
   opcion: {
-    minHeight: 78,
+    minHeight: 72,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 16,
     paddingHorizontal: 22,
     paddingVertical: 12,
-    borderRadius: 28,
-    borderWidth: 1.5,
+    borderRadius: 24,
+    borderWidth: 1,
     borderColor: bordeVidrio,
-    backgroundColor: colores.superficie2,
+    backgroundColor: colores.superficie,
   },
 });

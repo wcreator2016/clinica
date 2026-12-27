@@ -7,7 +7,7 @@ import { type CitaMedico, ErrorApi, type HoraLibre, pedir } from '@/api/cliente'
 import { Aviso, Boton, Campo, Cargando, InsigniaEstado, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { permisosCita } from '@/datos/solicitudes';
 import { useSesion } from '@/sesion/sesion';
-import { colorAviso, colores, espacios } from '@/tema/tokens';
+import { fondoActivo, colorAviso, colores, espacios } from '@/tema/tokens';
 import { claveDia, formatoDiaMes, formatoDiaSemana, formatoFechaHora, formatoHora } from '@/util/fechas';
 import { abrirRuta } from '@/util/ruta';
 
@@ -407,5 +407,5 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  activo: { backgroundColor: colores.relleno },
+  activo: { backgroundColor: fondoActivo },
 });

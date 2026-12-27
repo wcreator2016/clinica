@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
-import { colores } from '@/tema/tokens';
+import { colores, sobreRelleno } from '@/tema/tokens';
 import { Boton, Texto } from './base';
 
 /**
@@ -35,10 +35,10 @@ export function BotonTarjeta({
   }
   return (
     <View style={estilos.boton} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Texto variante="encabezado" color={colores.sobreTinta} style={{ fontSize: 16 }}>
+      <Texto variante="encabezado" color={sobreRelleno} style={{ fontSize: 16 }}>
         {texto}
       </Texto>
-      <Icono size={16} color={colores.agua} strokeWidth={2.2} />
+      <Icono size={16} color={sobreRelleno} strokeWidth={2.2} />
     </View>
   );
 }

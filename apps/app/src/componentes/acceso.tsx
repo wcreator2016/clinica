@@ -1,17 +1,13 @@
 import { Link } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { ErrorApi } from '@/api/cliente';
-import { useSesion } from '@/sesion/sesion';
-import { useFacebook } from '@/sesion/social/facebook';
-import { useGoogle } from '@/sesion/social/google';
-import { AvisoLegalCuenta } from './aviso-legal';
-import { enviarFormulario, Formulario } from './formulario';
+import { useAcceso } from '@/sesion/usar-acceso';
+import { colores, espacios, radios } from '@/tema/tokens';
 import { BotonProveedor, SeparadorCorreo } from './acceso-social';
-import { bordeVidrio, colores, ES_APP, espacios, radios } from '@/tema/tokens';
+import { AvisoLegalCuenta } from './aviso-legal';
 import { Boton, Campo, Tarjeta, Texto } from './base';
+import { enviarFormulario, Formulario } from './formulario';
 
-/** Formulario para iniciar sesión o crear la cuenta de paciente. */
+/** Web: formulario para iniciar sesión o crear la cuenta de paciente. */
 export function FormularioAcceso({
   modoInicial = 'iniciar',
   onListo,
@@ -19,71 +15,10 @@ export function FormularioAcceso({
   modoInicial?: 'iniciar' | 'crear';
   onListo: () => void;
 }) {
-  const { iniciar, registrar, accesoExterno } = useSesion();
-  const google = useGoogle();
-  const facebook = useFacebook();
-  const [conProveedor, setConProveedor] = useState<'google' | 'facebook' | null>(null);
-  const [modo, setModo] = useState<'iniciar' | 'crear'>(modoInicial);
-  const [nombre, setNombre] = useState('');
-  const [correo, setCorreo] = useState('');
-  const [telefono, setTelefono] = useState('');
-  const [cedula, setCedula] = useState('');
-  const [clave, setClave] = useState('');
-  const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const enviar = async () => {
-    setEnviando(true);
-    setError(null);
-    try {
-      if (modo === 'iniciar') {
-        await iniciar(correo.trim(), clave);
-      } else {
-        await registrar({
-          nombre: nombre.trim(),
-          correo: correo.trim(),
-          clave,
-          telefono: telefono.trim() || undefined,
-          cedula: cedula.trim() || undefined,
-        });
-      }
-      onListo();
-    } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : 'No pudimos completar la operación.');
-    } finally {
-      setEnviando(false);
-    }
-  };
-
-  const entrarCon = async (proveedor: 'google' | 'facebook') => {
-    const acceso = proveedor === 'google' ? google : facebook;
-    const nombreProveedor = proveedor === 'google' ? 'Google' : 'Facebook';
-    setError(null);
-    if (!acceso.disponible) {
-      setError(`El acceso con ${nombreProveedor} todavía no está disponible. Usa tu correo por ahora.`);
-      return;
-    }
-    setConProveedor(proveedor);
-    try {
-      const token = await acceso.iniciar();
-      if (!token) return; // La persona cerró la ventana: no es un error.
-      await accesoExterno(proveedor, token);
-      onListo();
-    } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : `No pudimos entrar con ${nombreProveedor}. Inténtalo de nuevo.`);
-    } finally {
-      setConProveedor(null);
-    }
-  };
-  const ocupado = enviando || conProveedor !== null;
-  // Enter en cualquier campo envía, igual que el botón (en la web y con «Ir» en el teclado del teléfono).
-  const alEnviar = () => {
-    if (!ocupado) void enviar();
-  };
-  // En la web lo envía el propio `<form>`.
-  const envio = { onSubmitEditing: ES_APP ? alEnviar : undefined, returnKeyType: 'go' as const, submitBehavior: 'blurAndSubmit' as const };
-  // Solo se ofrecen los proveedores configurados. En desarrollo salen siempre, para poder ver el diseño.
-  const proveedores = (['google', 'facebook'] as const).filter((p) => __DEV__ || (p === 'google' ? google : facebook).disponible);
+  const { modo, cambiarModo, nombre, setNombre, correo, setCorreo, telefono, setTelefono, cedula, setCedula, clave, setClave, enviando, conProveedor, ocupado, error, enviar, entrarCon, proveedores } =
+    useAcceso(modoInicial, onListo);
+  // Enter lo envía el propio `<form>`.
+  const envio = { returnKeyType: 'go' as const, submitBehavior: 'blurAndSubmit' as const };
 
   return (
     <View style={{ gap: espacios.lg }}>
@@ -96,12 +31,9 @@ export function FormularioAcceso({
             key={m}
             accessibilityRole="tab"
             accessibilityState={{ selected: modo === m }}
-            onPress={() => {
-              setModo(m);
-              setError(null);
-            }}
+            onPress={() => cambiarModo(m)}
             style={[estilos.opcion, modo === m && estilos.opcionActiva]}>
-            <Texto variante="encabezado" style={{ fontSize: ES_APP ? 20 : 15 }} color={modo !== m ? colores.tenue : ES_APP ? colores.sobreTinta : colores.tinta}>
+            <Texto variante="encabezado" style={{ fontSize: 15 }} color={modo !== m ? colores.tenue : colores.tinta}>
               {m === 'iniciar' ? 'Iniciar sesión' : 'Crear cuenta'}
             </Texto>
           </Pressable>
@@ -119,7 +51,7 @@ export function FormularioAcceso({
           />
         ))}
         {proveedores.length > 0 ? <SeparadorCorreo /> : null}
-        <Formulario id="form-acceso" onEnviar={alEnviar} style={{ gap: espacios.md }}>
+        <Formulario id="form-acceso" onEnviar={enviar} style={{ gap: espacios.md }}>
         {modo === 'crear' ? (
           <Campo nombre="nombre" etiqueta="Nombre completo" value={nombre} onChangeText={setNombre} autoComplete="name" textContentType="name" {...envio} />
         ) : null}
@@ -185,7 +117,7 @@ export function FormularioAcceso({
         {modo === 'crear' || proveedores.length > 0 ? <AvisoLegalCuenta /> : null}
         <Boton
           titulo={modo === 'iniciar' ? 'Entrar' : 'Crear cuenta'}
-          onPress={() => enviarFormulario('form-acceso', alEnviar)}
+          onPress={() => enviarFormulario('form-acceso', enviar)}
           cargando={enviando}
           desactivado={conProveedor !== null}
         />
@@ -205,8 +137,7 @@ const estilos = StyleSheet.create({
     borderRadius: radios.md,
     padding: 4,
     gap: 4,
-    ...(ES_APP && { borderColor: bordeVidrio, borderRadius: 28, padding: 6 }),
   },
-  opcion: { flex: 1, minHeight: ES_APP ? 60 : 44, borderRadius: radios.sm, alignItems: 'center', justifyContent: 'center' },
-  opcionActiva: { backgroundColor: colores.superficie, ...(ES_APP && { borderRadius: 22, backgroundColor: colores.relleno }) },
+  opcion: { flex: 1, minHeight: 44, borderRadius: radios.sm, alignItems: 'center', justifyContent: 'center' },
+  opcionActiva: { backgroundColor: colores.superficie },
 });

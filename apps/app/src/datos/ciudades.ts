@@ -43,7 +43,8 @@ const CIUDADES: Record<string, [lat: number, lng: number]> = {
   tucupita: [9.062, -62.051],
 };
 
-const simple = (t: string) =>
+/** Para comparar nombres sin acentos ni mayúsculas. */
+export const simple = (t: string) =>
   t
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -58,3 +59,15 @@ export function puntoDeCiudad(nombre: string | null | undefined): { lat: number;
 
 /** El recuadro de Venezuela que acepta la API. */
 export const enVenezuela = (p: { lat: number; lng: number }) => p.lat >= 0 && p.lat <= 13.5 && p.lng >= -73.5 && p.lng <= -59.5;
+
+/** De una lista de ciudades, la más cercana a un punto. Se calcula en el teléfono: la ubicación no se envía. */
+export function ciudadCercana(p: { lat: number; lng: number }, nombres: readonly string[]): string | null {
+  let mejor: { nombre: string; d: number } | null = null;
+  for (const nombre of nombres) {
+    const c = puntoDeCiudad(nombre);
+    if (!c) continue;
+    const d = (c.lat - p.lat) ** 2 + ((c.lng - p.lng) * Math.cos((p.lat * Math.PI) / 180)) ** 2;
+    if (!mejor || d < mejor.d) mejor = { nombre, d };
+  }
+  return mejor?.nombre ?? null;
+}

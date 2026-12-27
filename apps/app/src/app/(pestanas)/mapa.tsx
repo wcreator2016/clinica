@@ -2,10 +2,10 @@ import * as Location from 'expo-location';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ArrowLeft, List, LocateFixed, Map as IconoMapa, MapPin, Navigation, WifiOff, X } from 'lucide-react-native';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Aviso, Boton, Cargando, Texto } from '@/componentes/base';
+import { Aviso, Boton, Cargando, EspacioBarra, Texto } from '@/componentes/base';
 import { COLOR_TIPO, MapaApp, type Punto } from '@/componentes/mapa-app';
 import { type Lugar, lugaresDeMapa, type PuntosMapa, type TipoLugar } from '@/datos/lugares';
 import { direccionLugar, mismoSitio, NOMBRE_TIPO, nombreLugar } from '@/datos/mapa-logica';
@@ -15,16 +15,17 @@ import { abrirRuta } from '@/util/ruta';
 
 const TIPOS: { tipo: TipoLugar | null; texto: string }[] = [
   { tipo: null, texto: 'Todos' },
-  { tipo: 'consultorio', texto: 'Consultorios' },
+  { tipo: 'consultorio', texto: 'Médicos' },
   { tipo: 'clinica', texto: 'Clínicas' },
   { tipo: 'farmacia', texto: 'Farmacias' },
   { tipo: 'laboratorio', texto: 'Laboratorios' },
-  { tipo: 'imagen', texto: 'Rayos X y ecografía' },
+  { tipo: 'imagen', texto: 'Rayos X' },
 ];
 
 /** «Cómo llegar»: el mapa con los lugares o los mismos lugares en lista (también es la salida si el mapa no carga). */
 export default function Mapa() {
   const enfocada = useIsFocused();
+  const barra = useContext(EspacioBarra);
   const { datos, error, recargar } = useDatos<PuntosMapa>('/mapa', 'No pudimos cargar los lugares.');
   const [tipo, setTipo] = useState<TipoLugar | null>(null);
   const [enLista, setEnLista] = useState(false);
@@ -71,7 +72,7 @@ export default function Mapa() {
         />
         {enLista ? (
           <Texto variante="titulo" accessibilityRole="header" style={{ flex: 1 }}>
-            Cómo llegar
+            Lugares
           </Texto>
         ) : (
           <View style={{ flex: 1 }} pointerEvents="none" />
@@ -84,7 +85,7 @@ export default function Mapa() {
           }}
           style={({ pressed }) => [estilos.cambio, !enLista && estilos.flotante, pressed && { opacity: 0.7 }]}>
           {enLista ? <IconoMapa size={18} color={colores.tinta} /> : <List size={18} color={colores.tinta} />}
-          <Texto style={{ fontFamily: fuentes.semi }}>{enLista ? 'Ver mapa' : 'Ver lista'}</Texto>
+          <Texto style={{ fontFamily: fuentes.semi }}>{enLista ? 'Mapa' : 'Lista'}</Texto>
         </Pressable>
       </View>
       <ScrollView
@@ -140,7 +141,7 @@ export default function Mapa() {
             data={lugares}
             keyExtractor={(l) => l.clave}
             renderItem={({ item }) => <FilaLugar lugar={item} />}
-            contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: espacios.xl }}
+            contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: barra + espacios.md }}
             ListEmptyComponent={
               <Aviso
                 icono={MapPin}
@@ -158,11 +159,11 @@ export default function Mapa() {
     <View style={{ flex: 1 }}>
       {/* El plano es claro también de noche. */}
       {enfocada ? <StatusBar style="dark" /> : null}
-      <MapaApp lugares={lugares} elegido={elegido} yo={yo} onElegir={setClave} onFallo={sinMapa} />
+      <MapaApp lugares={lugares} elegido={elegido} yo={yo} onElegir={setClave} onFallo={sinMapa} abajo={barra} />
       <SafeAreaView style={StyleSheet.absoluteFill} edges={['top', 'left', 'right']} pointerEvents="box-none">
         {cabecera}
         <View style={{ flex: 1 }} pointerEvents="none" />
-        <View style={estilos.abajo} pointerEvents="box-none">
+        <View style={[estilos.abajo, { paddingBottom: barra + 26 }]} pointerEvents="box-none">
           <View style={{ alignItems: 'flex-end' }} pointerEvents="box-none">
             <BotonRedondo icono={LocateFixed} etiqueta="Ir a mi ubicación" flotante cargando={ubicando} onPress={() => void ubicarme()} />
           </View>
@@ -231,7 +232,7 @@ function FichaLugar({ sitio, onCerrar, onElegir }: { sitio: Lugar[]; onCerrar: (
         </Pressable>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Boton titulo="Cómo llegar" icono={Navigation} compacto style={{ flex: 1 }} onPress={() => abrirRuta(lugar.lat, lugar.lng)} />
+        <Boton titulo="Cómo llegar" variante="utilidad" icono={Navigation} compacto style={{ flex: 1 }} onPress={() => abrirRuta(lugar.lat, lugar.lng)} />
         {lugar.enlace ? (
           <Boton titulo="Ver ficha" variante="secundario" compacto style={{ flex: 1 }} onPress={() => router.push(lugar.enlace as never)} />
         ) : null}
@@ -282,12 +283,12 @@ const estilos = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 3 },
   },
-  redondo: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.superficie2 },
-  cambio: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, borderRadius: 23, paddingHorizontal: 16, backgroundColor: colores.superficie2 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 22, paddingHorizontal: 16 },
+  redondo: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.superficie2 },
+  cambio: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, borderRadius: 24, paddingHorizontal: 16, backgroundColor: colores.superficie2 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderRadius: 24, paddingHorizontal: 16 },
   punto: { width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: '#FFFFFF' },
   aviso: { marginHorizontal: 20, borderRadius: 16, padding: 14, backgroundColor: colores.superficie2 },
-  abajo: { paddingHorizontal: 14, paddingBottom: 34, gap: 12 },
+  abajo: { paddingHorizontal: 16, gap: 12 },
   ficha: { borderRadius: 24, padding: 18, gap: 14 },
   cerrar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.superficie2 },
 });
