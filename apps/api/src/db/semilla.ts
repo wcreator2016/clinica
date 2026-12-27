@@ -127,8 +127,8 @@ async function sembrarFase1(c: Client) {
       where nombre like 'Consultorio de ejemplo%' and ciudad is null`,
   );
   const clinica = await c.query<{ id: string }>(
-    `insert into clinica (slug, nombre, descripcion, estado)
-     values ('clinica-de-ejemplo', 'Clínica de ejemplo', 'Clínica de ejemplo para desarrollo. No es un centro real.', 'aprobado')
+    `insert into clinica (slug, nombre, descripcion, estado, es_prueba)
+     values ('clinica-de-ejemplo', 'Clínica de ejemplo', 'Clínica de ejemplo para desarrollo. No es un centro real.', 'aprobado', true)
      on conflict (slug) do update set nombre = excluded.nombre returning id`,
   );
   await c.query(`update consultorio set clinica_id = $1 where nombre = 'Consultorio de ejemplo A'`, [clinica.rows[0].id]);
@@ -142,13 +142,13 @@ async function sembrarFase1(c: Client) {
       where mc.medico_id = u.id and mc.consultorio_id = co.id and mc.precio_consulta_usd is null`,
   );
   await c.query(
-    `insert into establecimiento (tipo, slug, nombre, descripcion, horario, direccion, estado_region, ciudad, ubicacion, estado)
+    `insert into establecimiento (tipo, slug, nombre, descripcion, horario, direccion, estado_region, ciudad, ubicacion, estado, es_prueba)
      values ('farmacia', 'farmacia-de-ejemplo', 'Farmacia de ejemplo', 'Farmacia de ejemplo para desarrollo. No es real.',
              'Lunes a sábado, 8:00 a. m. a 8:00 p. m. (ejemplo)', 'Dirección de ejemplo C, Caracas', 'Distrito Capital', 'Caracas',
-             st_makepoint(-66.8650, 10.4920)::geography, 'aprobado'),
+             st_makepoint(-66.8650, 10.4920)::geography, 'aprobado', true),
             ('laboratorio', 'laboratorio-de-ejemplo', 'Laboratorio de ejemplo', 'Laboratorio de ejemplo para desarrollo. No es real.',
              'Lunes a viernes, 7:00 a. m. a 4:00 p. m. (ejemplo)', 'Dirección de ejemplo D, Caracas', 'Distrito Capital', 'Caracas',
-             st_makepoint(-66.8710, 10.5005)::geography, 'aprobado')
+             st_makepoint(-66.8710, 10.5005)::geography, 'aprobado', true)
      on conflict (slug) do nothing`,
   );
 }

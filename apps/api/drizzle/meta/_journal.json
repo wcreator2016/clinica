@@ -169,6 +169,13 @@
       "when": 1798304969956,
       "tag": "0023_telefonos",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798331667587,
+      "tag": "0024_datos_de_prueba",
+      "breakpoints": true
     }
   ]
 }

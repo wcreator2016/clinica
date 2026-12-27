@@ -103,6 +103,8 @@ export const usuario = pgTable(
     foto: text(),
     /** Si recibe por correo los avisos importantes (citas y cuenta). Lo cambia en su perfil. */
     avisosCorreo: boolean().notNull().default(true),
+    /** Cuenta de prueba. La marca un disparador según el correo (migración 0024); ver `comun/pruebas.ts`. */
+    esPrueba: boolean().notNull().default(false),
     creadoEn: ahora(),
   },
   (t) => [uniqueIndex('usuario_correo_unico').on(sql`lower(${t.correo})`)],
@@ -312,6 +314,8 @@ export const clinica = pgTable('clinica', {
   /** Foto o logo público (https). Solo lo que el propio profesional o establecimiento sube. */
   fotoUrl: text(),
   estado: estadoAlta().notNull().default('pendiente'),
+  /** Datos de prueba: no salen en el directorio público (ver `comun/pruebas.ts`). */
+  esPrueba: boolean().notNull().default(false),
   creadoEn: ahora(),
 });
 
@@ -364,6 +368,8 @@ export const establecimiento = pgTable(
     ciudad: text(),
     ubicacion: geographyPoint().notNull(),
     estado: estadoAlta().notNull().default('pendiente'),
+    /** Datos de prueba: no salen en el directorio público (ver `comun/pruebas.ts`). */
+    esPrueba: boolean().notNull().default(false),
     creadoEn: ahora(),
   },
   (t) => [index('establecimiento_por_tipo').on(t.tipo, t.estado)],

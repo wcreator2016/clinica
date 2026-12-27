@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearMedico, crearPaciente, type Entorno, horaCaracas, prepararEntorno, reservar } from './utilidades';
+import { crearMedico, crearPaciente, type Entorno, fechaCaracas, horaCaracas, prepararEntorno, reservar } from './utilidades';
 
 let e: Entorno;
 
@@ -108,12 +108,13 @@ describe('Directorio público', () => {
 
   it('solo el administrador fija la tasa BCV', async () => {
     expect((await obtener('/tasa-bcv')).cuerpo).toBeNull();
+    const hoy = fechaCaracas(0);
     const paciente = await crearPaciente(e.pool);
     const poner = (token: string) =>
       fetch(`${e.url}/admin/tasa-bcv`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-        body: JSON.stringify({ valor: 100.5, fecha: '2026-12-03' }),
+        body: JSON.stringify({ valor: 100.5, fecha: hoy }),
       });
     expect((await poner(paciente.token)).status).toBe(403);
 
@@ -128,7 +129,7 @@ describe('Directorio público', () => {
       createHash('sha256').update(token).digest('hex'),
     ]);
     expect((await poner(token)).status).toBe(200);
-    expect((await obtener('/tasa-bcv')).cuerpo).toEqual({ valor: 100.5, fecha: '2026-12-03' });
+    expect((await obtener('/tasa-bcv')).cuerpo).toEqual({ valor: 100.5, fecha: hoy });
   });
 });
 

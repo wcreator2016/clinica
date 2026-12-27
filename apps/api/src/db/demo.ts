@@ -7,7 +7,7 @@
  *   npm run db:demo -w @clinic/api -- --borrar   los borra todos
  *
  * Todo lo que crea va marcado para poder borrarlo: correos @demo.clinic, direcciones públicas que
- * empiezan por «demo-» y descripciones que dicen «Datos de prueba». Los nombres se generan al azar
+ * empiezan por «demo-», `es_prueba` y descripciones que dicen «Datos de prueba». Los nombres se generan al azar
  * combinando nombres y apellidos comunes: no corresponden a personas ni centros reales. Los teléfonos
  * se dejan vacíos para no apuntar a números de nadie.
  *
@@ -250,7 +250,7 @@ async function crear(c: Client) {
       usados.add(nombre);
       const pendiente = clinicas % 11 === 10; // unas pocas sin aprobar: no deben verse en el directorio
       const { rows } = await c.query<{ id: string }>(
-        `insert into clinica (slug, nombre, descripcion, estado) values ($1, $2, $3, $4) returning id`,
+        `insert into clinica (slug, nombre, descripcion, estado, es_prueba) values ($1, $2, $3, $4, true) returning id`,
         [`demo-${slug(nombre)}`, nombre, `Centro con varias especialidades en ${ciudad.ciudad}. ${AVISO}`, pendiente ? 'pendiente' : 'aprobado'],
       );
       clinicas++;
@@ -415,8 +415,8 @@ async function crear(c: Client) {
       usadosTipo.add(`${nombre}-${ciudad.ciudad}`);
       const p = punto(ciudad);
       await c.query(
-        `insert into establecimiento (tipo, slug, nombre, descripcion, horario, direccion, estado_region, ciudad, ubicacion, estado)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, st_makepoint($9, $10)::geography, $11)`,
+        `insert into establecimiento (tipo, slug, nombre, descripcion, horario, direccion, estado_region, ciudad, ubicacion, estado, es_prueba)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, st_makepoint($9, $10)::geography, $11, true)`,
         [
           tipo,
           `demo-${slug(`${nombre}-${ciudad.ciudad}`)}`,

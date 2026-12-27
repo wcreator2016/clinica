@@ -88,6 +88,8 @@ export interface UsuarioSesion {
   id: string;
   rol: 'paciente' | 'medico' | 'admin' | 'negocio';
   nombre: string;
+  /** Cuenta de prueba: ve en el directorio los datos de prueba (ver `comun/pruebas.ts`). */
+  esPrueba?: boolean;
 }
 
 export function hashToken(token: string): string {
@@ -196,7 +198,7 @@ export class AuthService {
 
   async iniciarSesion(datos: z.infer<typeof esquemaInicio>) {
     const { rows } = await this.base.pool.query<UsuarioSesion & { clave_hash: string | null }>(
-      `select id, rol, nombre, clave_hash from usuario where lower(correo) = lower($1)`,
+      `select id, rol, nombre, es_prueba as "esPrueba", clave_hash from usuario where lower(correo) = lower($1)`,
       [datos.correo],
     );
     const usuario = rows[0];
@@ -211,7 +213,7 @@ export class AuthService {
     const cliente = await this.base.pool.connect();
     try {
       const token = await this.crearSesion(cliente, usuario.id);
-      return { token, usuario: { id: usuario.id, rol: usuario.rol, nombre: usuario.nombre } };
+      return { token, usuario: { id: usuario.id, rol: usuario.rol, nombre: usuario.nombre, esPrueba: usuario.esPrueba } };
     } finally {
       cliente.release();
     }
@@ -343,7 +345,7 @@ export class AuthService {
       if (!enlace) throw enlaceNoValido();
       await c.query(`update enlace_clave set usado_en = now() where usuario_id = $1 and usado_en is null`, [enlace.usuario_id]);
       const { rows: usuarios } = await c.query<UsuarioSesion>(
-        `update usuario set clave_hash = $2 where id = $1 returning id, rol, nombre`,
+        `update usuario set clave_hash = $2 where id = $1 returning id, rol, nombre, es_prueba as "esPrueba"`,
         [enlace.usuario_id, claveHash],
       );
       await c.query(`update sesion set revocada_en = now() where usuario_id = $1 and revocada_en is null`, [enlace.usuario_id]);
@@ -383,7 +385,7 @@ export class AuthService {
   /** Devuelve el usuario de un token vigente, o `null`. */
   async usuarioDeToken(token: string): Promise<UsuarioSesion | null> {
     const { rows } = await this.base.pool.query<UsuarioSesion>(
-      `select u.id, u.rol, u.nombre
+      `select u.id, u.rol, u.nombre, u.es_prueba as "esPrueba"
          from sesion s join usuario u on u.id = s.usuario_id
         where s.token_hash = $1 and s.revocada_en is null and s.expira_en > now()`,
       [hashToken(token)],

@@ -1,12 +1,15 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query, Req } from '@nestjs/common';
+import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Publica, Roles, Usuario } from '../auth/auth.guard';
 import type { UsuarioSesion } from '../auth/auth.service';
 import { CitasService } from '../citas/citas.service';
 import { Almacen } from '../comun/almacen';
+import { pruebasVisibles, sqlCuentaVisible, sqlFichaVisible, verPruebas } from '../comun/pruebas';
 import { sqlHoyCaracas, sqlSuscripcionVigente, sqlFichaAlDia } from '../comun/suscripcion';
 import { ErrorNegocio } from '../comun/errores';
 import { BaseDatos } from '../db/db.module';
+import { TasaBcvServicio } from './tasa-bcv';
 
 const esquemaBusqueda = z.object({
   q: z.string().trim().max(100).optional(),
@@ -43,11 +46,21 @@ const esquemaEspecialidades = z.object({
 /**
  * Condición SQL: el profesional `m` aparece en el directorio (aprobado, de una
  * profesión ya abierta y con la suscripción, o la prueba gratis, vigente hoy en Caracas; 4.2).
+ * Los de prueba solo salen con `conPruebas` (ver `comun/pruebas.ts`).
  */
-export const sqlMedicoVisible = (m: string) => `
+export const sqlMedicoVisible = (m: string, conPruebas = pruebasVisibles()) => `
   ${m}.estado = 'aprobado'
   and exists (select 1 from profesion pf where pf.id = ${m}.profesion_id and pf.activa)
-  and ${sqlSuscripcionVigente(`${m}.usuario_id`, sqlHoyCaracas())}`;
+  and ${sqlSuscripcionVigente(`${m}.usuario_id`, sqlHoyCaracas())}
+  and ${sqlCuentaVisible(`${m}.usuario_id`, conPruebas)}`;
+
+/** Condición SQL: la ficha de la clínica `cl` aparece en el directorio. */
+const sqlClinicaVisible = (cl: string, conPruebas: boolean) =>
+  `${cl}.estado = 'aprobado' and ${sqlFichaAlDia('clinica_id', `${cl}.id`)} and ${sqlFichaVisible('clinica', cl, conPruebas)}`;
+
+/** Condición SQL: la ficha del establecimiento `e` aparece en el directorio. */
+const sqlEstablecimientoVisible = (e: string, conPruebas: boolean) =>
+  `${e}.estado = 'aprobado' and ${sqlFichaAlDia('establecimiento_id', `${e}.id`)} and ${sqlFichaVisible('establecimiento', e, conPruebas)}`;
 
 /** Columnas de una fila «médico en un consultorio» para las tarjetas. */
 const sqlColumnasTarjeta = (conUbicacion: boolean) => `
@@ -104,6 +117,7 @@ export class DirectorioController {
     private readonly base: BaseDatos,
     private readonly citas: CitasService,
     private readonly almacen: Almacen,
+    private readonly tasa: TasaBcvServicio,
   ) {}
 
   /** Profesiones abiertas en el directorio, en el orden en que se muestran. */
@@ -134,15 +148,16 @@ export class DirectorioController {
   /** Ciudades con algún consultorio o establecimiento visible, para el filtro. */
   @Publica()
   @Get('ciudades')
-  async ciudades() {
+  async ciudades(@Req() peticion: FastifyRequest) {
+    const pruebas = await verPruebas(this.base.pool, peticion);
     const { rows } = await this.base.pool.query<{ ciudad: string }>(
       `select distinct ciudad from (
          select co.ciudad from consultorio co
            join medico_consultorio mc on mc.consultorio_id = co.id and mc.activo
            join medico m on m.usuario_id = mc.medico_id
-          where ${sqlMedicoVisible('m')}
+          where ${sqlMedicoVisible('m', pruebas)}
          union
-         select ciudad from establecimiento e where e.estado = 'aprobado' and ${sqlFichaAlDia('establecimiento_id', 'e.id')}
+         select ciudad from establecimiento e where ${sqlEstablecimientoVisible('e', pruebas)}
        ) c where ciudad is not null order by ciudad`,
     );
     return rows.map((r) => r.ciudad);
@@ -154,7 +169,8 @@ export class DirectorioController {
    */
   @Publica()
   @Get('medicos')
-  async medicos(@Query() consulta: unknown) {
+  async medicos(@Req() peticion: FastifyRequest, @Query() consulta: unknown) {
+    const pruebas = await verPruebas(this.base.pool, peticion);
     const { q, especialidad, profesion, area, modalidad, ciudad, lat, lng } = esquemaBusqueda.parse(consulta);
     const conUbicacion = lat !== undefined && lng !== undefined;
     const columnas = sqlColumnasTarjeta(conUbicacion).replace('$LNG', '$7').replace('$LAT', '$8');
@@ -165,8 +181,8 @@ export class DirectorioController {
          join usuario u on u.id = m.usuario_id
          join medico_consultorio mc on mc.medico_id = m.usuario_id and mc.activo
          join consultorio co on co.id = mc.consultorio_id
-         left join clinica cl on cl.id = co.clinica_id and cl.estado = 'aprobado' and ${sqlFichaAlDia('clinica_id', 'cl.id')}
-        where ${sqlMedicoVisible('m')}
+         left join clinica cl on cl.id = co.clinica_id and ${sqlClinicaVisible('cl', pruebas)}
+        where ${sqlMedicoVisible('m', pruebas)}
           and ($1::text is null or u.nombre ilike '%' || $1 || '%' or m.profesion ilike '%' || $1 || '%'
                or pf.nombre ilike '%' || $1 || '%' or pf.plural ilike '%' || $1 || '%'
                or exists (select 1 from medico_especialidad me join especialidad e on e.id = me.especialidad_id
@@ -204,7 +220,8 @@ export class DirectorioController {
   /** Perfil público del médico con todos sus consultorios. */
   @Publica()
   @Get('medicos/:id')
-  async perfilMedico(@Param('id', ParseUUIDPipe) id: string) {
+  async perfilMedico(@Req() peticion: FastifyRequest, @Param('id', ParseUUIDPipe) id: string) {
+    const pruebas = await verPruebas(this.base.pool, peticion);
     const { rows } = await this.base.pool.query<
       FilaTarjeta & {
         presentacion: string | null;
@@ -220,8 +237,8 @@ export class DirectorioController {
          join usuario u on u.id = m.usuario_id
          join medico_consultorio mc on mc.medico_id = m.usuario_id and mc.activo
          join consultorio co on co.id = mc.consultorio_id
-         left join clinica cl on cl.id = co.clinica_id and cl.estado = 'aprobado' and ${sqlFichaAlDia('clinica_id', 'cl.id')}
-        where m.usuario_id = $1 and ${sqlMedicoVisible('m')}
+         left join clinica cl on cl.id = co.clinica_id and ${sqlClinicaVisible('cl', pruebas)}
+        where m.usuario_id = $1 and ${sqlMedicoVisible('m', pruebas)}
         order by co.nombre`,
       [id],
     );
@@ -265,7 +282,8 @@ export class DirectorioController {
 
   @Publica()
   @Get('clinicas')
-  async clinicas(@Query() consulta: unknown) {
+  async clinicas(@Req() peticion: FastifyRequest, @Query() consulta: unknown) {
+    const pruebas = await verPruebas(this.base.pool, peticion);
     const { q, ciudad } = esquemaBusqueda.parse(consulta);
     const { rows } = await this.base.pool.query(
       `select cl.slug, cl.nombre, cl.descripcion, cl.telefono, cl.whatsapp, cl.foto_url as "fotoUrl",
@@ -274,10 +292,10 @@ export class DirectorioController {
               (select count(distinct mc.medico_id)::int
                  from medico_consultorio mc join consultorio c2 on c2.id = mc.consultorio_id
                  join medico m on m.usuario_id = mc.medico_id
-                where c2.clinica_id = cl.id and mc.activo and ${sqlMedicoVisible('m')}) as medicos
+                where c2.clinica_id = cl.id and mc.activo and ${sqlMedicoVisible('m', pruebas)}) as medicos
          from clinica cl
          join consultorio co on co.clinica_id = cl.id
-        where cl.estado = 'aprobado' and ${sqlFichaAlDia('clinica_id', 'cl.id')}
+        where ${sqlClinicaVisible('cl', pruebas)}
           and ($1::text is null or cl.nombre ilike '%' || $1 || '%')
           and ($2::text is null or co.ciudad = $2)
         group by cl.id
@@ -289,11 +307,12 @@ export class DirectorioController {
 
   @Publica()
   @Get('clinicas/:slug')
-  async perfilClinica(@Param('slug') slugCrudo: string) {
+  async perfilClinica(@Req() peticion: FastifyRequest, @Param('slug') slugCrudo: string) {
+    const pruebas = await verPruebas(this.base.pool, peticion);
     const slug = esquemaSlug.parse(slugCrudo);
     const { rows } = await this.base.pool.query<{ id: string; slug: string; nombre: string }>(
       `select id, slug, nombre, descripcion, telefono, whatsapp, foto_url as "fotoUrl"
-         from clinica cl where slug = $1 and estado = 'aprobado' and ${sqlFichaAlDia('clinica_id', 'cl.id')}`,
+         from clinica cl where slug = $1 and ${sqlClinicaVisible('cl', pruebas)}`,
       [slug],
     );
     const clinica = rows[0];
@@ -312,7 +331,7 @@ export class DirectorioController {
          join medico_consultorio mc on mc.medico_id = m.usuario_id and mc.activo
          join consultorio co on co.id = mc.consultorio_id and co.clinica_id = $1
          left join clinica cl on cl.id = co.clinica_id
-        where ${sqlMedicoVisible('m')}
+        where ${sqlMedicoVisible('m', pruebas)}
         order by u.nombre`,
       [clinica.id],
     );
@@ -322,13 +341,14 @@ export class DirectorioController {
 
   @Publica()
   @Get('establecimientos')
-  async establecimientos(@Query() consulta: unknown) {
+  async establecimientos(@Req() peticion: FastifyRequest, @Query() consulta: unknown) {
+    const pruebas = await verPruebas(this.base.pool, peticion);
     const { tipo, q, ciudad } = esquemaEstablecimientos.parse(consulta);
     const { rows } = await this.base.pool.query(
       `select slug, tipo, nombre, descripcion, telefono, whatsapp, horario, foto_url as "fotoUrl", direccion, ciudad, estado_region as "estadoRegion",
               st_y(ubicacion::geometry) as lat, st_x(ubicacion::geometry) as lng
          from establecimiento e
-        where e.estado = 'aprobado' and ${sqlFichaAlDia('establecimiento_id', 'e.id')}
+        where ${sqlEstablecimientoVisible('e', pruebas)}
           and ($1::text is null or tipo::text = $1 or ($1 = 'diagnostico' and tipo in ('laboratorio', 'imagen')))
           and ($2::text is null or nombre ilike '%' || $2 || '%')
           and ($3::text is null or ciudad = $3)
@@ -341,12 +361,13 @@ export class DirectorioController {
 
   @Publica()
   @Get('establecimientos/:slug')
-  async perfilEstablecimiento(@Param('slug') slugCrudo: string) {
+  async perfilEstablecimiento(@Req() peticion: FastifyRequest, @Param('slug') slugCrudo: string) {
+    const pruebas = await verPruebas(this.base.pool, peticion);
     const slug = esquemaSlug.parse(slugCrudo);
     const { rows } = await this.base.pool.query(
       `select slug, tipo, nombre, descripcion, telefono, whatsapp, horario, foto_url as "fotoUrl", direccion, ciudad, estado_region as "estadoRegion",
               st_y(ubicacion::geometry) as lat, st_x(ubicacion::geometry) as lng
-         from establecimiento e where slug = $1 and e.estado = 'aprobado' and ${sqlFichaAlDia('establecimiento_id', 'e.id')}`,
+         from establecimiento e where slug = $1 and ${sqlEstablecimientoVisible('e', pruebas)}`,
       [slug],
     );
     if (!rows[0]) throw new ErrorNegocio('establecimiento_no_encontrado', 'No está en el directorio.', HttpStatus.NOT_FOUND);
@@ -356,7 +377,8 @@ export class DirectorioController {
   /** Puntos del mapa: consultorios con médicos visibles, farmacias y laboratorios. */
   @Publica()
   @Get('mapa')
-  async mapa() {
+  async mapa(@Req() peticion: FastifyRequest) {
+    const pruebas = await verPruebas(this.base.pool, peticion);
     const consultorios = await this.base.pool.query(
       `select co.id, co.nombre, co.direccion, co.ciudad,
               st_y(co.ubicacion::geometry) as lat, st_x(co.ubicacion::geometry) as lng,
@@ -372,34 +394,28 @@ export class DirectorioController {
          join medico_consultorio mc on mc.consultorio_id = co.id and mc.activo
          join medico m on m.usuario_id = mc.medico_id
          join usuario u on u.id = m.usuario_id
-         left join clinica cl on cl.id = co.clinica_id and cl.estado = 'aprobado' and ${sqlFichaAlDia('clinica_id', 'cl.id')}
-        where ${sqlMedicoVisible('m')}
+         left join clinica cl on cl.id = co.clinica_id and ${sqlClinicaVisible('cl', pruebas)}
+        where ${sqlMedicoVisible('m', pruebas)}
           and co.modalidad = 'consultorio' -- una zona a domicilio no es un lugar al que ir
         group by co.id, cl.slug, cl.nombre, cl.foto_url`,
     );
-    const establecimientos = await this.establecimientos({});
+    const establecimientos = await this.establecimientos(peticion, {});
     return { consultorios: consultorios.rows, establecimientos };
   }
 
-  /** Tasa BCV que publica el administrador. Sin tasa, la app solo muestra USD. */
+  /** Tasa BCV del día. Sin una reciente responde null, y la app solo muestra dólares. */
   @Publica()
   @Get('tasa-bcv')
   async tasaBcv() {
-    const { rows } = await this.base.pool.query<{ valor: { valor: number; fecha: string } }>(
-      `select valor from ajuste where clave = 'tasa_bcv'`,
-    );
-    return rows[0]?.valor ?? null;
+    return this.tasa.vigente();
   }
 
+  /** Escribirla a mano, si la fuente falla. Manda hasta que se publique una de un día posterior. */
   @Roles('admin')
   @Put('admin/tasa-bcv')
   async fijarTasaBcv(@Usuario() usuario: UsuarioSesion, @Body() cuerpo: unknown) {
     const datos = esquemaTasa.parse(cuerpo);
-    await this.base.pool.query(
-      `insert into ajuste (clave, valor, actualizado_por) values ('tasa_bcv', $1, $2)
-       on conflict (clave) do update set valor = excluded.valor, actualizado_por = excluded.actualizado_por, actualizado_en = now()`,
-      [datos, usuario.id],
-    );
+    await this.tasa.guardar(datos, usuario.id);
     return datos;
   }
 

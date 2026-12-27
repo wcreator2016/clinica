@@ -1,4 +1,4 @@
-import { Global, Inject, Injectable, Module, OnApplicationShutdown } from '@nestjs/common';
+import { Global, Inject, Injectable, Logger, Module, OnApplicationShutdown } from '@nestjs/common';
 import { drizzle, NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool, PoolClient } from 'pg';
 import * as schema from './schema';
@@ -19,6 +19,9 @@ export class BaseDatos implements OnApplicationShutdown {
 
   constructor(@Inject(URL_BASE_DATOS) url: string) {
     this.pool = new Pool({ connectionString: url, max: 20 });
+    // Si PostgreSQL se reinicia, las conexiones libres fallan. Sin este oyente se caería la API entera;
+    // así el pool las descarta y abre otras.
+    this.pool.on('error', (e) => new Logger('BaseDatos').warn(`Conexión libre perdida: ${e.message}`));
     this.db = drizzle(this.pool, { schema, casing: 'snake_case' });
   }
 

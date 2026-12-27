@@ -21,6 +21,7 @@ import { Almacen } from './comun/almacen';
 import { FiltroErrores } from './comun/errores';
 import { DbModule } from './db/db.module';
 import { DirectorioController } from './directorio/directorio.controller';
+import { TasaBcvServicio } from './directorio/tasa-bcv';
 import { DomicilioController } from './domicilio/domicilio.controller';
 import { HorariosController } from './horarios/horarios.controller';
 import { HorariosService } from './horarios/horarios.service';
@@ -54,6 +55,7 @@ export class AppModule {
         TareaVencimientos,
         TareaCorreos,
         TareaTelefono,
+        TasaBcvServicio,
         MensajesService,
         SoporteService,
         HorariosService,
