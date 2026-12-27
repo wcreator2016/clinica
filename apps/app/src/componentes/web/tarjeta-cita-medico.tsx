@@ -368,7 +368,8 @@ function ProponerHora({
       {elegida ? (
         <span className="mc-pista">
           {cita.pacienteNombre} tendrá hasta 12 horas para aceptar el {formatoFechaHora(elegida.inicio)}
-          {variosConsultorios ? ` en ${elegida.consultorioNombre}` : ''}.
+          {/* La hora ya termina en punto («a. m.»). */}
+          {variosConsultorios ? ` en ${elegida.consultorioNombre}.` : ''}
         </span>
       ) : null}
       <div className="mc-acciones">

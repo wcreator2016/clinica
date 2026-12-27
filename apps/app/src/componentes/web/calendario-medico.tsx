@@ -2,6 +2,18 @@ import { router } from 'expo-router';
 import { CalendarCheck, ChevronLeft, ChevronRight, Copy, Plus, RotateCcw, X } from 'lucide-react-native';
 import { useState } from 'react';
 import {
+  diasDelMes,
+  fechaDe,
+  fechaLarga,
+  lunesDe,
+  mesDe,
+  moverMes,
+  nombreMes,
+  PLURAL_DIA,
+  tramoNuevo,
+  tramosIguales,
+} from '@/datos/calendario';
+import {
   bloquesPlantilla,
   citaCubierta,
   type CitaDelDia,
@@ -13,7 +25,6 @@ import {
   horaLegible,
   hoyCaracas,
   minutosBloque,
-  NOMBRE_DIA,
   SEMANA,
   sumarDias,
   type Tramo,
@@ -21,45 +32,8 @@ import {
 } from '@/datos/horarios';
 import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const PLURAL_DIA = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
-
-/** «Martes 15 de diciembre». */
-function fechaLarga(fecha: string): string {
-  const [, m, d] = fecha.split('-').map(Number);
-  return `${NOMBRE_DIA[diaSemanaDe(fecha)]} ${d} de ${MESES[m - 1]}`;
-}
-
-/** Lunes de la semana de una fecha. */
-const lunesDe = (fecha: string) => sumarDias(fecha, -((diaSemanaDe(fecha) + 6) % 7));
-
-/** Días que se muestran para un mes: de lunes a domingo, completando las semanas. */
-function diasDelMes(mes: string): string[] {
-  const primero = `${mes}-01`;
-  const [a, m] = mes.split('-').map(Number);
-  const ultimo = new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);
-  const desde = lunesDe(primero);
-  const hasta = sumarDias(lunesDe(ultimo), 6);
-  const dias: string[] = [];
-  for (let d = desde; d <= hasta; d = sumarDias(d, 1)) dias.push(d);
-  return dias;
-}
-
-const mesDe = (fecha: string) => fecha.slice(0, 7);
-function moverMes(mes: string, n: number): string {
-  const [a, m] = mes.split('-').map(Number);
-  const f = new Date(Date.UTC(a, m - 1 + n, 1));
-  return f.toISOString().slice(0, 7);
-}
-const nombreMes = (mes: string) => {
-  const [a, m] = mes.split('-').map(Number);
-  return `${MESES[m - 1][0].toUpperCase()}${MESES[m - 1].slice(1)} ${a}`;
-};
-
 /** «8», «14:30»: lo justo para que quepa en la celda. */
 const corta = (hhmm: string) => `${Number(hhmm.slice(0, 2))}${hhmm.slice(3) === '00' ? '' : `:${hhmm.slice(3)}`}`;
-
-const iguales = (a: Tramo[], b: Tramo[]) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * Calendario del médico: cada día sigue su plantilla semanal salvo que lo ajuste a mano.
@@ -90,7 +64,7 @@ export function CalendarioMedico({
     if (ajuste) return { ajustado: true, bloques: ajuste };
     return { ajustado: false, bloques: bloquesPlantilla(consultorios, diaSemanaDe(fecha)) };
   };
-  const citasDe = (fecha: string): CitaDelDia[] => cal.datos?.citas.filter((c) => hhmmFecha(c.inicio) === fecha) ?? [];
+  const citasDe = (fecha: string): CitaDelDia[] => cal.datos?.citas.filter((c) => fechaDe(c.inicio) === fecha) ?? [];
 
   const irAMes = (nuevo: string) => {
     setMes(nuevo);
@@ -110,7 +84,7 @@ export function CalendarioMedico({
       const b = efectivo(destino);
       // Si los dos siguen la plantilla ya son iguales: no hace falta ajustar nada.
       if (!a.ajustado && !b.ajustado) continue;
-      if (iguales(a.bloques, b.bloques)) continue;
+      if (tramosIguales(a.bloques, b.bloques)) continue;
       fallo = await cal.ajustarDia(destino, a.bloques);
       copiados++;
     }
@@ -264,11 +238,6 @@ export function CalendarioMedico({
   );
 }
 
-/** AAAA-MM-DD en Caracas de un instante ISO. */
-function hhmmFecha(iso: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(new Date(iso));
-}
-
 function EditorDia({
   fecha,
   ajustado,
@@ -293,26 +262,14 @@ function EditorDia({
   const [error, setError] = useState<string | null>(null);
   const [hecho, setHecho] = useState<string | null>(null);
   const dow = diaSemanaDe(fecha);
-  const cambiado = !iguales(bloques, inicial);
+  const cambiado = !tramosIguales(bloques, inicial);
   const invalido = bloques.some((b) => minutosBloque(b) < b.duracionMinutos);
   const fuera = citas.filter((c) => !citaCubierta(c, bloques));
   const totalCitas = bloques.reduce((t, b) => t + Math.max(0, Math.floor(minutosBloque(b) / b.duracionMinutos)), 0);
 
   const cambiar = (i: number, c: Partial<Tramo>) => setBloques((bs) => bs.map((b, j) => (j === i ? { ...b, ...c } : b)));
   const anadir = () => {
-    const ultimo = bloques[bloques.length - 1];
-    const inicio = ultimo && ultimo.fin < '20:00' ? ultimo.fin : '08:00';
-    const fin = `${String(Math.min(23, Number(inicio.slice(0, 2)) + 4)).padStart(2, '0')}:${inicio.slice(3)}`;
-    setBloques((bs) => [
-      ...bs,
-      {
-        medicoConsultorioId: ultimo?.medicoConsultorioId ?? consultorios[0].medicoConsultorioId,
-        inicio,
-        fin,
-        duracionMinutos: ultimo?.duracionMinutos ?? 30,
-        tipo: 'automatica',
-      },
-    ]);
+    setBloques((bs) => [...bs, tramoNuevo(bs, consultorios[0].medicoConsultorioId)]);
   };
 
   const hacer = async (accion: () => Promise<string | null>, listo: string) => {

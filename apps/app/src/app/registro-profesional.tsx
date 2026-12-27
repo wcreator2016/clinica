@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { ArrowLeft, BadgeCheck, CalendarDays, Check, CircleCheck, Monitor } from 'lucide-react-native';
+import { ArrowLeft, BadgeCheck, CalendarDays, Check, CircleCheck } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ErrorApi, pedir, type ProfesionRegistro } from '@/api/cliente';
@@ -12,7 +12,7 @@ import { colores, espacios, fuentes, radios, TOQUE_MINIMO } from '@/tema/tokens'
 
 /**
  * Registro de profesionales de salud (Sanu Pro) en la app: cuenta, foto del documento y siguiente paso.
- * Los consultorios y horarios se preparan en la web, porque piden marcar el lugar en el mapa.
+ * Los consultorios y horarios se añaden después, en Horarios.
  */
 export default function RegistroProfesional() {
   const { cargando, token, usuario, cerrar } = useSesion();
@@ -85,14 +85,15 @@ export default function RegistroProfesional() {
               : 'Cuando subas la foto de tu documento desde tu Perfil, lo revisaremos y te avisaremos en tu bandeja.'}{' '}
             Al aprobarte, tu ficha se publica con {DIAS_PRUEBA} días de prueba gratis.
           </Texto>
-          <View style={estilos.nota}>
-            <Monitor size={18} color={colores.tinta2} strokeWidth={2} />
-            <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
-              Mientras tanto, entra en Sanu desde un computador para marcar tus consultorios en el mapa y elegir tus horarios. Así tu
-              ficha aparece con horas listas para reservar.
-            </Texto>
-          </View>
-          <Boton titulo="Ir a mi agenda" icono={CalendarDays} onPress={() => router.replace('/agenda')} />
+          <Texto color={colores.tinta2}>Mientras tanto, añade tu consultorio y tus horas.</Texto>
+          <Boton
+            titulo="Añadir mi consultorio"
+            icono={CalendarDays}
+            onPress={() => {
+              router.replace('/agenda');
+              router.push('/horarios');
+            }}
+          />
         </Tarjeta>
       )}
     </Pantalla>
@@ -313,7 +314,6 @@ function Fichas({
 const estilos = StyleSheet.create({
   marca: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: espacios.sm },
   volver: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.superficie2 },
-  nota: { flexDirection: 'row', gap: 10, padding: 12, borderRadius: radios.md, backgroundColor: colores.superficie2 },
   fichas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ficha: {
     minHeight: 44,

@@ -246,7 +246,9 @@ Una sola marca (colores, tipografía, logo, formas) con dos composiciones:
   - **El mapa es claro en los dos aspectos:** sus marcas y letras no usan los colores del tema.
   - Un color por fondo: sobre un lavado, `tintaLavado`; los avisos, `colorAviso`. Nunca un color fijo que se pierda en oscuro.
   - Las piezas propias están en `componentes/cristal.tsx`, `barra-app.tsx` y `app.tsx`. Las pantallas sin versión `.web.tsx` las comparte la web: ahí todo cambio de estilo de la app va con `ES_APP`.
-  - Gestos y transiciones del sistema (volver deslizando en iPhone, botón atrás en Android, que en Pedir cita retrocede un paso).
+  - Gestos y transiciones del sistema (volver deslizando en iPhone, botón atrás en Android, que en los formularios por pasos retrocede un paso).
+  - **Marcar un lugar** (`componentes/elegir-lugar.tsx`): mapa a pantalla completa con la marca quieta en el centro y el mapa moviéndose debajo; «Es aquí» solo vale de cerca (antes dice «Acercar más»). Se abre en la ciudad ya escrita. Nunca un mapa pequeño dentro de un formulario: pelea con el desplazamiento.
+  - **Formularios largos, por pasos** (`componentes/paso.tsx`): registrar un negocio y pedir un traslado o un técnico. Días y horas se mueven con flechas y con «−» y «+» (`componentes/formularios.tsx`); al dejar el dedo, avanzan solos.
 
 ## Elevation & Depth
 

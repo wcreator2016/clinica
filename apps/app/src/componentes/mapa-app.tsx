@@ -30,9 +30,11 @@ export interface Punto {
 type Estilo = Exclude<ComponentProps<typeof MapaNativo>['mapStyle'], string>;
 
 /** Descarga el mapa base una vez y le aplica el plano de Sanu, el mismo de la web, antes de dibujarlo. */
-let estiloGuardado: Estilo | null = null;
-async function cargarEstilo(): Promise<Estilo> {
-  if (estiloGuardado) return estiloGuardado;
+const guardados: { limpio: Estilo | null; calles: Estilo | null } = { limpio: null, calles: null };
+async function cargarEstilo(calles: boolean): Promise<Estilo> {
+  const clave = calles ? 'calles' : 'limpio';
+  const guardado = guardados[clave];
+  if (guardado) return guardado;
   const r = await fetch(ESTILO);
   if (!r.ok) throw new Error(`El mapa base respondió ${r.status}`);
   const estilo = (await r.json()) as Estilo;
@@ -48,14 +50,30 @@ async function cargarEstilo(): Promise<Estilo> {
       c.layout = { ...c.layout, [p]: v };
     },
   };
-  pintarPlano(comoMapaWeb as unknown as Parameters<typeof pintarPlano>[0]);
-  estiloGuardado = estilo;
+  pintarPlano(comoMapaWeb as unknown as Parameters<typeof pintarPlano>[0], { calles });
+  guardados[clave] = estilo;
+  return estilo;
+}
+
+/** El mapa base ya pintado; con `calles`, con sus nombres, para ubicarse al marcar una dirección. */
+export function useEstiloMapa(onFallo: () => void, calles = false) {
+  const [estilo, setEstilo] = useState(guardados[calles ? 'calles' : 'limpio']);
+  useEffect(() => {
+    let vivo = true;
+    cargarEstilo(calles).then(
+      (e) => vivo && setEstilo(e),
+      () => vivo && onFallo(),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [onFallo, calles]);
   return estilo;
 }
 
 const MARGEN = { top: 130, right: 48, bottom: 60, left: 48 };
 /** Venezuela entera, mientras llegan los lugares. */
-const PAIS: [number, number, number, number] = [-73.4, 0.6, -59.8, 12.6];
+export const PAIS: [number, number, number, number] = [-73.4, 0.6, -59.8, 12.6];
 
 /**
  * Mapa de lugares de la app. Agrupa los cercanos y, al tocar uno, avisa a la pantalla. La posición de la persona
@@ -75,22 +93,11 @@ export function MapaApp({
   /** No se pudo cargar el mapa base (sin conexión, por ejemplo). */
   onFallo: () => void;
 }) {
-  const [estilo, setEstilo] = useState(estiloGuardado);
+  const estilo = useEstiloMapa(onFallo);
   const [listo, setListo] = useState(false);
   const camara = useRef<CameraRef>(null);
   const fuente = useRef<GeoJSONSourceRef>(null);
   const puntos = useMemo(() => puntosDe(lugares), [lugares]);
-
-  useEffect(() => {
-    let vivo = true;
-    cargarEstilo().then(
-      (e) => vivo && setEstilo(e),
-      () => vivo && onFallo(),
-    );
-    return () => {
-      vivo = false;
-    };
-  }, [onFallo]);
 
   useEffect(() => {
     const recuadro = recuadroDe(lugares);
@@ -198,16 +205,22 @@ export function MapaApp({
           />
         </GeoJSONSource>
       </MapaNativo>
-      {/* La licencia de los datos exige citarlos a la vista. */}
-      <View pointerEvents="none" style={estilos.creditos}>
-        <Texto style={{ fontSize: 10.5, lineHeight: 14, color: '#2A3150' }}>OpenFreeMap © OpenMapTiles © OpenStreetMap</Texto>
-      </View>
+      <CreditosMapa />
+    </View>
+  );
+}
+
+/** La licencia de los datos exige citarlos a la vista. */
+export function CreditosMapa() {
+  return (
+    <View pointerEvents="none" style={estilos.creditos}>
+      <Texto style={{ fontSize: 10.5, lineHeight: 14, color: '#2A3150' }}>OpenFreeMap © OpenMapTiles © OpenStreetMap</Texto>
     </View>
   );
 }
 
 /** El plano es claro en los dos aspectos de la app: sus marcas no cambian de color. */
-const AZUL = '#3553E6';
+export const AZUL = '#3553E6';
 
 const estilos = StyleSheet.create({
   lienzo: { flex: 1, backgroundColor: '#EEF2FB', overflow: 'hidden' },

@@ -1,19 +1,17 @@
-import { Minus, Plus, Trash2, Zap } from 'lucide-react-native';
+import { Plus, Trash2, Zap } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Boton, Tarjeta, Texto } from '@/componentes/base';
+import { BotonPaso, Fichas, SelectorHora } from '@/componentes/formularios';
 import { type ConsultorioHorario, type DatosBloque, DURACIONES, horaLegible, minutosBloque, NOMBRE_DIA, SEMANA, type useHorarios } from '@/datos/horarios';
 import { conPunto } from '@/datos/mis-citas';
 import { bordeVidrio, colores, espacios, fuentes, radios } from '@/tema/tokens';
 
 type Edicion = (DatosBloque & { id: string | null }) | null;
-const PASO = 15;
-const aMinutos = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-const aHora = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 /**
  * La semana típica del médico en el teléfono: por consultorio, los bloques de cada día. Se añaden, se
- * cambian y se quitan; los días sueltos del calendario se ajustan en la web.
+ * cambian y se quitan; los días sueltos se cambian en el calendario.
  */
 export function PlantillaSemanalMovil({ consultorios, datos }: { consultorios: ConsultorioHorario[]; datos: ReturnType<typeof useHorarios> }) {
   const [elegido, setElegido] = useState(consultorios[0].medicoConsultorioId);
@@ -170,29 +168,12 @@ function EditorBloque({
       </View>
       <SelectorHora etiqueta="Desde" valor={b.inicio} onCambio={(inicio) => cambiar({ inicio })} />
       <SelectorHora etiqueta="Hasta" valor={b.fin} onCambio={(fin) => cambiar({ fin })} />
-      <View style={{ gap: 6 }}>
-        <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
-          Cada cita dura
-        </Texto>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {DURACIONES.map((d) => {
-            const activo = b.duracionMinutos === d;
-            return (
-              <Pressable
-                key={d}
-                accessibilityRole="button"
-                accessibilityState={{ selected: activo }}
-                accessibilityLabel={`${d} minutos`}
-                onPress={() => cambiar({ duracionMinutos: d })}
-                style={[estiloFicha, activo && estiloFichaActiva]}>
-                <Texto variante="cuerpo" color={activo ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
-                  {d} min
-                </Texto>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <Fichas
+        etiqueta="Cada cita dura"
+        opciones={DURACIONES.map((d) => ({ valor: d, texto: `${d} min` }))}
+        elegida={b.duracionMinutos}
+        onElegir={(duracionMinutos) => cambiar({ duracionMinutos })}
+      />
       <Texto variante="cuerpoSm" color={citas > 0 ? colores.tinta2 : colores.error} accessibilityLiveRegion="polite">
         {citas > 0
           ? conPunto(`${citas} ${citas === 1 ? 'cita' : 'citas'} de ${b.duracionMinutos} minutos, de ${horaLegible(b.inicio)} a ${horaLegible(b.fin)}`)
@@ -227,45 +208,6 @@ function EditorBloque({
         </View>
       )}
     </View>
-  );
-}
-
-/** Una hora que se mueve de 15 en 15 minutos con «−» y «+». */
-function SelectorHora({ etiqueta, valor, onCambio }: { etiqueta: string; valor: string; onCambio: (v: string) => void }) {
-  const m = aMinutos(valor);
-  const mover = (d: number) => onCambio(aHora(Math.min(24 * 60 - PASO, Math.max(0, m + d))));
-  return (
-    <View style={{ gap: 6 }}>
-      <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
-        {etiqueta}
-      </Texto>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <BotonPaso icono={Minus} etiqueta={`${etiqueta}: 15 minutos antes`} onPress={() => mover(-PASO)} />
-      <Texto variante="encabezado" style={{ flex: 1, textAlign: 'center', fontSize: 22 }} accessibilityLiveRegion="polite" accessibilityLabel={`${etiqueta} ${horaLegible(valor)}`}>
-        {horaLegible(valor)}
-      </Texto>
-      <BotonPaso icono={Plus} etiqueta={`${etiqueta}: 15 minutos después`} onPress={() => mover(PASO)} />
-      </View>
-    </View>
-  );
-}
-
-function BotonPaso({ icono: Icono, etiqueta, onPress }: { icono: typeof Plus; etiqueta: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={etiqueta}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        width: 60,
-        height: 60,
-        borderRadius: 30,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: pressed ? colores.linea : colores.superficie2,
-      })}>
-      <Icono size={30} color={colores.tinta} strokeWidth={2.4} />
-    </Pressable>
   );
 }
 

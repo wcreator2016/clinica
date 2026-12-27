@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { CalendarPlus, Hospital, Inbox, LogIn, MapPinned, Microscope, Pill, Stethoscope, UserRound } from 'lucide-react-native';
+import { Ambulance, CalendarPlus, Hospital, Inbox, LogIn, MapPinned, Microscope, Pill, Stethoscope, UserRound } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import type { MiCita } from '@/api/cliente';
 import { Boton, Pantalla, Texto } from '@/componentes/base';
@@ -42,6 +42,7 @@ export default function Inicio() {
         <Acceso titulo="Clínicas" icono={Hospital} onPress={() => irABuscar('clinicas')} />
         <Acceso titulo="Exámenes" icono={Microscope} onPress={() => irABuscar('laboratorios')} />
         <Acceso titulo="Mapa" icono={MapPinned} onPress={() => router.navigate('/mapa')} />
+        <Acceso titulo="Traslados" icono={Ambulance} onPress={() => router.push('/servicios')} />
         {token ? (
           <>
             <Acceso titulo="Mensajes" icono={Inbox} cuenta={noLeidos.mensajes + noLeidos.avisos} onPress={() => router.navigate('/avisos')} />

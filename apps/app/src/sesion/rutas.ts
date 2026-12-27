@@ -14,7 +14,7 @@ export const requiereSesion = (ruta: string) => RUTAS_CON_SESION.some((r) => rut
 
 /** Las secciones propias de cada rol: un médico no tiene «Mis citas», un paciente no tiene Agenda. */
 const SOLO_PACIENTE = ['/citas'];
-const SOLO_MEDICO = ['/agenda', '/horarios', '/solicitudes'];
+const SOLO_MEDICO = ['/agenda', '/horarios', '/calendario', '/solicitudes'];
 const SOLO_ADMIN = ['/admin'];
 const SOLO_NEGOCIO = ['/negocio'];
 const enAlguna = (ruta: string, lista: string[]) => lista.some((r) => ruta === r || ruta.startsWith(`${r}/`));

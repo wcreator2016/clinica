@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { CalendarClock, LogOut, MessagesSquare, Moon, Store, Sun } from 'lucide-react-native';
+import { Ambulance, CalendarClock, LogOut, MessagesSquare, Moon, Store, Sun } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import { FilaMenu } from '@/componentes/app';
 import { Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
@@ -51,6 +51,9 @@ export default function Perfil() {
         ) : null}
         {sesion.usuario.rol === 'negocio' ? (
           <FilaMenu icono={Store} titulo="Mi negocio" detalle="Tu ficha y el estado de tu cuenta" onPress={() => router.push('/negocio')} />
+        ) : null}
+        {sesion.usuario.rol === 'medico' ? (
+          <FilaMenu icono={Ambulance} titulo="Traslados y técnicos" detalle="Pide una ambulancia o quien repare un equipo" onPress={() => router.push('/servicios')} />
         ) : null}
         {sesion.usuario.rol !== 'admin' ? (
           <FilaMenu

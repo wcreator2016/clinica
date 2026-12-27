@@ -89,7 +89,6 @@ export function useHorarios(token: string) {
 
 /** La semana empieza el lunes. 0 = domingo, como en la API. */
 export const SEMANA = [1, 2, 3, 4, 5, 6, 0];
-export const NOMBRE_DIA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 export const CORTO_DIA = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 export const DURACIONES = [15, 20, 30, 45, 60, 90];
 
@@ -103,9 +102,7 @@ export const horaLegible = (hhmm: string) => fmtHora.format(new Date(`2026-01-05
 export const hhmmCaracas = (iso: string) => fmtHHMM.format(new Date(iso));
 /** AAAA-MM-DD de hoy en Caracas. */
 export const hoyCaracas = () => claveDia(new Date().toISOString());
-/** Día de la semana (0 = domingo) de una fecha AAAA-MM-DD. */
-export const diaSemanaDe = (fecha: string) => new Date(`${fecha}T12:00:00Z`).getUTCDay();
-export const sumarDias = (fecha: string, n: number) => new Date(Date.parse(`${fecha}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+export { diaSemanaDe, NOMBRE_DIA, sumarDias } from './calendario';
 
 /** Un bloque de consulta de un día, sin su día. */
 export interface Tramo {

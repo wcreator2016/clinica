@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { Direccion } from '@/api/cliente';
 import { Boton, Campo, Tarjeta, Texto } from '@/componentes/base';
+import { ElegirLugar } from '@/componentes/elegir-lugar';
 import { dentroDeZona, distanciaKm } from '@/datos/reserva-logica';
 import { colores, ES_APP, espacios, radios } from '@/tema/tokens';
 
@@ -12,8 +13,8 @@ type Zona = Punto & { radioKm: number | null };
 
 /**
  * Paso «¿Dónde te atienden?» de la reserva a domicilio en la app (Android e iOS): elegir una dirección
- * guardada o añadir una nueva. En vez del mapa de la web, la casa se marca con la ubicación del
- * teléfono («Estoy en casa»). Sin sesión solo avisa: la dirección se pide después de entrar.
+ * guardada o añadir una nueva. La casa se marca con la ubicación del teléfono («Estoy en casa») o en el
+ * mapa, si se pide desde otro sitio. Sin sesión solo avisa: la dirección se pide después de entrar.
  */
 export function DireccionDomicilioNativa({
   conSesion,
@@ -193,7 +194,7 @@ function NuevaDireccion({
       return;
     }
     if (!punto) {
-      setError('Marca tu casa con «Estoy en casa»: así comprobamos que el profesional llega hasta ella.');
+      setError('Marca tu casa con «Estoy en casa» o en el mapa: así comprobamos que el profesional llega hasta ella.');
       return;
     }
     setGuardando(true);
@@ -223,27 +224,28 @@ function NuevaDireccion({
         onChangeText={setReferencia}
       />
       <View style={{ gap: 6 }}>
-        <Boton
-          titulo={punto ? 'Volver a ubicar' : 'Estoy en casa: usar mi ubicación'}
-          icono={LocateFixed}
-          variante={punto ? 'secundario' : 'acento'}
-          cargando={ubicando}
-          onPress={() => void ubicar()}
+        {punto ? null : <Boton titulo="Estoy en casa" etiquetaAccesible="Estoy en casa: usar mi ubicación" icono={LocateFixed} compacto cargando={ubicando} onPress={() => void ubicar()} />}
+        <ElegirLugar
+          valor={punto}
+          ciudad={ciudad ?? undefined}
+          que="tu casa"
+          onCambiar={(p) => {
+            setPunto(p);
+            setError(null);
+          }}
         />
-        <Texto variante="cuerpoSm" color={puntoFuera ? '#7A4F00' : colores.tenue} accessibilityLiveRegion="polite">
-          {punto
-            ? puntoFuera
-              ? `Tu ubicación queda a ${distancia?.toFixed(1)} km, fuera de la zona de este profesional.`
-              : 'Ubicación marcada.'
-            : 'Hazlo desde la casa donde te atenderán: el profesional llegará a ese punto.'}
-        </Texto>
+        {puntoFuera ? (
+          <Texto variante="cuerpoSm" color={colores.error} accessibilityLiveRegion="polite">
+            Queda a {distancia?.toFixed(1)} km, fuera de la zona de este profesional.
+          </Texto>
+        ) : null}
       </View>
       {error ? (
         <Texto variante="cuerpoSm" color={colores.error} accessibilityLiveRegion="polite">
           {error}
         </Texto>
       ) : null}
-      <View style={{ flexDirection: 'row', gap: espacios.sm, flexWrap: 'wrap' }}>
+      <View style={{ gap: espacios.sm }}>
         <Boton titulo="Guardar dirección" compacto cargando={guardando} onPress={() => void guardar()} />
         {onCancelar ? <Boton titulo="Cancelar" variante="secundario" compacto onPress={onCancelar} /> : null}
       </View>

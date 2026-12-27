@@ -8,7 +8,7 @@ import { colores, espacios, fuentes } from '@/tema/tokens';
 
 /**
  * Invitaciones de clínicas para atender en sus sedes, arriba de la Agenda del teléfono. Al aceptar, la
- * sede pasa a ser uno de sus consultorios; el horario se le pone desde la web.
+ * sede pasa a ser uno de sus consultorios; el horario se le pone en Horarios.
  */
 export function InvitacionesSedeMovil({ token }: { token: string }) {
   const [lista, setLista] = useState<InvitacionSede[]>([]);

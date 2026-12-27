@@ -1,5 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Stethoscope } from 'lucide-react-native';
+import { ArrowLeft, Stethoscope, Store } from 'lucide-react-native';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { FormularioAcceso } from '@/componentes/acceso';
 import { IlustracionAcceso } from '@/componentes/web/ilustracion-acceso';
@@ -48,7 +48,8 @@ export default function Entrar() {
           <Texto variante="titulo">sanu</Texto>
         </View>
         {formulario}
-        <EnlaceProfesional />
+        <EnlaceRegistro {...PROFESIONAL} />
+        <EnlaceRegistro {...NEGOCIO} />
       </Pantalla>
     );
   }
@@ -96,22 +97,38 @@ export default function Entrar() {
             </Texto>
           </Pressable>
           {formulario}
-          <EnlaceProfesional />
+          <EnlaceRegistro {...PROFESIONAL} />
         </View>
       </ScrollView>
     </View>
   );
 }
 
-function EnlaceProfesional() {
+const PROFESIONAL = { icono: Stethoscope, pregunta: '¿Eres profesional de salud?', accion: 'Crea tu cuenta de Sanu Pro', ruta: '/registro-profesional' } as const;
+const NEGOCIO = { icono: Store, pregunta: '¿Tienes una clínica, farmacia u otro negocio?', accion: 'Regístralo aquí', ruta: '/registro-negocio' } as const;
+
+function EnlaceRegistro({
+  icono: Icono,
+  pregunta,
+  accion,
+  ruta,
+}: {
+  icono: typeof Stethoscope;
+  pregunta: string;
+  accion: string;
+  ruta: '/registro-profesional' | '/registro-negocio';
+}) {
   return (
     <Pressable
-      onPress={() => router.push('/registro-profesional')}
+      onPress={() => router.push(ruta)}
       accessibilityRole="link"
       style={({ hovered }) => [estilos.profesional, hovered && { borderColor: colores.lineaFuerte }]}>
-      <Stethoscope size={20} color={colores.tinta} strokeWidth={2} />
+      <Icono size={20} color={colores.tinta} strokeWidth={2} />
       <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
-        ¿Eres profesional de salud? <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>Crea tu cuenta de Sanu Pro</Texto>
+        {pregunta}{' '}
+        <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
+          {accion}
+        </Texto>
       </Texto>
     </Pressable>
   );

@@ -38,6 +38,17 @@ export function mismoSitio(lugares: Lugar[], clave: string): Lugar[] {
   return [elegido, ...lugares.filter((l) => l !== elegido && cerca(l))];
 }
 
+/** Círculo de `radioKm` alrededor de un punto, como polígono de 64 lados, para pintar una zona. */
+export function circuloDe(centro: { lat: number; lng: number }, radioKm: number) {
+  const dLat = radioKm / 110.574;
+  const dLng = radioKm / (111.32 * Math.cos((centro.lat * Math.PI) / 180));
+  const anillo = Array.from({ length: 65 }, (_, i) => {
+    const a = (i / 64) * 2 * Math.PI;
+    return [centro.lng + dLng * Math.cos(a), centro.lat + dLat * Math.sin(a)];
+  });
+  return { type: 'Feature' as const, geometry: { type: 'Polygon' as const, coordinates: [anillo] }, properties: {} };
+}
+
 export function nombreLugar(l: Pick<Lugar, 'titulo' | 'sede'>): string {
   return l.sede ? `${l.titulo} · ${l.sede}` : l.titulo;
 }

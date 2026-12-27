@@ -1,12 +1,14 @@
-import { BadgeCheck, CircleAlert, ExternalLink, Hourglass, MessagesSquare, Monitor, ShieldOff, Store, WifiOff } from 'lucide-react-native';
+import { Ambulance, BadgeCheck, CircleAlert, ExternalLink, Hourglass, MessagesSquare, ShieldOff, Store, WifiOff } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { type CuentaNegocio, ErrorApi, pedir } from '@/api/cliente';
-import { CabeceraVolver, Nota } from '@/componentes/app';
+import { CabeceraVolver, FilaMenu, Nota } from '@/componentes/app';
 import { Aviso, Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { FichaNegocioMovil } from '@/componentes/negocio/ficha-movil';
+import { CorregirRif, LugarNegocioMovil } from '@/componentes/negocio/lugar-movil';
 import { SedesClinicaMovil } from '@/componentes/negocio/sedes-movil';
+import { SolicitudesProveedorMovil } from '@/componentes/negocio/solicitudes-proveedor-movil';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { SubirDocumentoMovil } from '@/componentes/subir-documento';
 import { EQUIPO_ID } from '@/datos/mensajes';
@@ -27,9 +29,8 @@ const esProveedor = (c: CuentaNegocio) => c.tipo === 'traslados' || c.tipo === '
 const escribirEquipo = () => router.push({ pathname: '/conversacion/[id]', params: { id: EQUIPO_ID } });
 
 /**
- * El negocio en la app: el estado de su cuenta, la foto del RIF, la ficha y, en las clínicas, los médicos
- * de cada sede. Lo que pide el mapa (crear o mover sedes, la ubicación, la zona) y las solicitudes de los
- * proveedores siguen en la web.
+ * El negocio en la app: el estado de su cuenta, la foto del RIF, la ficha, su lugar en el mapa y, según lo
+ * que sea, las sedes con sus médicos o las solicitudes de su zona.
  */
 export default function PanelNegocio() {
   return <RequiereSesion titulo="Mi negocio">{(token) => <Contenido token={token} />}</RequiereSesion>;
@@ -82,6 +83,7 @@ function Contenido({ token }: { token: string }) {
             </Texto>
           </View>
           <Estado token={token} cuenta={cuenta} onCuenta={setCuenta} />
+          {esProveedor(cuenta) ? <SolicitudesProveedorMovil token={token} /> : null}
           {cuenta.visible && !esProveedor(cuenta) ? (
             <Boton
               titulo="Ver mi ficha pública"
@@ -97,14 +99,14 @@ function Contenido({ token }: { token: string }) {
             />
           ) : null}
           <FichaNegocioMovil key={cuenta.ficha.slug} token={token} cuenta={cuenta} onCuenta={setCuenta} />
-          {cuenta.tipo === 'clinica' ? <SedesClinicaMovil token={token} /> : null}
-          <Nota icono={Monitor}>
-            {esProveedor(cuenta)
-              ? 'Tu zona y las solicitudes de tus clientes se gestionan en Sanu desde un computador.'
-              : cuenta.tipo === 'clinica'
-                ? 'Para añadir una sede o cambiar su lugar en el mapa, entra en Sanu desde un computador.'
-                : 'Para cambiar el lugar de tu local en el mapa, entra en Sanu desde un computador.'}
-          </Nota>
+          {cuenta.tipo === 'clinica' ? (
+            <SedesClinicaMovil token={token} onSedes={() => void cargar()} />
+          ) : (
+            <LugarNegocioMovil token={token} cuenta={cuenta} onCuenta={setCuenta} />
+          )}
+          {esProveedor(cuenta) ? null : (
+            <FilaMenu icono={Ambulance} titulo="Traslados y técnicos" detalle="Pide una ambulancia o quien repare un equipo" onPress={() => router.push('/servicios')} />
+          )}
           <Boton titulo="Escribir al equipo de Sanu" icono={MessagesSquare} variante="secundario" onPress={escribirEquipo} />
         </>
       )}
@@ -155,14 +157,15 @@ function Estado({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaN
       />
       <Texto variante="cuerpoSm" color={colores.tinta2}>
         {rechazado
-          ? 'No pudimos aprobar tu negocio tal como está. Corrige lo que te indicamos y lo revisaremos de nuevo. Si hay que cambiar el RIF, hazlo desde la web.'
+          ? 'No pudimos aprobar tu negocio tal como está. Corrige lo que te indicamos y lo revisaremos de nuevo.'
           : !c.documento
             ? 'Sube una foto del RIF o del permiso sanitario para que el equipo de Sanu pueda verificar tu negocio.'
             : faltaSede
-              ? 'Marca al menos una sede en el mapa desde la web: sin ella no podemos publicar tu ficha.'
+              ? 'Añade al menos una sede, más abajo: sin ella no podemos publicar tu ficha.'
               : 'Te avisaremos en tu bandeja en cuanto lo revisemos. Tu ficha aún no aparece en el directorio.'}
       </Texto>
       {rechazado && c.motivo ? <Texto variante="cuerpoSm">Motivo: {c.motivo}</Texto> : null}
+      {rechazado ? <CorregirRif token={token} cuenta={c} onCuenta={onCuenta} /> : null}
       {!c.documento || rechazado ? (
         <SubirDocumentoMovil<CuentaNegocio>
           token={token}

@@ -1,18 +1,20 @@
-import { Monitor, Stethoscope, WifiOff } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { CalendarOff, Stethoscope, WifiOff } from 'lucide-react-native';
 import { useState } from 'react';
-import { CabeceraVolver, Nota } from '@/componentes/app';
+import { CabeceraVolver, FilaMenu } from '@/componentes/app';
 import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { SoloMedicos } from '@/componentes/medico/cita-medico';
 import { ConsultoriosMovil, Encabezado } from '@/componentes/medico/consultorios-movil';
 import { EstadoCuentaMovil } from '@/componentes/medico/estado-cuenta';
 import { PlantillaSemanalMovil } from '@/componentes/medico/plantilla-semanal';
+import { ZonaDomicilioMovil } from '@/componentes/medico/zona-domicilio-movil';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { useHorarios } from '@/datos/horarios';
 import { colores } from '@/tema/tokens';
 
 /**
- * Horarios del médico en el teléfono: sus consultorios (pausar, precio, datos) y su semana típica. Añadir
- * un consultorio, la zona a domicilio y los días sueltos del calendario se hacen en la web.
+ * Horarios del médico en el teléfono: sus consultorios, su atención a domicilio, su semana típica y la
+ * entrada al calendario, donde cambia un día suelto.
  */
 export default function Horarios() {
   return (
@@ -44,7 +46,11 @@ function Contenido({ token }: { token: string }) {
       </Texto>
 
       <EstadoCuentaMovil key={recarga} token={token} />
+      <FilaMenu icono={CalendarOff} titulo="Cambiar un día suelto" detalle="Un feriado, un viaje u otras horas" onPress={() => router.push('/calendario')} />
       <ConsultoriosMovil token={token} onCambio={cambio} />
+
+      <Encabezado titulo="A domicilio" />
+      <ZonaDomicilioMovil token={token} onGuardada={cambio} />
 
       <Encabezado titulo="Tu semana" texto="Toca un horario para cambiarlo. Con el botón «+» añades otro ese día." />
       {error && !consultorios ? (
@@ -61,10 +67,6 @@ function Contenido({ token }: { token: string }) {
       ) : (
         <PlantillaSemanalMovil consultorios={consultorios} datos={datos} />
       )}
-
-      <Nota icono={Monitor}>
-        Añadir un consultorio, tu zona a domicilio y cambiar un día suelto del calendario se hacen en Sanu desde un computador.
-      </Nota>
     </Pantalla>
   );
 }

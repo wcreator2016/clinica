@@ -368,7 +368,8 @@ function ProponerHora({
       {elegida ? (
         <Texto variante="cuerpoSm" color={colores.tinta2}>
           {cita.pacienteNombre} tendrá hasta 12 horas para aceptar el {formatoFechaHora(elegida.inicio)}
-          {variosConsultorios ? ` en ${elegida.consultorioNombre}` : ''}.
+          {/* La hora ya termina en punto («a. m.»). */}
+          {variosConsultorios ? ` en ${elegida.consultorioNombre}.` : ''}
         </Texto>
       ) : null}
       <View style={{ gap: espacios.sm }}>

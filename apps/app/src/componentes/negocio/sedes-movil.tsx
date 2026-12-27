@@ -1,18 +1,22 @@
-import { Hourglass, MapPin, Stethoscope, UserPlus } from 'lucide-react-native';
+import { Hourglass, MapPin, Pencil, Plus, Stethoscope, UserPlus } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { type EquipoSede, ErrorApi, pedir, type SedeNegocio } from '@/api/cliente';
 import { Boton, Campo, Cargando, Tarjeta, Texto } from '@/componentes/base';
+import { ElegirLugar, type Punto } from '@/componentes/elegir-lugar';
+import { TextoError } from '@/componentes/formularios';
 import { colores, espacios, fuentes } from '@/tema/tokens';
+import { useAtras } from '@/util/atras';
 
 const mensaje = (e: unknown, otro: string) => (e instanceof ErrorApi ? e.message : otro);
 
 /**
- * Las sedes de una clínica en el teléfono y los médicos de cada una: invitar por correo, quitar y retirar
- * invitaciones. Las sedes se crean y se mueven en la web, porque piden marcar el lugar en el mapa.
+ * Las sedes de una clínica en el teléfono (añadirlas, cambiarlas y moverlas en el mapa) y los médicos de
+ * cada una: invitar por correo, quitar y retirar invitaciones.
  */
-export function SedesClinicaMovil({ token }: { token: string }) {
+export function SedesClinicaMovil({ token, onSedes }: { token: string; /** Al añadir o cambiar una sede. */ onSedes?: () => void }) {
+  const [editando, setEditando] = useState<string | null>(null);
   const [sedes, setSedes] = useState<SedeNegocio[] | null>(null);
   const [equipo, setEquipo] = useState<EquipoSede[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +41,11 @@ export function SedesClinicaMovil({ token }: { token: string }) {
     }, [cargar]),
   );
 
+  const guardada = (l: SedeNegocio[]) => {
+    setSedes(l);
+    setEditando(null);
+    onSedes?.();
+  };
   const alCambiarEquipo = (sedeId: string, e: EquipoSede[]) => {
     setEquipo(e);
     const activos = e.find((x) => x.sedeId === sedeId)?.medicos.filter((m) => m.activo).length ?? 0;
@@ -62,22 +71,111 @@ export function SedesClinicaMovil({ token }: { token: string }) {
         </Tarjeta>
       ) : !sedes ? (
         <Cargando />
-      ) : sedes.length === 0 ? (
-        <Tarjeta>
-          <Texto variante="cuerpoSm" color={colores.tinta2}>
-            Aún no tienes sedes. Añade la primera desde la web, en Mi negocio, marcando el lugar en el mapa.
-          </Texto>
-        </Tarjeta>
+      ) : sedes.length === 0 && editando !== 'nueva' ? (
+        <Texto variante="cuerpo" color={colores.tinta2}>
+          Aún no tienes sedes.
+        </Texto>
       ) : (
-        sedes.map((s) => (
-          <Sede key={s.id} token={token} sede={s} equipo={equipo.find((e) => e.sedeId === s.id)} onEquipo={(e) => alCambiarEquipo(s.id, e)} />
-        ))
+        sedes.map((s) =>
+          editando === s.id ? (
+            <FormularioSede key={s.id} token={token} actual={s} onCancelar={() => setEditando(null)} onGuardada={guardada} />
+          ) : (
+            <Sede
+              key={s.id}
+              token={token}
+              sede={s}
+              equipo={equipo.find((e) => e.sedeId === s.id)}
+              onEquipo={(e) => alCambiarEquipo(s.id, e)}
+              onEditar={() => setEditando(s.id)}
+            />
+          ),
+        )
+      )}
+      {!sedes ? null : editando === 'nueva' ? (
+        <FormularioSede token={token} actual={null} onCancelar={() => setEditando(null)} onGuardada={guardada} />
+      ) : (
+        <Boton titulo="Añadir sede" icono={Plus} variante="secundario" compacto onPress={() => setEditando('nueva')} />
       )}
     </View>
   );
 }
 
-function Sede({ token, sede, equipo, onEquipo }: { token: string; sede: SedeNegocio; equipo: EquipoSede | undefined; onEquipo: (e: EquipoSede[]) => void }) {
+function FormularioSede({
+  token,
+  actual,
+  onCancelar,
+  onGuardada,
+}: {
+  token: string;
+  /** `null`: sede nueva. */
+  actual: SedeNegocio | null;
+  onCancelar: () => void;
+  onGuardada: (l: SedeNegocio[]) => void;
+}) {
+  const [nombre, setNombre] = useState(actual?.nombre ?? '');
+  const [direccion, setDireccion] = useState(actual?.direccion ?? '');
+  const [ciudad, setCiudad] = useState(actual?.ciudad ?? '');
+  const [punto, setPunto] = useState<Punto | null>(actual ? { lat: actual.lat, lng: actual.lng } : null);
+  const [error, setError] = useState<string | null>(null);
+  useAtras(
+    useCallback(() => {
+      onCancelar();
+      return true;
+    }, [onCancelar]),
+  );
+  const [guardando, setGuardando] = useState(false);
+
+  const guardar = async () => {
+    if (nombre.trim().length < 2) return setError('Escribe el nombre de la sede.');
+    if (direccion.trim().length < 5) return setError('Escribe la dirección.');
+    if (ciudad.trim().length < 2) return setError('Escribe la ciudad.');
+    if (!punto) return setError('Marca en el mapa dónde queda.');
+    setGuardando(true);
+    setError(null);
+    try {
+      onGuardada(
+        await pedir<SedeNegocio[]>(actual ? `/negocio/sedes/${actual.id}` : '/negocio/sedes', {
+          metodo: actual ? 'PUT' : 'POST',
+          token,
+          cuerpo: { nombre: nombre.trim(), direccion: direccion.trim(), ciudad: ciudad.trim(), estadoRegion: actual?.estadoRegion ?? undefined, ...punto },
+        }),
+      );
+    } catch (e) {
+      setError(mensaje(e, 'No pudimos guardar. Inténtalo de nuevo.'));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <Tarjeta style={{ gap: espacios.md }}>
+      <Texto variante="encabezado">{actual ? `Editar ${actual.nombre}` : 'Nueva sede'}</Texto>
+      <Campo etiqueta="Nombre de la sede" placeholder="Sede Altamira" value={nombre} maxLength={120} onChangeText={setNombre} />
+      <Campo etiqueta="Dirección" placeholder="Calle, edificio, piso" value={direccion} maxLength={300} onChangeText={setDireccion} />
+      <Campo etiqueta="Ciudad" value={ciudad} maxLength={80} onChangeText={setCiudad} />
+      <ElegirLugar valor={punto} onCambiar={setPunto} ciudad={ciudad} que="la sede" />
+      <TextoError>{error}</TextoError>
+      <View style={{ gap: espacios.sm }}>
+        <Boton titulo="Guardar" compacto cargando={guardando} onPress={() => void guardar()} />
+        <Boton titulo="Cancelar" compacto variante="secundario" onPress={onCancelar} />
+      </View>
+    </Tarjeta>
+  );
+}
+
+function Sede({
+  token,
+  sede,
+  equipo,
+  onEquipo,
+  onEditar,
+}: {
+  token: string;
+  sede: SedeNegocio;
+  equipo: EquipoSede | undefined;
+  onEquipo: (e: EquipoSede[]) => void;
+  onEditar: () => void;
+}) {
   const [invitando, setInvitando] = useState(false);
   const [correo, setCorreo] = useState('');
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -191,7 +289,10 @@ function Sede({ token, sede, equipo, onEquipo }: { token: string; sede: SedeNego
           </View>
         </View>
       ) : (
-        <Boton titulo="Invitar a un médico" icono={UserPlus} compacto variante="secundario" onPress={() => (setInvitando(true), setHecho(null))} />
+        <View style={{ gap: espacios.sm }}>
+          <Boton titulo="Invitar a un médico" icono={UserPlus} compacto variante="secundario" onPress={() => (setInvitando(true), setHecho(null))} />
+          <Boton titulo="Editar la sede" etiquetaAccesible={`Editar ${sede.nombre}`} icono={Pencil} compacto variante="secundario" onPress={onEditar} />
+        </View>
       )}
 
       {error ? (
