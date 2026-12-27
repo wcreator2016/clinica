@@ -5,7 +5,7 @@ import { Texto } from '@/componentes/base';
 import { fechaLarga, sumarDias } from '@/datos/calendario';
 import { horaLegible } from '@/datos/horarios';
 import { crearEstilos } from '@/tema/estilos';
-import { fondoActivo, bordeVidrio, colores, fuentes, radios } from '@/tema/tokens';
+import { fondoActivo, bordeVidrio, colores, fuentes, radios, sobreRelleno } from '@/tema/tokens';
 
 /** Piezas grandes para los formularios de la app: elegir, marcar, y mover un día o una hora sin escribir. */
 
@@ -37,7 +37,7 @@ export function Fichas<T extends string | number>({
               accessibilityLabel={o.texto}
               accessibilityState={{ checked: activa }}
               style={({ pressed }) => [estilos.ficha, activa && estilos.fichaActiva, pressed && { opacity: 0.8 }]}>
-              <Texto variante="cuerpo" color={activa ? colores.sobreTinta : colores.tinta}>
+              <Texto variante="cuerpo" color={activa ? sobreRelleno : colores.tinta}>
                 {o.texto}
               </Texto>
             </Pressable>
@@ -58,7 +58,7 @@ export function Casilla({ marcada, onCambiar, children }: { marcada: boolean; on
       accessibilityState={{ checked: marcada }}
       style={estilos.acepta}>
       <View style={[estilos.casilla, marcada && { backgroundColor: fondoActivo, borderColor: fondoActivo }]}>
-        {marcada ? <Check size={24} color={colores.sobreTinta} strokeWidth={3} /> : null}
+        {marcada ? <Check size={24} color={sobreRelleno} strokeWidth={3} /> : null}
       </View>
       <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
         {children}

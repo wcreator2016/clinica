@@ -41,6 +41,20 @@ export const usarTokenDePrueba = (token: string | null) => {
   tokenDePrueba = token;
 };
 
+/**
+ * El contenido de una respuesta; vacía, `null`. Si la conexión se cortó a la mitad, una respuesta correcta
+ * no se da por buena: las pantallas esperan sus datos completos.
+ */
+async function leerCuerpo(respuesta: Response) {
+  try {
+    const texto = await respuesta.text();
+    return texto ? JSON.parse(texto) : null;
+  } catch {
+    if (!respuesta.ok) return null;
+    throw new ErrorApi(0, 'sin_conexion', 'Sin conexión. Revisa tu internet.');
+  }
+}
+
 export async function pedir<T>(
   ruta: string,
   opciones: { metodo?: string; token?: string | null; cuerpo?: unknown; clave?: string } = {},
@@ -61,7 +75,7 @@ export async function pedir<T>(
     throw new ErrorApi(0, 'sin_conexion', 'Sin conexión. Revisa tu internet.');
   }
   if (respuesta.status === 204) return undefined as T;
-  const datos = await respuesta.json().catch(() => null);
+  const datos = await leerCuerpo(respuesta);
   if (!respuesta.ok) {
     if (respuesta.status === 401 && opciones.token) alVencerSesion?.(opciones.token);
     // Si la API dice qué campo falla, se muestra eso en vez del aviso general «Revisa los datos enviados».
@@ -94,7 +108,7 @@ export async function subirJpeg<T>(ruta: string, token: string, foto: Blob): Pro
   } catch {
     throw new ErrorApi(0, 'sin_conexion', 'Sin conexión. Revisa tu internet.');
   }
-  const datos = await respuesta.json().catch(() => null);
+  const datos = await leerCuerpo(respuesta);
   if (!respuesta.ok) throw new ErrorApi(respuesta.status, datos?.error ?? 'error', datos?.mensaje ?? 'No pudimos subir la foto.');
   return datos;
 }

@@ -10,7 +10,7 @@ import type { TasaBcv } from '@/api/cliente';
 import { Tocable } from '@/componentes/tocable';
 import { crearEstilos } from '@/tema/estilos';
 import { CURVA, DURACION } from '@/tema/movimiento';
-import { fondoActivo, bordeVidrio, colores, fuentes } from '@/tema/tokens';
+import { fondoActivo, bordeVidrio, colores, fuentes, sobreRelleno } from '@/tema/tokens';
 import { precioDual } from '@/util/precio';
 
 /** Piezas grandes de la app, en claro y en oscuro (DESIGN.md, App móvil). */
@@ -43,7 +43,9 @@ export function Degradado({ colores: tonos }: { colores: readonly string[] }) {
 }
 
 /** Degradado del botón y la tarjeta principales. */
-export const COBALTO = ['#1F4BE6', '#3B5BFF'] as const;
+export const COBALTO = ['#1B35FF', '#1469FF'] as const;
+/** Hasta el celeste: solo donde no lleva texto encima. */
+export const VIVO = ['#1B35FF', '#1469FF', '#00BDFF'] as const;
 
 /** La tarjeta cobalto: la acción o la cita principal. Solo una por pantalla. */
 export function Pase({ children, style, onPress, etiqueta }: { children: ReactNode; style?: ViewStyle; onPress?: () => void; etiqueta?: string }) {
@@ -88,11 +90,14 @@ export function Retrato({ nombre, icono: Icono, fotoUrl, tamano = 118 }: { nombr
   );
 }
 
+/** Botones transparentes de la cabecera azul. */
+export const SOBRE_AZUL = { backgroundColor: 'rgba(8, 32, 150, 0.34)', borderColor: 'rgba(255, 255, 255, 0.4)' } as const;
+
 /** Botón redondo con un icono: volver, compartir, cambiar el tema… */
-export function BotonRedondo({ icono: Icono, etiqueta, onPress }: { icono: LucideIcon; etiqueta: string; onPress: () => void }) {
+export function BotonRedondo({ icono: Icono, etiqueta, onPress, sobreAzul = false }: { icono: LucideIcon; etiqueta: string; onPress: () => void; /** En la cabecera azul. */ sobreAzul?: boolean }) {
   return (
-    <Tocable onPress={onPress} accessibilityRole="button" accessibilityLabel={etiqueta} style={[estilos.redondo]}>
-      <Icono size={24} color={colores.tinta} strokeWidth={2.1} />
+    <Tocable onPress={onPress} accessibilityRole="button" accessibilityLabel={etiqueta} style={[estilos.redondo, sobreAzul && SOBRE_AZUL]}>
+      <Icono size={24} color={sobreAzul ? '#FFFFFF' : colores.tinta} strokeWidth={2.1} />
     </Tocable>
   );
 }
@@ -121,7 +126,7 @@ export function CabezaPaso({ paso, de = 2, onVolver }: { paso: number; de?: numb
 
 /** Filtro que se marca de un toque: negro (o blanco en oscuro) y con su ✓ cuando está puesto. */
 export function Chip({ texto, activo = false, punto, icono: Icono, onPress }: { texto: string; activo?: boolean; punto?: string; icono?: LucideIcon; onPress: () => void }) {
-  const color = activo ? colores.sobreTinta : colores.tinta;
+  const color = activo ? sobreRelleno : colores.tinta;
   const marca = activo && !Icono;
   return (
     <Tocable
@@ -214,7 +219,7 @@ export function OpcionGrande({
   elegida?: boolean;
   onPress: () => void;
 }) {
-  const color = elegida ? colores.sobreTinta : colores.tinta;
+  const color = elegida ? sobreRelleno : colores.tinta;
   return (
     <Tocable
       onPress={onPress}

@@ -83,7 +83,8 @@ export function useNoLeidos(token: string | null) {
   const cargar = useCallback(async () => {
     if (!token) return;
     try {
-      setCuenta(await pedir<{ mensajes: number; avisos: number }>('/bandeja/no-leidos', { token }));
+      const nueva = await pedir<{ mensajes: number; avisos: number } | null>('/bandeja/no-leidos', { token });
+      if (nueva) setCuenta(nueva);
     } catch {
       // La insignia no es crítica: se reintenta en la siguiente vuelta.
     }

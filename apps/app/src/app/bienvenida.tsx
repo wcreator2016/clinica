@@ -109,7 +109,7 @@ export default function Bienvenida() {
             onValueChange={setAvisos}
             accessibilityLabel="Avisos de citas"
             trackColor={{ true: fondoActivo, false: colores.lineaFuerte }}
-            thumbColor={avisos ? colores.sobreTinta : '#FFFFFF'}
+            thumbColor="#FFFFFF"
           />
         </View>
       ) : null}

@@ -7,7 +7,7 @@ import { Pildora, usePildora } from '@/componentes/pildora';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { crearEstilos } from '@/tema/estilos';
 import { vibrar } from '@/tema/movimiento';
-import { bordeVidrio, colores } from '@/tema/tokens';
+import { bordeVidrio, colores, sobreRelleno } from '@/tema/tokens';
 
 /** Alto de la barra flotante con su margen, sin contar la zona segura del teléfono. */
 export const ALTO_BARRA = 96;
@@ -57,7 +57,7 @@ export function BarraApp({ state, descriptors, emitter, navigateToTab, visibles 
         if (!ruta) return null;
         const { options } = descriptors[ruta.key];
         const activa = nombre === marcada;
-        const color = activa ? colores.sobreTinta : colores.tinta;
+        const color = activa ? sobreRelleno : colores.tinta;
         const cuenta = options.tabBarBadge;
         return (
           <Pressable

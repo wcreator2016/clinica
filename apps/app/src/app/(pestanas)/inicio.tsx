@@ -1,15 +1,16 @@
-import { Redirect, router } from 'expo-router';
-import { Ambulance, ArrowRight, CalendarPlus, ChevronDown, Hospital, House, Inbox, type LucideIcon, MapPin, Microscope, Moon, Pill, Search, Sun } from 'lucide-react-native';
+import { Redirect, router, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Ambulance, ChevronDown, Hospital, House, Inbox, MapPin, Microscope, Moon, Pill, Search, Sun } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MedicoListado, MiCita } from '@/api/cliente';
-import { PuntoVivo } from '@/componentes/animado';
 import { Cuenta } from '@/componentes/app';
 import { Boton, Pantalla, Texto } from '@/componentes/base';
-import { BotonRedondo, Pase, TINTA_PASE } from '@/componentes/cristal';
+import { BotonRedondo, SOBRE_AZUL } from '@/componentes/cristal';
 import { HojaCiudad } from '@/componentes/hoja-ciudad';
 import { MarcaSanu } from '@/componentes/marca-sanu';
-import { PlanoVivo } from '@/componentes/plano-vivo';
+import { CabeceraAzul, MapaGrande, PedirCita, TarjetaServicio } from '@/componentes/portada-inicio';
 import { useCiudad } from '@/datos/ciudad';
 import { conHoraHoy, type Vista } from '@/datos/directorio';
 import { useInventario } from '@/datos/inventario';
@@ -21,14 +22,17 @@ import { useSesion } from '@/sesion/sesion';
 import { elegirAspecto } from '@/tema/cambiar-aspecto';
 import { Tocable } from '@/componentes/tocable';
 import { crearEstilos } from '@/tema/estilos';
-import { bordeVidrio, colores, ES_NOCHE, estadosCita, fuentes, verde } from '@/tema/tokens';
+import { bordeVidrio, colores, ES_NOCHE, estadosCita, fuentes } from '@/tema/tokens';
 import { diaHablado, horaHablada } from '@/util/fechas';
 
 /** `t` cambia en cada toque: así Buscar aplica el filtro aunque sea el mismo de antes. */
 const irABuscar = (ver: Vista, extra: { domicilio?: string; foco?: string } = {}) =>
   router.navigate({ pathname: '/buscar', params: { ver, domicilio: '', foco: '', ...extra, t: String(Date.now()) } });
 
-/** Inicio de la app: pedir cita, buscar y los accesos en bloques (DESIGN.md, App móvil). */
+/** Lo que ocupa todo menos el mapa: cabecera, servicios, 36 puntos de «Traslados» y la barra. */
+const OCUPADO = 594;
+
+/** Inicio de la app: cabecera azul para pedir cita y buscar, el mapa y los servicios a color (DESIGN.md, App móvil). */
 export default function Inicio() {
   const { usuario } = useSesion();
   // Este inicio es de los pacientes: a los demás, «Volver» los lleva a lo suyo.
@@ -48,120 +52,84 @@ function InicioPaciente() {
   const medicos = useDatos<MedicoListado[]>(conParametros('/medicos', { ciudad }));
   // Las cifras son un extra: si no llegan, los bloques salen sin número.
   const n = useMemo(() => (mapa.datos ? contarLugares(mapa.datos, ciudad) : null), [mapa.datos, ciudad]);
-  const deHoy = conHoraHoy(medicos.datos);
+  const enfocada = useIsFocused();
+  const { height } = useWindowDimensions();
+  const { top, bottom } = useSafeAreaInsets();
+  // En los teléfonos altos crece el mapa; en todos, «Traslados» asoma sobre la barra para que se vea que hay más abajo.
+  const altoMapa = Math.min(240, Math.max(140, height - top - Math.max(bottom, 6) - OCUPADO));
 
   return (
-    <Pantalla>
-      <View style={estilos.cabecera}>
-        <MarcaSanu tamano={32} />
-        <Tocable
-          onPress={() => setEligiendo(true)}
-          accessibilityRole="button"
-          accessibilityLabel={ciudad ? `Estás en ${ciudad}. Cambiar de ciudad` : 'Elegir tu ciudad'}
-          style={[estilos.ciudad]}>
-          <MapPin size={18} color={colores.tinta} strokeWidth={2.1} />
-          <Texto style={{ fontFamily: fuentes.semi, flexShrink: 1 }} numberOfLines={1}>
-            {ciudad ?? 'Tu ciudad'}
-          </Texto>
-          <ChevronDown size={18} color={colores.tenue} strokeWidth={2.2} />
-        </Tocable>
-        <View style={{ flex: 1 }} />
-        {token ? (
-          <View>
-            <BotonRedondo icono={Inbox} etiqueta={sinLeer > 0 ? `Mensajes, ${sinLeer} sin leer` : 'Mensajes'} onPress={() => router.navigate('/avisos')} />
-            {sinLeer > 0 ? (
-              <View style={estilos.sinLeer} pointerEvents="none">
-                <Cuenta n={sinLeer} />
-              </View>
+    <>
+      {enfocada ? <StatusBar style="light" /> : null}
+      <Pantalla
+        cabecera={
+          <CabeceraAzul>
+            <View style={estilos.fila}>
+              <MarcaSanu tamano={34} variante="sobreAzul" />
+              <Tocable
+                onPress={() => setEligiendo(true)}
+                accessibilityRole="button"
+                accessibilityLabel={ciudad ? `Estás en ${ciudad}. Cambiar de ciudad` : 'Elegir tu ciudad'}
+                style={[estilos.ciudad, SOBRE_AZUL]}>
+                <MapPin size={18} color="#FFFFFF" strokeWidth={2.1} />
+                <Texto color="#FFFFFF" style={{ fontFamily: fuentes.semi, flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit>
+                  {ciudad ?? 'Tu ciudad'}
+                </Texto>
+                <ChevronDown size={18} color="#FFFFFF" strokeWidth={2.2} />
+              </Tocable>
+              <View style={{ flex: 1 }} />
+              {token ? (
+                <View>
+                  <BotonRedondo sobreAzul icono={Inbox} etiqueta={sinLeer > 0 ? `Mensajes, ${sinLeer} sin leer` : 'Mensajes'} onPress={() => router.navigate('/avisos')} />
+                  {sinLeer > 0 ? (
+                    <View style={estilos.sinLeer} pointerEvents="none">
+                      <Cuenta n={sinLeer} invertida />
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+              <BotonRedondo
+                sobreAzul
+                icono={ES_NOCHE ? Sun : Moon}
+                etiqueta={ES_NOCHE ? 'Usar colores claros' : 'Usar colores oscuros'}
+                onPress={() => elegirAspecto(ES_NOCHE ? 'cristal' : 'noche')}
+              />
+            </View>
+            <Texto variante="display" color="#FFFFFF" accessibilityRole="header">
+              Tu médico, ahora.
+            </Texto>
+            <Tocable
+              onPress={() => irABuscar('medicos', { foco: '1' })}
+              accessibilityRole="search"
+              accessibilityLabel="Buscar médico o lugar"
+              style={estilos.buscador}>
+              <Search size={24} color="#0D1017" strokeWidth={2.1} />
+              <Texto color="#525B6C" numberOfLines={1} style={{ flexShrink: 1 }}>
+                Buscar médico o lugar
+              </Texto>
+            </Tocable>
+            <PedirCita hoy={conHoraHoy(medicos.datos)} onPress={() => router.push('/pedir')} />
+          </CabeceraAzul>
+        }>
+        <View style={{ gap: 10 }}>
+          {token && usuario?.rol === 'paciente' ? <ProximaCita token={token} /> : null}
+          <MapaGrande n={n?.todos} alto={altoMapa} onPress={() => router.navigate('/mapa')} />
+          <View style={estilos.fila}>
+            <TarjetaServicio servicio="farmacias" titulo="Farmacias" n={n?.farmacias} icono={Pill} onPress={() => irABuscar('farmacias')} />
+            <TarjetaServicio servicio="clinicas" titulo="Clínicas" n={n?.clinicas} icono={Hospital} onPress={() => irABuscar('clinicas')} />
+          </View>
+          <View style={estilos.fila}>
+            <TarjetaServicio servicio="examenes" titulo="Exámenes" n={n?.examenes} icono={Microscope} onPress={() => irABuscar('laboratorios')} />
+            {inventario.domicilio ? (
+              <TarjetaServicio servicio="domicilio" titulo="A domicilio" icono={House} onPress={() => irABuscar('medicos', { domicilio: '1' })} />
             ) : null}
           </View>
-        ) : null}
-        <BotonRedondo
-          icono={ES_NOCHE ? Sun : Moon}
-          etiqueta={ES_NOCHE ? 'Usar colores claros' : 'Usar colores oscuros'}
-          onPress={() => elegirAspecto(ES_NOCHE ? 'cristal' : 'noche')}
-        />
-      </View>
-
-      <View style={{ gap: 8 }}>
-        {deHoy > 0 ? (
-          <View style={estilos.hoy} accessible accessibilityLabel={deHoy === 1 ? 'Un profesional con hora hoy' : `${deHoy} profesionales con hora hoy`}>
-            <PuntoVivo color={verde.punto} />
-            <Texto variante="cuerpoSm" color={verde.texto} style={{ fontFamily: fuentes.semi }}>
-              {deHoy} hoy
-            </Texto>
-          </View>
-        ) : null}
-        <Texto variante="display" accessibilityRole="header">
-          Tu médico, ahora.
-        </Texto>
-      </View>
-
-      <Tocable
-        onPress={() => irABuscar('medicos', { foco: '1' })}
-        accessibilityRole="search"
-        accessibilityLabel="Buscar médico o lugar"
-        style={[estilos.buscador]}>
-        <Search size={24} color={colores.tinta} strokeWidth={2.1} />
-        <Texto color={colores.tenue}>Buscar médico o lugar</Texto>
-      </Tocable>
-
-      {token && usuario?.rol === 'paciente' ? <ProximaCita token={token} /> : null}
-
-      <Pase onPress={() => router.push('/pedir')} etiqueta="Pedir cita" style={estilos.pedir}>
-        <CalendarPlus size={30} color={TINTA_PASE} strokeWidth={2} />
-        <Texto variante="titulo" color={TINTA_PASE} style={{ flex: 1 }}>
-          Pedir cita
-        </Texto>
-        <ArrowRight size={28} color={TINTA_PASE} strokeWidth={2.2} />
-      </Pase>
-
-      <View style={estilos.fila}>
-        <Tocable
-          onPress={() => router.navigate('/mapa')}
-          accessibilityRole="button"
-          accessibilityLabel={n?.todos ? `Mapa, ${n.todos} lugares` : 'Mapa'}
-          style={[estilos.bloque, estilos.mapa]}>
-          <PlanoVivo style={{ flex: 1 }} tamanoPin={13} />
-          <View style={estilos.pieMapa}>
-            <Rotulo titulo="Mapa" n={n?.todos} />
-          </View>
-        </Tocable>
-        <View style={{ flex: 1, gap: 12 }}>
-          <Bloque titulo="Farmacias" n={n?.farmacias} icono={Pill} onPress={() => irABuscar('farmacias')} />
-          <Bloque titulo="Clínicas" n={n?.clinicas} icono={Hospital} onPress={() => irABuscar('clinicas')} />
+          <TarjetaServicio ancha servicio="traslados" titulo="Traslados y técnicos" icono={Ambulance} onPress={() => router.push('/servicios')} />
         </View>
-      </View>
-      <View style={estilos.fila}>
-        <Bloque titulo="Exámenes" n={n?.examenes} icono={Microscope} onPress={() => irABuscar('laboratorios')} />
-        {inventario.domicilio ? <Bloque titulo="A domicilio" icono={House} onPress={() => irABuscar('medicos', { domicilio: '1' })} /> : null}
-      </View>
-      <Boton titulo="Traslados y técnicos" icono={Ambulance} variante="secundario" onPress={() => router.push('/servicios')} />
 
-      <HojaCiudad visible={eligiendo} onCerrar={() => setEligiendo(false)} />
-    </Pantalla>
-  );
-}
-
-function Rotulo({ titulo, n }: { titulo: string; n?: number }) {
-  return (
-    <Texto variante="encabezado" numberOfLines={1} adjustsFontSizeToFit>
-      {titulo}
-      {n ? <Texto color={colores.tenue} style={{ fontVariant: ['tabular-nums'] }}>{`  ${n}`}</Texto> : null}
-    </Texto>
-  );
-}
-
-function Bloque({ titulo, n, icono: Icono, onPress }: { titulo: string; n?: number; icono: LucideIcon; onPress: () => void }) {
-  return (
-    <Tocable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={n ? `${titulo}, ${n}` : titulo}
-      style={[estilos.bloque, estilos.chico]}>
-      <Icono size={26} color={colores.aguaTexto} strokeWidth={2} />
-      <Rotulo titulo={titulo} n={n} />
-    </Tocable>
+        <HojaCiudad visible={eligiendo} onCerrar={() => setEligiendo(false)} />
+      </Pantalla>
+    </>
   );
 }
 
@@ -180,7 +148,7 @@ function ProximaCita({ token }: { token: string }) {
       onPress={() => router.navigate('/citas')}
       accessibilityRole="button"
       accessibilityLabel={['Tu próxima cita', e.etiqueta, dia, `${h.reloj} ${h.parte}`, cita.medicoNombre, lugar].filter(Boolean).join(', ')}
-      style={[estilos.bloque, { padding: 18, gap: 4 }]}>
+      style={estilos.cita}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1 }}>
           Tu próxima cita
@@ -201,19 +169,10 @@ function ProximaCita({ token }: { token: string }) {
   );
 }
 
-const pieza = () => ({ borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie });
 const estilos = crearEstilos(() => ({
-  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  ciudad: { ...pieza(), flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, paddingHorizontal: 14, borderRadius: 24, flexShrink: 1 },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  ciudad: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, paddingHorizontal: 14, borderRadius: 24, borderWidth: 1, flexShrink: 1 },
   sinLeer: { position: 'absolute', top: -6, right: -6 },
-  hoy: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 16, backgroundColor: verde.fondo },
-  buscador: { ...pieza(), flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 18, borderRadius: 28 },
-  pedir: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 78 },
-  fila: { flexDirection: 'row', gap: 12 },
-  bloque: { ...pieza(), borderRadius: 24, overflow: 'hidden' },
-  // Medidas para que la cuadrícula entre sobre la barra en 360 × 780, también con «N hoy».
-  mapa: { flex: 1, minHeight: 184 },
-  pieMapa: { paddingHorizontal: 16, paddingVertical: 10 },
-  chico: { flex: 1, minHeight: 86, paddingHorizontal: 16, paddingVertical: 14, justifyContent: 'space-between', gap: 6 },
-  pulsado: { opacity: 0.85, transform: [{ scale: 0.98 }] },
+  buscador: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 18, borderRadius: 28, backgroundColor: '#FFFFFF' },
+  cita: { padding: 18, gap: 4, borderRadius: 24, borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie },
 }));

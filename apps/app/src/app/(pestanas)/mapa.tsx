@@ -19,7 +19,7 @@ import { type Punto, useUbicacion } from '@/datos/ubicacion';
 import { useDatos } from '@/datos/usar-datos';
 import { Tocable } from '@/componentes/tocable';
 import { crearEstilos } from '@/tema/estilos';
-import { bordeVidrio, colores, ES_NOCHE, fondoActivo, fuentes } from '@/tema/tokens';
+import { bordeVidrio, colores, ES_NOCHE, fondoActivo, fuentes, sobreRelleno } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 
 const TIPOS: { tipo: TipoLugar | null; texto: string }[] = [
@@ -139,8 +139,8 @@ export default function Mapa() {
       }}
       // En la lista va relleno: blanco se confunde con las tarjetas que tapa.
       style={[estilos.pildora, estilos.flotante, enLista && { backgroundColor: fondoActivo }]}>
-      {enLista ? <IconoMapa size={20} color={colores.sobreTinta} /> : <List size={20} color={colores.tinta} />}
-      <Texto maxFontSizeMultiplier={1.3} color={enLista ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
+      {enLista ? <IconoMapa size={20} color={sobreRelleno} /> : <List size={20} color={colores.tinta} />}
+      <Texto maxFontSizeMultiplier={1.3} color={enLista ? sobreRelleno : colores.tinta} style={{ fontFamily: fuentes.semi }}>
         {enLista ? 'Mapa' : 'Lista'}
       </Texto>
     </Tocable>
@@ -209,7 +209,7 @@ export default function Mapa() {
 /** Un solo botón para los seis tipos: dice cuál está puesto y abre la lista grande. */
 function BotonFiltrar({ tipo, flotante, onPress }: { tipo: TipoLugar | null; flotante: boolean; onPress: () => void }) {
   const texto = TIPOS.find((t) => t.tipo === tipo)?.texto;
-  const color = tipo ? colores.sobreTinta : colores.tinta;
+  const color = tipo ? sobreRelleno : colores.tinta;
   return (
     <Tocable
       accessibilityRole="button"
@@ -226,7 +226,7 @@ function BotonFiltrar({ tipo, flotante, onPress }: { tipo: TipoLugar | null; flo
 }
 
 function OpcionTipo({ tipo, texto, puesta, onPress }: { tipo: TipoLugar | null; texto: string; puesta: boolean; onPress: () => void }) {
-  const color = puesta ? colores.sobreTinta : colores.tinta;
+  const color = puesta ? sobreRelleno : colores.tinta;
   return (
     <Tocable
       vibra="seleccion"

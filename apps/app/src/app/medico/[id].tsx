@@ -16,7 +16,7 @@ import { porPartes } from '@/datos/pedir-logica';
 import { type CitaCreada, useReservaMedico } from '@/datos/reserva-medico';
 import { crearEstilos } from '@/tema/estilos';
 import { CURVA, useMovimiento, vibrar } from '@/tema/movimiento';
-import { ambar, bordeVidrio, colores, espacios, fondoActivo, fuentes, verde } from '@/tema/tokens';
+import { ambar, bordeVidrio, colores, espacios, fondoActivo, fuentes, verde, sobreRelleno } from '@/tema/tokens';
 import { abrirCalendario } from '@/util/calendario-externo';
 import { codigoCita } from '@/util/codigo-cita';
 import { claveDia, cuandoBreve, diaBreve, diaHablado, formatoFechaHora, horaCaracas, horaHablada } from '@/util/fechas';
@@ -263,7 +263,7 @@ function Horario({ dias, actual, onDia, onHora }: { dias: [string, Turno[]][]; a
         {aLaVista.map(([k, lista]) => {
           const puesto = k === elegido;
           const [arriba, abajo] = diaBreve(lista[0].inicio).split(' ');
-          const color = puesto ? colores.sobreTinta : colores.tinta;
+          const color = puesto ? sobreRelleno : colores.tinta;
           return (
             <Tocable
                   vibra="seleccion"
@@ -309,7 +309,7 @@ function Horario({ dias, actual, onDia, onHora }: { dias: [string, Turno[]][]; a
                   accessibilityState={{ selected: puesto }}
                   accessibilityLabel={`${reloj} ${parte}`}
                   style={[estilos.hora, puesto && estilos.puesto]}>
-                  <Texto variante="encabezado" color={puesto ? colores.sobreTinta : colores.tinta}>
+                  <Texto variante="encabezado" color={puesto ? sobreRelleno : colores.tinta}>
                     {reloj}
                   </Texto>
                 </Tocable>

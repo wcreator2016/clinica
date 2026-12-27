@@ -12,7 +12,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Luces } from './luces';
 import { BordeFoco, Correcto, Sacudible } from './movimiento-campo';
 import { Tocable } from './tocable';
@@ -53,19 +53,25 @@ export function Pantalla({
   desplazable = true,
   pie,
   refDesplazable,
+  cabecera,
 }: {
   children: ReactNode;
   desplazable?: boolean;
   pie?: ReactNode;
+  /** Solo en la app: va de borde a borde y por debajo de la hora del teléfono; ella deja el hueco de arriba. */
+  cabecera?: ReactNode;
   /** Para llevar la vista a una parte de la pantalla (por ejemplo, desde el pie). */
   refDesplazable?: RefObject<ComponentRef<typeof ScrollView> | null>;
 }) {
   const barra = useContext(EspacioBarra);
+  const { top } = useSafeAreaInsets();
+  const [bajada, setBajada] = useState(false);
   return (
-    <SafeAreaView style={estilos.pantalla} edges={ES_APP && pie ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}>
-      <Luces />
+    <SafeAreaView style={estilos.pantalla} edges={cabecera ? ['left', 'right'] : ES_APP && pie ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}>
+      {cabecera ? null : <Luces />}
       {desplazable ? (
-        <ScrollView ref={refDesplazable} contentContainerStyle={[estilos.contenido, barra > 0 && { paddingBottom: barra + espacios.md }, ES_APP && !!pie && { paddingBottom: espacios.xxl }]} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={refDesplazable} onScroll={cabecera ? (e) => setBajada(e.nativeEvent.contentOffset.y > 16) : undefined} scrollEventThrottle={32} contentContainerStyle={[estilos.contenido, barra > 0 && { paddingBottom: barra + espacios.md }, ES_APP && !!pie && { paddingBottom: espacios.xxl }, !!cabecera && { paddingTop: 0 }]} keyboardShouldPersistTaps="handled">
+          {cabecera ? <View style={estilos.cabecera}>{cabecera}</View> : null}
           <View style={estilos.columna}>{children}</View>
         </ScrollView>
       ) : (
@@ -73,6 +79,8 @@ export function Pantalla({
           <View style={[estilos.columna, { flex: 1 }]}>{children}</View>
         </View>
       )}
+      {/* La hora del teléfono va en blanco: que siempre tenga azul detrás. */}
+      {cabecera && bajada ? <View pointerEvents="none" style={[estilos.franja, { height: top }]} /> : null}
       {pie ? <View style={estilos.pie}>{pie}</View> : null}
     </SafeAreaView>
   );
@@ -166,7 +174,7 @@ export function Boton({
 const variantesBoton = porTema<Record<VarianteBoton, { fondo: string; fondoPulsado: string; texto: string; borde: string }>>(() => ({
   primario: { fondo: colores.relleno, fondoPulsado: colores.rellenoHover, texto: sobreRelleno, borde: colores.relleno },
   // Acciones de apoyo («Cómo llegar», «Continuar»): el azul queda para pedir y confirmar.
-  utilidad: { fondo: fondoActivo, fondoPulsado: colores.tintaHover, texto: colores.sobreTinta, borde: fondoActivo },
+  utilidad: { fondo: ES_APP ? colores.tinta : fondoActivo, fondoPulsado: colores.tintaHover, texto: colores.sobreTinta, borde: ES_APP ? colores.tinta : fondoActivo },
   secundario: ES_APP
     ? { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.tinta, borde: bordeVidrio }
     : { fondo: colores.superficie, fondoPulsado: colores.superficie2, texto: colores.tinta, borde: colores.linea },
@@ -313,6 +321,8 @@ export { Cargando } from './cargando';
 const estilos = crearEstilos(() => ({
   pantalla: { flex: 1, backgroundColor: colores.fondo },
   contenido: { paddingHorizontal: ES_APP ? 20 : espacios.md, paddingTop: espacios.md, paddingBottom: espacios.xl },
+  franja: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: '#1457FF' },
+  cabecera: { marginHorizontal: -20, marginBottom: 10 },
   columna: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: espacios.md },
   pie: {
     backgroundColor: colores.superficie,

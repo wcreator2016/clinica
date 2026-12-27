@@ -23,10 +23,10 @@ export let colorAviso = avisoDe();
 /** Borde fino de las tarjetas, los campos y la barra de la app. */
 export let bordeVidrio: string = colores.linea;
 
-/** Lo elegido (pestaña, chip, día) y las acciones de utilidad: negro en claro, blanco en oscuro. El texto encima, `sobreTinta`. */
-export let fondoActivo: string = ES_APP ? colores.tinta : colores.relleno;
+/** Lo elegido (pestaña, chip, día). En la app, el azul vivo de Sanu en los dos aspectos. El texto encima, `sobreRelleno`. */
+export const fondoActivo: string = ES_APP ? '#1A50FF' : colores.relleno;
 
-/** Texto encima del botón principal. */
+/** Texto encima del botón principal y de lo elegido. */
 export const sobreRelleno = ES_APP ? '#FFFFFF' : colores.sobreTinta;
 
 /** Hay hora, verificado, abierto. */
@@ -36,6 +36,23 @@ export const verde = verdeDe();
 /** Orientar («¿No sabes cuál?») y a domicilio. */
 const ambarDe = () => ({ punto: '#F59E0B', texto: colorAviso, fondo: ES_NOCHE ? 'rgba(245, 158, 11, 0.12)' : '#FFF7ED', borde: 'rgba(245, 158, 11, 0.45)' });
 export const ambar = ambarDe();
+
+/** Un color por servicio, el mismo en Inicio y en el mapa de la app: `icono` lleva encima blanco; `fondo` y `borde`, la tarjeta. */
+const serviciosDe = () => {
+  const s = (icono: [string, string], claro: [string, string], oscuro: [string, string]) => {
+    const [fondo, borde] = ES_NOCHE ? oscuro : claro;
+    return { icono, fondo, borde };
+  };
+  return {
+    farmacias: s(['#00A06C', '#007E57'], ['#DDFBEE', '#B4EFD8'], ['#0B2D27', '#145144']),
+    clinicas: s(['#F2543A', '#CF3019'], ['#FFE9E4', '#FFCABF'], ['#381B1F', '#662E2F']),
+    examenes: s(['#8560FF', '#5B36E6'], ['#ECE7FF', '#D4C9FF'], ['#211B48', '#40348A']),
+    domicilio: s(['#EE8A00', '#C46400'], ['#FFF0D1', '#FFDC9A'], ['#332512', '#634817']),
+    traslados: s(['#0E95D4', '#0570B0'], ['#DDF4FF', '#AEE0FB'], ['#0C2C42', '#174F73']),
+  };
+};
+export const servicios = serviciosDe();
+export type Servicio = keyof typeof servicios;
 
 const alCambiar = new Set<() => void>();
 /** Avisa a lo que se calculó con los colores de antes (ver `porTema`). */
@@ -47,9 +64,9 @@ export function ponerColores(id: 'cristal' | 'noche') {
   Object.assign(colores, paletas[id].colores);
   colorAviso = avisoDe();
   bordeVidrio = colores.linea;
-  fondoActivo = colores.tinta;
   Object.assign(verde, verdeDe());
   Object.assign(ambar, ambarDe());
+  Object.assign(servicios, serviciosDe());
   alCambiar.forEach((avisar) => avisar());
 }
 

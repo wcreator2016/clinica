@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Boton, Texto } from '@/componentes/base';
 import { Tocable } from '@/componentes/tocable';
 import { crearEstilos } from '@/tema/estilos';
-import { bordeVidrio, colores, espacios, fondoActivo, fuentes } from '@/tema/tokens';
+import { bordeVidrio, colores, espacios, fondoActivo, fuentes, sobreRelleno } from '@/tema/tokens';
 
 /** Opción que se marca o se quita: tarjeta en reposo, negra (o blanca en oscuro) al elegirla. */
 export function Opcion({
@@ -27,7 +27,7 @@ export function Opcion({
       accessibilityRole="button"
       accessibilityState={{ selected: activo }}
       style={[estilos.opcion, mitad && { flexGrow: 1, flexBasis: '45%', alignItems: 'center' }, activo && { backgroundColor: fondoActivo }]}>
-      <Texto variante="cuerpo" color={activo ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
+      <Texto variante="cuerpo" color={activo ? sobreRelleno : colores.tinta} style={{ fontFamily: fuentes.semi }}>
         {texto}
       </Texto>
     </Tocable>

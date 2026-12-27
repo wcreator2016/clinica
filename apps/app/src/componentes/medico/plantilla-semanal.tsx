@@ -6,7 +6,7 @@ import { BotonPaso, Fichas, SelectorHora } from '@/componentes/formularios';
 import { type ConsultorioHorario, type DatosBloque, DURACIONES, horaLegible, minutosBloque, NOMBRE_DIA, SEMANA, type useHorarios } from '@/datos/horarios';
 import { conPunto } from '@/datos/mis-citas';
 import { crearEstilos } from '@/tema/estilos';
-import { fondoActivo, bordeVidrio, colores, espacios, fuentes, radios } from '@/tema/tokens';
+import { fondoActivo, bordeVidrio, colores, espacios, fuentes, radios, sobreRelleno } from '@/tema/tokens';
 
 type Edicion = (DatosBloque & { id: string | null }) | null;
 
@@ -45,7 +45,7 @@ export function PlantillaSemanalMovil({ consultorios, datos }: { consultorios: C
                   setEdicion(null);
                 }}
                 style={[estilos.ficha, activo && estilos.fichaActiva]}>
-                <Texto variante="cuerpo" color={activo ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
+                <Texto variante="cuerpo" color={activo ? sobreRelleno : colores.tinta} style={{ fontFamily: fuentes.semi }}>
                   {c.nombre}
                   {c.activo ? '' : ' · pausado'}
                 </Texto>

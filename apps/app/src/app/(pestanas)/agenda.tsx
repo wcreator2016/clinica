@@ -12,7 +12,7 @@ import { InvitacionesSedeMovil } from '@/componentes/medico/invitaciones';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { useCitasEnEspera } from '@/datos/solicitudes';
 import { crearEstilos } from '@/tema/estilos';
-import { fondoActivo, colores, espacios, radios } from '@/tema/tokens';
+import { fondoActivo, colores, espacios, radios, sobreRelleno } from '@/tema/tokens';
 import { claveDia } from '@/util/fechas';
 
 /**
@@ -177,7 +177,7 @@ function VistaAgenda({ token }: { token: string }) {
                     accessibilityLabel={co ?? 'Todos los consultorios'}
                     onPress={() => setConsultorio(co)}
                     style={[estilos.chip, activo && estilos.activo]}>
-                    <Texto variante="cuerpo" color={activo ? colores.sobreTinta : colores.tinta}>
+                    <Texto variante="cuerpo" color={activo ? sobreRelleno : colores.tinta}>
                       {co ?? 'Todos'}
                     </Texto>
                   </Pressable>

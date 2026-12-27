@@ -10,7 +10,7 @@ import { SubirDocumentoMovil } from '@/componentes/subir-documento';
 import { DIAS_PRUEBA } from '@/datos/registro-profesional';
 import { useSesion } from '@/sesion/sesion';
 import { crearEstilos } from '@/tema/estilos';
-import { fondoActivo, colores, espacios, fuentes, radios, TOQUE_MINIMO } from '@/tema/tokens';
+import { fondoActivo, colores, espacios, fuentes, radios, TOQUE_MINIMO, sobreRelleno } from '@/tema/tokens';
 
 /**
  * Registro de profesionales de salud (Sanu Pro) en la app: cuenta, foto del documento y siguiente paso.
@@ -263,7 +263,7 @@ function Formulario({ onInicio, onFallo, onCreada }: { onInicio: () => void; onF
         accessibilityLabel="Mis datos son ciertos"
         accessibilityState={{ checked: acepta }}
         style={estilos.acepta}>
-        <View style={[estilos.casilla, acepta && estilos.casillaMarcada]}>{acepta ? <Check size={16} color={colores.sobreTinta} strokeWidth={3} /> : null}</View>
+        <View style={[estilos.casilla, acepta && estilos.casillaMarcada]}>{acepta ? <Check size={16} color={sobreRelleno} strokeWidth={3} /> : null}</View>
         <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
           Mis datos son ciertos
         </Texto>
@@ -304,7 +304,7 @@ function Fichas({
             accessibilityLabel={o.texto}
             accessibilityState={{ checked: activa }}
             style={[estilos.ficha, activa && estilos.fichaActiva]}>
-            <Texto variante="cuerpoSm" color={activa ? colores.sobreTinta : colores.tinta} style={{ fontFamily: fuentes.semi }}>
+            <Texto variante="cuerpoSm" color={activa ? sobreRelleno : colores.tinta} style={{ fontFamily: fuentes.semi }}>
               {o.texto}
             </Texto>
           </Pressable>

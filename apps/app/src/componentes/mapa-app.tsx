@@ -17,16 +17,16 @@ import { puntosDe, recuadroDe } from '@/datos/mapa-logica';
 import { crearEstilos } from '@/tema/estilos';
 import { colores, ES_NOCHE } from '@/tema/tokens';
 
-/** Los mismos colores que el mapa de la web. */
+/** Los colores de los servicios de Inicio (`servicios`); los médicos, en el azul de Sanu. Las gotas ya vienen pintadas así. */
 export const COLOR_TIPO: Record<TipoLugar, string> = {
-  consultorio: '#005A8C',
-  clinica: '#B04A00',
-  farmacia: '#007A59',
-  laboratorio: '#8A5A00',
-  imagen: '#8E3B6E',
+  consultorio: '#1650F0',
+  clinica: '#CF3019',
+  farmacia: '#007E57',
+  laboratorio: '#5B36E6',
+  imagen: '#A8238A',
 };
 
-/** Las gotas con icono del mapa de la web, como imágenes; la del elegido va rellena de su color. */
+/** Las gotas con icono del mapa de la web, como imágenes y con los colores de la app; la del elegido va rellena de su color. */
 const PINES = {
   'pin-consultorio': require('../../assets/images/mapa/pin-consultorio.png'),
   'pin-clinica': require('../../assets/images/mapa/pin-clinica.png'),
@@ -252,7 +252,7 @@ export function CreditosMapa({ abajo = 0 }: { abajo?: number }) {
 }
 
 /** Las marcas llevan borde blanco y se ven igual sobre el plano claro y el oscuro. */
-export const AZUL = '#2B54FF';
+export const AZUL = '#1A50FF';
 
 const estilos = crearEstilos(() => ({
   lienzo: { flex: 1, backgroundColor: PLANO.tierra, overflow: 'hidden' },

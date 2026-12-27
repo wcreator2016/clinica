@@ -4,7 +4,7 @@ import { Texto } from '@/componentes/base';
 import { Pildora, usePildora } from '@/componentes/pildora';
 import { crearEstilos } from '@/tema/estilos';
 import { vibrar } from '@/tema/movimiento';
-import { bordeVidrio, colores, fuentes, sobreRelleno } from '@/tema/tokens';
+import { bordeVidrio, colores, fondoActivo, fuentes, sobreRelleno } from '@/tema/tokens';
 
 export interface OpcionSegmento<T extends string> {
   id: T;
@@ -35,7 +35,7 @@ export function Segmento<T extends string>({
         <Pildora estilo={pildora.estilo} radio={25} />
         {opciones.map(({ id, texto, etiqueta, icono: Icono, cuenta }) => {
           const puesta = id === activa;
-          const color = puesta ? colores.sobreTinta : colores.tinta;
+          const color = puesta ? sobreRelleno : colores.tinta;
           return (
             <Pressable
               key={id}
@@ -66,8 +66,8 @@ export function Segmento<T extends string>({
 /** Número de cosas sin leer. */
 export function Cuenta({ n, invertida = false }: { n: number; /** Sobre un fondo de color. */ invertida?: boolean }) {
   return (
-    <View style={[estilos.cuenta, invertida && { backgroundColor: colores.sobreTinta }]}>
-      <Texto style={{ fontFamily: fuentes.negrita, fontSize: 16, lineHeight: 20, color: invertida ? colores.tinta : sobreRelleno }}>{n > 99 ? '99+' : n}</Texto>
+    <View style={[estilos.cuenta, invertida && { backgroundColor: sobreRelleno }]}>
+      <Texto style={{ fontFamily: fuentes.negrita, fontSize: 16, lineHeight: 20, color: invertida ? fondoActivo : sobreRelleno }}>{n > 99 ? '99+' : n}</Texto>
     </View>
   );
 }

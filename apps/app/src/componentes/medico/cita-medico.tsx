@@ -8,7 +8,7 @@ import { Aviso, Boton, Campo, Cargando, InsigniaEstado, Pantalla, Tarjeta, Texto
 import { permisosCita } from '@/datos/solicitudes';
 import { useSesion } from '@/sesion/sesion';
 import { crearEstilos } from '@/tema/estilos';
-import { ES_APP, fondoActivo, colorAviso, colores, espacios } from '@/tema/tokens';
+import { ES_APP, fondoActivo, colorAviso, colores, espacios, sobreRelleno } from '@/tema/tokens';
 import { codigoCita } from '@/util/codigo-cita';
 import { claveDia, cuandoBreve, formatoDiaMes, formatoDiaSemana, formatoHora } from '@/util/fechas';
 import { abrirRuta } from '@/util/ruta';
@@ -326,10 +326,10 @@ function ProponerHora({
                     setElegida(null);
                   }}
                   style={[estilos.dia, activo && estilos.activo]}>
-                  <Texto variante="etiqueta" color={activo ? colores.sobreTinta : colores.tenue}>
+                  <Texto variante="etiqueta" color={activo ? sobreRelleno : colores.tenue}>
                     {formatoDiaSemana(lista[0].inicio)}
                   </Texto>
-                  <Texto variante="encabezado" color={activo ? colores.sobreTinta : colores.tinta}>
+                  <Texto variante="encabezado" color={activo ? sobreRelleno : colores.tinta}>
                     {formatoDiaMes(lista[0].inicio)}
                   </Texto>
                 </Pressable>
@@ -347,11 +347,11 @@ function ProponerHora({
                   accessibilityLabel={`${formatoHora(h.inicio)}${variosConsultorios ? `, ${h.consultorioNombre}` : ''}`}
                   onPress={() => setElegida(h)}
                   style={[estilos.hora, activo && estilos.activo]}>
-                  <Texto variante="encabezado" color={activo ? colores.sobreTinta : colores.tinta}>
+                  <Texto variante="encabezado" color={activo ? sobreRelleno : colores.tinta}>
                     {formatoHora(h.inicio)}
                   </Texto>
                   {variosConsultorios ? (
-                    <Texto variante="etiqueta" color={activo ? colores.sobreTinta : colores.tenue} numberOfLines={1}>
+                    <Texto variante="etiqueta" color={activo ? sobreRelleno : colores.tenue} numberOfLines={1}>
                       {h.consultorioNombre}
                     </Texto>
                   ) : null}
