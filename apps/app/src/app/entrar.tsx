@@ -80,34 +80,40 @@ function Acceso({ crear: crearPrimero }: { crear: boolean }) {
     <View style={{ flex: 1, backgroundColor: colores.fondo }}>
       <PlanoVivo style={estilos.plano} />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <View style={estilos.cabecera}>
-            {hayAtras ? <Volver /> : null}
-            <View style={estilos.marca}>
-              <MarcaSanu tamano={28} />
-              <Texto variante="subtitulo">sanu</Texto>
-            </View>
-            <View style={{ flex: 1 }} />
-            <Tocable
-              onPress={() => router.push('/sanu-pro')}
-              accessibilityRole="button"
-              accessibilityLabel="Sanu Pro, para profesionales y negocios"
-              style={[estilos.pildora]}>
-              <Texto variante="cuerpoSm" style={{ fontFamily: fuentes.semi }}>
-                Sanu Pro
+        {/* Fija: al desplazar el formulario no se corta bajo la barra de estado. */}
+        <View style={estilos.cabecera}>
+          {hayAtras ? <Volver /> : null}
+          {/* Con «Volver» no cabe todo en 360 px: la marca se queda en su símbolo. */}
+          <View style={[estilos.marca, hayAtras && estilos.soloSimbolo]} accessible accessibilityLabel="Sanu">
+            <MarcaSanu tamano={28} />
+            {hayAtras ? null : (
+              <Texto variante="subtitulo" maxFontSizeMultiplier={1.3}>
+                sanu
               </Texto>
-            </Tocable>
-            <BotonRedondo
-              icono={ES_NOCHE ? Sun : Moon}
-              etiqueta={ES_NOCHE ? 'Usar colores claros' : 'Usar colores oscuros'}
-              onPress={() => {
-                guardarBorrador({ modo, nombre, correo: correoEscrito });
-                elegirAspecto(ES_NOCHE ? 'cristal' : 'noche');
-              }}
-            />
+            )}
           </View>
+          <View style={{ flex: 1 }} />
+          <Tocable
+            onPress={() => router.push('/sanu-pro')}
+            accessibilityRole="button"
+            accessibilityLabel="Sanu Pro, para profesionales y negocios"
+            style={[estilos.pildora]}>
+            <Texto variante="cuerpoSm" maxFontSizeMultiplier={1.3} style={{ fontFamily: fuentes.semi }}>
+              Sanu Pro
+            </Texto>
+          </Tocable>
+          <BotonRedondo
+            icono={ES_NOCHE ? Sun : Moon}
+            etiqueta={ES_NOCHE ? 'Usar colores claros' : 'Usar colores oscuros'}
+            onPress={() => {
+              guardarBorrador({ modo, nombre, correo: correoEscrito });
+              elegirAspecto(ES_NOCHE ? 'cristal' : 'noche');
+            }}
+          />
+        </View>
 
-          <EnVivo />
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <EnVivo bajo={crear} />
 
           <View style={estilos.hoja}>
             <Segmento
@@ -200,13 +206,13 @@ function Acceso({ crear: crearPrimero }: { crear: boolean }) {
 }
 
 /** Dos cifras reales sobre el plano. Si no llegan, no se muestran. */
-function EnVivo() {
+function EnVivo({ bajo }: { bajo: boolean }) {
   const mapa = useDatos<PuntosMapa>('/mapa');
   const medicos = useDatos<MedicoListado[]>('/medicos');
   const lugares = mapa.datos ? contarLugares(mapa.datos, null).todos : 0;
   const hoy = conHoraHoy(medicos.datos);
   return (
-    <View style={estilos.vivo}>
+    <View style={[estilos.vivo, bajo && { height: 46, paddingBottom: 10 }]}>
       {hoy > 0 ? (
         <View style={estilos.dato} accessible accessibilityLabel={`${hoy} profesionales con hora hoy`}>
           <PuntoVivo color={verde.punto} />
@@ -234,8 +240,8 @@ function Enlace({ texto, onPress }: { texto: string; onPress: () => void }) {
 
 const estilos = crearEstilos(() => ({
   plano: { position: 'absolute', top: 0, left: 0, right: 0, height: ALTO_PLANO },
-  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8 },
-  vivo: { height: 84, flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 20, paddingBottom: 14 },
+  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
+  vivo: { height: 76, flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 20, paddingBottom: 14 },
   dato: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 34, paddingHorizontal: 13, borderRadius: 17, borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie },
   marca: {
     flexDirection: 'row',
@@ -249,6 +255,7 @@ const estilos = crearEstilos(() => ({
     borderColor: bordeVidrio,
     backgroundColor: colores.superficie,
   },
+  soloSimbolo: { width: 48, justifyContent: 'center', paddingLeft: 0, paddingRight: 0 },
   pildora: { height: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 24, borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie },
   hoja: {
     flexGrow: 1,

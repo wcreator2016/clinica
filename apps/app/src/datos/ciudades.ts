@@ -51,6 +51,19 @@ export const simple = (t: string) =>
     .trim()
     .toLowerCase();
 
+const ENLACES = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y']);
+
+/** «san juan de los morros» → «San Juan de los Morros». Si ya trae mayúsculas y minúsculas, se respeta. */
+export function nombreDeCiudad(escrita: string): string {
+  const t = escrita.trim().replace(/\s+/g, ' ');
+  if (t !== t.toLowerCase() && t !== t.toUpperCase()) return t;
+  return t
+    .toLowerCase()
+    .split(' ')
+    .map((p, i) => (i > 0 && ENLACES.has(p) ? p : p.charAt(0).toUpperCase() + p.slice(1)))
+    .join(' ');
+}
+
 /** Dónde está una ciudad escrita a mano, con o sin acentos; `null` si no la conocemos. */
 export function puntoDeCiudad(nombre: string | null | undefined): { lat: number; lng: number } | null {
   const c = CIUDADES[simple(nombre ?? '')];

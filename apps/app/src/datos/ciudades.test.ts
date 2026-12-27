@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ciudadCercana } from './ciudades';
+import { ciudadCercana, nombreDeCiudad } from './ciudades';
+
+describe('nombreDeCiudad', () => {
+  it('pone mayúsculas a lo escrito a mano', () => {
+    expect(nombreDeCiudad(' casanay ')).toBe('Casanay');
+    expect(nombreDeCiudad('LA GUAIRA')).toBe('La Guaira');
+    expect(nombreDeCiudad('san juan de los morros')).toBe('San Juan de los Morros');
+    expect(nombreDeCiudad('Mérida')).toBe('Mérida');
+  });
+});
 
 describe('ciudadCercana', () => {
   const nombres = ['Caracas', 'Valencia', 'Mérida', 'Pueblo Desconocido'];

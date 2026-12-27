@@ -232,7 +232,9 @@ export function MapaApp({
 export function CreditosMapa({ abajo = 0 }: { abajo?: number }) {
   return (
     <View pointerEvents="none" style={[estilos.creditos, { bottom: 6 + abajo }]}>
-      <Texto style={{ fontSize: 10.5, lineHeight: 14, color: colores.tinta2 }}>OpenFreeMap © OpenMapTiles © OpenStreetMap</Texto>
+      <Texto numberOfLines={1} allowFontScaling={false} style={{ fontSize: 9.5, lineHeight: 13, color: colores.tinta2 }}>
+        OpenFreeMap © OpenMapTiles © OpenStreetMap
+      </Texto>
     </View>
   );
 }

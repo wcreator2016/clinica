@@ -26,8 +26,10 @@ export function BarraApp({ state, descriptors, emitter, navigateToTab, visibles 
   }, []);
   const { width } = useWindowDimensions();
   const actual = state.routes[state.index]?.name;
-  // Lo que se abre desde la primera pestaña (directorios y mensajes desde Inicio, Horarios desde Agenda) la deja marcada.
-  const marcada = visibles.includes(actual) ? actual : visibles[0];
+  // Lo que no tiene pestaña (Ayuda, directorios, Horarios) deja marcada aquella desde la que se abrió.
+  const [ultima, setUltima] = useState(actual);
+  if (visibles.includes(actual) && actual !== ultima) setUltima(actual);
+  const marcada = [actual, ultima].find((n) => visibles.includes(n)) ?? visibles[0];
   const pildora = usePildora(marcada);
   if (teclado) return null;
   const alto = ALTO_BARRA + bottom + 24;

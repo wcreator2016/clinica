@@ -207,12 +207,13 @@ const estilos = crearEstilos(() => ({
   ciudad: { ...pieza(), flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, paddingHorizontal: 14, borderRadius: 24, flexShrink: 1 },
   sinLeer: { position: 'absolute', top: -6, right: -6 },
   hoy: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 16, backgroundColor: verde.fondo },
-  buscador: { ...pieza(), flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingHorizontal: 18, borderRadius: 29 },
-  pedir: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 92 },
+  buscador: { ...pieza(), flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 18, borderRadius: 28 },
+  pedir: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 78 },
   fila: { flexDirection: 'row', gap: 12 },
   bloque: { ...pieza(), borderRadius: 24, overflow: 'hidden' },
-  mapa: { flex: 1, minHeight: 204 },
-  pieMapa: { paddingHorizontal: 16, paddingVertical: 12 },
-  chico: { flex: 1, minHeight: 96, padding: 16, justifyContent: 'space-between', gap: 10 },
+  // Medidas para que la cuadrícula entre sobre la barra en 360 × 780, también con «N hoy».
+  mapa: { flex: 1, minHeight: 184 },
+  pieMapa: { paddingHorizontal: 16, paddingVertical: 10 },
+  chico: { flex: 1, minHeight: 86, paddingHorizontal: 16, paddingVertical: 14, justifyContent: 'space-between', gap: 6 },
   pulsado: { opacity: 0.85, transform: [{ scale: 0.98 }] },
 }));

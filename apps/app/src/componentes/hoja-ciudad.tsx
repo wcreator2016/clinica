@@ -4,7 +4,7 @@ import { ErrorApi } from '@/api/cliente';
 import { Campo, Texto } from '@/componentes/base';
 import { HojaFiltros, Opcion } from '@/componentes/directorio/hoja-filtros';
 import { useCiudad } from '@/datos/ciudad';
-import { simple } from '@/datos/ciudades';
+import { nombreDeCiudad, simple } from '@/datos/ciudades';
 import { useDatos } from '@/datos/usar-datos';
 import { colores } from '@/tema/tokens';
 
@@ -16,7 +16,7 @@ export function HojaCiudad({ visible, onCerrar }: { visible: boolean; onCerrar: 
   const [error, setError] = useState<string | null>(null);
   const escrito = texto.trim();
   const lista = (ciudades.datos ?? []).filter((c) => simple(c).includes(simple(escrito)));
-  const otra = escrito.length >= 2 && !lista.some((c) => simple(c) === simple(escrito)) ? escrito : null;
+  const otra = escrito.length >= 2 && !lista.some((c) => simple(c) === simple(escrito)) ? nombreDeCiudad(escrito) : null;
 
   const cerrar = () => {
     setTexto('');

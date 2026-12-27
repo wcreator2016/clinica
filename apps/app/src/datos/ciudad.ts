@@ -1,18 +1,26 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { pedir, type PerfilCuenta } from '@/api/cliente';
 import { useSesion } from '@/sesion/sesion';
+import { nombreDeCiudad } from './ciudades';
 import { guardarPreferencia, leerPreferencia } from './preferencias';
 
 let actual: string | null | undefined;
 const oyentes = new Set<() => void>();
-const leer = () => (actual === undefined ? (actual = leerPreferencia('ciudad')) : actual);
+const leer = () => {
+  if (actual === undefined) {
+    const guardada = leerPreferencia('ciudad');
+    actual = guardada ? nombreDeCiudad(guardada) : guardada;
+  }
+  return actual;
+};
 const escuchar = (f: () => void) => {
   oyentes.add(f);
   return () => {
     oyentes.delete(f);
   };
 };
-function poner(ciudad: string) {
+function poner(escrita: string) {
+  const ciudad = nombreDeCiudad(escrita);
   if (ciudad === leer()) return;
   actual = ciudad;
   guardarPreferencia('ciudad', ciudad);
@@ -41,7 +49,7 @@ export function useCiudad() {
   /** Se guarda en el teléfono y, con cuenta, también en el perfil. */
   const elegir = useCallback(
     async (nueva: string) => {
-      if (token) await pedir('/perfil', { metodo: 'PATCH', token, cuerpo: { ciudad: nueva } });
+      if (token) await pedir('/perfil', { metodo: 'PATCH', token, cuerpo: { ciudad: nombreDeCiudad(nueva) } });
       poner(nueva);
     },
     [token],

@@ -59,8 +59,12 @@ const fechaLarga = new Intl.DateTimeFormat('es-VE', {
 /** Nombres para la barra de abajo del teléfono, donde no caben los de la barra lateral. */
 const ETIQUETA_CORTA: Record<string, string> = { '/buscar': 'Inicio', '/mapa': 'Mapa' };
 
+/** En el teléfono, el médico abre estos desde su Perfil: siete botones no caben en 360 px. */
+const DESDE_PERFIL_MEDICO = ['/mapa', '/servicios'] as const;
+const vaEnPerfil = (r: string) => DESDE_PERFIL_MEDICO.some((d) => r.startsWith(d));
+
 /** Por debajo de este ancho, la web usa barra inferior como el móvil. */
-const ESTRECHO = 768;
+export const ESTRECHO = 768;
 
 const mayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
@@ -82,12 +86,13 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
 
   // En el navegador del teléfono, la barra lateral se come el ancho: barra inferior.
   if (width < ESTRECHO) {
+    const enBarra = esMedico ? destinos.filter((d) => !vaEnPerfil(d.ruta)) : destinos;
     return (
       <View style={[estilos.marco, { flexDirection: 'column' }]}>
         <View style={{ flex: 1 }}>{children}</View>
         <View style={estilos.barraInferior} accessibilityRole="tablist">
-          {destinos.map((d) => {
-            const activo = d.activoSi(ruta);
+          {enBarra.map((d) => {
+            const activo = d.activoSi(ruta) || (esMedico && d.ruta === '/perfil' && vaEnPerfil(ruta));
             const Icono = d.icono;
             return (
               <Pressable
@@ -96,6 +101,7 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
                 accessibilityRole="tab"
                 accessibilityLabel={d.etiqueta}
                 accessibilityState={{ selected: activo }}
+                aria-selected={activo}
                 style={[estilos.botonInferior, activo && { backgroundColor: colores.aguaSuave }]}
               >
                 <View>
@@ -103,7 +109,7 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
                   {d.insignia && !activo ? <View style={estilos.puntoInsignia} accessibilityLabel={`${d.insignia} sin leer`} /> : null}
                 </View>
                 {/* Una sola línea en 360 px: los nombres largos llevan aquí una versión corta. */}
-                <Texto variante="etiqueta" numberOfLines={1} color={activo ? colores.tinta : colores.tenue} style={{ fontSize: destinos.length > 6 ? 11 : 12 }}>
+                <Texto variante="etiqueta" numberOfLines={1} color={activo ? colores.tinta : colores.tenue} style={{ fontSize: 12 }}>
                   {ETIQUETA_CORTA[d.ruta] ?? d.etiqueta}
                 </Texto>
               </Pressable>

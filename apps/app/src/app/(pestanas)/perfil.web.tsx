@@ -5,12 +5,14 @@ import {
   Check,
   CircleCheck,
   KeyRound,
+  LocateFixed,
   LogOut,
   Mail,
   Plus,
   ShieldCheck,
   Stethoscope,
   Trash2,
+  Truck,
   UserRound,
   Users,
   WifiOff,
@@ -22,7 +24,7 @@ import { pedir, type PerfilCuenta, type ResumenMedico, subirFoto } from '@/api/c
 import { Aviso, Boton, Cargando } from '@/componentes/base';
 import { iniciales } from '@/componentes/directorio/portada';
 import { EstadoCuenta } from '@/componentes/web/estado-cuenta';
-import { PaginaWeb } from '@/componentes/web/marco';
+import { ESTRECHO, PaginaWeb } from '@/componentes/web/marco';
 import { configSocial } from '@/sesion/social/config';
 import { useDatos } from '@/datos/usar-datos';
 import { useSesion } from '@/sesion/sesion';
@@ -145,6 +147,19 @@ export default function PerfilWeb() {
         <>
           <CabeceraPerfil perfil={perfil} resumen={resumen} token={token} estrecho={estrecho} onFoto={(fotoUrl) => setPerfil({ ...perfil, fotoUrl })} />
           {perfil.rol === 'medico' ? <EstadoCuenta token={token} /> : null}
+          {perfil.rol === 'medico' && width < ESTRECHO ? (
+            // En el teléfono no caben en la barra de abajo (marco.tsx).
+            <nav aria-label="Más secciones" className="pf-accesos">
+              <button type="button" className="pf-tarjeta pf-acceso" onClick={() => router.push('/mapa')}>
+                <LocateFixed size={20} color={colores.tinta} strokeWidth={2} />
+                Cerca de mí
+              </button>
+              <button type="button" className="pf-tarjeta pf-acceso" onClick={() => router.push('/servicios')}>
+                <Truck size={20} color={colores.tinta} strokeWidth={2} />
+                Servicios
+              </button>
+            </nav>
+          ) : null}
           <div className="pf-columnas" style={{ gridTemplateColumns: dosColumnas ? 'minmax(0, 3fr) minmax(0, 2fr)' : '1fr' }}>
             <div className="pf-columna">
               <DatosPersonales
@@ -1232,10 +1247,15 @@ const CSS = `
   flex-direction: row; align-items: center; justify-content: center; gap: 10px; padding: 16px; cursor: pointer;
   font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.error}; transition: border-color 160ms ease, background-color 160ms ease;
 }
+.pf-accesos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pf-acceso {
+  flex-direction: row; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 12px; cursor: pointer;
+  font-family: ${fuentes.semi}; font-size: 16px; color: ${colores.tinta};
+}
 .pf-salir:hover { border-color: color-mix(in srgb, ${colores.error} 35%, transparent); background: color-mix(in srgb, ${colores.error} 5%, ${colores.superficie}); }
 
 .pf-boton-oscuro:focus-visible, .pf-boton-suave:focus-visible, .pf-boton-claro:focus-visible, .pf-boton-vidrio:focus-visible,
-.pf-redondo:focus-visible, .pf-anadir:focus-visible, .pf-fila-accion:focus-visible, .pf-salir:focus-visible {
+.pf-redondo:focus-visible, .pf-anadir:focus-visible, .pf-fila-accion:focus-visible, .pf-acceso:focus-visible, .pf-salir:focus-visible {
   outline: 3px solid ${colores.agua}; outline-offset: 2px;
 }
 
