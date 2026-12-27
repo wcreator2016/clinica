@@ -39,6 +39,13 @@ Variables:
 | `apps/app/.env` | `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | ID del cliente iOS |
 | `apps/api/.env` | `GOOGLE_CLIENT_IDS` | Los IDs web, Android e iOS separados por comas |
 
+Hecho el 27-12-2026 en el proyecto `sanuapp-a3cee`, en modo de prueba (solo entran los correos añadidos en «Público»):
+
+- Web: `29075253639-fse65rph7r08tbkl1lfvg8n7ckn42san.apps.googleusercontent.com`
+- Android: `29075253639-h465nj8hpt52snb4k0qosbh9agd7ifl2.apps.googleusercontent.com`
+
+Antes de abrirlo a todos: completar «Información de la marca» (página principal y política de privacidad publicadas) y pulsar «Publicar app».
+
 ### Facebook (developers.facebook.com)
 
 1. Crear una app de tipo «Consumidor» y añadir el producto «Inicio de sesión con Facebook».
