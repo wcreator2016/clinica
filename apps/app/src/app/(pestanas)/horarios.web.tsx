@@ -63,7 +63,7 @@ function PaginaHorarios({ token }: { token: string }) {
           <h1 className="mc-titulo" style={{ fontSize: estrecho ? 34 : 46 }}>
             Horarios
           </h1>
-          <p className="hr-resumen">Elige los días y las horas en que atiendes. Fuera de ellos nadie podrá reservarte.</p>
+          <p className="hr-resumen">Elige los días y las horas en que atiendes.</p>
         </div>
         <div className="mc-cabeza-lado">
           {consultorios ? (
@@ -96,7 +96,7 @@ function PaginaHorarios({ token }: { token: string }) {
         <Aviso
           icono={Stethoscope}
           titulo="Aún no tienes consultorios"
-          texto="Añade arriba un consultorio o tu zona a domicilio, y aquí podrás ponerles horario."
+          texto="Añade primero un consultorio o tu zona a domicilio."
         />
       ) : (
         <section className="mc-seccion" aria-label="Horarios">
@@ -115,8 +115,8 @@ function PaginaHorarios({ token }: { token: string }) {
             </div>
             <span className="hr-pista">
               {vista === 'calendario'
-                ? 'Cada día sigue tu plantilla semanal. Pulsa un día para cambiar solo ese día.'
-                : 'Tu semana típica: llena el calendario automáticamente.'}
+                ? 'Pulsa un día para cambiar solo ese día.'
+                : 'Tu semana típica.'}
             </span>
           </div>
           {vista === 'calendario' ? (
@@ -174,8 +174,7 @@ function MiSemana({
   return (
     <div className="mc-seccion">
       <span className="hr-leyenda">
-        <Zap size={15} color={colores.tinta2} strokeWidth={2.2} /> Tus pacientes reservan y la cita queda confirmada al instante. Si te
-        surge algo, desde la Agenda propones otra hora o la cancelas.
+        <Zap size={15} color={colores.tinta2} strokeWidth={2.2} /> Las citas se confirman al instante.
       </span>
 
       {consultorios.length > 1 ? (
@@ -259,7 +258,7 @@ function MiSemana({
           />
         ) : null}
       </div>
-      <p className="hr-pista">Cambiar o quitar un horario no cancela las citas ya reservadas: solo cambia las horas que se ofrecen.</p>
+      <p className="hr-pista">Las citas ya reservadas se mantienen.</p>
     </div>
   );
 }

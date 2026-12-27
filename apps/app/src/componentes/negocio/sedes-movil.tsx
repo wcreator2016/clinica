@@ -59,7 +59,7 @@ export function SedesClinicaMovil({ token, onSedes }: { token: string; /** Al a�
           Sedes y médicos
         </Texto>
         <Texto variante="cuerpoSm" color={colores.tinta2}>
-          Invita a los médicos que atienden en cada sede con el correo de su cuenta de Sanu Pro. Al aceptar, la sede pasa a ser uno de sus consultorios.
+          Invita a tus médicos con su correo de Sanu Pro.
         </Texto>
       </View>
       {error && !sedes ? (
@@ -211,7 +211,7 @@ function Sede({
   };
 
   const quitar = (m: EquipoSede['medicos'][number]) =>
-    Alert.alert(`¿Quitar a ${m.nombre}?`, `Dejará de ofrecer horas en ${sede.nombre}. Sus citas ya reservadas se mantienen.`, [
+    Alert.alert(`¿Quitar a ${m.nombre}?`, `Sus citas ya reservadas en ${sede.nombre} se mantienen.`, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Quitar', style: 'destructive', onPress: () => void accion(m.medicoConsultorioId, `/negocio/sedes/${sede.id}/medicos/${m.medicoConsultorioId}/quitar`) },
     ]);

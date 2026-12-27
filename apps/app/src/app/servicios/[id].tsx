@@ -81,7 +81,7 @@ function Detalle({ token, id, nueva }: { token: string; id: string; nueva: boole
         </Texto>
       </View>
       {nueva && abierta && s.presupuestos.length === 0 ? <Nota icono={CircleCheck}>Listo. Ya avisamos a los de tu zona.</Nota> : null}
-      {s.estado === 'cumplida' ? <Nota icono={CircleCheck}>El servicio ya se hizo. Gracias por contárnoslo.</Nota> : null}
+      {s.estado === 'cumplida' ? <Nota icono={CircleCheck}>Servicio cumplido. ¡Gracias!</Nota> : null}
       {s.estado === 'cancelada' ? <Nota icono={CircleAlert}>{s.motivoCierre ? `Lo cancelaste: ${s.motivoCierre}` : 'Lo cancelaste.'}</Nota> : null}
 
       <Texto variante="subtitulo" accessibilityRole="header">

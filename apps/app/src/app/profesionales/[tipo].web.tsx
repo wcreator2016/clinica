@@ -173,8 +173,8 @@ export default function PaginaProfesional() {
               titulo="Cómo empezar"
               texto={
                 area.pronto
-                  ? 'Reserva tu lugar hoy; el resto llega cuando abra, y te acompañamos en cada paso.'
-                  : 'Cuatro pasos, y te acompañamos en cada uno.'
+                  ? 'Reserva tu lugar hoy.'
+                  : 'En cuatro pasos.'
               }
             />
             <LineaPasos pasos={area.pasos} columnas={width >= 1024 ? 4 : width >= 640 ? 2 : 1} />

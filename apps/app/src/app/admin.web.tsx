@@ -138,14 +138,14 @@ function PanelAdmin({ token }: { token: string }) {
           <h1>{GRUPOS.find((g) => g.id === grupo)?.titulo}</h1>
           <p>
             {grupo === 'metricas' ? (
-              'Cómo va el piloto: citas atendidas, reservas, dónde faltan horas y cómo responden Traslados y Técnica. Solo cuentas, sin datos de nadie.'
+              'Cómo va el piloto, en cifras.'
             ) : grupo === 'avisos' ? (
-              'Un aviso a pacientes, profesionales o negocios, de todo el país o de una ciudad. Les llega a la Bandeja, en Avisos. Para hablar con una persona, usa «Escribirle» en su ficha o tu Bandeja.'
+              'Envía un aviso a muchas personas a la vez.'
             ) : (
               <>
                 {grupo === 'profesionales'
-                  ? 'Comprueba que el nombre y el número de registro del documento coinciden con los datos.'
-                  : 'Comprueba que la razón social y el RIF del documento coinciden con los datos, y que sus lugares están bien marcados.'}{' '}
+                  ? 'Compara el documento con los datos.'
+                  : 'Compara el RIF y los lugares con los datos.'}{' '}
                 Al aprobar, la ficha se publica con {DIAS_PRUEBA} días de prueba gratis.
               </>
             )}

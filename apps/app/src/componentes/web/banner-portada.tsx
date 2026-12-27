@@ -143,8 +143,7 @@ export function BannerPortada({
               lineHeight: 1.55,
               color: '#EEF2FF',
             }}>
-            Ubicar un consultorio no debería ser una aventura. Sanu te muestra en el mapa dónde atiende cada profesional de salud y te
-            guía con la ruta desde donde estés, en tu teléfono.
+            Mira en el mapa dónde atiende y sigue la ruta desde tu teléfono.
           </p>
 
           <div

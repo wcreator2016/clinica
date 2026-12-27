@@ -62,8 +62,8 @@ export function FichaNegocioMovil({ token, cuenta: c, onCuenta }: { token: strin
         </Texto>
         <Texto variante="cuerpoSm" color={colores.tinta2}>
           {esProveedor(c)
-            ? 'Es lo que ve quien pide un servicio junto a tu presupuesto. Tu teléfono solo lo recibe quien te elige.'
-            : 'Es lo que ven los pacientes en el directorio y en el mapa.'}
+            ? 'Tu teléfono solo lo recibe quien te elige.'
+            : 'Es lo que ven los pacientes.'}
         </Texto>
       </View>
       <Campo

@@ -50,7 +50,7 @@ export function PreguntasFrecuentes({ preguntas, dosColumnas }: { preguntas: Pre
           <h2 id="ap-preguntas" className="pf-h2">
             Preguntas frecuentes
           </h2>
-          <p className="pf-texto">Lo que más nos preguntan. Si te queda alguna duda, escríbenos.</p>
+          <p className="pf-texto">¿Otra duda? Escríbenos.</p>
         </div>
 
         {/* Un chat de muestra: la pregunta, el asistente «escribiendo» y su respuesta. */}

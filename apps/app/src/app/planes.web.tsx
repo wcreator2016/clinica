@@ -65,7 +65,7 @@ export default function PaginaPlanes() {
               </div>
               <p className="ap-entradilla" style={{ maxWidth: 620 }}>
                 {textoPrecios(
-                  'Elige tu área y compara lo que incluye cada plan. Los precios se muestran en dólares y en bolívares a la tasa del BCV.',
+                  'Precios en dólares y en bolívares a la tasa del BCV.',
                 )}
               </p>
               <div style={{ width: '100%', display: 'flex', justifyContent: 'center', marginTop: 8 }}>

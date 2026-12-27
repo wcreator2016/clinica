@@ -322,7 +322,7 @@ function FormularioPago({
           Cancelar
         </button>
       </div>
-      <p className="ap-nota">Al registrarlo, el profesional recibe un aviso con la fecha hasta la que está pagado.</p>
+      <p className="ap-nota">El profesional recibirá un aviso.</p>
     </div>
   );
 }

@@ -328,7 +328,7 @@ function EnEspera({
         </span>
         <span className="ag-libre-texto">
           <b>Todo al día</b>
-          Cuando propongas otra hora a un paciente, verás aquí la cita hasta que responda.
+          Aquí verás las citas que esperan respuesta.
         </span>
       </div>
     );
@@ -373,7 +373,7 @@ function DiaLibre({ fecha, pasado, semana }: { fecha?: string; pasado?: boolean;
           ? 'No tienes citas en estos siete días.'
           : pasado
             ? ''
-            : `Si quieres recibir pacientes el ${fecha ? fechaLarga(fecha).toLowerCase() : 'día'}, revisa tus horarios.`}
+            : `Revisa tus horarios si quieres atender el ${fecha ? fechaLarga(fecha).toLowerCase() : 'día'}.`}
       </span>
       {!pasado ? (
         <button type="button" className="mc-boton-suave" onClick={() => router.push('/horarios')}>

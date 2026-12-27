@@ -29,7 +29,7 @@ export function SubirDocumentoMovil<T = CuentaProfesional>({
   yaSubido,
   onSubido,
   ruta = '/medico/documento',
-  pista = 'Una foto nítida donde se lean tu nombre y tu número de registro. Solo la ve el equipo de Sanu; no aparece en tu ficha.',
+  pista = 'Que se lean tu nombre y tu número. Solo la ve Sanu.',
 }: {
   token: string;
   yaSubido: boolean;
@@ -47,8 +47,8 @@ export function SubirDocumentoMovil<T = CuentaProfesional>({
     if (!permiso.granted) {
       setError(
         origen === 'camara'
-          ? 'Sanu no tiene permiso para usar la cámara. Actívalo en los ajustes del teléfono o elige una foto de la galería.'
-          : 'Sanu no tiene permiso para ver tus fotos. Actívalo en los ajustes del teléfono o usa la cámara.',
+          ? 'Activa la cámara en los ajustes o elige una foto de la galería.'
+          : 'Activa el permiso de fotos en los ajustes o usa la cámara.',
       );
       return;
     }
@@ -71,7 +71,7 @@ export function SubirDocumentoMovil<T = CuentaProfesional>({
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <FileCheck2 size={20} color={colores.aguaTexto} strokeWidth={2} />
           <Texto variante="cuerpoSm" style={{ flex: 1 }}>
-            Documento recibido. Si quieres, puedes cambiar la foto.
+            Documento recibido.
           </Texto>
         </View>
       ) : null}

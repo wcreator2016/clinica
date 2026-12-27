@@ -57,7 +57,7 @@ export function DireccionDomicilioNativa({
         <View style={estilos.aviso} accessibilityRole="alert">
           <TriangleAlert size={18} color="#7A4F00" strokeWidth={2.2} />
           <Texto variante="cuerpoSm" color="#7A4F00" style={{ flexShrink: 1 }}>
-            No pudimos cargar tus direcciones. Revisa tu conexión e inténtalo de nuevo.
+            No pudimos cargar tus direcciones. Inténtalo de nuevo.
           </Texto>
         </View>
         <Boton titulo="Reintentar" icono={RotateCw} variante="secundario" compacto onPress={onReintentar} />
@@ -119,8 +119,7 @@ export function DireccionDomicilioNativa({
         <View style={estilos.aviso} accessibilityRole="alert">
           <TriangleAlert size={18} color="#7A4F00" strokeWidth={2.2} />
           <Texto variante="cuerpoSm" color="#7A4F00" style={{ flexShrink: 1 }}>
-            Esta dirección queda fuera de la zona del profesional{radio ? ` (hasta ${radio} km${ciudad ? ` en ${ciudad}` : ''})` : ''}.
-            Elige otra dirección u otro profesional a domicilio.
+            Esta dirección queda fuera de la zona del profesional{radio ? ` (hasta ${radio} km${ciudad ? ` en ${ciudad}` : ''})` : ''}. Elige otra.
           </Texto>
         </View>
       ) : null}
@@ -176,13 +175,13 @@ function NuevaDireccion({
     try {
       const permiso = await Location.requestForegroundPermissionsAsync();
       if (permiso.status !== 'granted') {
-        setError('Sin permiso de ubicación no podemos marcar tu casa. Puedes darlo en los ajustes del teléfono.');
+        setError('Activa la ubicación en los ajustes del teléfono.');
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       setPunto({ lat: pos.coords.latitude, lng: pos.coords.longitude });
     } catch {
-      setError('No pudimos obtener tu ubicación. Revisa que el GPS esté activo e inténtalo de nuevo.');
+      setError('No encontramos tu ubicación. Activa el GPS e inténtalo de nuevo.');
     } finally {
       setUbicando(false);
     }
@@ -194,7 +193,7 @@ function NuevaDireccion({
       return;
     }
     if (!punto) {
-      setError('Marca tu casa con «Estoy en casa» o en el mapa: así comprobamos que el profesional llega hasta ella.');
+      setError('Marca tu casa con «Estoy en casa» o en el mapa.');
       return;
     }
     setGuardando(true);

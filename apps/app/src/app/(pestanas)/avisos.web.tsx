@@ -85,10 +85,10 @@ function Bandeja({ token }: { token: string }) {
           </h1>
           <p className="bj-sub">
             {esEquipo
-              ? 'Mensajes de pacientes, profesionales y negocios al equipo. Respondes como «Equipo de Sanu»; nunca ves sus conversaciones con médicos.'
+              ? 'Mensajes al equipo de Sanu.'
               : esMedico
-                ? 'Conversa con tus pacientes, escribe al equipo de Sanu y revisa los avisos de tu agenda.'
-                : 'Escribe a tus médicos desde tu primera cita confirmada, o al equipo de Sanu, y revisa tus avisos.'}
+                ? 'Tus mensajes y avisos.'
+                : 'Tus mensajes y avisos.'}
           </p>
           <div className="bj-pestanas" role="tablist" aria-label="Secciones de la bandeja">
             {pestanas.map((p) => {
@@ -201,10 +201,10 @@ function Mensajes({
         <h2>{esEquipo ? 'Aún no hay mensajes de soporte' : 'Aún no tienes conversaciones'}</h2>
         <p>
           {esEquipo
-            ? 'Aquí llegan los mensajes de pacientes, profesionales y negocios. Para escribir primero, usa «Escribirle» en su ficha del panel.'
+            ? 'Para escribir primero, usa «Escribirle» en su ficha.'
             : esMedico
-            ? 'Aquí aparecerán tus pacientes en cuanto tengan una cita confirmada contigo.'
-            : 'Podrás escribirle a un médico en cuanto tengas una cita confirmada con él.'}
+            ? 'Verás aquí a tus pacientes con cita confirmada.'
+            : 'Podrás escribir a tu médico al confirmar una cita.'}
         </p>
         {!esMedico && !esEquipo ? <BotonTarjeta texto="Buscar un médico" icono={Stethoscope} onPress={() => router.push('/buscar')} /> : null}
       </div>
@@ -395,17 +395,17 @@ function Chat({
         <p className="bj-seguro">
           <ShieldCheck size={14} color={colores.tenue} strokeWidth={2.2} />
           {esEquipo
-            ? 'Respondes como «Equipo de Sanu»: la persona no ve quién del equipo escribe. Los mensajes se guardan cifrados.'
+            ? 'Respondes como «Equipo de Sanu».'
             : soporte
-              ? 'Te responde el equipo de Sanu, en horario de oficina. Ante una urgencia médica, llama al 911 o acude a emergencias.'
-              : 'Los mensajes se guardan cifrados. Ante una urgencia, no esperes respuesta: llama al 911 o acude a emergencias.'}
+              ? 'Ante una urgencia, llama al 911.'
+              : 'Ante una urgencia, llama al 911.'}
         </p>
         {mensajes === null ? (
           <Cargando />
         ) : mensajes.length === 0 ? (
           <p className="bj-primero">
             {soporte && !esEquipo
-              ? 'Cuéntanos en qué podemos ayudarte: una duda, un problema con la app o una sugerencia. Te respondemos aquí.'
+              ? '¿En qué podemos ayudarte?'
               : c.puedeEscribir
                 ? `Escribe tu primer mensaje a ${c.nombre}.`
                 : 'Esta conversación no tiene mensajes.'}
@@ -528,7 +528,7 @@ function ListaAvisos({ token, esMedico }: { token: string; esMedico: boolean }) 
   }
   if (!avisos) return <Cargando />;
   if (avisos.length === 0) {
-    return <Aviso icono={BellOff} titulo="No tienes avisos" texto="Aquí verás las confirmaciones y cambios de tus citas." />;
+    return <Aviso icono={BellOff} titulo="No tienes avisos" texto="Aquí verás los cambios de tus citas." />;
   }
 
   const nuevos = avisos.filter((a) => !a.leidoEn);

@@ -26,7 +26,7 @@ export function PlantillaSemanalMovil({ consultorios, datos }: { consultorios: C
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
         <Zap size={24} color={colores.tinta2} strokeWidth={2.2} style={{ marginTop: 2 }} />
         <Texto variante="cuerpoSm" color={colores.tinta2} style={{ flex: 1 }}>
-          Tus pacientes reservan en estas horas y la cita queda confirmada al instante.
+          Las citas se confirman al instante.
         </Texto>
       </View>
 
@@ -109,7 +109,7 @@ export function PlantillaSemanalMovil({ consultorios, datos }: { consultorios: C
         })}
       </View>
       <Texto variante="cuerpoSm" color={colores.tenue}>
-        Cambiar o quitar un horario no cancela las citas ya reservadas: solo cambia las horas que se ofrecen.
+        Las citas ya reservadas se mantienen.
       </Texto>
     </View>
   );

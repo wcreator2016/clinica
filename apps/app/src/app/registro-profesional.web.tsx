@@ -14,7 +14,7 @@ import { CSS_REGISTRO as CSS } from '@/componentes/web/registro-estilos';
 import { useVentana } from '@/componentes/web/use-ventana';
 
 const PASOS = [
-  { icono: UserRound, texto: 'Crea tu cuenta con tus datos y tu número de registro.' },
+  { icono: UserRound, texto: 'Crea tu cuenta.' },
   { icono: FileText, texto: 'Sube una foto de tu carnet o de tu título.' },
   { icono: Hospital, texto: 'Prepara tus consultorios y tus horarios.' },
   { icono: BadgeCheck, texto: `El equipo de Sanu te aprueba y empiezas con ${DIAS_PRUEBA} días gratis.` },
@@ -52,8 +52,7 @@ export default function RegistroProfesionalWeb() {
             <span className="rp-sello">Sanu Pro</span>
             <h1>Publica tu ficha y recibe citas.</h1>
             <p>
-              Para médicos, odontólogos, psicólogos, fisioterapeutas, terapeutas ocupacionales, enfermería y técnicos de radiología e
-              imagen.
+              Médicos, odontólogos, psicólogos, terapeutas, enfermería, radiología e imagen.
             </p>
           </div>
           <ol className="rp-pasos">
@@ -91,7 +90,7 @@ export default function RegistroProfesionalWeb() {
             <section className="rp-tarjeta">
               <h2>Ya tienes una sesión abierta</h2>
               <p className="rp-texto">
-                Estás dentro como {usuario.nombre}. La cuenta profesional es aparte: cierra esta sesión para crearla con otro correo.
+                Estás dentro como {usuario.nombre}. Cierra la sesión para crear otra cuenta.
               </p>
               <button type="button" className="rp-primario" onClick={() => void cerrar()}>
                 Cerrar sesión
@@ -111,8 +110,7 @@ export default function RegistroProfesionalWeb() {
               <span className="rp-etiqueta">Paso 2 de 3</span>
               <h2>Verifica tu registro</h2>
               <p className="rp-texto">
-                Para aprobar tu cuenta, el equipo de Sanu comprueba tu número de registro con una foto de tu carnet profesional o de tu
-                título.
+                Sube una foto de tu carnet profesional o de tu título.
               </p>
               <SubirDocumento token={token} yaSubido={documento} onSubido={() => setDocumento(true)} />
               <div className="rp-acciones">
@@ -134,9 +132,9 @@ export default function RegistroProfesionalWeb() {
               <h2>Tu registro está en revisión</h2>
               <p className="rp-texto">
                 {documento
-                  ? 'Te avisaremos en tu bandeja en cuanto lo revisemos, normalmente en uno o dos días hábiles.'
-                  : 'Cuando subas la foto de tu documento desde tu Agenda, lo revisaremos y te avisaremos en tu bandeja.'}{' '}
-                Mientras tanto, prepara dónde y cuándo atiendes: al aprobarte, tu ficha aparece con tus horas listas para reservar.
+                  ? 'Te avisaremos en uno o dos días hábiles.'
+                  : 'Sube la foto de tu documento desde tu Agenda.'}{' '}
+                Mientras tanto, prepara tus horarios.
               </p>
               <div className="rp-acciones">
                 <button type="button" className="rp-primario" onClick={() => router.replace('/horarios')}>

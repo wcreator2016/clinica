@@ -584,7 +584,7 @@ export function MapaLugares({
       <div ref={contenedor} className="ml-mapa" role="region" aria-label="Mapa de los lugares" />
       {fallo ? (
         <div className="ml-aviso" role="status">
-          No pudimos cargar el mapa. La lista sigue funcionando y «Cómo llegar» abre la ruta en tu app de mapas.
+          No pudimos cargar el mapa. Usa la lista.
         </div>
       ) : null}
       <div className="ml-leyenda" aria-hidden="true">

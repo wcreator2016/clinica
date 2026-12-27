@@ -11,7 +11,7 @@ export default function Contacto() {
   return (
     <PaginaTexto
       titulo="Contacto"
-      entradilla="Escríbenos y te responde una persona del equipo de Sanu. Si es una emergencia médica, no esperes: llama a los servicios de emergencia.">
+      entradilla="Escríbenos. Ante una emergencia, llama al 911.">
       <div className="le-motivos" role="group" aria-label="Sobre qué nos escribes">
         {(Object.keys(motivos) as MotivoContacto[]).map((m) => (
           <button key={m} type="button" className="le-motivo" aria-pressed={m === motivo} onClick={() => setMotivo(m)}>

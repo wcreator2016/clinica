@@ -48,7 +48,7 @@ export function EstadoCuenta({ token, enHorarios = false, recarga = '' }: { toke
     if (!c.visible) {
       return (
         <Franja icono={CircleAlert} tono="alerta">
-          Tu suscripción no está vigente: tu ficha no aparece en el directorio.{' '}
+          Suscripción vencida: tu ficha no se ve.{' '}
           <a href="/planes" onClick={(e) => (e.preventDefault(), router.push('/planes'))}>
             Ver planes
           </a>
@@ -64,7 +64,7 @@ export function EstadoCuenta({ token, enHorarios = false, recarga = '' }: { toke
         <style>{CSS}</style>
         <Cabeza icono={ShieldOff} titulo="Tu cuenta está suspendida" />
         <p className="ec-texto">
-          Tu ficha no aparece en el directorio y no recibes citas nuevas. Las que ya tenías reservadas se mantienen.
+          Tu ficha no se ve. Tus citas ya reservadas se mantienen.
         </p>
         {c.motivo ? <p className="ec-motivo">Motivo: {c.motivo}</p> : null}
         <div>
@@ -87,10 +87,10 @@ export function EstadoCuenta({ token, enHorarios = false, recarga = '' }: { toke
       />
       <p className="ec-texto">
         {rechazado
-          ? 'No pudimos aprobar tu registro tal como está. Corrige lo que te indicamos y lo revisaremos de nuevo.'
+          ? 'Corrige lo que te indicamos y lo revisamos de nuevo.'
           : c.documento
-            ? 'Te avisaremos en tu bandeja en cuanto lo revisemos. Tu ficha aún no aparece en el directorio.'
-            : 'Sube la foto de tu carnet o de tu título para que el equipo de Sanu pueda verificar tu número de registro.'}
+            ? 'Lo estamos revisando. Te avisaremos.'
+            : 'Sube una foto de tu carnet o de tu título.'}
       </p>
       {rechazado && c.motivo ? <p className="ec-motivo">Motivo: {c.motivo}</p> : null}
 

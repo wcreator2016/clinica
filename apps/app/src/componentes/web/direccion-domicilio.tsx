@@ -42,7 +42,7 @@ export function DireccionDomicilio({
         <style>{CSS}</style>
         <div className="dd-aviso" role="alert">
           <TriangleAlert size={18} color="currentColor" strokeWidth={2.2} />
-          <span>No pudimos cargar tus direcciones. Revisa tu conexión e inténtalo de nuevo.</span>
+          <span>No pudimos cargar tus direcciones. Inténtalo de nuevo.</span>
         </div>
         <button type="button" className="dd-mas" onClick={onReintentar}>
           <RotateCw size={16} color="currentColor" strokeWidth={2.4} />
@@ -58,7 +58,7 @@ export function DireccionDomicilio({
         <p className="dd-nota">
           {conSesion
             ? 'Cargando tus direcciones…'
-            : `Te atiende en tu casa${ciudad ? `, en ${ciudad}` : ''}${radioKm ? ` (hasta ${radioKm} km)` : ''}. Al reservar te pediremos la dirección.`}
+            : `Te atiende en tu casa${ciudad ? `, en ${ciudad}` : ''}${radioKm ? ` (hasta ${radioKm} km)` : ''}.`}
         </p>
       </div>
     );
@@ -147,7 +147,7 @@ function NuevaDireccion({
       return;
     }
     if (!punto) {
-      setError('Marca tu casa en el mapa: así comprobamos que el profesional llega hasta ella.');
+      setError('Marca tu casa en el mapa.');
       return;
     }
     setGuardando(true);
@@ -181,7 +181,7 @@ function NuevaDireccion({
         />
       </label>
       <SelectorUbicacion valor={punto} onCambiar={setPunto} zona={zona} alto={240} />
-      {zona ? <small className="dd-nota">La zona sombreada es hasta donde llega este profesional.</small> : null}
+      {zona ? <small className="dd-nota">En sombra, hasta donde llega.</small> : null}
       {error ? (
         <p className="dd-error" role="alert">
           {error}

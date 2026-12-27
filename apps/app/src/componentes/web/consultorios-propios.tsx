@@ -60,7 +60,7 @@ export function ConsultoriosPropios({ token, onCambio }: { token: string; onCamb
           <h2 id="cp-titulo">Mis consultorios</h2>
           <p>
             {lista.length === 0
-              ? 'Añade dónde atiendes: el nombre, la dirección y la chincheta en el mapa para que tus pacientes lleguen.'
+              ? 'Añade dónde atiendes.'
               : `${lista.filter((c) => c.activo).length} de ${lista.length} activos. Ponles horario más abajo.`}
           </p>
         </div>
@@ -149,7 +149,7 @@ function Invitacion({
         <strong>{i.clinica} te invita a atender en su sede</strong>
         <span>
           {i.sede}: {i.direccion}
-          {i.ciudad ? `, ${i.ciudad}` : ''}. Al aceptar, aparece en tus consultorios para que le pongas horario.
+          {i.ciudad ? `, ${i.ciudad}` : ''}. Al aceptar, ponle horario.
         </span>
         {error ? (
           <span className="cp-error" role="alert">
@@ -221,8 +221,7 @@ function Formulario({
     <div className="cp-form">
       {fijo ? (
         <p className="cp-pista">
-          Compartes este lugar con otros profesionales: su nombre y su dirección los corrige el equipo de Sanu. Aquí cambias tu precio y si
-          atiendes en él.
+          Lugar compartido: aquí solo cambias tu precio y si atiendes.
         </p>
       ) : null}
       <label className="cp-campo">
@@ -252,7 +251,7 @@ function Formulario({
       {actual ? (
         <label className="cp-interruptor">
           <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} />
-          Atiendo aquí (si lo pausas, no se ofrecen horas nuevas; las citas reservadas se mantienen)
+          Atiendo aquí (al pausarlo, tus citas se mantienen)
         </label>
       ) : null}
       {error ? (

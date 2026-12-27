@@ -71,7 +71,7 @@ export default function Presentacion() {
         {/* Áreas de salud: cada una abre el buscador filtrado */}
         <View nativeID="areas" style={{ paddingHorizontal: margen, paddingTop: estrecho ? 56 : 88 }}>
           <View style={[estilos.columna, { gap: espacios.xl }]}>
-            <Encabezado titulo="¿Qué necesitas?" texto="Profesionales y lugares de salud, en consultorio o en tu casa." />
+            <Encabezado titulo="¿Qué necesitas?" texto="En consultorio o en tu casa." />
             <QueNecesitas columnas={width >= 980 ? 3 : width >= 640 ? 2 : 1} />
           </View>
         </View>
@@ -95,7 +95,7 @@ export default function Presentacion() {
               </Texto>
               <Texto variante="cuerpo" color={colores.tinta2} style={{ fontSize: 18, lineHeight: 28, maxWidth: 520 }}>
                 {textoPrecios(
-                  'Mira las horas libres del profesional, elige la que te conviene y tu cita queda confirmada al momento. Puedes buscar sin cuenta: solo te la pedimos al reservar. Los precios se muestran en dólares y en bolívares a la tasa del BCV.',
+                  'Elige una hora libre y tu cita queda confirmada al momento.',
                 )}
               </Texto>
               <View style={{ flexDirection: 'row', gap: espacios.sm, flexWrap: 'wrap' }}>
@@ -117,7 +117,7 @@ export default function Presentacion() {
         {/* Cómo funciona */}
         <View nativeID="como" style={{ paddingHorizontal: margen, paddingTop: 96 }}>
           <View style={[estilos.columna, { gap: espacios.xl }]}>
-            <Encabezado titulo="Cómo funciona" texto="Tres pasos, desde la búsqueda hasta la puerta del consultorio." />
+            <Encabezado titulo="Cómo funciona" texto="En tres pasos." />
             <ComoFunciona estrecho={estrecho} />
           </View>
         </View>
@@ -141,7 +141,7 @@ export default function Presentacion() {
             <Encabezado
               sobreAzul
               titulo="Para profesionales y establecimientos"
-              texto="Publica tu ficha en el directorio y recibe las citas de tus pacientes. Profesionales, clínicas, farmacias, laboratorios, ambulancias y técnicos ya pueden registrarse."
+              texto="Publica tu ficha y recibe pacientes."
             />
             <ParaProfesionales estrecho={estrecho} dosColumnas={columnas} />
           </div>

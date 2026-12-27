@@ -63,9 +63,9 @@ export function ZonaDomicilio({ token, onGuardada }: { token: string; onGuardada
           <p>
             {zona
               ? zona.activo
-                ? `Activa: ${zona.ciudad ?? ''}, hasta ${zona.radioKm} km, con ${zona.margenMinutos} min de traslado entre visitas.`
+                ? `Activa: ${zona.ciudad ?? ''}, hasta ${zona.radioKm} km, ${zona.margenMinutos} min entre visitas.`
                 : 'Pausada: no se ofrecen horas a domicilio.'
-              : 'Atiende en casa de tus pacientes: marca tu zona y luego ponle horario como a un consultorio.'}
+              : 'Marca tu zona y luego ponle horario.'}
           </p>
         </div>
         {abierta ? null : (
@@ -165,7 +165,7 @@ function Formulario({
             </button>
           ))}
         </div>
-        <small>Después de cada visita, la agenda deja libre este tiempo para que llegues a la siguiente.</small>
+        <small>Tiempo libre entre una visita y la siguiente.</small>
       </div>
       <label className="zd-campo">
         <span>
@@ -187,7 +187,7 @@ function Formulario({
         </button>
       </div>
       {!z ? (
-        <p className="zd-pista">Al guardar, «A domicilio» aparece en tus horarios: añádele los días y horas en que visitas.</p>
+        <p className="zd-pista">Después, ponle horario más abajo.</p>
       ) : null}
     </div>
   );

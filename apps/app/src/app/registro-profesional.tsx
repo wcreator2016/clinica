@@ -47,7 +47,7 @@ export default function RegistroProfesional() {
         <Aviso
           icono={BadgeCheck}
           titulo="Ya tienes una sesión abierta"
-          texto={`Estás dentro como ${usuario.nombre}. La cuenta profesional es aparte: cierra esta sesión para crearla con otro correo.`}
+          texto={`Estás dentro como ${usuario.nombre}. Cierra la sesión para crear otra cuenta.`}
           accion={<Boton titulo="Cerrar sesión" variante="secundario" onPress={() => void cerrar()} />}
         />
       ) : paso === 'datos' ? (
@@ -68,7 +68,7 @@ export default function RegistroProfesional() {
             Verifica tu registro
           </Texto>
           <Texto color={colores.tinta2}>
-            Para aprobar tu cuenta, el equipo de Sanu comprueba tu número de registro con una foto de tu carnet profesional o de tu título.
+            Sube una foto de tu carnet profesional o de tu título.
           </Texto>
           <SubirDocumentoMovil token={token} yaSubido={documento} onSubido={() => setDocumento(true)} />
           <Boton titulo="Continuar" desactivado={!documento} onPress={() => setPaso('listo')} />
@@ -82,8 +82,8 @@ export default function RegistroProfesional() {
           </Texto>
           <Texto color={colores.tinta2}>
             {documento
-              ? 'Te avisaremos en tu bandeja en cuanto lo revisemos, normalmente en uno o dos días hábiles.'
-              : 'Cuando subas la foto de tu documento desde tu Perfil, lo revisaremos y te avisaremos en tu bandeja.'}{' '}
+              ? 'Te avisaremos en uno o dos días hábiles.'
+              : 'Sube la foto de tu documento desde tu Perfil.'}{' '}
             Al aprobarte, tu ficha se publica con {DIAS_PRUEBA} días de prueba gratis.
           </Texto>
           <Texto color={colores.tinta2}>Mientras tanto, añade tu consultorio y tus horas.</Texto>
@@ -170,7 +170,7 @@ function Formulario({ onInicio, onFallo, onCreada }: { onInicio: () => void; onF
           Crea tu cuenta profesional
         </Texto>
         <Texto color={colores.tinta2}>
-          Para médicos, odontólogos, psicólogos, fisioterapeutas, terapeutas ocupacionales y enfermería.
+          Médicos, odontólogos, psicólogos, terapeutas, enfermería, radiología e imagen.
         </Texto>
       </View>
 

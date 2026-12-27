@@ -74,10 +74,10 @@ function ListaConversaciones({ token }: { token: string }) {
         titulo={esEquipo ? 'Aún no hay mensajes de soporte' : 'Aún no tienes conversaciones'}
         texto={
           esEquipo
-            ? 'Aquí llegan los mensajes de pacientes, profesionales y negocios.'
+            ? 'Aquí llegan los mensajes al equipo.'
             : esMedico
-              ? 'Cuando un paciente confirme una cita contigo, podrán escribirse aquí.'
-              : 'Cuando tengas una cita confirmada, podrás escribirle a tu médico desde aquí.'
+              ? 'Verás aquí a tus pacientes con cita confirmada.'
+              : 'Podrás escribir a tu médico al confirmar una cita.'
         }
         accion={!esMedico && !esEquipo ? <Boton titulo="Buscar un médico" icono={Stethoscope} onPress={() => router.push('/buscar')} /> : undefined}
       />
@@ -183,7 +183,7 @@ function ListaAvisos({ token }: { token: string }) {
   }
   if (avisos === null) return <Cargando />;
   if (avisos.length === 0) {
-    return <Aviso icono={BellOff} titulo="No tienes avisos" texto="Aquí verás las confirmaciones y cambios de tus citas." />;
+    return <Aviso icono={BellOff} titulo="No tienes avisos" texto="Aquí verás los cambios de tus citas." />;
   }
 
   const nuevos = avisos.filter((a) => !a.leidoEn);

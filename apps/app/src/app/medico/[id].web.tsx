@@ -619,7 +619,7 @@ function TarjetaReserva({ r, medico }: { r: ReturnType<typeof useReservaMedico>;
                 placeholder={`Cuéntale brevemente a ${medico.nombre.split(' ')[0]} qué te pasa`}
                 onChange={(e) => r.setMotivo(e.target.value)}
               />
-              <small className="fm-motivo-ayuda">Si la cita es para otra persona, indica aquí su nombre.</small>
+              <small className="fm-motivo-ayuda">Si es para otra persona, escribe su nombre.</small>
             </label>
           </>
         )}
@@ -647,7 +647,7 @@ function TarjetaReserva({ r, medico }: { r: ReturnType<typeof useReservaMedico>;
         ) : null}
         {r.horaPerdida ? (
           <p className="fm-error" aria-live="polite">
-            La hora que habías elegido ya no está libre. Elige otra, por favor.
+            Esa hora ya no está libre. Elige otra.
           </p>
         ) : null}
         {r.error ? (
@@ -665,7 +665,7 @@ function TarjetaReserva({ r, medico }: { r: ReturnType<typeof useReservaMedico>;
                 : 'Elige una hora para continuar'}
           {r.elegido && !r.enviando ? <ChevronRight size={20} color="currentColor" strokeWidth={2.4} /> : null}
         </button>
-        {!r.token ? <span className="fm-nota">Te pediremos entrar o crear tu cuenta; la hora elegida se guarda.</span> : null}
+        {!r.token ? <span className="fm-nota">Te pediremos entrar; tu hora se guarda.</span> : null}
       </div>
     </section>
   );

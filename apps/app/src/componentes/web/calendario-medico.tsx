@@ -232,7 +232,7 @@ export function CalendarioMedico({
           recargarPlantilla={recargarPlantilla}
         />
       ) : (
-        <div className="cal-tarjeta cal-vacio">Elige un día del calendario para ver y cambiar sus horas.</div>
+        <div className="cal-tarjeta cal-vacio">Elige un día para cambiar sus horas.</div>
       )}
     </div>
   );
@@ -426,7 +426,7 @@ function EditorDia({
               if (fallo) return fallo;
               await recargarPlantilla();
               return ajustado ? cal.restaurarDia(fecha) : null;
-            }, `Guardado para todos los ${PLURAL_DIA[dow]}. Los días que ajustaste a mano no cambian.`)
+            }, `Guardado para todos los ${PLURAL_DIA[dow]}, salvo los ajustados a mano.`)
           }
         >
           Guardar para todos los {PLURAL_DIA[dow]}

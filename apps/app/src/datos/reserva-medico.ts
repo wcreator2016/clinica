@@ -158,7 +158,7 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
       return;
     }
     if (token && fueraDeZona) {
-      setError('Esa dirección queda fuera de la zona de este profesional. Elige otra dirección u otro profesional.');
+      setError('Esa dirección queda fuera de su zona. Elige otra.');
       return;
     }
     if (!token) {

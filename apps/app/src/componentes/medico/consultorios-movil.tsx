@@ -45,7 +45,7 @@ export function ConsultoriosMovil({ token, onCambio }: { token: string; onCambio
 
   return (
     <View style={{ gap: espacios.sm }}>
-      <Encabezado titulo="Consultorios" texto="Pausa un consultorio y sus horas dejan de ofrecerse; las citas ya reservadas se mantienen." />
+      <Encabezado titulo="Consultorios" texto="Al pausar uno, las citas ya reservadas se mantienen." />
       {error && !lista ? (
         <Tarjeta style={{ gap: espacios.sm }}>
           <Texto variante="cuerpoSm" color={colores.error}>
@@ -154,7 +154,7 @@ function Fila({
       </View>
       {c.quitado ? (
         <Texto variante="cuerpoSm" color={colores.tinta2}>
-          La clínica te quitó de esta sede. Para volver a atender ahí, pídele que te invite de nuevo.
+          La clínica te quitó de esta sede.
         </Texto>
       ) : (
         <View style={{ gap: espacios.sm }}>
@@ -248,8 +248,8 @@ function Formulario({
       {fijo ? (
         <Texto variante="cuerpoSm" color={colores.tinta2}>
           {actual?.clinica
-            ? `Es una sede de ${actual.clinica}: su nombre y su dirección los cambia la clínica. Aquí cambias tu precio.`
-            : 'Compartes este lugar con otros profesionales: su nombre y su dirección los corrige el equipo de Sanu. Aquí cambias tu precio.'}
+            ? `Sede de ${actual.clinica}. Aquí solo cambias tu precio.`
+            : 'Lugar compartido: aquí solo cambias tu precio.'}
         </Texto>
       ) : (
         <>
@@ -265,7 +265,7 @@ function Formulario({
         keyboardType="decimal-pad"
         placeholder="Opcional"
         onChangeText={setPrecio}
-        ayuda="Se muestra en tu ficha. Déjalo vacío si prefieres no publicarlo."
+        ayuda="Se muestra en tu ficha. Opcional."
       />
       <TextoError>{error}</TextoError>
       <View style={{ gap: espacios.sm }}>

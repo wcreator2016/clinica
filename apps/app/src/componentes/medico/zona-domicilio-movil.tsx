@@ -81,7 +81,7 @@ export function ZonaDomicilioMovil({ token, onGuardada }: { token: string; onGua
         <IconoRedondo icono={Home} />
         <Texto variante="cuerpo" style={{ flex: 1 }}>
           {!z
-            ? 'Si visitas a tus pacientes en su casa, dinos hasta dónde llegas.'
+            ? '¿Hasta dónde llegas?'
             : z.activo
               ? `Atiendes en ${z.ciudad ?? 'tu zona'}, hasta ${z.radioKm} km.`
               : 'En pausa: nadie puede pedirte una visita.'}
@@ -167,7 +167,7 @@ function Formulario({
       <TextoError>{error}</TextoError>
       {!z ? (
         <Texto variante="cuerpoSm" color={colores.tinta2}>
-          Después, en «Tu semana», elige «A domicilio» y pon los días y las horas en que visitas.
+          Después, ponle horario en «Tu semana».
         </Texto>
       ) : null}
       <View style={{ gap: espacios.sm }}>

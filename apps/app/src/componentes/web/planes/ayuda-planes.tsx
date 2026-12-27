@@ -56,7 +56,7 @@ export function AyudaPlanes({ area, estrecho }: { area: TipoProfesional; estrech
         <h2 id="pl-ayuda" className="ay-titulo">
           ¿No sabes cuál elegir?
         </h2>
-        <p className="ay-parrafo">Cuéntale al asistente cómo atiendes y te recomendamos el plan que te conviene, en un minuto.</p>
+        <p className="ay-parrafo">Te ayudamos a elegir en un minuto.</p>
         <div className="ay-botones">
           <button type="button" className="ay-boton ay-primario" onClick={() => abrirAsistente('profesional')}>
             <MessageCircle size={18} color={colores.tinta} strokeWidth={2.3} />

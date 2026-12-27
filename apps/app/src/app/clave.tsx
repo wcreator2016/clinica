@@ -95,7 +95,7 @@ function PedirEnlace() {
           Si hay una cuenta de Sanu con {enviado}, te llegará un enlace para elegir tu contraseña nueva. Vence en una hora.
         </Texto>
         <Texto variante="cuerpoSm" color={colores.tenue} style={{ textAlign: 'center' }}>
-          ¿No llega? Mira en la carpeta de spam o pídelo otra vez en unos minutos.
+          ¿No llega? Mira en spam.
         </Texto>
         <Boton titulo="Usar otro correo" variante="secundario" onPress={() => setEnviado(null)} />
       </Tarjeta>
@@ -109,7 +109,7 @@ function PedirEnlace() {
           ¿Olvidaste tu contraseña?
         </Texto>
         <Texto variante="cuerpo" color={colores.tinta2}>
-          Escribe tu correo y te enviamos un enlace para elegir una nueva.
+          Te enviaremos un enlace a tu correo.
         </Texto>
       </View>
       <Tarjeta plana>
@@ -186,7 +186,7 @@ function ElegirClave({ enlace, onListo }: { enlace: string; onListo: () => void 
       <Aviso
         icono={TimerOff}
         titulo="Este enlace ya no sirve"
-        texto="Se usó, venció o pediste uno más nuevo. Pide otro y usa el último que te llegue."
+        texto="Pide otro y usa el último que te llegue."
         accion={<Boton titulo="Pedir un enlace nuevo" onPress={() => router.replace('/clave')} />}
       />
     );

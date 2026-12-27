@@ -42,7 +42,7 @@ function Contenido({ token }: { token: string }) {
     <Pantalla>
       <CabeceraVolver titulo="Horarios" siNoHay="/agenda" />
       <Texto variante="cuerpoSm" color={colores.tinta2}>
-        Elige los días y las horas en que atiendes. Fuera de ellos nadie podrá reservarte.
+        Elige los días y las horas en que atiendes.
       </Texto>
 
       <EstadoCuentaMovil key={recarga} token={token} />
@@ -52,7 +52,7 @@ function Contenido({ token }: { token: string }) {
       <Encabezado titulo="A domicilio" />
       <ZonaDomicilioMovil token={token} onGuardada={cambio} />
 
-      <Encabezado titulo="Tu semana" texto="Toca un horario para cambiarlo. Con el botón «+» añades otro ese día." />
+      <Encabezado titulo="Tu semana" texto="Toca un horario para cambiarlo, o «+» para añadir." />
       {error && !consultorios ? (
         <Aviso
           icono={WifiOff}

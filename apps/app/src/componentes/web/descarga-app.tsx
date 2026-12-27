@@ -121,8 +121,7 @@ export function DescargaApp({ estrecho, dosColumnas }: { estrecho: boolean; dosC
             Tu salud, en el bolsillo.
           </h2>
           <p style={{ margin: 0, maxWidth: 520, fontFamily: fuentes.media, fontSize: estrecho ? 17 : 19, lineHeight: 1.55, color: colores.tinta2 }}>
-            Busca profesionales de salud cerca de ti, reserva tu hora y sigue la ruta hasta el consultorio, todo desde el teléfono. Usa la
-            misma cuenta que en la web.
+            La misma cuenta que en la web.
           </p>
 
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 460 }}>

@@ -309,7 +309,7 @@ export function FormularioContacto({
         <CircleCheck size={18} color="#1D6B3A" strokeWidth={2.4} />
         <span>
           {enBandeja
-            ? 'Recibimos tu mensaje. Te responderemos en tu Bandeja, en la conversación con el Equipo de Sanu.'
+            ? 'Recibimos tu mensaje. Te responderemos en tu Bandeja.'
             : `Recibimos tu mensaje. Te responderemos a ${correo.trim()}.`}
         </span>
       </p>

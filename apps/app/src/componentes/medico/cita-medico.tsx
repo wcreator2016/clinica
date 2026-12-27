@@ -148,7 +148,7 @@ export function TarjetaCitaMedico({
           />
           {panel === 'cancelar' ? (
             <Texto variante="cuerpoSm" color={colores.tenue}>
-              La hora quedará libre y el paciente recibirá un aviso con el motivo.
+              El paciente recibirá un aviso con el motivo.
             </Texto>
           ) : null}
           <View style={{ gap: espacios.sm }}>

@@ -158,8 +158,8 @@ function Estado({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaN
     ) : (
       <Franja icono={CircleAlert} tono="alerta">
         {esProveedor(c)
-          ? 'Tu suscripción no está vigente: no recibes solicitudes.'
-          : 'Tu suscripción no está vigente: tu ficha no aparece en el directorio.'}{' '}
+          ? 'Suscripción vencida: no recibes solicitudes.'
+          : 'Suscripción vencida: tu ficha no se ve.'}{' '}
         <a href="/planes" onClick={(e) => (e.preventDefault(), router.push('/planes'))}>
           Ver planes
         </a>
@@ -191,12 +191,12 @@ function Estado({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaN
       />
       <p className="rp-texto">
         {rechazado
-          ? 'No pudimos aprobar tu negocio tal como está. Corrige lo que te indicamos y lo revisaremos de nuevo.'
+          ? 'Corrige lo que te indicamos y lo revisamos de nuevo.'
           : !c.documento
-            ? 'Sube una foto del RIF o del permiso sanitario para que el equipo de Sanu pueda verificar tu negocio.'
+            ? 'Sube una foto del RIF o del permiso sanitario.'
             : faltaSede
-              ? 'Marca al menos una sede en el mapa: sin ella no podemos publicar tu ficha.'
-              : 'Te avisaremos en tu bandeja en cuanto lo revisemos. Tu ficha aún no aparece en el directorio.'}
+              ? 'Marca al menos una sede en el mapa.'
+              : 'Lo estamos revisando. Te avisaremos.'}
       </p>
       {rechazado && c.motivo ? <p className="ng-motivo">Motivo: {c.motivo}</p> : null}
       {!c.documento || rechazado ? (
@@ -204,7 +204,7 @@ function Estado({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaN
           token={token}
           ruta="/negocio/documento"
           boton="Subir foto del RIF o del permiso"
-          pista="Una foto nítida donde se lean la razón social y el número de RIF. Solo la ve el equipo de Sanu."
+          pista="Que se lean el nombre y el RIF. Solo la ve Sanu."
           yaSubido={c.documento}
           onSubido={onCuenta}
         />
@@ -303,8 +303,8 @@ function Ficha({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaNe
       <Titulo icono={Pencil} texto="Tu ficha" />
       <p className="rp-texto">
         {esProveedor(c)
-          ? 'Es lo que ve quien pide un servicio junto a tu presupuesto. Tu teléfono solo lo recibe quien te elige.'
-          : 'Es lo que ven los pacientes en el directorio y en el mapa.'}
+          ? 'Tu teléfono solo lo recibe quien te elige.'
+          : 'Es lo que ven los pacientes.'}
       </p>
       <label className="rp-campo">
         Nombre
@@ -398,7 +398,7 @@ function Zona({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaNeg
   return (
     <form className="rp-tarjeta" onSubmit={(e) => void guardar(e)} noValidate>
       <Titulo icono={MapPin} texto="Tu zona" />
-      <p className="rp-texto">Te llegan las solicitudes cuyo punto de recogida o de servicio cae dentro del círculo.</p>
+      <p className="rp-texto">Te llegan las solicitudes dentro del círculo.</p>
       <label className="rp-campo">
         Ciudad desde la que sales
         <input value={ciudad} maxLength={80} onChange={(e) => (setCiudad(e.target.value), setEstado({}))} />
@@ -445,8 +445,7 @@ function PedirServicio() {
     <section className="rp-tarjeta">
       <Titulo icono={Truck} texto="¿Necesitas un traslado o un técnico?" />
       <p className="rp-texto">
-        Pide un traslado programado de un paciente o el mantenimiento de un equipo: los proveedores verificados de tu zona te envían su
-        presupuesto y tú eliges.
+        Pide un traslado o el mantenimiento de un equipo.
       </p>
       <div className="rp-acciones">
         <button type="button" className="rp-secundario" onClick={() => router.push('/servicios')}>
@@ -511,8 +510,7 @@ function Sedes({ token, onCambio }: { token: string; onCambio: (n: number) => vo
     <section className="rp-tarjeta">
       <Titulo icono={MapPin} texto="Sedes" />
       <p className="rp-texto">
-        Cada sede aparece en el mapa. Invita a los médicos que atienden en ella con el correo de su cuenta de Sanu Pro: al aceptar, la sede
-        pasa a ser uno de sus consultorios y aparecen en la ficha de tu clínica cuando publican sus horarios.
+        Invita a tus médicos con su correo de Sanu Pro.
       </p>
       {error ? (
         <p className="rp-error" role="alert">
@@ -652,7 +650,7 @@ function MedicosDeSede({
                 className="ng-enlace"
                 disabled={ocupado !== null}
                 onClick={() => {
-                  if (window.confirm(`¿Quitar a ${m.nombre} de ${sede.nombre}? Dejará de ofrecer horas aquí; sus citas ya reservadas se mantienen.`)) {
+                  if (window.confirm(`¿Quitar a ${m.nombre} de ${sede.nombre}? Sus citas ya reservadas se mantienen.`)) {
                     void accion(m.medicoConsultorioId, `/negocio/sedes/${sede.id}/medicos/${m.medicoConsultorioId}/quitar`);
                   }
                 }}

@@ -97,7 +97,7 @@ export default function RegistroNegocio() {
         <Aviso
           icono={BadgeCheck}
           titulo="Ya tienes una sesión abierta"
-          texto={`Estás dentro como ${usuario.nombre}. La cuenta del negocio es aparte: cierra esta sesión para crearla con otro correo.`}
+          texto={`Estás dentro como ${usuario.nombre}. Cierra la sesión para crear otra cuenta.`}
           accion={<Boton titulo="Cerrar sesión" variante="secundario" onPress={() => void cerrar()} />}
         />
       </Pantalla>
@@ -111,12 +111,12 @@ export default function RegistroNegocio() {
           Ya tienes tu cuenta
         </Texto>
         <Texto variante="cuerpo" color={colores.tinta2}>
-          {proveedor ? 'Falta una foto del RIF o de tu credencial, para comprobar que eres tú.' : 'Falta una foto del RIF o del permiso sanitario, para comprobar que es tu negocio.'}
+          {proveedor ? 'Falta una foto del RIF o de tu credencial.' : 'Falta una foto del RIF o del permiso sanitario.'}
         </Texto>
         <SubirDocumentoMovil<CuentaNegocio>
           token={token}
           ruta="/negocio/documento"
-          pista="Que se lean el nombre y el número. Solo la ve el equipo de Sanu."
+          pista="Que se lean el nombre y el número. Solo la ve Sanu."
           yaSubido={documento}
           onSubido={() => setDocumento(true)}
         />

@@ -104,7 +104,7 @@ export default function PerfilMedicoPantalla() {
           <View style={{ gap: 10 }}>
             {r.horaPerdida || r.error ? (
               <Texto variante="cuerpo" color={colores.error} accessibilityLiveRegion="polite" style={estilos.centro}>
-                {r.error ?? 'La hora que elegiste ya no está libre. Elige otra, por favor.'}
+                {r.error ?? 'Esa hora ya no está libre. Elige otra.'}
               </Texto>
             ) : null}
             <Boton
@@ -234,7 +234,7 @@ export default function PerfilMedicoPantalla() {
         conMotivo || r.motivo ? (
           <Campo
             etiqueta="¿Por qué vas? (opcional)"
-            ayuda="Si la cita es para otra persona, escribe su nombre."
+            ayuda="Si es para otra persona, escribe su nombre."
             value={r.motivo}
             onChangeText={r.setMotivo}
             maxLength={500}

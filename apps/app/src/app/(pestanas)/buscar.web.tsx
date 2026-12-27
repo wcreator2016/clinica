@@ -21,18 +21,18 @@ const vacios: Record<Vista, { icono: typeof Stethoscope; titulo: string; texto: 
   medicos: {
     icono: Stethoscope,
     titulo: 'Todavía no hay profesionales con estos filtros',
-    texto: 'Aquí aparecen los profesionales aprobados con su suscripción al día.',
+    texto: 'Prueba con otra búsqueda.',
   },
   clinicas: {
     icono: Building2,
     titulo: 'Todavía no hay clínicas con estos filtros',
-    texto: 'Aquí aparecen las clínicas aprobadas y sus sedes.',
+    texto: 'Prueba con otra búsqueda.',
   },
-  farmacias: { icono: Pill, titulo: 'Todavía no hay farmacias con estos filtros', texto: 'Aquí aparecen las farmacias aprobadas.' },
+  farmacias: { icono: Pill, titulo: 'Todavía no hay farmacias con estos filtros', texto: 'Prueba con otra búsqueda.' },
   laboratorios: {
     icono: FlaskConical,
     titulo: 'Todavía no hay lugares de diagnóstico con estos filtros',
-    texto: 'Aquí aparecen los laboratorios y centros de imagen aprobados.',
+    texto: 'Prueba con otra búsqueda.',
   },
 };
 
@@ -184,7 +184,7 @@ export default function DirectorioWeb() {
             titulo={d.busquedaAplicada || ciudad || especialidad || profesion || area || aDomicilio ? 'Sin resultados' : vacio.titulo}
             texto={
               d.busquedaAplicada || ciudad || especialidad || profesion || area || aDomicilio
-                ? 'Prueba con otro nombre, profesión, ciudad o especialidad.'
+                ? 'Prueba con otra búsqueda.'
                 : vacio.texto
             }
           />

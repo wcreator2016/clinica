@@ -32,7 +32,7 @@ export function SubirDocumento<T = CuentaProfesional>({
   onSubido,
   ruta = '/medico/documento',
   boton = 'Subir foto del carnet o del título',
-  pista = 'Una foto nítida donde se lean tu nombre y tu número de registro. Solo la ve el equipo de Sanu; no aparece en tu ficha.',
+  pista = 'Que se lean tu nombre y tu número. Solo la ve Sanu.',
 }: {
   token: string;
   yaSubido: boolean;

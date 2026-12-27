@@ -130,8 +130,8 @@ function Estado({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaN
     ) : (
       <Nota icono={CircleAlert} alerta>
         {esProveedor(c)
-          ? 'Tu suscripción no está vigente: no recibes solicitudes. Escríbenos para renovarla.'
-          : 'Tu suscripción no está vigente: tu ficha no aparece en el directorio. Escríbenos para renovarla.'}
+          ? 'Suscripción vencida: no recibes solicitudes. Escríbenos.'
+          : 'Suscripción vencida: tu ficha no se ve. Escríbenos.'}
       </Nota>
     );
   }
@@ -157,12 +157,12 @@ function Estado({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaN
       />
       <Texto variante="cuerpoSm" color={colores.tinta2}>
         {rechazado
-          ? 'No pudimos aprobar tu negocio tal como está. Corrige lo que te indicamos y lo revisaremos de nuevo.'
+          ? 'Corrige lo que te indicamos y lo revisamos de nuevo.'
           : !c.documento
-            ? 'Sube una foto del RIF o del permiso sanitario para que el equipo de Sanu pueda verificar tu negocio.'
+            ? 'Sube una foto del RIF o del permiso sanitario.'
             : faltaSede
-              ? 'Añade al menos una sede, más abajo: sin ella no podemos publicar tu ficha.'
-              : 'Te avisaremos en tu bandeja en cuanto lo revisemos. Tu ficha aún no aparece en el directorio.'}
+              ? 'Añade al menos una sede, más abajo.'
+              : 'Lo estamos revisando. Te avisaremos.'}
       </Texto>
       {rechazado && c.motivo ? <Texto variante="cuerpoSm">Motivo: {c.motivo}</Texto> : null}
       {rechazado ? <CorregirRif token={token} cuenta={c} onCuenta={onCuenta} /> : null}
@@ -170,7 +170,7 @@ function Estado({ token, cuenta: c, onCuenta }: { token: string; cuenta: CuentaN
         <SubirDocumentoMovil<CuentaNegocio>
           token={token}
           ruta="/negocio/documento"
-          pista="Una foto nítida donde se lean la razón social y el número de RIF. Solo la ve el equipo de Sanu."
+          pista="Que se lean el nombre y el RIF. Solo la ve Sanu."
           yaSubido={c.documento}
           onSubido={onCuenta}
         />

@@ -327,8 +327,8 @@ function CabeceraPerfil({
           <span className={aviso ? 'pf-foto-nota pf-foto-error' : 'pf-foto-nota'} aria-live="polite">
             {aviso ??
               (perfil.rol === 'medico'
-                ? 'Tu foto sale en tu ficha del directorio. La guardamos sin la ubicación ni otros datos de la cámara.'
-                : 'Ayuda a que tu médico te reconozca. La guardamos sin la ubicación ni otros datos de la cámara.')}
+                ? 'Sale en tu ficha del directorio.'
+                : 'Ayuda a que tu médico te reconozca.')}
           </span>
         </div>
       </div>
@@ -448,7 +448,7 @@ function DatosPersonales({
       icono={UserRound}
       tono="#8EC5FF"
       titulo="Datos personales"
-      texto={esPaciente ? 'Tu médico los ve cuando reservas una cita.' : 'Tu nombre es el que ven tus pacientes en tu ficha y en sus citas.'}>
+      texto={esPaciente ? 'Tu médico los ve cuando reservas una cita.' : 'Así te ven tus pacientes.'}>
       <form
         className="pf-form"
         onSubmit={(e) => {
@@ -515,7 +515,7 @@ function DatosPersonales({
             </>
           ) : null}
         </div>
-        {esPaciente ? <p className="pf-nota">Con tu estado y ciudad te mostramos primero lo que está cerca. No te pedimos tu dirección.</p> : null}
+        {esPaciente ? <p className="pf-nota">Para mostrarte primero lo que está cerca.</p> : null}
 
         <div className="pf-pie" data-cambiado={cambiado || undefined}>
           <span className="pf-pie-estado" aria-live="polite">
@@ -708,7 +708,7 @@ function FichaProfesional({
       icono={Stethoscope}
       tono="#9FE3C1"
       titulo="Tu ficha profesional"
-      texto="Lo que ven los pacientes antes de reservar: quién eres, en qué te especializas y dónde te formaste.">
+      texto="Lo que ven los pacientes antes de reservar.">
       <form
         className="pf-form"
         onSubmit={(e) => {
@@ -721,7 +721,7 @@ function FichaProfesional({
             value={f.presentacion}
             maxLength={MAX_PRESENTACION}
             rows={5}
-            placeholder="Cuéntales a tus pacientes cómo trabajas, a quién atiendes y qué pueden esperar de la consulta."
+            placeholder="Cómo trabajas y a quién atiendes."
             onChange={(e) => cambiar('presentacion', e.target.value)}
           />
           <span className="pf-ayuda pf-contador" data-cerca={f.presentacion.length > MAX_PRESENTACION - 100 || undefined}>
@@ -731,7 +731,7 @@ function FichaProfesional({
 
         <CampoEtiquetas
           etiqueta="Habilidades y servicios"
-          ayuda="Escribe y pulsa Enter. Por ejemplo: Control prenatal, Ecografía, Vacunación."
+          ayuda="Escribe y pulsa Enter. Ej.: Ecografía"
           placeholder="Añade lo que haces en consulta"
           valores={f.habilidades}
           maximo={MAX_HABILIDADES}
@@ -858,9 +858,9 @@ function AvisosPorCorreo({ perfil, token, onCambio }: { perfil: PerfilCuenta; to
   const [error, setError] = useState<string | null>(null);
   const que =
     perfil.rol === 'paciente'
-      ? 'cuando se confirma, cambia o se cancela una cita, y el recordatorio del día antes'
+      ? 'cambios en tus citas y recordatorios'
       : perfil.rol === 'medico'
-        ? 'las solicitudes de cita nuevas, las cancelaciones y la revisión de tu cuenta'
+        ? 'citas nuevas, cancelaciones y tu cuenta'
         : 'la revisión de tu cuenta';
   const cambiar = async (activo: boolean) => {
     setOcupado(true);
@@ -879,7 +879,7 @@ function AvisosPorCorreo({ perfil, token, onCambio }: { perfil: PerfilCuenta; to
         <input type="checkbox" checked={perfil.avisosCorreo} disabled={ocupado} onChange={(e) => void cambiar(e.target.checked)} />
         <span>Recibir por correo los avisos importantes: {que}.</span>
       </label>
-      <p className="pf-nota">Todos tus avisos siguen en la Bandeja de Sanu aunque desactives los correos.</p>
+      <p className="pf-nota">Siempre los verás también en la Bandeja.</p>
       {error ? (
         <p className="pf-nota pf-mal" role="alert">
           {error}
@@ -999,7 +999,7 @@ function Seguridad({ perfil, token, onClaveCreada }: { perfil: PerfilCuenta; tok
         </ul>
       ) : null}
       {proveedores.length > 0 ? (
-        <p className="pf-nota">Se vincula sola la primera vez que entras con ese botón usando el mismo correo.</p>
+        <p className="pf-nota">Se vincula al entrar con el mismo correo.</p>
       ) : null}
     </Seccion>
   );

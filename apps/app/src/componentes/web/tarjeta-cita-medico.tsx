@@ -172,7 +172,7 @@ export function TarjetaCitaMedicoWeb({
               placeholder={panel === 'declinar' ? 'Por ejemplo: ese día no atiendo por la tarde' : 'Por ejemplo: tengo una emergencia'}
             />
           </label>
-          {panel === 'cancelar' ? <span className="mc-pista">La hora quedará libre y el paciente recibirá un aviso con el motivo.</span> : null}
+          {panel === 'cancelar' ? <span className="mc-pista">El paciente recibirá un aviso con el motivo.</span> : null}
           <div className="mc-acciones">
             <button
               type="button"

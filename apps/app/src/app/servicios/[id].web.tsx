@@ -121,7 +121,7 @@ function Detalle({ token, id }: { token: string; id: string }) {
         {s.presupuestos.length === 0 ? (
           <p className="sv-vacio">
             {abierta
-              ? 'Avisamos a los proveedores verificados de la zona. Te llegará un aviso a tu bandeja con cada presupuesto.'
+              ? 'Te avisaremos con cada presupuesto.'
               : s.estado === 'vencida'
                 ? 'Ningún proveedor de la zona respondió a tiempo.'
                 : 'Esta solicitud se cerró sin presupuestos.'}
@@ -154,7 +154,7 @@ function Detalle({ token, id }: { token: string; id: string }) {
               <>
                 <label className="rp-campo">
                   ¿Por qué lo cancelas?
-                  <small>Se lo contamos al proveedor, que deja de ver tu dirección y tu teléfono.</small>
+                  <small>El proveedor deja de ver tus datos.</small>
                   <textarea
                     className="sv-area"
                     rows={3}
@@ -192,7 +192,7 @@ function Detalle({ token, id }: { token: string; id: string }) {
               </>
             ) : (
               <>
-                <p>Cuando el proveedor haga el servicio, márcalo como cumplido. Si ya no lo necesitas, puedes cancelarlo.</p>
+                <p>Márcalo como cumplido cuando esté hecho.</p>
                 <div className="rp-acciones">
                   <button type="button" className="rp-primario" onClick={() => setCumpliendo(true)}>
                     Marcar como cumplido
@@ -211,8 +211,8 @@ function Detalle({ token, id }: { token: string; id: string }) {
             <h2 id="sv-vencida-titulo">Esta solicitud ya cerró</h2>
             <p>
               {s.presupuestos.length
-                ? 'Pasó el plazo sin que eligieras un presupuesto. Si aún lo necesitas, publícala de nuevo.'
-                : 'Pasó el plazo sin respuestas. Si aún lo necesitas, publícala de nuevo con más detalles o con otra fecha.'}
+                ? 'Pasó el plazo. Publícala de nuevo si aún la necesitas.'
+                : 'Pasó el plazo sin respuestas. Prueba con otra fecha.'}
               {s.linea === 'traslados' ? ' Ante una emergencia, llama al 911.' : ''}
             </p>
             <div className="rp-acciones">
@@ -229,7 +229,7 @@ function Detalle({ token, id }: { token: string; id: string }) {
 
         {s.estado === 'cumplida' ? (
           <p className="sv-aviso" role="status">
-            Marcaste este servicio como cumplido. ¡Gracias por contárnoslo!
+            Servicio cumplido. ¡Gracias!
           </p>
         ) : null}
         {s.estado === 'cancelada' && s.motivoCierre ? (
@@ -325,7 +325,7 @@ function Presupuesto({
         )
       ) : null}
       {confirmando ? (
-        <p>Al elegirlo, le pasamos tu teléfono y la dirección, y recibes su contacto. Los demás presupuestos se descartan.</p>
+        <p>Le daremos tu teléfono y la dirección. Los demás se descartan.</p>
       ) : null}
     </article>
   );

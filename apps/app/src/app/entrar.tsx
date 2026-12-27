@@ -71,7 +71,7 @@ export default function Entrar() {
               Tu médico, tu hora y cómo llegar.
             </Texto>
             <Texto variante="cuerpo" color="#E6ECFF">
-              Busca por especialidad o ciudad, reserva la hora que te conviene y recibe la ruta hasta el consultorio.
+              Encuentra, reserva y llega.
             </Texto>
           </View>
           <Texto variante="cuerpoSm" color="#E6ECFF">

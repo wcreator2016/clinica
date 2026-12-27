@@ -282,8 +282,7 @@ export function FormulariosSinCuenta({ token, alCambiar }: { token: string; alCa
     <div className="sp">
       <style>{CSS}</style>
       <p className="sp-intro">
-        Mensajes del asistente de personas sin cuenta. Respóndelos por correo y márcalos como atendidos. Los de quien tiene cuenta llegan a
-        Mensajes, en su conversación con el equipo.
+        Mensajes de personas sin cuenta. Respóndelos por correo.
       </p>
       {error ? (
         <p className="sp-error" role="alert">

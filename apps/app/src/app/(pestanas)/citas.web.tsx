@@ -208,8 +208,8 @@ function TarjetaProxima({ cita: c, datos, estrecho }: { cita: MiCita; datos: Ret
             <div className="mc-confirmar">
               <span>
                 {c.conservaHora
-                  ? `¿Mantener tu hora? Seguirás con tu cita del ${formatoFechaHora(c.inicio)}.`
-                  : '¿Rechazar la nueva hora? La cita se cancelará y podrás pedir otra con este médico.'}
+                  ? `¿Mantener tu cita del ${formatoFechaHora(c.inicio)}?`
+                  : '¿Rechazar la nueva hora? La cita se cancelará.'}
               </span>
               <div className="mc-acciones">
                 <button

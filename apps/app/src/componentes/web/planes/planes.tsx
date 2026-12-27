@@ -188,7 +188,7 @@ export function TarjetasPlanes({ actual, columnas }: { actual: TipoProfesional; 
  * que los planes llegan más adelante, qué incluye la cuenta hoy y cómo empezar.
  */
 export function PlanesPorLlegar({ area, onRegistrar, onVer }: { area: 'traslados' | 'tecnica'; onRegistrar: () => void; onVer: () => void }) {
-  const { marca, lavado, icono: Icono, resumen, beneficios } = AREAS[area];
+  const { marca, lavado, icono: Icono, beneficios } = AREAS[area];
   const { fondo, tono, vivo } = colorDe(lavado);
   return (
     <div className="pl-llegar" style={{ '--pl-fondo': fondo, '--pl-tono': tono, '--pl-vivo': vivo } as CSSProperties}>
@@ -199,8 +199,7 @@ export function PlanesPorLlegar({ area, onRegistrar, onVer }: { area: 'traslados
         </span>
         <h2 className="pl-nombre">{marca} ya está abierto</h2>
         <p className="pl-para">
-          {resumen} Sus planes y precios los anunciaremos más adelante: mientras tanto, empiezas con {DIAS_PRUEBA} días gratis desde
-          que aprobamos tu cuenta y te avisamos del precio antes de que terminen.
+          {DIAS_PRUEBA} días gratis. Te avisamos del precio antes de que terminen.
         </p>
         <div className="pl-llegar-botones">
           <button type="button" className="ap-boton ap-primario" onClick={onRegistrar}>

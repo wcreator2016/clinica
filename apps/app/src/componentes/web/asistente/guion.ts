@@ -35,7 +35,7 @@ const escribir: Opcion = { tipo: 'contacto', etiqueta: 'Escribir al equipo', mot
 
 export const pasos: Record<IdPaso, Respuesta> = {
   inicio: {
-    textos: ['¡Hola! Soy el asistente de Sanu. Te ayudo a encontrar médicos, ver cómo llegar o reservar tu cita.', '¿Qué necesitas?'],
+    textos: ['¡Hola! Soy el asistente de Sanu. ¿Qué necesitas?', '¿Qué necesitas?'],
     opciones: [
       { tipo: 'paso', etiqueta: 'Buscar un médico', paso: 'buscar' },
       { tipo: 'paso', etiqueta: 'Ver qué hay cerca', paso: 'mapa' },
@@ -47,8 +47,8 @@ export const pasos: Record<IdPaso, Respuesta> = {
   },
   buscar: {
     textos: [
-      'Escribe la especialidad o el nombre del médico (por ejemplo, «pediatría») y te llevo a los resultados.',
-      'También puedes abrir el directorio y filtrar por especialidad y ciudad.',
+      'Escribe la especialidad o el nombre del médico.',
+      'O abre el directorio.',
     ],
     opciones: [
       { tipo: 'ir', etiqueta: 'Abrir el directorio de médicos', ruta: '/buscar' },
@@ -57,7 +57,7 @@ export const pasos: Record<IdPaso, Respuesta> = {
     ],
   },
   mapa: {
-    textos: ['En el mapa ves profesionales, clínicas, farmacias, laboratorios y centros de imagen cerca de ti, y puedes abrir la ruta en tu app de mapas.'],
+    textos: ['En el mapa ves lo que tienes cerca y cómo llegar.'],
     opciones: [
       { tipo: 'ir', etiqueta: 'Abrir el mapa', ruta: '/mapa' },
       { tipo: 'ir', etiqueta: 'Farmacias', ruta: '/buscar?ver=farmacias' },
@@ -67,7 +67,7 @@ export const pasos: Record<IdPaso, Respuesta> = {
   },
   reservar: {
     textos: [
-      'Reservar es así: 1) busca al médico, 2) abre su ficha y elige día y hora libre, 3) toca «Reservar cita». La cita queda confirmada al momento.',
+      'Busca al médico, elige una hora libre y toca «Reservar cita».',
       'Puedes buscar sin cuenta; solo te la pedimos al reservar.',
     ],
     opciones: [
@@ -77,11 +77,11 @@ export const pasos: Record<IdPaso, Respuesta> = {
     ],
   },
   cancelar: {
-    textos: ['Tus citas están en «Mis citas». Desde ahí puedes ver los detalles y cancelar si no puedes asistir. Necesitas iniciar sesión.'],
+    textos: ['Inicia sesión y entra en «Mis citas» para verlas o cancelarlas.'],
     opciones: [{ tipo: 'ir', etiqueta: 'Ir a mis citas', ruta: '/citas' }, escribir, volver],
   },
   cuenta: {
-    textos: ['Crear la cuenta es gratis: con tu correo o con Google o Facebook. Es la misma cuenta en la web y en la app.'],
+    textos: ['Crear la cuenta es gratis y sirve en la web y en la app.'],
     opciones: [
       { tipo: 'ir', etiqueta: 'Crear cuenta', ruta: '/entrar?modo=crear' },
       { tipo: 'ir', etiqueta: 'Iniciar sesión', ruta: '/entrar' },
@@ -90,8 +90,8 @@ export const pasos: Record<IdPaso, Respuesta> = {
   },
   profesional: {
     textos: [
-      'Tenemos una línea para cada uno: Sanu Pro (profesionales de salud), Sanu Clínica, Sanu Farma y Sanu Lab (laboratorios y centros de imagen). Sanu Traslados y Sanu Técnica llegan más adelante.',
-      'Si eres profesional de salud, ya puedes crear tu cuenta de Sanu Pro. Para las demás líneas, déjanos tus datos y te avisamos en cuanto abran.',
+      'Hay una cuenta para profesionales, clínicas, farmacias, laboratorios, traslados y servicio técnico.',
+      'Ya puedes crear la tuya.',
     ],
     opciones: [
       { tipo: 'ir', etiqueta: 'Crear mi cuenta de Sanu Pro', ruta: '/registro-profesional' },
@@ -101,13 +101,13 @@ export const pasos: Record<IdPaso, Respuesta> = {
   },
   urgencia: {
     textos: [
-      'Si es una urgencia, acude ahora al servicio de emergencias más cercano o llama a los servicios de emergencia.',
+      'Si es una urgencia, llama al 911 o acude ya a emergencias.',
       'No puedo dar consejos médicos, pero sí ayudarte a ver qué hay cerca.',
     ],
     opciones: [{ tipo: 'ir', etiqueta: 'Ver clínicas cerca en el mapa', ruta: '/mapa' }, volver],
   },
   contacto: {
-    textos: ['Escríbenos y te respondemos a tu correo. ¿De qué se trata?'],
+    textos: ['¿De qué se trata?'],
     opciones: [
       { tipo: 'contacto', etiqueta: 'Una pregunta', motivo: 'general' },
       { tipo: 'contacto', etiqueta: 'Un problema con la web', motivo: 'problema' },
@@ -116,7 +116,7 @@ export const pasos: Record<IdPaso, Respuesta> = {
     ],
   },
   'no-entendi': {
-    textos: ['No estoy seguro de haberte entendido. Elige una opción o escríbelo de otra forma.'],
+    textos: ['No te entendí. Elige una opción o escríbelo de otra forma.'],
     opciones: [
       { tipo: 'paso', etiqueta: 'Buscar un médico', paso: 'buscar' },
       { tipo: 'paso', etiqueta: 'Cómo reservar una cita', paso: 'reservar' },

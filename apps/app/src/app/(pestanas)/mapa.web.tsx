@@ -134,8 +134,8 @@ export default function LugaresWeb() {
       titulo={todos.length === 0 ? 'Todavía no hay lugares' : 'Sin resultados'}
       texto={
         todos.length === 0
-          ? 'Aparecerán cuando haya médicos o establecimientos aprobados.'
-          : 'Prueba con otro nombre, otra ciudad u otro tipo de lugar.'
+          ? 'Prueba más tarde.'
+          : 'Prueba con otra búsqueda.'
       }
     />
   ) : (

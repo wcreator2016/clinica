@@ -117,10 +117,10 @@ function Chat({ token, contraparteId }: { token: string; contraparteId: string }
                 <ShieldCheck size={24} color={colores.tenue} strokeWidth={2.2} />
                 <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1, fontSize: 17 }}>
                   {esEquipo
-                    ? 'Respondes como «Equipo de Sanu»: la persona no ve quién del equipo escribe. Los mensajes se guardan cifrados.'
+                    ? 'Respondes como «Equipo de Sanu».'
                     : soporte
-                      ? 'Te responde el equipo de Sanu, en horario de oficina. Ante una urgencia médica, llama al 911 o acude a emergencias.'
-                      : 'Los mensajes se guardan cifrados. Ante una urgencia, no esperes respuesta: llama al 911 o acude a emergencias.'}
+                      ? 'Ante una urgencia, llama al 911.'
+                      : 'Ante una urgencia, llama al 911.'}
                 </Texto>
               </View>
               {mensajes === null ? (
@@ -128,7 +128,7 @@ function Chat({ token, contraparteId }: { token: string; contraparteId: string }
               ) : mensajes.length === 0 ? (
                 <Texto variante="cuerpoSm" color={colores.tenue} style={{ textAlign: 'center', marginTop: espacios.lg }}>
                   {soporte && !esEquipo
-                    ? 'Cuéntanos en qué podemos ayudarte: una duda, un problema con la app o una sugerencia. Te respondemos aquí.'
+                    ? '¿En qué podemos ayudarte?'
                     : c.puedeEscribir
                       ? `Escribe tu primer mensaje a ${c.nombre}.`
                       : 'Esta conversación no tiene mensajes.'}

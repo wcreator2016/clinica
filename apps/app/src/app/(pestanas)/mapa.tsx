@@ -48,13 +48,13 @@ export default function Mapa() {
     try {
       const permiso = await Location.requestForegroundPermissionsAsync();
       if (permiso.status !== 'granted') {
-        setAviso('Sin permiso de ubicación no podemos mostrarte lo cercano. Puedes darlo en los ajustes del teléfono.');
+        setAviso('Activa la ubicación en los ajustes del teléfono.');
         return;
       }
       const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       setYo({ lat: p.coords.latitude, lng: p.coords.longitude });
     } catch {
-      setAviso('No pudimos obtener tu ubicación. Revisa que el GPS esté activo e inténtalo de nuevo.');
+      setAviso('No encontramos tu ubicación. Activa el GPS e inténtalo de nuevo.');
     } finally {
       setUbicando(false);
     }
@@ -145,7 +145,7 @@ export default function Mapa() {
               <Aviso
                 icono={MapPin}
                 titulo="Todavía no hay lugares"
-                texto={tipo ? 'No hay ninguno de este tipo. Prueba con otro.' : 'Aparecerán cuando haya médicos o establecimientos aprobados.'}
+                texto={tipo ? 'No hay ninguno de este tipo. Prueba con otro.' : 'Prueba más tarde.'}
               />
             }
           />

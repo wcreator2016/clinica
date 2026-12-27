@@ -60,7 +60,7 @@ export function SolicitudesProveedor({ token }: { token: string }) {
       <style>{CSS}</style>
       {!datos.activo ? (
         <div className="sp-aviso" role="status">
-          Cuando tu cuenta esté aprobada y al día, aquí verás las solicitudes de tu zona para enviar tu presupuesto.
+          Verás las solicitudes cuando tu cuenta esté aprobada y al día.
         </div>
       ) : null}
 
@@ -79,7 +79,7 @@ export function SolicitudesProveedor({ token }: { token: string }) {
           {abiertas.length === 0 ? (
             <div className="sp-vacio">
               <Inbox size={22} color={colores.tenue} strokeWidth={2} />
-              <p>Ahora mismo no hay solicitudes abiertas en tu zona. Te avisaremos en tu bandeja cuando llegue una.</p>
+              <p>No hay solicitudes en tu zona. Te avisaremos.</p>
             </div>
           ) : (
             abiertas.map((s) => <Tarjeta key={s.id} s={s} token={token} onDatos={setDatos} />)

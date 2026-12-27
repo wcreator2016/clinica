@@ -336,8 +336,8 @@ function CitasDelDia({ citas, bloques }: { citas: CitaDelDia[]; bloques: Tramo[]
         <>
           <Nota icono={CircleAlert} alerta>
             {fuera === 1
-              ? 'Una cita queda fuera de tus horas y sigue en pie. Muévela o cancélala en la Agenda.'
-              : `${fuera} citas quedan fuera de tus horas y siguen en pie. Muévelas o cancélalas en la Agenda.`}
+              ? 'Una cita queda fuera de tus horas y sigue en pie.'
+              : `${fuera} citas quedan fuera de tus horas y siguen en pie.`}
           </Nota>
           <Boton titulo="Ir a la Agenda" icono={CalendarRange} variante="secundario" compacto onPress={() => router.navigate('/agenda')} />
         </>

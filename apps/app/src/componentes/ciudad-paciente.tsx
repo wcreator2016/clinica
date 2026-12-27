@@ -72,7 +72,7 @@ export function CiudadPacienteMovil({ token }: { token: string }) {
       <FilaMenu
         icono={MapPin}
         titulo={ciudad ? `Vives en ${ciudad}` : '¿En qué ciudad vives?'}
-        detalle="Te mostramos primero lo cercano. No te pedimos tu dirección."
+        detalle="Te mostramos primero lo cercano."
         etiqueta={ciudad ? `Vives en ${ciudad}. Cambiar tu ciudad` : 'Indicar tu ciudad'}
         onPress={() => {
           setTexto(ciudad ?? '');

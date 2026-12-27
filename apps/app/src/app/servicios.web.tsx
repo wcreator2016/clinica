@@ -42,8 +42,7 @@ function Lista({ token }: { token: string }) {
           </span>
           <h1>Traslados y técnicos</h1>
           <p>
-            Pide un traslado programado o el servicio de un equipo médico. Los proveedores verificados de la zona te envían su presupuesto y
-            tú eliges con quién. Sanu no cobra por el servicio.
+            Pide un traslado o el servicio de un equipo médico.
           </p>
           <p className="sv-aviso" role="note">
             Los traslados son programados o no urgentes. <strong>Ante una emergencia, llama al 911.</strong>
@@ -68,7 +67,7 @@ function Lista({ token }: { token: string }) {
         ) : !lista ? (
           <Cargando />
         ) : lista.length === 0 ? (
-          <p className="sv-vacio">Aún no has pedido ningún servicio. Cuando lo hagas, aquí verás los presupuestos que te lleguen.</p>
+          <p className="sv-vacio">Aún no has pedido ningún servicio.</p>
         ) : (
           <ul className="sv-lista">
             {lista.map((s) => {

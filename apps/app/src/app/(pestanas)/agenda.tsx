@@ -233,7 +233,7 @@ function EnEspera({
       <Aviso
         icono={CalendarCheck2}
         titulo="Todo al día"
-        texto="Cuando propongas otra hora a un paciente, verás aquí la cita hasta que responda."
+        texto="Aquí verás las citas que esperan respuesta."
       />
     );
   }

@@ -58,7 +58,7 @@ export async function pedir<T>(
       body: opciones.cuerpo !== undefined ? JSON.stringify(opciones.cuerpo) : undefined,
     });
   } catch {
-    throw new ErrorApi(0, 'sin_conexion', 'No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.');
+    throw new ErrorApi(0, 'sin_conexion', 'Sin conexión. Revisa tu internet.');
   }
   if (respuesta.status === 204) return undefined as T;
   const datos = await respuesta.json().catch(() => null);
@@ -71,7 +71,7 @@ export async function pedir<T>(
     throw new ErrorApi(
       respuesta.status,
       datos?.error ?? 'error',
-      problemas.length > 0 ? problemas.join(' ') : (datos?.mensaje ?? 'Algo salió mal. Inténtalo de nuevo en unos minutos.'),
+      problemas.length > 0 ? problemas.join(' ') : (datos?.mensaje ?? 'Algo salió mal. Inténtalo de nuevo.'),
     );
   }
   return datos as T;
@@ -92,7 +92,7 @@ export async function subirJpeg<T>(ruta: string, token: string, foto: Blob): Pro
       body: foto,
     });
   } catch {
-    throw new ErrorApi(0, 'sin_conexion', 'No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.');
+    throw new ErrorApi(0, 'sin_conexion', 'Sin conexión. Revisa tu internet.');
   }
   const datos = await respuesta.json().catch(() => null);
   if (!respuesta.ok) throw new ErrorApi(respuesta.status, datos?.error ?? 'error', datos?.mensaje ?? 'No pudimos subir la foto.');
@@ -105,7 +105,7 @@ export async function imagenPrivada(ruta: string, token: string): Promise<string
   try {
     respuesta = await fetch(`${URL_API}${ruta}`, { headers: { authorization: `Bearer ${token}` } });
   } catch {
-    throw new ErrorApi(0, 'sin_conexion', 'No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.');
+    throw new ErrorApi(0, 'sin_conexion', 'Sin conexión. Revisa tu internet.');
   }
   if (!respuesta.ok) {
     const datos = await respuesta.json().catch(() => null);

@@ -273,8 +273,7 @@ export function MetricasPiloto({ token }: { token: string }) {
           </tbody>
         </table>
         <p className="me-nota">
-          Las búsquedas se guardan sin el texto escrito ni la ubicación, y se borran a los 180 días. La semana empieza el lunes, en hora
-          de Caracas.
+          Semanas de lunes a domingo, hora de Caracas.
         </p>
       </section>
     </div>

@@ -24,19 +24,19 @@ const LINEAS: Record<Linea, { marca: string; titular: string; texto: string; tip
   clinica: {
     marca: 'Sanu Clínica',
     titular: 'Tu clínica, con sus sedes y sus médicos.',
-    texto: 'Publica la ficha de tu clínica o centro médico, marca sus sedes en el mapa y vincula a tus médicos.',
+    texto: 'Tus sedes en el mapa y tus médicos.',
     tipos: [{ tipo: 'clinica', nombre: 'Clínica o centro médico' }],
   },
   farmacia: {
     marca: 'Sanu Farma',
     titular: 'Que te encuentren cuando más te necesitan.',
-    texto: 'Tu farmacia en el mapa de Sanu, con su horario, su teléfono y su WhatsApp.',
+    texto: 'Tu farmacia en el mapa, con su horario.',
     tipos: [{ tipo: 'farmacia', nombre: 'Farmacia' }],
   },
   laboratorio: {
     marca: 'Sanu Lab',
     titular: 'Tu laboratorio, a un toque de cada paciente.',
-    texto: 'Laboratorios clínicos y centros de imagen: tu ficha en el directorio y en el mapa.',
+    texto: 'Tu ficha en el directorio y en el mapa.',
     tipos: [
       { tipo: 'laboratorio', nombre: 'Laboratorio clínico' },
       { tipo: 'imagen', nombre: 'Centro de imagen' },
@@ -45,13 +45,13 @@ const LINEAS: Record<Linea, { marca: string; titular: string; texto: string; tip
   traslados: {
     marca: 'Sanu Traslados',
     titular: 'Cada traslado, con quien está más cerca.',
-    texto: 'Ambulancias y paramédicos: recibe las solicitudes de traslado de tu zona y envía tu presupuesto.',
+    texto: 'Recibe solicitudes de traslado de tu zona.',
     tipos: [{ tipo: 'traslados', nombre: 'Traslados' }],
   },
   tecnica: {
     marca: 'Sanu Técnica',
     titular: 'Que ningún equipo se quede parado.',
-    texto: 'Ingeniería biomédica: recibe las solicitudes de mantenimiento y reparación de tu zona y envía tu presupuesto.',
+    texto: 'Recibe solicitudes de servicio de tu zona.',
     tipos: [{ tipo: 'tecnica', nombre: 'Servicio técnico' }],
   },
 };
@@ -81,7 +81,7 @@ export default function RegistroNegocioWeb() {
   if (token && usuario?.rol === 'negocio' && paso === 'datos' && !creando) return <Redirect href="/negocio" />;
 
   const pasos = [
-    { icono: Store, texto: esProveedor(linea) ? 'Crea la cuenta con tus datos, tu RIF y tu zona.' : 'Crea la cuenta con los datos de tu negocio y su RIF.' },
+    { icono: Store, texto: esProveedor(linea) ? 'Crea la cuenta con tus datos, tu RIF y tu zona.' : 'Crea la cuenta con tu RIF.' },
     {
       icono: FileText,
       texto: esProveedor(linea) ? 'Sube una foto del RIF o de tu credencial.' : 'Sube una foto del RIF o del permiso sanitario.',
@@ -89,7 +89,7 @@ export default function RegistroNegocioWeb() {
     linea === 'clinica'
       ? { icono: MapPin, texto: 'Marca tus sedes en el mapa.' }
       : esProveedor(linea)
-        ? { icono: MapPin, texto: 'Recibe las solicitudes de tu zona y envía tus presupuestos.' }
+        ? { icono: MapPin, texto: 'Recibe solicitudes de tu zona.' }
         : { icono: MapPin, texto: 'Revisa tu ficha: horario, teléfono y WhatsApp.' },
     { icono: BadgeCheck, texto: `El equipo de Sanu te aprueba y empiezas con ${DIAS_PRUEBA} días gratis.` },
   ];
@@ -144,7 +144,7 @@ export default function RegistroNegocioWeb() {
             <section className="rp-tarjeta">
               <h2>Ya tienes una sesión abierta</h2>
               <p className="rp-texto">
-                Estás dentro como {usuario.nombre}. La cuenta del negocio es aparte: cierra esta sesión para crearla con otro correo.
+                Estás dentro como {usuario.nombre}. Cierra la sesión para crear otra cuenta.
               </p>
               <button type="button" className="rp-primario" onClick={() => void cerrar()}>
                 Cerrar sesión
@@ -166,14 +166,14 @@ export default function RegistroNegocioWeb() {
               <h2>Verifica tu negocio</h2>
               <p className="rp-texto">
                 {esProveedor(linea)
-                  ? 'Para aprobar tu cuenta, el equipo de Sanu comprueba el RIF y tu credencial (paramédico, ingeniero o técnico) con una foto.'
-                  : 'Para aprobar tu cuenta, el equipo de Sanu comprueba el RIF con una foto del documento o del permiso sanitario.'}
+                  ? 'Sube una foto del RIF y otra de tu credencial.'
+                  : 'Sube una foto del RIF o del permiso sanitario.'}
               </p>
               <SubirDocumento<CuentaNegocio>
                 token={token}
                 ruta="/negocio/documento"
                 boton={esProveedor(linea) ? 'Subir foto del RIF o de la credencial' : 'Subir foto del RIF o del permiso'}
-                pista="Una foto nítida donde se lean el nombre y el número. Solo la ve el equipo de Sanu."
+                pista="Que se lean el nombre y el número. Solo la ve Sanu."
                 yaSubido={documento}
                 onSubido={() => setDocumento(true)}
               />
@@ -196,13 +196,13 @@ export default function RegistroNegocioWeb() {
               <h2>Tu registro está en revisión</h2>
               <p className="rp-texto">
                 {documento
-                  ? 'Te avisaremos en tu bandeja en cuanto lo revisemos, normalmente en uno o dos días hábiles.'
-                  : 'Cuando subas la foto del documento desde tu panel, lo revisaremos y te avisaremos en tu bandeja.'}{' '}
+                  ? 'Te avisaremos en uno o dos días hábiles.'
+                  : 'Sube la foto del documento desde tu panel.'}{' '}
                 {linea === 'clinica'
-                  ? 'Mientras tanto, marca tus sedes en el mapa: sin ellas no podemos publicar tu ficha.'
+                  ? 'Mientras tanto, marca tus sedes en el mapa.'
                   : esProveedor(linea)
-                    ? 'En cuanto te aprobemos empezarás a recibir las solicitudes de tu zona.'
-                    : 'Mientras tanto, puedes completar tu ficha: descripción, horario y WhatsApp.'}
+                    ? 'Al aprobarte, recibirás las solicitudes de tu zona.'
+                    : 'Mientras tanto, completa tu ficha.'}
               </p>
               <div className="rp-acciones">
                 <button type="button" className="rp-primario" onClick={() => router.replace('/negocio')}>
@@ -346,7 +346,7 @@ function FormularioNegocio({
             <div className="rp-campo">
               Dónde está
               <SelectorUbicacion valor={punto} onCambiar={setPunto} alto={280} />
-              <small>Toca el mapa o arrastra el marcador hasta la puerta del local.</small>
+              <small>Marca en el mapa la puerta del local.</small>
             </div>
           </>
         ) : conZona ? (
@@ -385,11 +385,11 @@ function FormularioNegocio({
             <div className="rp-campo">
               Tu zona
               <SelectorUbicacion valor={punto} onCambiar={setPunto} radioKm={radioKm} alto={300} />
-              <small>Toca el mapa en el punto desde el que sales. Te llegarán las solicitudes dentro del círculo.</small>
+              <small>Toca en el mapa desde dónde sales.</small>
             </div>
           </>
         ) : (
-          <p className="rn-nota">Las sedes de la clínica se marcan en el mapa después, desde tu panel.</p>
+          <p className="rn-nota">Las sedes se marcan después, desde tu panel.</p>
         )}
       </fieldset>
 

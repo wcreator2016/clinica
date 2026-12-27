@@ -48,7 +48,7 @@ function ListaCitas({ token }: { token: string }) {
         <Aviso
           icono={CalendarPlus}
           titulo="Aún no tienes citas"
-          texto="Busca un profesional y elige la hora que te conviene."
+          texto="Busca un profesional y elige una hora."
           accion={<Boton titulo="Pedir cita" icono={CalendarPlus} onPress={() => router.push('/pedir')} />}
         />
       ) : (
@@ -57,7 +57,7 @@ function ListaCitas({ token }: { token: string }) {
             {proximas.length === 0
               ? 'No tienes citas próximas.'
               : proximas.length >= MAXIMO_ACTIVAS
-                ? `Tienes ${proximas.length} citas próximas, el máximo. Para pedir otra, cancela una o espera a que pase.`
+                ? `Tienes ${proximas.length} citas, el máximo. Cancela una para pedir otra.`
                 : `${proximas.length} de ${MAXIMO_ACTIVAS} citas que puedes tener a la vez.`}
           </Texto>
           {proximas.length === 0 ? <Boton titulo="Pedir cita" icono={CalendarPlus} onPress={() => router.push('/pedir')} /> : null}
@@ -114,8 +114,8 @@ function ListaCitas({ token }: { token: string }) {
                       <View style={{ gap: espacios.sm, marginTop: 4 }}>
                         <Texto variante="cuerpo">
                           {c.conservaHora
-                            ? `¿Mantener tu hora? Seguirás con tu cita del ${formatoFechaHora(c.inicio)}.`
-                            : '¿Rechazar la nueva hora? La cita se cancelará y podrás pedir otra con este médico.'}
+                            ? `¿Mantener tu cita del ${formatoFechaHora(c.inicio)}?`
+                            : '¿Rechazar la nueva hora? La cita se cancelará.'}
                         </Texto>
                         <View style={{ gap: espacios.sm }}>
                           <Boton

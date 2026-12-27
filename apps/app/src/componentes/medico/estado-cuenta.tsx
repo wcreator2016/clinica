@@ -50,7 +50,7 @@ export function EstadoCuentaMovil({ token, siempre = false }: { token: string; s
     if (!c.visible) {
       return (
         <Nota icono={CircleAlert} alerta>
-          Tu suscripción no está vigente: tu ficha no aparece en el directorio. Escríbenos para renovarla.
+          Suscripción vencida: tu ficha no se ve. Escríbenos.
         </Nota>
       );
     }
@@ -66,7 +66,7 @@ export function EstadoCuentaMovil({ token, siempre = false }: { token: string; s
       <Tarjeta style={{ gap: espacios.sm, borderWidth: 1, borderColor: colores.error }}>
         <Cabeza icono={ShieldOff} titulo="Tu cuenta está suspendida" />
         <Texto variante="cuerpoSm" color={colores.tinta2}>
-          Tu ficha no aparece en el directorio y no recibes citas nuevas. Las que ya tenías reservadas se mantienen.
+          Tu ficha no se ve. Tus citas ya reservadas se mantienen.
         </Texto>
         {c.motivo ? <Texto variante="cuerpoSm">Motivo: {c.motivo}</Texto> : null}
         <Boton titulo="Escribir al equipo de Sanu" icono={MessagesSquare} variante="secundario" onPress={escribirEquipo} />
@@ -83,10 +83,10 @@ export function EstadoCuentaMovil({ token, siempre = false }: { token: string; s
       />
       <Texto variante="cuerpoSm" color={colores.tinta2}>
         {rechazado
-          ? 'No pudimos aprobar tu registro tal como está. Corrige lo que te indicamos y lo revisaremos de nuevo.'
+          ? 'Corrige lo que te indicamos y lo revisamos de nuevo.'
           : c.documento
-            ? 'Te avisaremos en tu bandeja en cuanto lo revisemos. Tu ficha aún no aparece en el directorio.'
-            : 'Sube la foto de tu carnet o de tu título para que el equipo de Sanu pueda verificar tu número de registro.'}
+            ? 'Lo estamos revisando. Te avisaremos.'
+            : 'Sube una foto de tu carnet o de tu título.'}
       </Texto>
       {rechazado && c.motivo ? <Texto variante="cuerpoSm">Motivo: {c.motivo}</Texto> : null}
 

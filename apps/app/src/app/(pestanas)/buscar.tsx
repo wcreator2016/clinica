@@ -176,7 +176,7 @@ export default function Buscar() {
         <Aviso
           icono={Stethoscope}
           titulo={ciudad && !q ? `No encontramos nada en ${ciudad}` : conFiltros ? 'No encontramos nada' : 'Todavía no hay nada aquí'}
-          texto={conFiltros ? q ? 'Revisa el nombre o escribe solo una parte.' : 'Prueba en otra ciudad.' : 'Aquí aparecerán los perfiles aprobados del directorio.'}
+          texto={conFiltros ? q ? 'Revisa el nombre o escribe solo una parte.' : 'Prueba en otra ciudad.' : 'Prueba más tarde.'}
           accion={puestos.length > 0 ? <Boton titulo="Ver todo" variante="secundario" onPress={limpiar} /> : undefined}
         />
       ) : (

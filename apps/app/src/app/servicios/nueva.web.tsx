@@ -129,11 +129,11 @@ function Formulario({ token, linea }: { token: string; linea: LineaServicio }) {
                 onChange={(e) => setDescripcion(e.target.value)}
                 placeholder={
                   traslado
-                    ? 'Motivo (alta, diálisis, estudio…), si va en camilla o silla, si lleva oxígeno, si va un acompañante…'
-                    : 'Equipo, marca y modelo, qué falla o qué servicio necesita (mantenimiento, reparación, calibración)…'
+                    ? 'Motivo, camilla o silla, oxígeno, acompañante…'
+                    : 'Equipo, marca, modelo y qué falla…'
                 }
               />
-              <small>Lo ven los proveedores de la zona. No pongas datos personales: tu teléfono solo lo recibe a quien elijas.</small>
+              <small>Lo ven todos los proveedores: no pongas datos personales.</small>
             </label>
           </fieldset>
 
@@ -197,7 +197,7 @@ function CampoLugar({ titulo, valor, onCambiar }: { titulo: string; valor: Lugar
       </div>
       <SelectorUbicacion valor={valor.punto} onCambiar={(p) => onCambiar({ ...valor, punto: p })} alto={240} />
       <small className="rp-campo">
-        <small>La dirección exacta solo la ve el proveedor que elijas; los demás ven la ciudad y la distancia.</small>
+        <small>La dirección exacta solo la ve quien elijas.</small>
       </small>
     </fieldset>
   );
