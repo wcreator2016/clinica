@@ -19,7 +19,7 @@ const obtener = async (ruta: string, token?: string) => {
 };
 
 describe('datos de prueba', () => {
-  it('no salen en el directorio público y sí los ve quien entra con una cuenta de prueba', async () => {
+  it('se ven por defecto; con el interruptor en 0 solo los ve quien entra con una cuenta de prueba', async () => {
     const real = await crearMedico(e.pool);
     const prueba = await crearMedico(e.pool);
     // El disparador marca la cuenta por su correo.
@@ -39,7 +39,6 @@ describe('datos de prueba', () => {
     const revisor = await crearPaciente(e.pool);
     await e.pool.query(`update usuario set correo = 'revisor.x@demo.clinic' where id = $1`, [revisor.id]);
 
-    vi.stubEnv('MOSTRAR_DATOS_PRUEBA', '');
     const ver = async (token?: string) => {
       const [medicos, clinicas, lugares, ciudades, mapa] = await Promise.all(
         ['/medicos', '/clinicas', '/establecimientos', '/ciudades', '/mapa'].map((r) => obtener(r, token)),
@@ -52,6 +51,12 @@ describe('datos de prueba', () => {
         mapa: mapa.cuerpo.establecimientos.map((l: any) => l.slug),
       };
     };
+    vi.stubEnv('MOSTRAR_DATOS_PRUEBA', '');
+    const porDefecto = await ver();
+    expect(porDefecto.medicos).toEqual(expect.arrayContaining([real.id, prueba.id]));
+    expect(porDefecto.lugares).toEqual(expect.arrayContaining(['demo-farmacia', 'real-farmacia']));
+
+    vi.stubEnv('MOSTRAR_DATOS_PRUEBA', '0');
     for (const token of [undefined, anonimo.token, 'token-que-no-existe']) {
       const v = await ver(token);
       expect(v.medicos).toContain(real.id);

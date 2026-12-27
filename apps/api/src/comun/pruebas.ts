@@ -5,11 +5,10 @@ import { tokenDe } from '../auth/auth.guard';
 
 /**
  * Datos de prueba (`es_prueba`): las cuentas @demo.clinic y @ejemplo.clinic y las fichas que cargan
- * `db/demo.ts` y `db/semilla.ts`. No se borran, pero el directorio público no los enseña. Los ven:
- * - todo el mundo, solo donde `MOSTRAR_DATOS_PRUEBA=1` (desarrollo y pruebas automáticas);
- * - quien entra con una cuenta de prueba, para poder probar el sistema completo donde sea.
+ * `db/demo.ts` y `db/semilla.ts`. Mientras duran las pruebas los ve todo el mundo. Para abrir al público, con
+ * `MOSTRAR_DATOS_PRUEBA=0` salen del directorio sin borrarse, y solo los ve quien entra con una cuenta de prueba.
  */
-export const pruebasVisibles = () => process.env.MOSTRAR_DATOS_PRUEBA === '1';
+export const pruebasVisibles = () => process.env.MOSTRAR_DATOS_PRUEBA !== '0';
 
 /** Si esta petición puede ver los datos de prueba. Las rutas públicas no comprueban la sesión: aquí sí. */
 export async function verPruebas(pool: Pool, peticion: FastifyRequest): Promise<boolean> {
