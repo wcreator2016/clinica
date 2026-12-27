@@ -3,26 +3,29 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { MenuPortada, type SeccionPortada } from '@/componentes/web/menu-portada';
 import { CSS_PAGINA, Encabezado, PiePagina } from '@/componentes/web/pagina-interna';
-import type { TipoProfesional } from '@/componentes/web/para-profesionales';
+import type { TipoArea } from '@/componentes/web/para-profesionales';
 import { AyudaPlanes } from '@/componentes/web/planes/ayuda-planes';
-import { Comparativa, CSS_PLANES, SelectorArea, TarjetasPlanes } from '@/componentes/web/planes/planes';
-import { AREAS, esTipoProfesional } from '@/componentes/web/profesionales/contenido';
+import { Comparativa, CSS_PLANES, PlanesPorLlegar, SelectorArea, TarjetasPlanes } from '@/componentes/web/planes/planes';
+import { AREAS, esTipoArea, esTipoProfesional } from '@/componentes/web/profesionales/contenido';
 import { TitularMascara } from '@/componentes/web/profesionales/titular-mascara';
+import { useTextoPrecios } from '@/datos/tasa';
 import { useSesion } from '@/sesion/sesion';
 import { colores } from '@/tema/tokens';
 import { MetaPagina } from '@/componentes/web/metadatos';
 import { useVentana } from '@/componentes/web/use-ventana';
 
 /**
- * Página de planes (solo web): eliges tu área (médicos, clínicas, farmacias o laboratorios) y ves
- * sus tres planes y la comparativa completa. El área se puede abrir directamente con `?area=`.
+ * Página de planes (solo web): eliges tu área y ves sus tres planes y la comparativa completa. Traslados
+ * y Técnica todavía no tienen planes: su pestaña lo dice y lleva al registro, que ya está abierto. El área se puede abrir directamente con `?area=`.
  */
 export default function PaginaPlanes() {
   const { area: areaInicial } = useLocalSearchParams<{ area?: string }>();
   const { width } = useVentana();
   const { token } = useSesion();
   const [desplazado, setDesplazado] = useState(false);
-  const [area, setArea] = useState<TipoProfesional>(esTipoProfesional(areaInicial) ? areaInicial : 'medico');
+  const [area, setArea] = useState<TipoArea>(esTipoArea(areaInicial) ? areaInicial : 'medico');
+  const conPlanes = esTipoProfesional(area) ? area : null;
+  const textoPrecios = useTextoPrecios();
 
   const estrecho = width < 768;
   const margen = estrecho ? 16 : 32;
@@ -32,7 +35,7 @@ export default function PaginaPlanes() {
     <>
       <MetaPagina
         titulo="Planes de Sanu para profesionales y negocios de salud"
-        descripcion="Compara los planes de Sanu Pro, Sanu Clínica, Sanu Farma y Sanu Lab. Precios en dólares y en bolívares a la tasa del BCV."
+        descripcion="Compara los planes de Sanu Pro, Sanu Clínica, Sanu Farma y Sanu Lab, y conoce Sanu Traslados y Sanu Técnica."
         ruta="/planes"
       />
       <ScrollView
@@ -61,18 +64,29 @@ export default function PaginaPlanes() {
                 />
               </div>
               <p className="ap-entradilla" style={{ maxWidth: 620 }}>
-                Elige tu área y compara lo que incluye cada plan. Los precios se muestran en dólares y en bolívares a la tasa
-                del BCV.
+                {textoPrecios(
+                  'Elige tu área y compara lo que incluye cada plan. Los precios se muestran en dólares y en bolívares a la tasa del BCV.',
+                )}
               </p>
               <div style={{ width: '100%', display: 'flex', justifyContent: 'center', marginTop: 8 }}>
-                <SelectorArea actual={area} estrecho={width < 640} onCambiar={setArea} />
+                <SelectorArea actual={area} estrecho={width < 640} columnas={width >= 1140 ? 6 : 3} onCambiar={setArea} />
               </div>
             </div>
           </section>
 
+          {conPlanes === null ? (
+            <section className="ap-columna" aria-label={`Sanu ${AREAS[area].nombre}`} style={{ marginTop: estrecho ? 32 : 48 }}>
+              <PlanesPorLlegar
+                area={area === 'tecnica' ? 'tecnica' : 'traslados'}
+                onRegistrar={() => router.push({ pathname: '/registro-negocio', params: { tipo: area } })}
+                onVer={() => router.push({ pathname: '/profesionales/[tipo]', params: { tipo: area } })}
+              />
+            </section>
+          ) : (
+            <>
           {/* Los tres planes del área */}
           <section className="ap-columna" aria-label={`Planes para ${AREAS[area].nombre.toLowerCase()}`} style={{ marginTop: estrecho ? 32 : 48 }}>
-            <TarjetasPlanes actual={area} columnas={width >= 1024 ? 3 : 1} />
+            <TarjetasPlanes actual={conPlanes} columnas={width >= 1024 ? 3 : 1} />
           </section>
 
           {/* Comparativa */}
@@ -82,11 +96,13 @@ export default function PaginaPlanes() {
               titulo="Compara los planes"
               texto={`Todo lo que incluye cada plan para ${AREAS[area].nombre.toLowerCase()}.`}
             />
-            <Comparativa actual={area} estrecho={estrecho} />
+            <Comparativa actual={conPlanes} estrecho={estrecho} />
           </section>
 
           {/* Ayuda para elegir */}
-          <AyudaPlanes area={area} estrecho={estrecho} />
+          <AyudaPlanes area={conPlanes} estrecho={estrecho} />
+            </>
+          )}
 
           <PiePagina />
         </main>

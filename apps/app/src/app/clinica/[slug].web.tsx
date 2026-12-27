@@ -6,6 +6,7 @@ import type { PerfilClinica } from '@/api/cliente';
 import { Aviso, Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { FilaMedico, TarjetaMedico } from '@/componentes/tarjeta-medico';
 import { PaginaWeb } from '@/componentes/web/marco';
+import { MetaPagina } from '@/componentes/web/metadatos';
 import { useDatos } from '@/datos/usar-datos';
 import { useTasa } from '@/datos/tasa';
 import { colores, ES_APP, espacios, radios } from '@/tema/tokens';
@@ -32,6 +33,7 @@ export default function ClinicaPantalla() {
   if (error) {
     return (
       <Envoltura>
+        <title>Clínica · Sanu</title>
         <Volver />
         <Aviso
           icono={WifiOff}
@@ -45,6 +47,7 @@ export default function ClinicaPantalla() {
   if (!datos) {
     return (
       <Envoltura>
+        <title>Clínica · Sanu</title>
         <Cargando />
       </Envoltura>
     );
@@ -52,6 +55,11 @@ export default function ClinicaPantalla() {
 
   return (
     <Envoltura>
+      <MetaPagina
+        titulo={`${datos.nombre} · Sanu`}
+        descripcion={datos.descripcion ?? `Sedes, médicos y cómo llegar a ${datos.nombre}. Reserva tu cita en Sanu.`}
+        ruta={`/clinica/${slug}`}
+      />
       <Volver />
       <Tarjeta plana style={{ gap: espacios.md }}>
         <View style={{ flexDirection: 'row', gap: espacios.md, alignItems: 'center' }}>
@@ -97,7 +105,7 @@ export default function ClinicaPantalla() {
         ) : null}
       </Tarjeta>
 
-      <Texto variante="subtitulo" accessibilityRole="header">
+      <Texto variante="subtitulo" accessibilityRole="header" aria-level={2}>
         Sedes
       </Texto>
       <View style={{ gap: espacios.sm }}>
@@ -118,7 +126,7 @@ export default function ClinicaPantalla() {
         ))}
       </View>
 
-      <Texto variante="subtitulo" accessibilityRole="header">
+      <Texto variante="subtitulo" accessibilityRole="header" aria-level={2}>
         Médicos
       </Texto>
       {datos.medicos.length === 0 ? (

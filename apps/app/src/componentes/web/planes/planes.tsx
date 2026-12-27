@@ -1,9 +1,11 @@
 import { ArrowRight, Check, Crown, Sparkles, Sprout, Zap } from 'lucide-react-native';
 import type { CSSProperties } from 'react';
 import { abrirAsistente } from '@/componentes/web/asistente/asistente';
-import type { TipoProfesional } from '@/componentes/web/para-profesionales';
+import type { TipoArea, TipoProfesional } from '@/componentes/web/para-profesionales';
 import { colorDe } from '@/componentes/web/profesionales/al-entrar';
-import { AREAS, ORDEN_AREAS } from '@/componentes/web/profesionales/contenido';
+import { AREAS, ORDEN_AREAS, ORDEN_TODAS } from '@/componentes/web/profesionales/contenido';
+import { DIAS_PRUEBA } from '@/datos/registro-profesional';
+import { useTextoPrecios } from '@/datos/tasa';
 import { colores, fuentes, sombrasWeb, tonoSombra } from '@/tema/tokens';
 import { COMPARATIVA, type IdPlan, novedades, ORDEN_PLANES, PLANES, PRECIOS, RECOMENDADO, type Valor } from './contenido';
 
@@ -13,28 +15,42 @@ const CURVA = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const ICONOS_PLAN = { esencial: Sprout, profesional: Zap, destacado: Crown } satisfies Record<IdPlan, unknown>;
 
 /**
- * Selector del área (solo web): cuatro pestañas con una pastilla del color del área que se desliza
- * hasta la elegida.
+ * Selector del área (solo web): las seis áreas de la portada, en una fila o en dos de tres, con una
+ * pastilla del color del área que se desliza hasta la elegida.
  */
 export function SelectorArea({
   actual,
   estrecho,
+  columnas,
   onCambiar,
 }: {
-  actual: TipoProfesional;
+  actual: TipoArea;
   estrecho: boolean;
-  onCambiar: (t: TipoProfesional) => void;
+  /** Áreas por fila: 6 o 3. */
+  columnas: 6 | 3;
+  onCambiar: (t: TipoArea) => void;
 }) {
-  const indice = ORDEN_AREAS.indexOf(actual);
+  const indice = ORDEN_TODAS.indexOf(actual);
+  const filas = ORDEN_TODAS.length / columnas;
   const { fondo, tono } = colorDe(AREAS[actual].lavado);
   return (
-    <div className="pl-selector" role="group" aria-label="Área">
+    <div
+      className="pl-selector"
+      role="group"
+      aria-label="Área"
+      style={{ gridTemplateColumns: `repeat(${columnas}, minmax(0, 1fr))`, borderRadius: filas > 1 ? 30 : 999 }}>
       <span
         aria-hidden
         className="pl-selector-pastilla"
-        style={{ width: `calc((100% - 12px) / ${ORDEN_AREAS.length})`, transform: `translateX(${indice * 100}%)`, background: fondo, boxShadow: `inset 0 0 0 1.5px ${tono}` }}
+        style={{
+          width: `calc((100% - 12px) / ${columnas})`,
+          height: `calc((100% - 12px) / ${filas})`,
+          transform: `translate(${(indice % columnas) * 100}%, ${Math.floor(indice / columnas) * 100}%)`,
+          background: fondo,
+          boxShadow: `inset 0 0 0 1.5px ${tono}`,
+        }}
       />
-      {ORDEN_AREAS.map((t) => {
+      {ORDEN_TODAS.map((t) => {
         const area = AREAS[t];
         const Icono = area.icono;
         const activa = t === actual;
@@ -62,6 +78,7 @@ export function SelectorArea({
  * entran una tras otra.
  */
 export function TarjetasPlanes({ actual, columnas }: { actual: TipoProfesional; columnas: number }) {
+  const textoPrecios = useTextoPrecios();
   return (
     <div className="pl-pila">
       {ORDEN_AREAS.map((t) => {
@@ -132,7 +149,7 @@ export function TarjetasPlanes({ actual, columnas }: { actual: TipoProfesional; 
                     ) : (
                       <span className="pl-cifra pl-por-anunciar">Por anunciar</span>
                     )}
-                    <span className="pl-moneda">En $ y en Bs a la tasa del BCV</span>
+                    <span className="pl-moneda">{textoPrecios('En dólares y en bolívares a la tasa del BCV')}</span>
                   </div>
 
                   <button
@@ -151,7 +168,7 @@ export function TarjetasPlanes({ actual, columnas }: { actual: TipoProfesional; 
                       {lista.map((texto) => (
                         <li key={texto}>
                           <Check size={16} color={recomendado ? vivo : tono} strokeWidth={2.8} style={{ flexShrink: 0, marginTop: 3 }} />
-                          {texto}
+                          {textoPrecios(texto)}
                         </li>
                       ))}
                     </ul>
@@ -167,11 +184,55 @@ export function TarjetasPlanes({ actual, columnas }: { actual: TipoProfesional; 
 }
 
 /**
+ * Las áreas que ya reciben solicitudes pero todavía no tienen planes (Traslados y Técnica): se dice claro
+ * que los planes llegan más adelante, qué incluye la cuenta hoy y cómo empezar.
+ */
+export function PlanesPorLlegar({ area, onRegistrar, onVer }: { area: 'traslados' | 'tecnica'; onRegistrar: () => void; onVer: () => void }) {
+  const { marca, lavado, icono: Icono, resumen, beneficios } = AREAS[area];
+  const { fondo, tono, vivo } = colorDe(lavado);
+  return (
+    <div className="pl-llegar" style={{ '--pl-fondo': fondo, '--pl-tono': tono, '--pl-vivo': vivo } as CSSProperties}>
+      <div className="pl-llegar-texto">
+        <span className="pl-llegar-chip">
+          <Icono size={16} color={tono} strokeWidth={2.3} />
+          Planes próximamente
+        </span>
+        <h2 className="pl-nombre">{marca} ya está abierto</h2>
+        <p className="pl-para">
+          {resumen} Sus planes y precios los anunciaremos más adelante: mientras tanto, empiezas con {DIAS_PRUEBA} días gratis desde
+          que aprobamos tu cuenta y te avisamos del precio antes de que terminen.
+        </p>
+        <div className="pl-llegar-botones">
+          <button type="button" className="ap-boton ap-primario" onClick={onRegistrar}>
+            Crear mi cuenta
+          </button>
+          <button type="button" className="ap-boton ap-secundario" onClick={onVer}>
+            Ver cómo funciona
+          </button>
+        </div>
+      </div>
+      <div className="pl-llegar-lista">
+        <span className="pl-incluye">Tu cuenta incluye hoy</span>
+        <ul className="pl-lista">
+          {beneficios.map(({ titulo }) => (
+            <li key={titulo}>
+              <Check size={16} color={tono} strokeWidth={2.8} style={{ flexShrink: 0, marginTop: 3 }} />
+              {titulo}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/**
  * Tabla con todo lo que incluye cada plan del área elegida. La columna recomendada es una franja
  * oscura con borde de luz, como su tarjeta; al pasar el ratón por una fila se tiñe y sus marcas se
  * avivan.
  */
 export function Comparativa({ actual, estrecho }: { actual: TipoProfesional; estrecho: boolean }) {
+  const textoPrecios = useTextoPrecios();
   const recomendada = ORDEN_PLANES.indexOf(RECOMENDADO);
   return (
     <div className="pl-pila">
@@ -226,7 +287,7 @@ export function Comparativa({ actual, estrecho }: { actual: TipoProfesional; est
               <tbody>
                 {COMPARATIVA[t].map((fila, f) => (
                   <tr key={fila.texto} style={{ '--pl-f': f } as CSSProperties}>
-                    <th scope="row">{fila.texto}</th>
+                    <th scope="row">{textoPrecios(fila.texto)}</th>
                     {fila.valores.map((v, i) => (
                       <td key={i} className={i === recomendada ? 'pl-col-recomendada' : undefined}>
                         <Celda valor={v} />
@@ -262,11 +323,11 @@ export const CSS_PLANES = `
 
 /* Selector de área */
 .pl-selector {
-  position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px; width: 100%; max-width: 760px;
+  position: relative; display: grid; padding: 6px; width: 100%; max-width: 1080px;
   background: ${colores.superficie}; border: 1px solid ${colores.linea}; border-radius: 999px; box-shadow: 0 14px 30px -24px rgba(${tonoSombra},0.5);
 }
 .pl-selector-pastilla {
-  position: absolute; left: 6px; top: 6px; bottom: 6px; border-radius: 999px;
+  position: absolute; left: 6px; top: 6px; border-radius: 999px;
   transition: transform 520ms ${CURVA}, background-color 320ms ease, box-shadow 320ms ease;
 }
 .pl-selector-boton {
@@ -276,6 +337,22 @@ export const CSS_PLANES = `
 }
 .pl-selector-boton:focus-visible { outline: 3px solid ${colores.aguaTexto}; outline-offset: 2px; }
 @media (max-width: 520px) { .pl-selector-boton { font-size: 13px; padding: 0 4px; min-height: 44px; } }
+
+/* Áreas abiertas que aún no tienen planes. */
+.pl-llegar {
+  display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 40px; align-items: center; padding: 40px; border-radius: 30px;
+  border: 1px solid ${colores.linea}; box-shadow: 0 30px 60px -44px rgba(${tonoSombra},0.5);
+  background: radial-gradient(520px 320px at 100% 0%, color-mix(in srgb, var(--pl-fondo) 85%, transparent), transparent 72%), ${colores.superficie};
+}
+.pl-llegar-texto { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.pl-llegar-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: var(--pl-fondo);
+  font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta};
+}
+.pl-llegar .pl-para { font-size: 17px; line-height: 27px; }
+.pl-llegar-botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.pl-llegar-lista { display: flex; flex-direction: column; gap: 14px; }
+@media (max-width: 860px) { .pl-llegar { grid-template-columns: 1fr; padding: 26px 22px; gap: 28px; } }
 
 /* Pila: todas las áreas en la misma celda; solo se ve la activa. */
 .pl-pila { display: grid; }

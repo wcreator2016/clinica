@@ -14,7 +14,7 @@ type Mensaje =
   | { id: number; de: 'asistente'; texto: string }
   | { id: number; de: 'formulario'; motivo: MotivoContacto };
 
-const motivos: Record<MotivoContacto, string> = {
+export const motivos: Record<MotivoContacto, string> = {
   general: 'Una pregunta',
   profesional: 'Soy profesional',
   problema: 'Un problema con la web',
@@ -41,6 +41,9 @@ export function Asistente() {
   const estrecho = width < 640;
   // En pantallas estrechas dentro del marco hay barra inferior: la burbuja sube para no taparla.
   const abajo = width < 768 && !esRutaSinMarco(ruta) ? 84 : 20;
+
+  // En el mapa taparía el zoom y la atribución: allí no hay burbuja (el equipo sigue en «Contacto»).
+  const enMapa = ruta === '/mapa';
 
   const [abierto, setAbierto] = useState(false);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
@@ -178,7 +181,7 @@ export function Asistente() {
   return (
     <>
       <style>{CSS_ASISTENTE}</style>
-      {!abierto ? (
+      {!abierto && enMapa ? null : !abierto ? (
         <button
           ref={burbuja}
           type="button"
@@ -268,7 +271,7 @@ export function Asistente() {
   );
 }
 
-function FormularioContacto({
+export function FormularioContacto({
   motivo,
   token,
   nombreInicial,
@@ -317,10 +320,11 @@ function FormularioContacto({
     <form className="as-formulario" onSubmit={enviar} aria-label={`Escribir al equipo: ${motivos[motivo]}`}>
       <span className="as-motivo">{motivos[motivo]}</span>
       <label htmlFor={`${prefijo}-nombre`}>Tu nombre</label>
-      <input id={`${prefijo}-nombre`} className="as-campo" value={nombre} maxLength={80} autoComplete="name" required onChange={(e) => setNombre(e.target.value)} />
+      <input id={`${prefijo}-nombre`} name="nombre" className="as-campo" value={nombre} maxLength={80} autoComplete="name" required onChange={(e) => setNombre(e.target.value)} />
       <label htmlFor={`${prefijo}-correo`}>Tu correo</label>
       <input
         id={`${prefijo}-correo`}
+        name="correo"
         className="as-campo"
         type="email"
         value={correo}
@@ -332,6 +336,7 @@ function FormularioContacto({
       <label htmlFor={`${prefijo}-mensaje`}>Tu mensaje</label>
       <textarea
         id={`${prefijo}-mensaje`}
+        name="mensaje"
         className="as-campo"
         rows={3}
         value={mensaje}

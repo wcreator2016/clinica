@@ -1,5 +1,6 @@
 import { Banknote, Bell, Building2, MapPin, Navigation, UserRound } from 'lucide-react-native';
 import type { CSSProperties } from 'react';
+import { useTextoPrecios } from '@/datos/tasa';
 import { colores, fuentes } from '@/tema/tokens';
 import { colorDe, useAlEntrar } from './al-entrar';
 import { CallesMapa, CSS_ESCENA, Pin, t, useVueltas } from './escena-base';
@@ -25,6 +26,7 @@ const VUELTA_MS = 4600;
  */
 export function EscenaClinica({ estrecho }: { estrecho: boolean }) {
   const { ref, reducido, visible } = useAlEntrar<HTMLDivElement>(0);
+  const textoPrecios = useTextoPrecios();
   const vuelta = useVueltas(visible, reducido, PRIMERA.aviso + 3000, VUELTA_MS);
   const m = vuelta === 0 ? PRIMERA : SIGUIENTES;
   const activa = vuelta % SEDES.length;
@@ -181,7 +183,7 @@ export function EscenaClinica({ estrecho }: { estrecho: boolean }) {
               <span className="em-barrita" style={{ width: 70 }} />
             </span>
             <span className="em-suave" style={{ fontSize: 12 }}>
-              A la tasa del BCV
+              {textoPrecios('En dólares y en bolívares a la tasa del BCV')}
             </span>
           </span>
         </div>

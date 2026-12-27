@@ -39,7 +39,7 @@ export const COMPARATIVA: Record<TipoProfesional, Fila[]> = {
     { texto: 'Médicos en la ficha', valores: ['Hasta 5', 'Hasta 15', 'Sin límite'] },
     { texto: 'Reservas desde la web y la app', valores: [true, true, true] },
     { texto: 'Cómo llegar con Google Maps o Waze', valores: [true, true, true] },
-    { texto: 'Precios en $ y Bs a la tasa del BCV', valores: [true, true, true] },
+    { texto: 'Precios en dólares y en bolívares a la tasa del BCV', valores: [true, true, true] },
     { texto: 'Teléfono y WhatsApp en la ficha', valores: [false, true, true] },
     { texto: 'Más visibilidad en las búsquedas', valores: [false, false, true] },
   ],

@@ -29,6 +29,7 @@ import { Aviso, Boton, Cargando } from '@/componentes/base';
 import { fotoValida, iniciales } from '@/componentes/directorio/portada';
 import { DireccionDomicilio } from '@/componentes/web/direccion-domicilio';
 import { PaginaWeb } from '@/componentes/web/marco';
+import { MetaPagina } from '@/componentes/web/metadatos';
 import { useReservaMedico } from '@/datos/reserva-medico';
 import { colores, fuentes, lavadoDe, tonoSombra, sombrasWeb, fondosWeb } from '@/tema/tokens';
 import { cuandoAmigable, formatoDiaMes, formatoDiaSemana, formatoFechaHora, formatoHora } from '@/util/fechas';
@@ -67,6 +68,7 @@ export default function FichaMedicoWeb() {
     const noEsta = r.perfil.error.includes('directorio');
     return (
       <PaginaWeb ancho={1180}>
+        <title>Ficha del profesional · Sanu</title>
         <style>{CSS}</style>
         <BotonVolver onPress={volver} />
         <Aviso
@@ -81,6 +83,7 @@ export default function FichaMedicoWeb() {
   if (!r.perfil.datos) {
     return (
       <PaginaWeb ancho={1180}>
+        <title>Ficha del profesional · Sanu</title>
         <Cargando />
       </PaginaWeb>
     );
@@ -92,6 +95,7 @@ export default function FichaMedicoWeb() {
     const confirmada = r.hecha.estado === 'confirmada';
     return (
       <PaginaWeb ancho={720}>
+        <title>{confirmada ? 'Tu cita está confirmada · Sanu' : 'Solicitud enviada · Sanu'}</title>
         <style>{CSS}</style>
         <section className="fm-hecha">
           <span className="fm-hecha-icono" data-confirmada={confirmada || undefined}>
@@ -133,6 +137,11 @@ export default function FichaMedicoWeb() {
 
   return (
     <PaginaWeb ancho={1180}>
+      <MetaPagina
+        titulo={`${medico.nombre}, ${(medico.especialidades[0] ?? medico.profesion).toLowerCase()} · Sanu`}
+        descripcion={`Horas libres, precio y dónde atiende ${medico.nombre}. Reserva tu cita en Sanu.`}
+        ruta={`/medico/${id}`}
+      />
       <style>{CSS}</style>
       <BotonVolver onPress={volver} />
       <Cabecera medico={medico} proxima={proxima ?? null} estrecho={estrecho} onReservar={irAReservar} />
@@ -787,7 +796,7 @@ const CSS = `
 .fm-cta-icono { position: relative; width: 52px; height: 52px; flex-shrink: 0; border-radius: 17px; display: grid; place-items: center; background: rgba(255,255,255,0.75); }
 .fm-cta-texto { position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .fm-cta-texto b { font-family: ${fuentes.negrita}; font-weight: normal; font-size: 20px; line-height: 1.1; letter-spacing: -0.3px; white-space: nowrap; }
-.fm-cta-texto span { display: inline-flex; align-items: center; gap: 5px; font-family: ${fuentes.semi}; font-size: 13px; color: color-mix(in srgb, ${colores.tinta} 78%, transparent); white-space: nowrap; }
+.fm-cta-texto span { display: inline-flex; align-items: center; gap: 5px; padding-right: 8px; font-family: ${fuentes.semi}; font-size: 13px; color: color-mix(in srgb, ${colores.tinta} 78%, transparent); white-space: nowrap; }
 .fm-cta-flecha {
   position: relative; width: 40px; height: 40px; flex-shrink: 0; margin-left: 10px; border-radius: 50%; display: grid; place-items: center;
   background: #FFFFFF; color: ${colores.tinta}; transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -980,7 +989,10 @@ const CSS = `
   .fm-cabeza-fila { gap: 18px; }
   .fm-datos-cta { margin-left: 0; width: 100%; }
   .fm-cta { width: 100%; }
+  /* En el teléfono la próxima hora puede ocupar dos líneas: así no choca con la flecha. */
   .fm-cta-texto { flex: 1; }
+  .fm-cta-texto span { white-space: normal; }
+  .fm-cta-flecha { margin-left: 0; }
   .fm-tarjeta { padding: 20px 18px; border-radius: 24px; }
   .fm-llegar { width: 100%; }
 }

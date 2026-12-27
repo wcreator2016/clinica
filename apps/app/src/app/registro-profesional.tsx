@@ -3,6 +3,7 @@ import { ArrowLeft, BadgeCheck, CalendarDays, Check, CircleCheck } from 'lucide-
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ErrorApi, pedir, type ProfesionRegistro } from '@/api/cliente';
+import { AvisoLegalCuenta } from '@/componentes/aviso-legal';
 import { Aviso, Boton, Campo, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 import { SubirDocumentoMovil } from '@/componentes/subir-documento';
@@ -266,6 +267,7 @@ function Formulario({ onInicio, onFallo, onCreada }: { onInicio: () => void; onF
           Declaro que estos datos son ciertos y acepto que Sanu verifique mi registro profesional antes de publicar mi ficha.
         </Texto>
       </Pressable>
+      <AvisoLegalCuenta paciente={false} />
 
       {error ? (
         <Texto variante="cuerpoSm" color={colores.error} accessibilityRole="alert">

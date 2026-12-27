@@ -45,12 +45,19 @@ export const CSS_REGISTRO = `
   font-family: ${fuentes.media}; font-size: 16px; color: ${colores.tinta}; box-sizing: border-box; width: 100%;
 }
 .rp-campo input:focus, .rp-campo select:focus { outline: none; border-color: ${colores.aguaBorde}; box-shadow: 0 0 0 4px ${colores.aguaSuave}; }
+.rp-clave { position: relative; display: block; }
+.rp-campo .rp-clave input { padding-right: 52px; }
+.rp-clave button { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; }
+.rp-clave button:hover { background: ${colores.aguaSuave}; }
+.rp-clave button:focus-visible { outline: 3px solid ${colores.aguaTexto}; outline-offset: 0; }
 .rp-fichas { display: flex; flex-wrap: wrap; gap: 8px; }
 .rp-ficha { min-height: 42px; padding: 0 16px; border-radius: 999px; border: 1.5px solid ${colores.linea}; background: ${colores.superficie};
   font-family: ${fuentes.semi}; font-size: 15px; color: ${colores.tinta}; cursor: pointer; }
 .rp-ficha[aria-checked="true"] { background: ${colores.relleno}; border-color: ${colores.relleno}; color: ${colores.sobreTinta}; }
 .rp-acepta { display: flex; gap: 10px; align-items: flex-start; font-family: ${fuentes.media}; font-size: 14px; line-height: 1.45;
   color: ${colores.tinta2}; cursor: pointer; }
+.rp-acepta a { color: ${colores.tinta}; font-family: ${fuentes.semi}; text-underline-offset: 3px; }
 .rp-acepta input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: ${colores.tinta}; flex-shrink: 0; }
 .rp-acciones { display: flex; flex-wrap: wrap; gap: 10px; }
 .rp-primario, .rp-secundario {

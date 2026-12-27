@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { ErrorApi, escucharSesionVencida, pedir, type Usuario } from '@/api/cliente';
+import { ErrorApi, escucharSesionVencida, pedir, usarTokenDePrueba, type Usuario } from '@/api/cliente';
 import { almacen } from './almacen';
 
 interface ContextoSesion {
@@ -63,6 +63,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
         const guardado = await almacen.leer();
         if (guardado) {
           const yo = await pedir<Usuario>('/auth/yo', { token: guardado });
+          usarTokenDePrueba(yo.esPrueba ? guardado : null);
           setToken(guardado);
           setUsuario(yo);
         }
@@ -91,6 +92,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
 
   const guardar = useCallback(async (respuesta: { token: string; usuario: Usuario }) => {
     await almacen.guardar(respuesta.token);
+    usarTokenDePrueba(respuesta.usuario.esPrueba ? respuesta.token : null);
     setToken(respuesta.token);
     setUsuario(respuesta.usuario);
   }, []);
@@ -116,6 +118,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
       cerrar: async () => {
         if (token) await pedir('/auth/sesion', { metodo: 'DELETE', token }).catch(() => undefined);
         await almacen.borrar();
+        usarTokenDePrueba(null);
         setToken(null);
         setUsuario(null);
       },

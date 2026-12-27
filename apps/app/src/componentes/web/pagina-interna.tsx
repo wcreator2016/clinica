@@ -1,3 +1,5 @@
+import { router } from 'expo-router';
+import type { MouseEvent } from 'react';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 import { colores, fondosWeb, fuentes, sombrasWeb, tonoSombra } from '@/tema/tokens';
 
@@ -5,6 +7,41 @@ import { colores, fondosWeb, fuentes, sombrasWeb, tonoSombra } from '@/tema/toke
  * Piezas comunes de las páginas internas de la web (áreas profesionales y planes): estilos base
  * (prefijo `ap-`), el encabezado de sección y el pie.
  */
+
+const LEGALES = [
+  { ruta: '/terminos', texto: 'Términos y condiciones' },
+  { ruta: '/privacidad', texto: 'Política de privacidad' },
+  { ruta: '/contacto', texto: 'Contacto' },
+] as const;
+
+/** Enlaces legales y de contacto, en el pie de todas las páginas públicas. */
+export function EnlacesLegales() {
+  return (
+    <nav aria-label="Información legal" style={{ display: 'flex', flexWrap: 'wrap', gap: '0 22px' }}>
+      <style>{CSS_LEGALES}</style>
+      {LEGALES.map(({ ruta, texto }) => (
+        <a
+          key={ruta}
+          href={ruta}
+          className="ep-enlace"
+          onClick={(e: MouseEvent) => {
+            // Con Ctrl, Mayús o el botón central, el navegador abre otra pestaña como siempre.
+            if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+            e.preventDefault();
+            router.push(ruta);
+          }}>
+          {texto}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+const CSS_LEGALES = `
+.ep-enlace { display: inline-flex; align-items: center; min-height: 44px; font-family: ${fuentes.semi}; font-size: 14px; color: ${colores.tinta2}; text-decoration: none; }
+.ep-enlace:hover { color: ${colores.tinta}; text-decoration: underline; text-underline-offset: 4px; }
+.ep-enlace:focus-visible { outline: 3px solid ${colores.aguaTexto}; outline-offset: 2px; border-radius: 6px; }
+`;
 
 export function PiePagina() {
   return (
@@ -15,6 +52,7 @@ export function PiePagina() {
           sanu
         </span>
       </span>
+      <EnlacesLegales />
       <span className="ap-texto" style={{ fontSize: 14, color: colores.tenue }}>
         © {new Date().getFullYear()} Sanu · Venezuela
       </span>

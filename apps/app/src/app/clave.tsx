@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ErrorApi, pedir } from '@/api/cliente';
 import { Aviso, Boton, Campo, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
+import { enviarFormulario, Formulario } from '@/componentes/formulario';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 import { inicioDe } from '@/sesion/rutas';
 import { useSesion } from '@/sesion/sesion';
@@ -79,6 +80,10 @@ function PedirEnlace() {
     }
   };
 
+  const alEnviar = () => {
+    if (!enviando) void enviar();
+  };
+
   if (enviado) {
     return (
       <Tarjeta plana style={{ gap: espacios.md, alignItems: 'center' }}>
@@ -107,8 +112,10 @@ function PedirEnlace() {
           Escribe tu correo y te enviamos un enlace para elegir una nueva.
         </Texto>
       </View>
-      <Tarjeta plana style={{ gap: espacios.md }}>
+      <Tarjeta plana>
+        <Formulario id="form-olvido" onEnviar={alEnviar} style={{ gap: espacios.md }}>
         <Campo
+          nombre="correo"
           etiqueta="Correo"
           value={correo}
           onChangeText={setCorreo}
@@ -117,10 +124,11 @@ function PedirEnlace() {
           autoComplete="email"
           textContentType="emailAddress"
           error={error ?? undefined}
-          onSubmitEditing={() => void enviar()}
+          onSubmitEditing={ES_WEB ? undefined : alEnviar}
           returnKeyType="send"
         />
-        <Boton titulo="Enviar enlace" onPress={() => void enviar()} cargando={enviando} />
+        <Boton titulo="Enviar enlace" onPress={() => enviarFormulario('form-olvido', alEnviar)} cargando={enviando} />
+        </Formulario>
       </Tarjeta>
     </View>
   );
@@ -169,6 +177,10 @@ function ElegirClave({ enlace, onListo }: { enlace: string; onListo: () => void 
     }
   };
 
+  const alGuardar = () => {
+    if (!guardando) void guardar();
+  };
+
   if (vencido) {
     return (
       <Aviso
@@ -197,10 +209,12 @@ function ElegirClave({ enlace, onListo }: { enlace: string; onListo: () => void 
           {invitacion ? '.' : '. Al guardarla se cierra la sesión en los demás dispositivos.'}
         </Texto>
       </View>
-      <Tarjeta plana style={{ gap: espacios.md }}>
+      <Tarjeta plana>
+        <Formulario id="form-clave" onEnviar={alGuardar} style={{ gap: espacios.md }}>
         {/* Campo oculto con el correo: los gestores de contraseñas lo guardan con la nueva. */}
         {ES_WEB ? <input type="email" name="username" autoComplete="username" value={datos.correo} readOnly hidden /> : null}
         <Campo
+          nombre="clave"
           etiqueta="Contraseña nueva"
           value={clave}
           onChangeText={setClave}
@@ -210,13 +224,14 @@ function ElegirClave({ enlace, onListo }: { enlace: string; onListo: () => void 
           ayuda="Al menos 8 caracteres."
         />
         <Campo
+          nombre="clave-repetida"
           etiqueta="Repítela"
           value={repetida}
           onChangeText={setRepetida}
           secureTextEntry
           autoComplete="new-password"
           textContentType="newPassword"
-          onSubmitEditing={() => void guardar()}
+          onSubmitEditing={ES_WEB ? undefined : alGuardar}
           returnKeyType="go"
         />
         {error ? (
@@ -224,7 +239,8 @@ function ElegirClave({ enlace, onListo }: { enlace: string; onListo: () => void 
             {error}
           </Texto>
         ) : null}
-        <Boton titulo={invitacion ? 'Guardar y entrar' : 'Cambiar contraseña'} onPress={() => void guardar()} cargando={guardando} />
+        <Boton titulo={invitacion ? 'Guardar y entrar' : 'Cambiar contraseña'} onPress={() => enviarFormulario('form-clave', alGuardar)} cargando={guardando} />
+        </Formulario>
       </Tarjeta>
     </View>
   );

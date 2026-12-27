@@ -31,17 +31,28 @@ export function escucharSesionVencida(oyente: (token: string) => void): () => vo
   };
 }
 
+let tokenDePrueba: string | null = null;
+
+/**
+ * Las cuentas de prueba envían su sesión también a las rutas públicas: así la API les enseña el directorio con
+ * los datos de prueba, que a los demás les oculta. Las cuentas reales nunca la envían donde no hace falta.
+ */
+export const usarTokenDePrueba = (token: string | null) => {
+  tokenDePrueba = token;
+};
+
 export async function pedir<T>(
   ruta: string,
   opciones: { metodo?: string; token?: string | null; cuerpo?: unknown; clave?: string } = {},
 ): Promise<T> {
+  const token = opciones.token ?? (opciones.metodo ? null : tokenDePrueba);
   let respuesta: Response;
   try {
     respuesta = await fetch(`${URL_API}${ruta}`, {
       method: opciones.metodo ?? 'GET',
       headers: {
         ...(opciones.cuerpo !== undefined ? { 'content-type': 'application/json' } : {}),
-        ...(opciones.token ? { authorization: `Bearer ${opciones.token}` } : {}),
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
         ...(opciones.clave ? { 'idempotency-key': opciones.clave } : {}),
       },
       body: opciones.cuerpo !== undefined ? JSON.stringify(opciones.cuerpo) : undefined,
@@ -110,6 +121,8 @@ export interface Usuario {
   id: string;
   rol: 'paciente' | 'medico' | 'admin' | 'negocio';
   nombre: string;
+  /** Cuenta de prueba: ve en el directorio los datos de prueba. */
+  esPrueba?: boolean;
 }
 
 export type EstadoProfesional = 'pendiente' | 'aprobado' | 'rechazado' | 'suspendido';

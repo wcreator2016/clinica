@@ -5,6 +5,7 @@ import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import type { Establecimiento } from '@/api/cliente';
 import { Aviso, Boton, Cargando, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { PaginaWeb } from '@/componentes/web/marco';
+import { MetaPagina } from '@/componentes/web/metadatos';
 import { useDatos } from '@/datos/usar-datos';
 import { colores, ES_APP, espacios, radios } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
@@ -23,6 +24,7 @@ export default function LugarPantalla() {
   if (error) {
     return (
       <Envoltura>
+        <title>Farmacias y laboratorios · Sanu</title>
         <Volver />
         <Aviso
           icono={WifiOff}
@@ -36,6 +38,7 @@ export default function LugarPantalla() {
   if (!datos) {
     return (
       <Envoltura>
+        <title>Farmacias y laboratorios · Sanu</title>
         <Cargando />
       </Envoltura>
     );
@@ -44,6 +47,11 @@ export default function LugarPantalla() {
 
   return (
     <Envoltura>
+      <MetaPagina
+        titulo={`${datos.nombre}${datos.ciudad ? ` en ${datos.ciudad}` : ''} · Sanu`}
+        descripcion={datos.descripcion ?? `Dirección, horario y cómo llegar a ${datos.nombre}.`}
+        ruta={`/lugar/${slug}`}
+      />
       <Volver />
       <Tarjeta plana style={{ gap: espacios.md }}>
         <View style={{ flexDirection: 'row', gap: espacios.md, alignItems: 'center' }}>

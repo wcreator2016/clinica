@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Cargando } from '@/componentes/base';
 import { Asistente } from '@/componentes/web/asistente/asistente';
 import { MarcoWeb } from '@/componentes/web/marco';
-import { tieneMetaPropia } from '@/componentes/web/metadatos';
+import { MetaRuta, tieneMetaPropia, useTituloUnico } from '@/componentes/web/metadatos';
 import { SelectorPaleta } from '@/componentes/web/selector-paleta';
 import { esRutaSinMarco, requiereSesion, rutaActual } from '@/sesion/rutas';
 import { ProveedorSesion, useSesion } from '@/sesion/sesion';
@@ -35,10 +35,11 @@ export default function RaizWeb() {
 
 function Contenido() {
   const ruta = usePathname();
+  useTituloUnico();
   return (
     <>
-      {/* Un solo <title> por página: las públicas ponen el suyo con MetaPagina. */}
-      {tieneMetaPropia(ruta) ? null : <title>Sanu</title>}
+      {/* Un solo <title> por página: las que dependen de sus datos ponen el suyo con MetaPagina. */}
+      {tieneMetaPropia(ruta) ? null : <MetaRuta ruta={ruta} />}
       <ContenidoRuta ruta={ruta} />
     </>
   );

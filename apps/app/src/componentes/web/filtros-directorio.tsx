@@ -59,6 +59,12 @@ export function FiltrosDirectorio({
         <span className="fd-cuerpo">
           <span className="fd-etiqueta">Buscar</span>
           <input
+            id="buscar-directorio"
+            name="buscar"
+            type="text"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
             className="fd-entrada"
             value={q}
             onChange={(e) => onQ(e.target.value)}
@@ -228,6 +234,9 @@ function Desplegable({
               <Search size={15} color={colores.tenue} strokeWidth={2.2} />
               <input
                 ref={filtroRef}
+                id={`${id}-filtro`}
+                name={`${id}-filtro`}
+                autoComplete="off"
                 value={filtro}
                 onChange={(e) => {
                   setFiltro(e.target.value);

@@ -209,7 +209,8 @@ function MenuDesplegable({ enlaces, conSesion, estrecho }: { enlaces: Enlace[]; 
 
 /**
  * Los enlaces del menú dentro de una cápsula, con una pastilla blanca que se desliza hasta el enlace
- * bajo el ratón (o con el foco) y descansa en la página actual, o en «Directorio» en la portada.
+ * bajo el ratón (o con el foco) y descansa en la página actual. En la portada y en las páginas que no
+ * están en el menú no hay ninguno marcado.
  * Cada enlace lleva su icono en su color de Océano, que salta al llegar la pastilla.
  */
 function Enlaces({ enlaces }: { enlaces: Enlace[] }) {
@@ -217,7 +218,7 @@ function Enlaces({ enlaces }: { enlaces: Enlace[] }) {
   const botones = useRef<(HTMLButtonElement | null)[]>([]);
   const [posiciones, setPosiciones] = useState<{ left: number; width: number }[]>([]);
   const [encima, setEncima] = useState<number | null>(null);
-  const activo = Math.max(0, enlaces.findIndex((e) => e.ruta === ruta));
+  const activo = enlaces.findIndex((e) => e.ruta === ruta); // -1: esta página no está en el menú
   const destino = encima ?? activo;
   const pastilla = posiciones[destino];
 
@@ -249,7 +250,7 @@ function Enlaces({ enlaces }: { enlaces: Enlace[] }) {
                 botones.current[i] = b;
               }}
               type="button"
-              aria-current={i === activo && enlaces[i].ruta === ruta ? 'page' : undefined}
+              aria-current={i === activo ? 'page' : undefined}
               className={`mp-enlace${i === destino ? ' mp-enlace-activo' : ''}`}
               style={{ '--mp-fondo': fondo, '--mp-tono': tono } as CSSProperties}
               onPointerEnter={() => setEncima(i)}

@@ -1,6 +1,7 @@
 import { FlaskConical, Hospital, type LucideIcon, MapPin, Pill, Stethoscope } from 'lucide-react-native';
 import { type KeyboardEvent, useRef } from 'react';
 import type { Vista } from '@/datos/directorio';
+import { useSesion } from '@/sesion/sesion';
 import { colores, fuentes, lavados, tonoSombra, fondosWeb, sombrasWeb } from '@/tema/tokens';
 
 const opciones: {
@@ -66,6 +67,8 @@ export function CabeceraDirectorio({
 }) {
   const botones = useRef<(HTMLButtonElement | null)[]>([]);
   const actual = opciones.find((o) => o.id === vista) ?? opciones[0];
+  const { cargando, token } = useSesion();
+  const conSesion = cargando || Boolean(token);
 
   // Flechas, Inicio y Fin mueven entre las pestañas (patrón de pestañas de WAI-ARIA).
   const teclas = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
@@ -137,10 +140,12 @@ export function CabeceraDirectorio({
           gap: 10,
           maxWidth: 640,
         }}>
-        <span className="cd-etiqueta">
-          <MapPin size={14} color={colores.agua} strokeWidth={2.4} />
-          Directorio abierto · sin cuenta
-        </span>
+        {conSesion ? null : (
+          <span className="cd-etiqueta">
+            <MapPin size={14} color={colores.agua} strokeWidth={2.4} />
+            Directorio abierto · sin cuenta
+          </span>
+        )}
         <h1 key={vista} className="cd-titulo" style={{ fontSize: estrecho ? 34 : 48 }}>
           {actual.encabezado}
         </h1>

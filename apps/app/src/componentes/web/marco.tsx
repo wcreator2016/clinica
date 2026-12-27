@@ -32,7 +32,7 @@ const todos: (Destino & { solo?: Rol | Rol[] })[] = [
     icono: Stethoscope,
     activoSi: (p) => p.startsWith('/buscar') || p.startsWith('/medico') || p.startsWith('/clinica') || p.startsWith('/lugar'),
   },
-  { ruta: '/mapa', etiqueta: 'Cerca de mí', icono: LocateFixed, activoSi: (p) => p.startsWith('/mapa'), solo: 'paciente' },
+  { ruta: '/mapa', etiqueta: 'Cerca de mí', icono: LocateFixed, activoSi: (p) => p.startsWith('/mapa'), solo: ['paciente', 'medico'] },
   { ruta: '/agenda', etiqueta: 'Agenda', icono: CalendarRange, activoSi: (p) => p.startsWith('/agenda'), solo: 'medico' },
   { ruta: '/citas', etiqueta: 'Mis citas', icono: CalendarDays, activoSi: (p) => p.startsWith('/citas'), solo: 'paciente' },
   { ruta: '/horarios', etiqueta: 'Horarios', icono: CalendarClock, activoSi: (p) => p.startsWith('/horarios'), solo: 'medico' },
@@ -55,6 +55,9 @@ const fechaLarga = new Intl.DateTimeFormat('es-VE', {
   day: 'numeric',
   month: 'long',
 });
+
+/** Nombres para la barra de abajo del teléfono, donde no caben los de la barra lateral. */
+const ETIQUETA_CORTA: Record<string, string> = { '/buscar': 'Inicio', '/mapa': 'Mapa' };
 
 /** Por debajo de este ancho, la web usa barra inferior como el móvil. */
 const ESTRECHO = 768;
@@ -91,6 +94,7 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
                 key={d.ruta}
                 onPress={() => router.push(d.ruta as never)}
                 accessibilityRole="tab"
+                accessibilityLabel={d.etiqueta}
                 accessibilityState={{ selected: activo }}
                 style={[estilos.botonInferior, activo && { backgroundColor: colores.aguaSuave }]}
               >
@@ -98,8 +102,9 @@ export function MarcoWeb({ children }: { children: ReactNode }) {
                   <Icono size={21} color={activo ? colores.tinta : colores.tenue} strokeWidth={1.9} />
                   {d.insignia && !activo ? <View style={estilos.puntoInsignia} accessibilityLabel={`${d.insignia} sin leer`} /> : null}
                 </View>
-                <Texto variante="etiqueta" color={activo ? colores.tinta : colores.tenue} style={{ fontSize: 12 }}>
-                  {d.etiqueta === 'Directorio' ? 'Inicio' : d.etiqueta}
+                {/* Una sola línea en 360 px: los nombres largos llevan aquí una versión corta. */}
+                <Texto variante="etiqueta" numberOfLines={1} color={activo ? colores.tinta : colores.tenue} style={{ fontSize: destinos.length > 6 ? 11 : 12 }}>
+                  {ETIQUETA_CORTA[d.ruta] ?? d.etiqueta}
                 </Texto>
               </Pressable>
             );

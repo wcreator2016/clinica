@@ -6,11 +6,12 @@ import { type CuentaNegocio, ErrorApi, type TipoNegocio } from '@/api/cliente';
 import { Cargando } from '@/componentes/base';
 import { MarcaSanu } from '@/componentes/marca-sanu';
 import { SubirDocumento } from '@/componentes/web/documento-verificacion';
+import { CampoClaveWeb } from '@/componentes/web/campo-clave';
 import { CSS_REGISTRO } from '@/componentes/web/registro-estilos';
 import { type Punto, SelectorUbicacion } from '@/componentes/web/selector-ubicacion';
 import { DIAS_PRUEBA } from '@/datos/registro-profesional';
 import { useSesion } from '@/sesion/sesion';
-import { colores } from '@/tema/tokens';
+import { colores, fuentes } from '@/tema/tokens';
 import { useVentana } from '@/componentes/web/use-ventana';
 
 type Linea = 'clinica' | 'farmacia' | 'laboratorio' | 'traslados' | 'tecnica';
@@ -262,7 +263,7 @@ function FormularioNegocio({
     if (conLugar && !punto) return setError('Marca en el mapa dónde está.');
     if (conZona && datos.ciudad.trim().length < 2) return setError('Escribe la ciudad desde la que sales.');
     if (conZona && !punto) return setError('Marca en el mapa desde dónde sales.');
-    if (!acepta) return setError('Confirma que los datos son ciertos para continuar.');
+    if (!acepta) return setError('Marca la casilla de abajo para continuar.');
     setEnviando(true);
     setError(null);
     onInicio();
@@ -316,31 +317,31 @@ function FormularioNegocio({
         ) : null}
         <label className="rp-campo">
           {conZona ? 'Nombre del servicio o de la empresa' : 'Nombre del negocio'}
-          <input value={datos.negocio} onChange={cambiar('negocio')} maxLength={120} placeholder="Como aparecerá en Sanu" required />
+          <input id="rp-negocio" name="negocio" value={datos.negocio} onChange={cambiar('negocio')} maxLength={120} placeholder="Como aparecerá en Sanu" required />
         </label>
         <div className="rp-fila">
           <label className="rp-campo">
             RIF
-            <input value={datos.rif} onChange={cambiar('rif')} maxLength={16} placeholder="J-12345678-9" required />
+            <input id="rp-rif" name="rif" value={datos.rif} onChange={cambiar('rif')} maxLength={16} placeholder="J-12345678-9" required />
           </label>
           <label className="rp-campo">
             {conZona ? 'Teléfono de contacto' : 'Teléfono del negocio'}
-            <input type="tel" value={datos.telefonoNegocio} onChange={cambiar('telefonoNegocio')} placeholder="0241 555 12 34" />
+            <input id="rp-telefonoNegocio" name="telefonoNegocio" type="tel" value={datos.telefonoNegocio} onChange={cambiar('telefonoNegocio')} placeholder="0241 555 12 34" />
           </label>
         </div>
         {conLugar ? (
           <>
             <label className="rp-campo">
               Horario
-              <input value={datos.horario} onChange={cambiar('horario')} maxLength={200} placeholder="Lunes a sábado, de 8:00 a 20:00" />
+              <input id="rp-horario" name="horario" value={datos.horario} onChange={cambiar('horario')} maxLength={200} placeholder="Lunes a sábado, de 8:00 a 20:00" />
             </label>
             <label className="rp-campo">
               Dirección
-              <input value={datos.direccion} onChange={cambiar('direccion')} maxLength={300} placeholder="Avenida, edificio, local…" required />
+              <input id="rp-direccion" name="direccion" value={datos.direccion} onChange={cambiar('direccion')} maxLength={300} placeholder="Avenida, edificio, local…" required />
             </label>
             <label className="rp-campo">
               Ciudad
-              <input value={datos.ciudad} onChange={cambiar('ciudad')} maxLength={80} placeholder="Por ejemplo: Valencia" required />
+              <input id="rp-ciudad" name="ciudad" value={datos.ciudad} onChange={cambiar('ciudad')} maxLength={80} placeholder="Por ejemplo: Valencia" required />
             </label>
             <div className="rp-campo">
               Dónde está
@@ -353,6 +354,8 @@ function FormularioNegocio({
             <label className="rp-campo">
               {linea === 'traslados' ? 'Qué ofreces' : 'Qué equipos atiendes'}
               <textarea
+                id="rp-descripcion"
+                name="descripcion"
                 className="rn-area"
                 value={datos.descripcion}
                 onChange={cambiar('descripcion')}
@@ -367,7 +370,7 @@ function FormularioNegocio({
             </label>
             <label className="rp-campo">
               Ciudad desde la que sales
-              <input value={datos.ciudad} onChange={cambiar('ciudad')} maxLength={80} placeholder="Por ejemplo: Valencia" required />
+              <input id="rp-ciudad" name="ciudad" value={datos.ciudad} onChange={cambiar('ciudad')} maxLength={80} placeholder="Por ejemplo: Valencia" required />
             </label>
             <div className="rp-campo">
               Hasta dónde llegas
@@ -394,30 +397,40 @@ function FormularioNegocio({
         <legend>Quien administra la cuenta</legend>
         <label className="rp-campo">
           Nombre completo
-          <input value={datos.nombre} onChange={cambiar('nombre')} autoComplete="name" maxLength={120} required />
+          <input id="rp-nombre" name="nombre" value={datos.nombre} onChange={cambiar('nombre')} autoComplete="name" maxLength={120} required />
         </label>
         <div className="rp-fila">
           <label className="rp-campo">
             Correo
-            <input type="email" value={datos.correo} onChange={cambiar('correo')} autoComplete="email" maxLength={200} required />
+            <input id="rp-correo" name="correo" type="email" value={datos.correo} onChange={cambiar('correo')} autoComplete="email" maxLength={200} required />
           </label>
           <label className="rp-campo">
             Teléfono
-            <input type="tel" value={datos.telefono} onChange={cambiar('telefono')} autoComplete="tel" placeholder="0414 123 45 67" required />
+            <input id="rp-telefono" name="telefono" type="tel" value={datos.telefono} onChange={cambiar('telefono')} autoComplete="tel" placeholder="0414 123 45 67" required />
           </label>
         </div>
         <label className="rp-campo">
           Contraseña
-          <input type="password" value={datos.clave} onChange={cambiar('clave')} autoComplete="new-password" minLength={8} required />
+          <CampoClaveWeb id="rp-clave" name="clave" aria-label="Contraseña" value={datos.clave} onChange={cambiar('clave')} autoComplete="new-password" minLength={8} required />
           <small>Al menos 8 caracteres.</small>
         </label>
       </fieldset>
 
       <label className="rp-acepta">
-        <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
-        {conZona
-          ? 'Declaro que los datos son ciertos y acepto que Sanu verifique el RIF y mi credencial antes de enviarme solicitudes.'
-          : 'Declaro que represento a este negocio, que los datos son ciertos y acepto que Sanu verifique el RIF antes de publicar la ficha.'}
+        <input id="rp-acepta" name="acepta" type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
+        <span>
+          {conZona
+            ? 'Declaro que los datos son ciertos y acepto que Sanu verifique el RIF y mi credencial antes de enviarme solicitudes.'
+            : 'Declaro que represento a este negocio, que los datos son ciertos y acepto que Sanu verifique el RIF antes de publicar la ficha.'} Acepto los{' '}
+          <a href="/terminos" target="_blank" rel="noreferrer">
+            Términos y condiciones
+          </a>{' '}
+          y la{' '}
+          <a href="/privacidad" target="_blank" rel="noreferrer">
+            Política de privacidad
+          </a>
+          .
+        </span>
       </label>
 
       {error ? (
@@ -436,5 +449,5 @@ const CSS = `
 .rn-area { padding: 12px 14px; border-radius: 14px; border: 1px solid ${colores.lineaFuerte}; background: ${colores.superficie};
   font: inherit; font-size: 16px; color: ${colores.tinta}; box-sizing: border-box; width: 100%; resize: vertical; }
 .rn-nota { margin: 0; padding: 12px 14px; border-radius: 14px; background: ${colores.aguaSuave};
-  font-family: inherit; font-size: 14px; line-height: 1.45; color: ${colores.tinta2}; }
+  font-family: ${fuentes.media}; font-size: 14px; line-height: 1.45; color: ${colores.tinta2}; }
 `;

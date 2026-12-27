@@ -7,10 +7,12 @@ import { BotonPortada } from '@/componentes/web/botones-portada';
 import { BannerPortada } from '@/componentes/web/banner-portada';
 import { ComoFunciona } from '@/componentes/web/como-funciona';
 import { DescargaApp } from '@/componentes/web/descarga-app';
+import { EnlacesLegales } from '@/componentes/web/pagina-interna';
 import { ParaProfesionales } from '@/componentes/web/para-profesionales';
 import { MenuPortada, type SeccionPortada } from '@/componentes/web/menu-portada';
 import { MuestraReserva } from '@/componentes/web/muestra-reserva';
 import { QueNecesitas } from '@/componentes/web/que-necesitas';
+import { useTextoPrecios } from '@/datos/tasa';
 import { useSesion } from '@/sesion/sesion';
 import { colores, espacios, fondosWeb, radios, sombras, tonoSombra } from '@/tema/tokens';
 import { MarcaSanu } from '@/componentes/marca-sanu';
@@ -23,6 +25,7 @@ const SECCIONES: SeccionPortada[] = ['como', 'profesionales', 'app'];
 export default function Presentacion() {
   const { width } = useVentana();
   const { token } = useSesion();
+  const textoPrecios = useTextoPrecios();
   const [desplazado, setDesplazado] = useState(false);
 
   const estrecho = width < 768;
@@ -91,9 +94,9 @@ export default function Presentacion() {
                 Ya sabes dónde queda. Ahora, reserva tu hora.
               </Texto>
               <Texto variante="cuerpo" color={colores.tinta2} style={{ fontSize: 18, lineHeight: 28, maxWidth: 520 }}>
-                Mira las horas libres del profesional, elige la que te conviene y tu cita queda confirmada al momento. Puedes
-                buscar sin cuenta: solo te la pedimos al reservar. Los precios se muestran en dólares y en bolívares a la
-                tasa del BCV.
+                {textoPrecios(
+                  'Mira las horas libres del profesional, elige la que te conviene y tu cita queda confirmada al momento. Puedes buscar sin cuenta: solo te la pedimos al reservar. Los precios se muestran en dólares y en bolívares a la tasa del BCV.',
+                )}
               </Texto>
               <View style={{ flexDirection: 'row', gap: espacios.sm, flexWrap: 'wrap' }}>
                 <BotonPortada texto="Buscar profesionales" icono={Search} onClick={() => router.push('/buscar')} />
@@ -158,6 +161,7 @@ export default function Presentacion() {
               <MarcaSanu tamano={30} />
               <Texto variante="encabezado">sanu</Texto>
             </View>
+            <EnlacesLegales />
             <Texto variante="cuerpoSm" color={colores.tenue}>
               © {new Date().getFullYear()} Sanu · Venezuela
             </Texto>

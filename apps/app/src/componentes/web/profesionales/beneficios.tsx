@@ -1,4 +1,5 @@
 import type { CSSProperties, MouseEvent } from 'react';
+import { useTextoPrecios } from '@/datos/tasa';
 import { colores, fuentes, tonoSombra } from '@/tema/tokens';
 import { colorDe, useAlEntrar } from './al-entrar';
 import type { Beneficio } from './contenido';
@@ -10,6 +11,8 @@ import type { Beneficio } from './contenido';
  */
 export function GrillaBeneficios({ beneficios, columnas }: { beneficios: Beneficio[]; columnas: number }) {
   const { ref: caja, reducido, visible, retraso } = useAlEntrar<HTMLDivElement>(70 * beneficios.length + 900);
+
+  const textoPrecios = useTextoPrecios();
 
   // La luz sigue al cursor sin volver a pintar React: solo cambian dos variables CSS.
   const mover = (e: MouseEvent<HTMLElement>) => {
@@ -42,7 +45,7 @@ export function GrillaBeneficios({ beneficios, columnas }: { beneficios: Benefic
             </span>
           </span>
           <h3 className="bn-titulo">{titulo}</h3>
-          <p className="bn-texto">{texto}</p>
+          <p className="bn-texto">{textoPrecios(texto)}</p>
         </article>
       ))}
     </div>

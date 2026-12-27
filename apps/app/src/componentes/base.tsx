@@ -1,5 +1,5 @@
-import type { LucideIcon } from 'lucide-react-native';
-import { type ComponentRef, createContext, type ReactNode, type RefObject, useContext } from 'react';
+import { Eye, EyeOff, type LucideIcon } from 'lucide-react-native';
+import { type ComponentRef, createContext, type ReactNode, type RefObject, useContext, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -161,24 +161,50 @@ export function Tarjeta({ children, style, plana = false }: { children: ReactNod
   return <View style={[estilos.tarjeta, style, ES_APP && plana && { borderWidth: 0, padding: 0, borderRadius: 0, backgroundColor: 'transparent' }]}>{children}</View>;
 }
 
-/** Campo con etiqueta visible encima, ayuda y error junto al campo. */
+/**
+ * Campo con etiqueta visible encima, ayuda y error junto al campo. Si es una contraseña, lleva el botón del
+ * ojo para verla. `nombre` es su `id` y su `name` en la web, para que el navegador lo reconozca.
+ */
 export function Campo({
   etiqueta,
   ayuda,
   error,
+  nombre,
+  secureTextEntry = false,
   ...resto
-}: TextInputProps & { etiqueta: string; ayuda?: string; error?: string }) {
+}: TextInputProps & { etiqueta: string; ayuda?: string; error?: string; nombre?: string }) {
+  const [visible, setVisible] = useState(false);
+  const entrada = useRef<ComponentRef<typeof TextInput>>(null);
+  const Ojo = visible ? EyeOff : Eye;
+  // react-native-web no pasa `name` al `<input>`: se le pone a mano, y en cada dibujado porque React lo quita.
+  useEffect(() => {
+    if (!ES_APP && nombre) (entrada.current as unknown as HTMLInputElement | null)?.setAttribute('name', nombre);
+  });
   return (
     <View style={{ gap: 6 }}>
       <Texto variante="cuerpoSm" style={{ fontFamily: tipografia.encabezado.fontFamily }}>
         {etiqueta}
       </Texto>
-      <TextInput
-        accessibilityLabel={etiqueta}
-        placeholderTextColor={colores.tenue}
-        {...resto}
-        style={[estilos.campo, error ? { borderColor: colores.error } : null, resto.style]}
-      />
+      <View>
+        <TextInput
+          ref={entrada}
+          id={nombre}
+          accessibilityLabel={etiqueta}
+          placeholderTextColor={colores.tenue}
+          {...resto}
+          secureTextEntry={secureTextEntry && !visible}
+          style={[estilos.campo, secureTextEntry && { paddingRight: ES_APP ? 72 : 52 }, error ? { borderColor: colores.error } : null, resto.style]}
+        />
+        {secureTextEntry ? (
+          <Pressable
+            onPress={() => setVisible((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            style={estilos.ojo}>
+            <Ojo size={ES_APP ? 28 : 20} color={colores.tinta2} strokeWidth={2} />
+          </Pressable>
+        ) : null}
+      </View>
       {error ? (
         <Texto variante="cuerpoSm" color={colores.error} accessibilityLiveRegion="polite">
           {error}
@@ -286,6 +312,7 @@ const estilos = StyleSheet.create({
     color: colores.tinta,
     ...(ES_APP && { minHeight: 66, borderRadius: 24, borderWidth: 1.5, borderColor: bordeVidrio, backgroundColor: colores.superficie2 }),
   },
+  ojo: { position: 'absolute', right: 0, top: 0, bottom: 0, width: ES_APP ? 68 : 48, alignItems: 'center', justifyContent: 'center' },
   insignia: {
     flexDirection: 'row',
     alignItems: 'center',

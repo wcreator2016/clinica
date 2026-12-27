@@ -5,6 +5,8 @@ import { ErrorApi } from '@/api/cliente';
 import { useSesion } from '@/sesion/sesion';
 import { useFacebook } from '@/sesion/social/facebook';
 import { useGoogle } from '@/sesion/social/google';
+import { AvisoLegalCuenta } from './aviso-legal';
+import { enviarFormulario, Formulario } from './formulario';
 import { BotonProveedor, SeparadorCorreo } from './acceso-social';
 import { bordeVidrio, colores, ES_APP, espacios, radios } from '@/tema/tokens';
 import { Boton, Campo, Tarjeta, Texto } from './base';
@@ -78,7 +80,8 @@ export function FormularioAcceso({
   const alEnviar = () => {
     if (!ocupado) void enviar();
   };
-  const envio = { onSubmitEditing: alEnviar, returnKeyType: 'go' as const, submitBehavior: 'blurAndSubmit' as const };
+  // En la web lo envía el propio `<form>`.
+  const envio = { onSubmitEditing: ES_APP ? alEnviar : undefined, returnKeyType: 'go' as const, submitBehavior: 'blurAndSubmit' as const };
   // Solo se ofrecen los proveedores configurados en este entorno.
   const proveedores = (['google', 'facebook'] as const).filter((p) => (p === 'google' ? google : facebook).disponible);
 
@@ -116,22 +119,25 @@ export function FormularioAcceso({
           />
         ))}
         {proveedores.length > 0 ? <SeparadorCorreo /> : null}
+        <Formulario id="form-acceso" onEnviar={alEnviar} style={{ gap: espacios.md }}>
         {modo === 'crear' ? (
-          <Campo etiqueta="Nombre completo" value={nombre} onChangeText={setNombre} autoComplete="name" textContentType="name" {...envio} />
+          <Campo nombre="nombre" etiqueta="Nombre completo" value={nombre} onChangeText={setNombre} autoComplete="name" textContentType="name" {...envio} />
         ) : null}
         <Campo
+          nombre="correo"
           etiqueta="Correo"
           value={correo}
           onChangeText={setCorreo}
           keyboardType="email-address"
           autoCapitalize="none"
-          autoComplete="email"
+          autoComplete={modo === 'iniciar' ? 'username' : 'email'}
           textContentType="emailAddress"
           {...envio}
         />
         {modo === 'crear' ? (
           <>
             <Campo
+              nombre="telefono"
               etiqueta="Teléfono (opcional)"
               value={telefono}
               onChangeText={setTelefono}
@@ -141,6 +147,8 @@ export function FormularioAcceso({
               {...envio}
             />
             <Campo
+              nombre="cedula"
+              autoComplete="off"
               etiqueta="Cédula (opcional)"
               value={cedula}
               onChangeText={setCedula}
@@ -151,6 +159,7 @@ export function FormularioAcceso({
           </>
         ) : null}
         <Campo
+          nombre="clave"
           etiqueta="Contraseña"
           value={clave}
           onChangeText={setClave}
@@ -173,7 +182,14 @@ export function FormularioAcceso({
             {error}
           </Texto>
         ) : null}
-        <Boton titulo={modo === 'iniciar' ? 'Entrar' : 'Crear cuenta'} onPress={() => void enviar()} cargando={enviando} desactivado={conProveedor !== null} />
+        {modo === 'crear' || proveedores.length > 0 ? <AvisoLegalCuenta /> : null}
+        <Boton
+          titulo={modo === 'iniciar' ? 'Entrar' : 'Crear cuenta'}
+          onPress={() => enviarFormulario('form-acceso', alEnviar)}
+          cargando={enviando}
+          desactivado={conProveedor !== null}
+        />
+        </Formulario>
       </Tarjeta>
     </View>
   );

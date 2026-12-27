@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorApi, pedir } from '@/api/cliente';
+import { useSesion } from '@/sesion/sesion';
 
 /**
  * Carga datos públicos de la API. Con `ruta` nula no pide nada.
@@ -13,7 +14,9 @@ export function useDatos<T>(ruta: string | null, mensajeError = 'No pudimos carg
     datos: null,
     error: null,
   });
-  const clave = ruta === null ? null : `${intento}|${ruta}`;
+  // Al entrar o salir con una cuenta de prueba cambia lo que enseña el directorio: se vuelve a pedir.
+  const esPrueba = Boolean(useSesion().usuario?.esPrueba);
+  const clave = ruta === null ? null : `${intento}|${esPrueba ? 'prueba' : ''}|${ruta}`;
 
   useEffect(() => {
     if (ruta === null || clave === null) return;

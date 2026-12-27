@@ -9,6 +9,7 @@ import { SubirDocumento } from '@/componentes/web/documento-verificacion';
 import { useSesion } from '@/sesion/sesion';
 import { colores } from '@/tema/tokens';
 import { DIAS_PRUEBA } from '@/datos/registro-profesional';
+import { CampoClaveWeb } from '@/componentes/web/campo-clave';
 import { CSS_REGISTRO as CSS } from '@/componentes/web/registro-estilos';
 import { useVentana } from '@/componentes/web/use-ventana';
 
@@ -50,7 +51,10 @@ export default function RegistroProfesionalWeb() {
           <div className="rp-panel-texto">
             <span className="rp-sello">Sanu Pro</span>
             <h1>Publica tu ficha y recibe citas.</h1>
-            <p>Para médicos, odontólogos, psicólogos, fisioterapeutas, terapeutas ocupacionales y enfermería.</p>
+            <p>
+              Para médicos, odontólogos, psicólogos, fisioterapeutas, terapeutas ocupacionales, enfermería y técnicos de radiología e
+              imagen.
+            </p>
           </div>
           <ol className="rp-pasos">
             {PASOS.map(({ icono: Icono, texto }, i) => {
@@ -189,7 +193,7 @@ function FormularioRegistro({ onInicio, onFallo, onCreada }: { onInicio: () => v
     e.preventDefault();
     if (!datos.profesion) return setError('Elige tu profesión.');
     if (!datos.titulo) return setError('Elige cómo aparece tu título en la ficha.');
-    if (!acepta) return setError('Confirma que tus datos son ciertos para continuar.');
+    if (!acepta) return setError('Marca la casilla de abajo para continuar.');
     setEnviando(true);
     setError(null);
     onInicio();
@@ -228,21 +232,21 @@ function FormularioRegistro({ onInicio, onFallo, onCreada }: { onInicio: () => v
         <legend>Tus datos</legend>
         <label className="rp-campo">
           Nombre completo
-          <input value={datos.nombre} onChange={cambiar('nombre')} autoComplete="name" maxLength={120} required />
+          <input id="rp-nombre" name="nombre" value={datos.nombre} onChange={cambiar('nombre')} autoComplete="name" maxLength={120} required />
         </label>
         <div className="rp-fila">
           <label className="rp-campo">
             Correo
-            <input type="email" value={datos.correo} onChange={cambiar('correo')} autoComplete="email" maxLength={200} required />
+            <input id="rp-correo" name="correo" type="email" value={datos.correo} onChange={cambiar('correo')} autoComplete="email" maxLength={200} required />
           </label>
           <label className="rp-campo">
             Teléfono
-            <input type="tel" value={datos.telefono} onChange={cambiar('telefono')} autoComplete="tel" placeholder="0414 123 45 67" required />
+            <input id="rp-telefono" name="telefono" type="tel" value={datos.telefono} onChange={cambiar('telefono')} autoComplete="tel" placeholder="0414 123 45 67" required />
           </label>
         </div>
         <label className="rp-campo">
           Contraseña
-          <input type="password" value={datos.clave} onChange={cambiar('clave')} autoComplete="new-password" minLength={8} required />
+          <CampoClaveWeb id="rp-clave" name="clave" aria-label="Contraseña" value={datos.clave} onChange={cambiar('clave')} autoComplete="new-password" minLength={8} required />
           <small>Al menos 8 caracteres.</small>
         </label>
       </fieldset>
@@ -259,7 +263,7 @@ function FormularioRegistro({ onInicio, onFallo, onCreada }: { onInicio: () => v
         ) : (
           <label className="rp-campo">
             Profesión
-            <select value={datos.profesion} onChange={(e) => elegirProfesion(e.target.value)} disabled={!profesiones} required>
+            <select id="rp-profesion" name="profesion" value={datos.profesion} onChange={(e) => elegirProfesion(e.target.value)} disabled={!profesiones} required>
               <option value="">{profesiones ? 'Elige tu profesión' : 'Cargando…'}</option>
               {profesiones?.map((p) => (
                 <option key={p.slug} value={p.slug}>
@@ -290,18 +294,28 @@ function FormularioRegistro({ onInicio, onFallo, onCreada }: { onInicio: () => v
         <div className="rp-fila">
           <label className="rp-campo">
             Cédula
-            <input value={datos.cedula} onChange={cambiar('cedula')} placeholder="V-12345678" maxLength={14} required />
+            <input id="rp-cedula" name="cedula" value={datos.cedula} onChange={cambiar('cedula')} placeholder="V-12345678" maxLength={14} required />
           </label>
           <label className="rp-campo">
             Número de registro
-            <input value={datos.matricula} onChange={cambiar('matricula')} placeholder="MPPS o colegio" maxLength={40} required />
+            <input id="rp-matricula" name="matricula" value={datos.matricula} onChange={cambiar('matricula')} placeholder="MPPS o colegio" maxLength={40} required />
           </label>
         </div>
       </fieldset>
 
       <label className="rp-acepta">
-        <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
-        Declaro que estos datos son ciertos y acepto que Sanu verifique mi registro profesional antes de publicar mi ficha.
+        <input id="rp-acepta" name="acepta" type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
+        <span>
+          Declaro que estos datos son ciertos y acepto que Sanu verifique mi registro profesional antes de publicar mi ficha. Acepto los{' '}
+          <a href="/terminos" target="_blank" rel="noreferrer">
+            Términos y condiciones
+          </a>{' '}
+          y la{' '}
+          <a href="/privacidad" target="_blank" rel="noreferrer">
+            Política de privacidad
+          </a>
+          .
+        </span>
       </label>
 
       {error ? (

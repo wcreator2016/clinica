@@ -2,6 +2,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { Ambulance, BadgeCheck, CircleCheck, Hospital, Microscope, Pill, ScanLine, Wrench } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { type CuentaNegocio, ErrorApi, type TipoNegocio } from '@/api/cliente';
+import { AvisoLegalCuenta } from '@/componentes/aviso-legal';
 import { Aviso, Boton, Campo, Cargando, Pantalla, Texto } from '@/componentes/base';
 import { OpcionGrande, Volver } from '@/componentes/cristal';
 import { ElegirLugar, type Punto } from '@/componentes/elegir-lugar';
@@ -263,6 +264,7 @@ export default function RegistroNegocio() {
           ? 'Los datos son ciertos y acepto que Sanu verifique el RIF y mi credencial.'
           : 'Represento a este negocio, los datos son ciertos y acepto que Sanu verifique el RIF.'}
       </Casilla>
+      <AvisoLegalCuenta paciente={false} />
     </Paso>
   );
 }
