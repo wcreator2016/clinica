@@ -308,6 +308,9 @@ export class DirectorioController {
     const { rows } = await this.base.pool.query(
       `select cl.slug, cl.nombre, cl.descripcion, cl.telefono, cl.whatsapp, cl.foto_url as "fotoUrl",
               count(distinct co.id)::int as sedes,
+              json_agg(json_build_object('direccion', co.direccion, 'ciudad', co.ciudad,
+                                         'lat', st_y(co.ubicacion::geometry), 'lng', st_x(co.ubicacion::geometry))
+                       order by co.nombre) as puntos,
               array_remove(array_agg(distinct co.ciudad), null) as ciudades,
               (select count(distinct mc.medico_id)::int
                  from medico_consultorio mc join consultorio c2 on c2.id = mc.consultorio_id

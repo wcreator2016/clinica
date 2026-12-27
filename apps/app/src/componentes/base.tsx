@@ -265,13 +265,7 @@ export function Aviso({
   );
 }
 
-export function Cargando() {
-  return (
-    <View style={{ paddingVertical: espacios.xl, alignItems: 'center' }}>
-      <ActivityIndicator color={colores.tinta} accessibilityLabel="Cargando" />
-    </View>
-  );
-}
+export { Cargando } from './cargando';
 
 const estilos = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: colores.fondo },

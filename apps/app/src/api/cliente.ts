@@ -442,6 +442,8 @@ export interface ClinicaListada {
   /** Foto o logo que sube el propio profesional o establecimiento (https). */
   fotoUrl: string | null;
   sedes: number;
+  /** Dónde está cada sede, para la distancia y «Cómo llegar». */
+  puntos?: { direccion: string; ciudad: string | null; lat: number; lng: number }[];
   ciudades: string[];
   medicos: number;
 }
@@ -533,6 +535,8 @@ export interface MiCita {
   inicio: string;
   fin: string;
   venceEn: string | null;
+  medicoId: string;
+  medicoConsultorioId: string;
   medicoNombre: string;
   consultorioNombre: string;
   consultorioDireccion: string;

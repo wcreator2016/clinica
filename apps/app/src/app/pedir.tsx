@@ -1,15 +1,16 @@
 import { router, useFocusEffect } from 'expo-router';
 import {
-  Accessibility, Activity, Apple, ArrowRight, Baby, BadgeCheck, Bone, Brain, ChevronDown, ChevronRight, ChevronUp, CircleHelp, Droplets, Ear, Eye, Flower2,
-  Hand, HandHeart, HeartPulse, House, type LucideIcon, MapPin, ScanLine, Search, Smile, Soup, Sparkles, Stethoscope, Syringe, UserRound, UserRoundX, Wind, WifiOff,
+  Accessibility, Activity, Apple, ArrowRight, Baby, Bone, Brain, ChevronDown, ChevronRight, ChevronUp, CircleHelp, Droplets, Ear, Eye, Flower2,
+  Hand, HandHeart, HeartPulse, type LucideIcon, MapPin, ScanLine, Search, Smile, Soup, Sparkles, Stethoscope, Syringe, UserRound, UserRoundX, Wind, WifiOff,
 } from 'lucide-react-native';
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Pressable, type ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import type { Especialidad, MedicoListado, Profesion, TasaBcv } from '@/api/cliente';
+import type { Especialidad, MedicoListado, Profesion } from '@/api/cliente';
 import { Aviso, Boton, Pantalla, Texto } from '@/componentes/base';
-import { CabezaPaso, Chip, FilaChips, Precio, Retrato } from '@/componentes/cristal';
+import { CabezaPaso, Chip, FilaChips } from '@/componentes/cristal';
 import { HojaFiltros, Opcion } from '@/componentes/directorio/hoja-filtros';
 import { ListaEsqueleto } from '@/componentes/esqueleto';
+import { TarjetaMedicoApp } from '@/componentes/tarjeta-medico-app';
 import { VerMas } from '@/componentes/ver-mas';
 import { useCiudad } from '@/datos/ciudad';
 import { simple } from '@/datos/ciudades';
@@ -17,7 +18,7 @@ import { conHoraLibre, filtrarOpciones } from '@/datos/pedir-logica';
 import { useTasa } from '@/datos/tasa';
 import { conParametros, useDatos } from '@/datos/usar-datos';
 import { ambar, bordeVidrio, colores, fuentes, verde } from '@/tema/tokens';
-import { cuandoBreve, diaBreve } from '@/util/fechas';
+import { diaBreve } from '@/util/fechas';
 
 /** Nombre corto e icono de cada profesión; las que no están aquí salen con el suyo del catálogo. */
 const PROFESIONES: Record<string, { corto: string; icono: LucideIcon }> = {
@@ -314,7 +315,7 @@ function Resultados({ servicio }: { servicio: Servicio }) {
           }
         />
       ) : (
-        <VerMas key={[ciudad, hoy, barato, domicilio].join('|')} lista={opciones} dibujar={(m) => <Tarjeta key={m.medicoId} m={m} tasa={tasa} />} />
+        <VerMas key={[ciudad, hoy, barato, domicilio].join('|')} lista={opciones} dibujar={(m) => <TarjetaMedicoApp key={m.medicoId} m={m} tasa={tasa} />} />
       )}
 
       <HojaFiltros titulo="Ciudad" visible={eligiendo} onCerrar={() => setEligiendo(false)} textoVer="Listo">
@@ -334,45 +335,6 @@ function Resultados({ servicio }: { servicio: Servicio }) {
         </View>
       </HojaFiltros>
     </>
-  );
-}
-
-function Tarjeta({ m, tasa }: { m: MedicoListado; tasa: TasaBcv | null }) {
-  const inicio = m.proximaHora!.inicio;
-  const cuando = cuandoBreve(inicio);
-  const casa = m.modalidad === 'domicilio';
-  return (
-    <Pressable
-      onPress={() => router.push({ pathname: '/medico/[id]', params: { id: m.medicoId, mc: m.medicoConsultorioId } })}
-      accessibilityRole="button"
-      accessibilityLabel={`${m.nombre}. ${casa ? 'A domicilio' : m.consultorioNombre}. ${cuando}. Ver horarios`}
-      style={({ pressed }) => [estilos.tarjeta, pressed && { opacity: 0.85 }]}>
-      <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-        <View>
-          <Retrato nombre={m.nombre} fotoUrl={m.fotoUrl} tamano={60} />
-          <View style={estilos.sello}>
-            <BadgeCheck size={22} color={colores.superficie} fill={verde.punto} strokeWidth={2} />
-          </View>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Texto variante="encabezado">{m.nombre}</Texto>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {casa ? <House size={18} color={ambar.punto} strokeWidth={2.2} /> : null}
-            <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1 }}>
-              {casa ? `A domicilio${m.ciudad ? ` · ${m.ciudad}` : ''}` : m.consultorioNombre}
-            </Texto>
-          </View>
-        </View>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: esHoy(inicio) ? verde.punto : colores.tenue }} />
-        <Texto variante="cuerpo" color={esHoy(inicio) ? verde.texto : colores.tinta} style={{ fontFamily: fuentes.semi }}>
-          {cuando}
-        </Texto>
-      </View>
-      <Precio usd={m.precioUsd} tasa={tasa} />
-      <Boton titulo="Ver horarios" icono={ArrowRight} variante="secundario" compacto soloVisual style={{ flexDirection: 'row-reverse' }} onPress={() => undefined} />
-    </Pressable>
   );
 }
 
@@ -426,6 +388,4 @@ const estilos = StyleSheet.create({
     borderColor: bordeVidrio,
     backgroundColor: colores.superficie,
   },
-  tarjeta: { gap: 12, padding: 18, borderRadius: 24, borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie },
-  sello: { position: 'absolute', right: -4, bottom: -2 },
 });

@@ -151,7 +151,7 @@ export interface Respuesta {
 export async function reservar(
   url: string,
   paciente: Paciente,
-  datos: { medicoConsultorioId: string; inicio: string; motivoConsulta?: string },
+  datos: { medicoConsultorioId: string; inicio: string; motivoConsulta?: string; reemplaza?: string },
   clave: string = randomUUID(),
 ): Promise<Respuesta> {
   const r = await fetch(`${url}/citas`, {

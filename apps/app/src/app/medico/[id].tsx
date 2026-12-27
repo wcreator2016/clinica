@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { ArrowRight, BadgeCheck, CalendarPlus, CalendarX, Check, Clock, House, MapPin, Navigation, PencilLine, Share2, UserRoundX, WifiOff } from 'lucide-react-native';
+import { ArrowRight, BadgeCheck, CalendarClock, CalendarPlus, CalendarX, Check, Clock, House, MapPin, Navigation, PencilLine, Share2, UserRoundX, WifiOff } from 'lucide-react-native';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { BackHandler, Pressable, Share, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -22,8 +22,9 @@ import { abrirRuta } from '@/util/ruta';
 /** Ficha del profesional: quién es, dónde atiende y qué horas tiene. La cuenta se pide al confirmar. La web tiene la suya. */
 export default function PerfilMedicoPantalla() {
   // `mc` y `hora` llegan al volver del acceso: la hora que la persona eligió antes de entrar.
-  const { id, mc, hora } = useLocalSearchParams<{ id: string; mc?: string; hora?: string }>();
-  const r = useReservaMedico(id, mc, hora);
+  // `cambia` y `antes`, desde «Reprogramar»: la cita que se sustituye y su hora.
+  const { id, mc, hora, cambia, antes } = useLocalSearchParams<{ id: string; mc?: string; hora?: string; cambia?: string; antes?: string }>();
+  const r = useReservaMedico(id, mc, hora, cambia);
   const [conMotivo, setConMotivo] = useState(false);
   const { perfil, consultorio, turnos } = r;
 
@@ -68,7 +69,7 @@ export default function PerfilMedicoPantalla() {
     const lugar = r.aDomicilio
       ? `En tu casa: ${r.direcciones?.find((d) => d.id === r.direccionId)?.nombre ?? 'tu dirección'}`
       : [consultorio?.nombre, consultorio?.direccion].filter(Boolean).join('. ');
-    return <Confirmada cita={r.hecha} fin={turnos?.find((t) => t.inicio === r.hecha?.inicio)?.fin ?? null} medico={medico.nombre} lugar={lugar} consultorio={r.aDomicilio ? null : consultorio} />;
+    return <Confirmada cambiada={!!cambia} cita={r.hecha} fin={turnos?.find((t) => t.inicio === r.hecha?.inicio)?.fin ?? null} medico={medico.nombre} lugar={lugar} consultorio={r.aDomicilio ? null : consultorio} />;
   }
 
   const flexible = actual?.tipo === 'flexible';
@@ -89,13 +90,13 @@ export default function PerfilMedicoPantalla() {
               {`${cuandoBreve(actual.inicio)} · ${precioDual(consultorio?.precioUsd ?? null, null).usd}`}
             </Texto>
             <Boton
-              titulo={r.fueraDeZona ? 'Elige otra dirección' : flexible ? 'Pedir esta hora' : 'Confirmar cita'}
+              titulo={r.fueraDeZona ? 'Elige otra dirección' : flexible ? 'Pedir esta hora' : cambia ? 'Confirmar cambio' : 'Confirmar cita'}
               icono={ArrowRight}
               cargando={r.enviando}
               desactivado={r.fueraDeZona}
               onPress={() => void r.reservarHora(actual)}
               style={{ minHeight: 66, borderRadius: 33, flexDirection: 'row-reverse' }}
-              etiquetaAccesible={h ? `Confirmar cita, ${diaHablado(actual.inicio)} a las ${h.reloj} ${h.parte}` : undefined}
+              etiquetaAccesible={h ? `${cambia ? 'Confirmar cambio' : 'Confirmar cita'}, ${diaHablado(actual.inicio)} a las ${h.reloj} ${h.parte}` : undefined}
             />
           </View>
         ) : undefined
@@ -108,6 +109,18 @@ export default function PerfilMedicoPantalla() {
           onPress={() => void Share.share({ message: `${medico.nombre}, en Sanu: https://sanuapp.com/medico/${medico.medicoId}` }).catch(() => undefined)}
         />
       </View>
+
+      {cambia ? (
+        <View style={estilos.casa}>
+          <CalendarClock size={26} color={ambar.punto} strokeWidth={2.2} />
+          <View style={{ flex: 1 }}>
+            <Texto variante="cuerpoSm" color={ambar.texto}>
+              Cambias tu cita del
+            </Texto>
+            <Texto variante="encabezado">{antes && !Number.isNaN(Date.parse(antes)) ? cuandoBreve(antes) : 'día anterior'}</Texto>
+          </View>
+        </View>
+      ) : null}
 
       <Cabeza medico={medico} consultorio={consultorio} tasa={r.tasa} />
 
@@ -298,7 +311,7 @@ const alInicio = () => {
   return true;
 };
 
-function Confirmada({ cita, fin, medico, lugar, consultorio }: { cita: CitaCreada; fin: string | null; medico: string; lugar: string; consultorio: ConsultorioPerfil | null }) {
+function Confirmada({ cita, cambiada, fin, medico, lugar, consultorio }: { cita: CitaCreada; cambiada: boolean; fin: string | null; medico: string; lugar: string; consultorio: ConsultorioPerfil | null }) {
   const lista = cita.estado === 'confirmada';
   const h = horaHablada(cita.inicio);
   // Ya está hecha: «atrás» no vuelve a las horas.
@@ -319,7 +332,7 @@ function Confirmada({ cita, fin, medico, lugar, consultorio }: { cita: CitaCread
       <View style={{ alignItems: 'center', gap: 6 }}>
         <Sello lista={lista} />
         <Texto variante="display" accessibilityRole="header" accessibilityLiveRegion="assertive" style={estilos.centro}>
-          {lista ? 'Cita confirmada' : 'Solicitud enviada'}
+          {lista ? (cambiada ? 'Cita cambiada' : 'Cita confirmada') : 'Solicitud enviada'}
         </Texto>
         <Texto variante="encabezado" color={colores.tenue}>
           {codigoCita(cita.id)}

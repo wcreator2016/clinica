@@ -20,6 +20,8 @@ export const esquemaReserva = z.object({
   motivoConsulta: z.string().trim().max(500).optional(),
   /** A domicilio: una de las direcciones guardadas del paciente. */
   direccionId: z.uuid('Dirección no válida.').optional(),
+  /** Reprogramar: la cita propia, con el mismo profesional, que esta sustituye. O cambian las dos cosas o ninguna. */
+  reemplaza: z.uuid('Cita no válida.').optional(),
 });
 
 export const esquemaCancelacion = z.object({
@@ -185,6 +187,14 @@ export class CitasService {
           }
         }
 
+        // Si es un cambio de hora, la cita anterior se suelta antes de contar el cupo.
+        const anterior = datos.reemplaza
+          ? await this.liberarCita(c, pacienteId, datos.reemplaza, 'Cambiada de hora por el paciente')
+          : null;
+        if (anterior && anterior.medicoId !== turno.medicoId) {
+          throw new ErrorNegocio('otro_profesional', 'Solo puedes cambiar la hora con el mismo profesional.', HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+
         // 4. Cupo de citas activas (10.4), con el paciente ya bloqueado.
         const activas = await contarActivas(c, pacienteId, ahora);
         if (activas >= MAXIMO_CITAS_ACTIVAS) {
@@ -204,8 +214,8 @@ export class CitasService {
         const estado = turno.tipo === 'automatica' ? 'confirmada' : 'pendiente';
         const { rows } = await c.query<{ id: string; version: number }>(
           `insert into cita (paciente_id, medico_id, medico_consultorio_id, inicio, fin, tipo, estado, vence_en, motivo_consulta,
-                             domicilio_direccion, domicilio_referencia, domicilio_ubicacion)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::geography) returning id, version`,
+                             domicilio_direccion, domicilio_referencia, domicilio_ubicacion, familiar_id)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::geography, $13) returning id, version`,
           [
             pacienteId,
             turno.medicoId,
@@ -215,10 +225,11 @@ export class CitasService {
             turno.tipo,
             estado,
             venceEn,
-            datos.motivoConsulta || null,
+            datos.motivoConsulta || anterior?.motivoConsulta || null,
             domicilio?.direccion ?? null,
             domicilio?.referencia ?? null,
             domicilio?.ubicacion ?? null,
+            anterior?.familiarId ?? null,
           ],
         );
         const cita = rows[0];
@@ -238,6 +249,17 @@ export class CitasService {
 
         // 7. Avisos en la bandeja, en la misma transacción.
         const cuando = fechaHora(inicio);
+        if (anterior && datos.reemplaza) {
+          await crearAviso(c, {
+            usuarioId: turno.medicoId,
+            claveEvento: `cita:${datos.reemplaza}:cancelada`,
+            tipo: 'cita',
+            destino: 'cita',
+            citaId: cita.id,
+            titulo: 'Un paciente cambió su cita',
+            cuerpo: `Pasó del ${fechaHora(anterior.desde)} al ${cuando}.`,
+          });
+        }
         if (estado === 'confirmada') {
           await crearAviso(c, {
             usuarioId: pacienteId,
@@ -287,6 +309,63 @@ export class CitasService {
     );
   }
 
+  /**
+   * Deja sin efecto una cita del paciente y libera su hora, dentro de la transacción de quien llama:
+   * para cancelarla o para cambiarla por otra.
+   */
+  private async liberarCita(c: PoolClient, pacienteId: string, citaId: string, motivo: string) {
+    // Orden de bloqueo único: cita, después su propuesta pendiente; luego el reloj.
+    const { rows } = await c.query<{
+      id: string;
+      estado: string;
+      paciente_id: string;
+      medico_id: string;
+      inicio: Date;
+      familiar_id: string | null;
+      motivo_consulta: string | null;
+    }>(`select id, estado, paciente_id, medico_id, inicio, familiar_id, motivo_consulta from cita where id = $1 for update`, [citaId]);
+    const cita = rows[0];
+    if (!cita || cita.paciente_id !== pacienteId) {
+      throw new ErrorNegocio('cita_no_encontrada', 'No encontramos esa cita.', HttpStatus.NOT_FOUND);
+    }
+    const { rows: cambios } = await c.query<{ id: string }>(
+      `select id from cambio_cita where cita_id = $1 and estado = 'pendiente' for update`,
+      [citaId],
+    );
+    const ahora = await reloj(c);
+
+    if (!['pendiente', 'confirmada', 'cambio_propuesto'].includes(cita.estado)) {
+      throw new ErrorNegocio('estado_no_permite', 'Esta cita ya no se puede cancelar.');
+    }
+    const { rows: ocupaciones } = await c.query<{ desde: Date }>(
+      `select lower(intervalo) as desde from ocupacion_agenda where cita_id = $1`,
+      [citaId],
+    );
+    const desde = ocupaciones[0]?.desde ?? cita.inicio;
+    if (desde.getTime() - ahora.getTime() < 2 * HORA) {
+      throw new ErrorNegocio(
+        'fuera_de_plazo',
+        'Ya no se puede cancelar esta cita: faltan menos de 2 horas.',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
+
+    if (cambios[0]) {
+      await c.query(`update cambio_cita set estado = 'retirado', respondido_en = $2 where id = $1`, [
+        cambios[0].id,
+        ahora,
+      ]);
+      await c.query(`delete from ocupacion_agenda where cambio_id = $1`, [cambios[0].id]);
+    }
+    await c.query(
+      `update cita set estado = 'cancelada', actor_final = 'paciente', motivo_final = $2, actualizada_en = $3
+        where id = $1`,
+      [citaId, motivo, ahora],
+    );
+    await c.query(`delete from ocupacion_agenda where cita_id = $1`, [citaId]);
+    return { medicoId: cita.medico_id, desde, familiarId: cita.familiar_id, motivoConsulta: cita.motivo_consulta };
+  }
+
   /** El paciente cancela su cita, hasta 2 horas antes (4.1). */
   cancelarPorPaciente(
     pacienteId: string,
@@ -296,55 +375,9 @@ export class CitasService {
   ): Promise<Resultado<{ id: string; estado: 'cancelada' }>> {
     return this.base.transaccion((c) =>
       conIdempotencia(c, pacienteId, clave, `cancelar:${citaId}`, datos, async () => {
-        // Orden de bloqueo único: cita, después su propuesta pendiente; luego el reloj.
-        const { rows } = await c.query<{
-          id: string;
-          estado: string;
-          paciente_id: string;
-          medico_id: string;
-          inicio: Date;
-        }>(`select id, estado, paciente_id, medico_id, inicio from cita where id = $1 for update`, [citaId]);
-        const cita = rows[0];
-        if (!cita || cita.paciente_id !== pacienteId) {
-          throw new ErrorNegocio('cita_no_encontrada', 'No encontramos esa cita.', HttpStatus.NOT_FOUND);
-        }
-        const { rows: cambios } = await c.query<{ id: string }>(
-          `select id from cambio_cita where cita_id = $1 and estado = 'pendiente' for update`,
-          [citaId],
-        );
-        const ahora = await reloj(c);
-
-        if (!['pendiente', 'confirmada', 'cambio_propuesto'].includes(cita.estado)) {
-          throw new ErrorNegocio('estado_no_permite', 'Esta cita ya no se puede cancelar.');
-        }
-        const { rows: ocupaciones } = await c.query<{ desde: Date }>(
-          `select lower(intervalo) as desde from ocupacion_agenda where cita_id = $1`,
-          [citaId],
-        );
-        const desde = ocupaciones[0]?.desde ?? cita.inicio;
-        if (desde.getTime() - ahora.getTime() < 2 * HORA) {
-          throw new ErrorNegocio(
-            'fuera_de_plazo',
-            'Ya no se puede cancelar esta cita: faltan menos de 2 horas.',
-            HttpStatus.UNPROCESSABLE_ENTITY,
-          );
-        }
-
-        if (cambios[0]) {
-          await c.query(`update cambio_cita set estado = 'retirado', respondido_en = $2 where id = $1`, [
-            cambios[0].id,
-            ahora,
-          ]);
-          await c.query(`delete from ocupacion_agenda where cambio_id = $1`, [cambios[0].id]);
-        }
-        await c.query(
-          `update cita set estado = 'cancelada', actor_final = 'paciente', motivo_final = $2, actualizada_en = $3
-            where id = $1`,
-          [citaId, datos.motivo || 'Cancelada por el paciente', ahora],
-        );
-        await c.query(`delete from ocupacion_agenda where cita_id = $1`, [citaId]);
+        const { medicoId, desde } = await this.liberarCita(c, pacienteId, citaId, datos.motivo || 'Cancelada por el paciente');
         await crearAviso(c, {
-          usuarioId: cita.medico_id,
+          usuarioId: medicoId,
           claveEvento: `cita:${citaId}:cancelada`,
           tipo: 'cita',
           destino: 'cita',
@@ -362,6 +395,7 @@ export class CitasService {
     const { rows } = await this.base.pool.query(
       `select ci.id, ci.estado, ci.tipo, ci.inicio, ci.fin, ci.vence_en as "venceEn", ci.version,
               ci.motivo_consulta as "motivoConsulta", ci.motivo_final as "motivoFinal",
+              ci.medico_id as "medicoId", ci.medico_consultorio_id as "medicoConsultorioId",
               u.nombre as "medicoNombre", co.nombre as "consultorioNombre", co.direccion as "consultorioDireccion",
               co.modalidad, ci.domicilio_direccion as "domicilioDireccion", ci.domicilio_referencia as "domicilioReferencia",
               st_y(co.ubicacion::geometry) as lat, st_x(co.ubicacion::geometry) as lng,

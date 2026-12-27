@@ -30,6 +30,8 @@ export interface Lugar {
   ciudad: string | null;
   medicos: { medicoId: string; nombre: string; profesion: string; especialidades: string[] }[];
   fotoUrl: string | null;
+  /** Como lo escribió su dueño; los consultorios no tienen. */
+  horario?: string | null;
   /** Ficha a la que lleva «Ver ficha», si la hay. */
   enlace: string | null;
   lat: number;
@@ -73,6 +75,7 @@ export function lugaresDeMapa(datos: PuntosMapa): Lugar[] {
       ciudad: e.ciudad,
       medicos: [],
       fotoUrl: e.fotoUrl,
+      horario: e.horario,
       enlace: `/lugar/${e.slug}`,
       lat: e.lat,
       lng: e.lng,

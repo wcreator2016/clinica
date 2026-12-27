@@ -2,20 +2,11 @@ import { router } from 'expo-router';
 import { Building2, Clock3, FlaskConical, MapPin, Navigation, Pill, ScanLine } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { ClinicaListada, Establecimiento } from '@/api/cliente';
-import { bordeVidrio, colores, espacios, radios, sombras } from '@/tema/tokens';
+import { colores, espacios, radios, sombras } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 import { Texto } from '../base';
 import { BotonTarjeta } from '../boton-tarjeta';
 import { Portada } from './portada';
-
-function Icono({ tipo }: { tipo: 'clinica' | 'farmacia' | 'laboratorio' | 'imagen' }) {
-  const Elegido = tipo === 'clinica' ? Building2 : tipo === 'farmacia' ? Pill : tipo === 'imagen' ? ScanLine : FlaskConical;
-  return (
-    <View style={estilos.icono}>
-      <Elegido size={28} color={colores.tinta} strokeWidth={1.9} />
-    </View>
-  );
-}
 
 function resumenClinica(c: ClinicaListada) {
   const partes = [
@@ -28,27 +19,8 @@ function resumenClinica(c: ClinicaListada) {
 const abrirClinica = (slug: string) => router.push({ pathname: '/clinica/[slug]', params: { slug } });
 const abrirLugar = (slug: string) => router.push({ pathname: '/lugar/[slug]', params: { slug } });
 
-/** Clínica en la rejilla web o como fila en el móvil. */
-export function TarjetaClinica({ clinica, compacta, ancho }: { clinica: ClinicaListada; compacta?: boolean; ancho?: number }) {
-  if (compacta) {
-    return (
-      <Pressable
-        onPress={() => abrirClinica(clinica.slug)}
-        accessibilityRole="button"
-        accessibilityLabel={`${clinica.nombre}, ${resumenClinica(clinica)}`}
-        style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
-        <Icono tipo="clinica" />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Texto variante="encabezado">
-            {clinica.nombre}
-          </Texto>
-          <Texto variante="cuerpoSm" color={colores.tenue}>
-            {[clinica.ciudades.join(', '), resumenClinica(clinica)].filter(Boolean).join(' · ')}
-          </Texto>
-        </View>
-      </Pressable>
-    );
-  }
+/** Clínica en la rejilla de la web. */
+export function TarjetaClinica({ clinica, ancho }: { clinica: ClinicaListada; ancho?: number }) {
   return (
     <Pressable
       onPress={() => abrirClinica(clinica.slug)}
@@ -88,27 +60,8 @@ export function TarjetaClinica({ clinica, compacta, ancho }: { clinica: ClinicaL
   );
 }
 
-/** Farmacia, laboratorio o centro de imagen en la rejilla web o como fila en el móvil. */
-export function TarjetaLugar({ lugar, compacta, ancho }: { lugar: Establecimiento; compacta?: boolean; ancho?: number }) {
-  if (compacta) {
-    return (
-      <Pressable
-        onPress={() => abrirLugar(lugar.slug)}
-        accessibilityRole="button"
-        accessibilityLabel={`${lugar.nombre}, ${lugar.direccion}`}
-        style={({ pressed }) => [estilos.fila, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
-        <Icono tipo={lugar.tipo} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Texto variante="encabezado">
-            {lugar.nombre}
-          </Texto>
-          <Texto variante="cuerpoSm" color={colores.tenue}>
-            {lugar.direccion}
-          </Texto>
-        </View>
-      </Pressable>
-    );
-  }
+/** Farmacia, laboratorio o centro de imagen en la rejilla de la web. */
+export function TarjetaLugar({ lugar, ancho }: { lugar: Establecimiento; ancho?: number }) {
   return (
     <View style={[estilos.tarjeta, ancho ? { width: ancho } : null]}>
       <Pressable
@@ -165,14 +118,6 @@ const estilos = StyleSheet.create({
     shadowOpacity: 0.05,
   },
   cuerpo: { gap: 6, paddingHorizontal: 4 },
-  icono: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    backgroundColor: colores.superficie2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   lugar: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pie: {
     borderTopWidth: 1,
@@ -183,15 +128,5 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     gap: espacios.sm,
     marginTop: 'auto',
-  },
-  fila: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    padding: 18,
-    borderRadius: 28,
-    borderWidth: 1.5,
-    borderColor: bordeVidrio,
-    backgroundColor: colores.superficie2,
   },
 });

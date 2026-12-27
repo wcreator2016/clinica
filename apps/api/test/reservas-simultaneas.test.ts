@@ -252,6 +252,45 @@ describe('Prueba 1: reservas simultáneas del mismo turno', () => {
     expect(otra.estado).toBe(201);
   });
 
+  it('reprogramar: cambia de hora aunque tenga el cupo lleno, y si la nueva hora falla conserva la anterior', async () => {
+    const otroMedico = await crearMedico(entorno.pool);
+    const [paciente, rival] = await Promise.all([crearPaciente(entorno.pool), crearPaciente(entorno.pool)]);
+    const pedirHora = (p: typeof paciente, dia: number, hora: string, extra: { motivoConsulta?: string; reemplaza?: string } = {}) =>
+      reservar(entorno.url, p, { medicoConsultorioId: otroMedico.consultorioA, inicio: horaCaracas(dia, hora), ...extra });
+    const estadoDe = async (id: string) =>
+      (await entorno.pool.query<{ estado: string }>(`select estado from cita where id = $1`, [id])).rows[0].estado;
+
+    const primera = await pedirHora(paciente, 5, '08:00', { motivoConsulta: 'Control' });
+    for (const hora of ['08:30', '09:00']) expect((await pedirHora(paciente, 5, hora)).estado).toBe(201);
+    expect((await pedirHora(rival, 5, '10:00')).estado).toBe(201);
+
+    // La hora nueva está ocupada: no se pierde la que tenía.
+    const ocupada = await pedirHora(paciente, 5, '10:00', { reemplaza: primera.cuerpo.id });
+    expect(ocupada.cuerpo.error).toBe('turno_ocupado');
+    expect(await estadoDe(primera.cuerpo.id)).toBe('confirmada');
+
+    // La cita de otra persona no se puede cambiar.
+    const ajena = await pedirHora(rival, 5, '10:30', { reemplaza: primera.cuerpo.id });
+    expect(ajena.estado).toBe(404);
+
+    // Ni pasar la cita a otro profesional.
+    const distinto = await reservar(entorno.url, paciente, {
+      medicoConsultorioId: medico.consultorioA,
+      inicio: horaCaracas(5, '10:30'),
+      reemplaza: primera.cuerpo.id,
+    });
+    expect(distinto.cuerpo.error).toBe('otro_profesional');
+    expect(await estadoDe(primera.cuerpo.id)).toBe('confirmada');
+
+    const nueva = await pedirHora(paciente, 5, '10:30', { reemplaza: primera.cuerpo.id });
+    expect(nueva.estado).toBe(201);
+    expect(await estadoDe(primera.cuerpo.id)).toBe('cancelada');
+    const { rows } = await entorno.pool.query(`select motivo_consulta from cita where id = $1`, [nueva.cuerpo.id]);
+    expect(rows[0].motivo_consulta).toBe('Control');
+    // La hora anterior queda libre para los demás.
+    expect((await pedirHora(rival, 5, '08:00')).estado).toBe(201);
+  });
+
   it('rechaza horas fuera del horario y sin la antelación mínima', async () => {
     const paciente = await crearPaciente(entorno.pool);
     const fuera = await reservar(entorno.url, paciente, {

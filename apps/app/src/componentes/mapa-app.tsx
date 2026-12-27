@@ -11,6 +11,7 @@ import { StyleSheet, View } from 'react-native';
 import { Texto } from '@/componentes/base';
 import { ESTILO, pintarPlano, PLANO } from '@/componentes/web/plano-mapa';
 import type { Lugar, TipoLugar } from '@/datos/lugares';
+import type { Punto } from '@/datos/ubicacion';
 import { puntosDe, recuadroDe } from '@/datos/mapa-logica';
 import { colores, ES_NOCHE } from '@/tema/tokens';
 
@@ -23,10 +24,7 @@ export const COLOR_TIPO: Record<TipoLugar, string> = {
   imagen: '#8E3B6E',
 };
 
-export interface Punto {
-  lat: number;
-  lng: number;
-}
+export type { Punto };
 
 type Estilo = Exclude<ComponentProps<typeof MapaNativo>['mapStyle'], string>;
 
@@ -82,15 +80,21 @@ export const PAIS: [number, number, number, number] = [-73.4, 0.6, -59.8, 12.6];
  */
 export function MapaApp({
   lugares,
+  encuadre = lugares,
   elegido,
   yo,
+  ir = null,
   onElegir,
   onFallo,
   abajo = 0,
 }: {
   lugares: Lugar[];
+  /** Los que se ven al empezar (los de su ciudad); los demás siguen en el mapa. */
+  encuadre?: Lugar[];
   elegido: Lugar | null;
   yo: Punto | null;
+  /** Lleva el mapa a este punto cada vez que cambia. */
+  ir?: Punto | null;
   onElegir: (clave: string | null) => void;
   /** No se pudo cargar el mapa base (sin conexión, por ejemplo). */
   onFallo: () => void;
@@ -104,13 +108,21 @@ export function MapaApp({
   const puntos = useMemo(() => puntosDe(lugares), [lugares]);
 
   useEffect(() => {
-    const recuadro = recuadroDe(lugares);
+    const recuadro = recuadroDe(encuadre);
     if (listo && recuadro) camara.current?.fitBounds(recuadro, { padding: MARGEN, duration: 500 });
-  }, [listo, lugares]);
+  }, [listo, encuadre]);
 
   useEffect(() => {
-    if (listo && yo) camara.current?.flyTo({ center: [yo.lng, yo.lat], zoom: 13, duration: 900 });
-  }, [listo, yo]);
+    if (listo && ir) camara.current?.flyTo({ center: [ir.lng, ir.lat], zoom: 13, duration: 900 });
+  }, [listo, ir]);
+
+  // La tarjeta del lugar tapa la mitad de abajo: el punto elegido sube a la de arriba.
+  const elegidoLat = elegido?.lat;
+  const elegidoLng = elegido?.lng;
+  useEffect(() => {
+    if (elegidoLat === undefined || elegidoLng === undefined) return;
+    camara.current?.easeTo({ center: [elegidoLng, elegidoLat], padding: { ...MARGEN, bottom: 340 }, duration: 400 });
+  }, [elegidoLat, elegidoLng]);
 
   if (!estilo) return <View style={estilos.lienzo} />;
   return (
@@ -127,7 +139,7 @@ export function MapaApp({
         attribution={false}
         onDidFinishLoadingMap={() => setListo(true)}
         onPress={() => onElegir(null)}>
-        <Camera ref={camara} initialViewState={{ bounds: recuadroDe(lugares) ?? PAIS, padding: MARGEN }} minZoom={4} maxZoom={18} />
+        <Camera ref={camara} initialViewState={{ bounds: recuadroDe(encuadre) ?? PAIS, padding: MARGEN }} minZoom={4} maxZoom={18} />
         <GeoJSONSource
           ref={fuente}
           id="lugares"

@@ -1,25 +1,31 @@
-import { useLocalSearchParams } from 'expo-router';
-import { MapPin, Search, SlidersHorizontal, Stethoscope, WifiOff, X } from 'lucide-react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ChevronDown, Map as IconoMapa, MapPin, Search, SearchX, SlidersHorizontal, WifiOff, X } from 'lucide-react-native';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Pestanas } from '@/componentes/app';
-import { Aviso, Boton, Cargando, Pantalla, Texto } from '@/componentes/base';
-import { Volver } from '@/componentes/cristal';
+import { Aviso, Boton, Pantalla, Texto } from '@/componentes/base';
+import { BotonRedondo, Chip, FilaChips, Volver } from '@/componentes/cristal';
 import { GrupoFiltro, HojaFiltros, Opcion } from '@/componentes/directorio/hoja-filtros';
-import { TarjetaClinica, TarjetaLugar } from '@/componentes/directorio/tarjetas';
-import { FilaMedico } from '@/componentes/tarjeta-medico';
+import { ListaEsqueleto } from '@/componentes/esqueleto';
+import { abrirClinica, abrirLugar, TarjetaLugarApp } from '@/componentes/lugar-app';
+import { TarjetaMedicoApp } from '@/componentes/tarjeta-medico-app';
 import { VerMas } from '@/componentes/ver-mas';
 import { useCiudad } from '@/datos/ciudad';
-import { esVista, resumenDirectorio, useDirectorio, type Vista, vistas } from '@/datos/directorio';
+import { esVista, useDirectorio, type Vista, vistas } from '@/datos/directorio';
+import { estadoHorario, metrosEntre, porCercania } from '@/datos/horario-texto';
 import { useInventario } from '@/datos/inventario';
 import { useTasa } from '@/datos/tasa';
+import { useUbicacion } from '@/datos/ubicacion';
 import { useSesion } from '@/sesion/sesion';
-import { bordeVidrio, colores, espacios, fuentes, tipografia } from '@/tema/tokens';
+import { ambar, bordeVidrio, colores, fuentes, verde } from '@/tema/tokens';
 
 const DIAGNOSTICO = [
   ['laboratorio', 'Laboratorios'],
   ['imagen', 'Rayos X y ecografía'],
 ] as const;
+
+/** Con qué filtro se abre el mapa desde cada lista. */
+const EN_MAPA: Record<Vista, string> = { medicos: 'consultorio', clinicas: 'clinica', farmacias: 'farmacia', laboratorios: 'laboratorio' };
 
 const TITULO: Record<Vista, string> = { medicos: 'Profesionales', clinicas: 'Clínicas', farmacias: 'Farmacias', laboratorios: 'Exámenes' };
 
@@ -38,7 +44,12 @@ export default function Buscar() {
   const [ciudad, setCiudad] = useState<string | null>(null);
   const [aDomicilio, setADomicilio] = useState(false);
   const [diagnostico, setDiagnostico] = useState<'laboratorio' | 'imagen' | null>(null);
-  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
+  const [hoja, setHoja] = useState<'ciudad' | 'filtros' | null>(null);
+  const [soloAbiertos, setSoloAbiertos] = useState(false);
+  const [siempre, setSiempre] = useState(false);
+  const [cerca, setCerca] = useState(false);
+  const [avisoUbicacion, setAvisoUbicacion] = useState<string | null>(null);
+  const { yo, ubicando, ubicar } = useUbicacion();
   const entrada = useRef<ComponentRef<typeof TextInput>>(null);
 
   const d = useDirectorio(vista, { q, profesion, especialidad, ciudad, aDomicilio, diagnostico });
@@ -46,27 +57,63 @@ export default function Buscar() {
   const inventario = useInventario();
   const { usuario } = useSesion();
   /** Se llegó a una lista concreta desde Inicio: no hay que elegir categoría. */
-  const guiada = esVista(ver) && ver !== 'medicos';
+  const guiada = (esVista(ver) && ver !== 'medicos') || domicilio === '1';
   const enLaBarra = usuario?.rol === 'medico' || usuario?.rol === 'negocio';
   const profesionElegida = d.profesiones.find((p) => p.slug === profesion) ?? null;
-  const lista = vista === 'medicos' ? d.medicos : vista === 'clinicas' ? d.clinicas : d.lugares;
+  const deLugares = vista === 'farmacias' || vista === 'laboratorios';
+  // Abierto, 24 horas y cercanía se deciden en el teléfono: la ubicación no sale de él.
+  const lugares = (() => {
+    if (!d.lugares) return null;
+    const con = d.lugares.filter((l) => {
+      const e = estadoHorario(l.horario);
+      return (!soloAbiertos || e === 'abierto' || e === '24h') && (!siempre || e === '24h');
+    });
+    return cerca && yo ? porCercania(con, yo) : con;
+  })();
+  const clinicas = (() => {
+    if (!d.clinicas) return null;
+    const con = d.clinicas.map((c) => {
+      const puntos = yo ? porCercania(c.puntos ?? [], yo) : (c.puntos ?? []);
+      // Con varias sedes y sin saber cuál le queda cerca, se elige en la ficha.
+      const sede = puntos.length === 1 || yo ? (puntos[0] ?? null) : null;
+      return { ...c, sede, metros: yo && sede ? metrosEntre(yo, sede) : null };
+    });
+    return cerca && yo ? con.sort((a, b) => (a.metros ?? Infinity) - (b.metros ?? Infinity)) : con;
+  })();
+  const lista = vista === 'medicos' ? d.medicos : vista === 'clinicas' ? clinicas : lugares;
+  // Un filtro sin nada detrás no se ofrece.
+  const hayHorarios = deLugares && (soloAbiertos || !!d.lugares?.some((l) => estadoHorario(l.horario) !== null));
+  const haySiempre = deLugares && (siempre || !!d.lugares?.some((l) => estadoHorario(l.horario) === '24h'));
+
+  const ponerCerca = async () => {
+    setAvisoUbicacion(null);
+    if (cerca || yo) {
+      setCerca(!cerca);
+      return;
+    }
+    const r = await ubicar();
+    if ('error' in r) setAvisoUbicacion(r.error);
+    else setCerca(true);
+  };
 
   const elegirProfesion = (p: string | null) => {
     setProfesion(p);
     setEspecialidad(null);
   };
+  /** Quita los filtros; la ciudad se cambia aparte. */
   const limpiar = () => {
     elegirProfesion(null);
-    setCiudad(null);
     setADomicilio(false);
     setDiagnostico(null);
+    setSoloAbiertos(false);
+    setSiempre(false);
+    setCerca(false);
+    setAvisoUbicacion(null);
   };
   const elegirVista = (v: Vista) => {
     setVista(v);
     // La ciudad vale para todas las categorías; lo demás, no.
-    elegirProfesion(null);
-    setADomicilio(false);
-    setDiagnostico(null);
+    limpiar();
   };
 
   const [tocado, setTocado] = useState<string | undefined>(undefined);
@@ -76,7 +123,7 @@ export default function Buscar() {
     setQ('');
     limpiar();
     setADomicilio(domicilio === '1');
-    if (esVista(ver) && ver !== 'medicos') setCiudad(ciudadPerfil);
+    setCiudad((esVista(ver) && ver !== 'medicos') || domicilio === '1' ? ciudadPerfil : null);
   }
   useEffect(() => {
     if (foco !== '1') return;
@@ -86,40 +133,47 @@ export default function Buscar() {
   }, [foco, t]);
 
   const nombreEspecialidad = d.especialidades.find((e) => e.id === especialidad)?.nombre;
-  const puestos: { texto: string; quitar: () => void }[] = [];
-  if (aDomicilio) puestos.push({ texto: 'A domicilio', quitar: () => setADomicilio(false) });
-  if (ciudad) puestos.push({ texto: ciudad, quitar: () => setCiudad(null) });
-  if (profesionElegida) puestos.push({ texto: profesionElegida.plural, quitar: () => elegirProfesion(null) });
-  if (nombreEspecialidad) puestos.push({ texto: nombreEspecialidad, quitar: () => setEspecialidad(null) });
-  if (diagnostico) {
-    puestos.push({ texto: diagnostico === 'imagen' ? 'Rayos X y ecografía' : 'Laboratorios', quitar: () => setDiagnostico(null) });
-  }
-  const conFiltros = puestos.length > 0 || !!d.busquedaAplicada;
-  /** En clínicas y farmacias solo se elige la ciudad. */
-  const conFiltro = vista === 'medicos' || (vista === 'laboratorios' && inventario.imagen);
-  const resumen = resumenDirectorio(vista, lista?.length ?? null, 0, profesionElegida, diagnostico);
+  const filtrado = aDomicilio || !!profesionElegida || !!nombreEspecialidad || !!diagnostico || soloAbiertos || siempre;
+  const titulo = domicilio === '1' && vista === 'medicos' ? 'A domicilio' : guiada ? TITULO[vista] : 'Buscar';
 
   /** Otra búsqueda, otra lista: vuelve a empezar por las diez primeras. */
-  const clave = [vista, q, profesion, especialidad, ciudad, aDomicilio, diagnostico].join('|');
+  const clave = [vista, q, profesion, especialidad, ciudad, aDomicilio, diagnostico, soloAbiertos, siempre, cerca].join('|');
 
   return (
     <Pantalla>
-      {enLaBarra ? null : <Volver />}
-      <Texto variante="display" accessibilityRole="header">
-        {guiada ? TITULO[vista] : 'Buscar'}
-      </Texto>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        {enLaBarra ? null : <Volver />}
+        <View style={{ flex: 1 }}>
+          <Texto variante="titulo" accessibilityRole="header">
+            {titulo}
+          </Texto>
+          <Texto variante="cuerpoSm" color={colores.tenue} accessibilityLiveRegion="polite">
+            {[ciudad ?? 'Venezuela', d.cargando || d.error ? null : lista?.length].filter((x) => x !== null && x !== undefined).join(' · ')}
+          </Texto>
+        </View>
+        {aDomicilio || enLaBarra ? null : (
+          <BotonRedondo
+            icono={IconoMapa}
+            etiqueta="Ver en el mapa"
+            onPress={() =>
+              router.navigate({
+                pathname: '/mapa',
+                params: { tipo: diagnostico === 'imagen' ? 'imagen' : EN_MAPA[vista], ciudad: ciudad ?? '', t: String(Date.now()) },
+              })
+            }
+          />
+        )}
+      </View>
 
-      {guiada ? null : (
-        <Pestanas opciones={vistas.map((v) => ({ id: v.id, texto: TITULO[v.id] }))} activa={vista} onCambio={elegirVista} />
-      )}
+      {guiada ? null : <Pestanas opciones={vistas.map((v) => ({ id: v.id, texto: TITULO[v.id] }))} activa={vista} onCambio={elegirVista} />}
 
       <View style={estilos.buscador}>
-        <Search size={28} color={colores.tinta} strokeWidth={2} />
+        <Search size={24} color={colores.tinta} strokeWidth={2.1} />
         <TextInput
           ref={entrada}
           value={q}
           onChangeText={setQ}
-          placeholder="Escribe el nombre"
+          placeholder="Buscar por nombre"
           placeholderTextColor={colores.tenue}
           accessibilityLabel={`Buscar por nombre en ${TITULO[vista]}`}
           returnKeyType="search"
@@ -127,124 +181,146 @@ export default function Buscar() {
         />
         {q ? (
           <Pressable onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Borrar lo escrito" hitSlop={16}>
-            <X size={28} color={colores.tinta} strokeWidth={2} />
+            <X size={24} color={colores.tinta} strokeWidth={2.1} />
           </Pressable>
         ) : null}
       </View>
-      <Boton
-        titulo={conFiltro ? 'Filtrar' : ciudad ? `Ciudad: ${ciudad}` : 'Elegir ciudad'}
-        etiquetaAccesible={conFiltro ? (puestos.length > 0 ? `Filtrar, ${puestos.length} puestos` : undefined) : ciudad ? `Ciudad: ${ciudad}. Cambiar` : undefined}
-        icono={conFiltro ? SlidersHorizontal : MapPin}
-        variante="secundario"
-        compacto
-        onPress={() => {
-          Keyboard.dismiss();
-          setFiltrosAbiertos(true);
-        }}
-      />
 
-      {conFiltro && puestos.length > 0 ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espacios.sm }}>
-          {puestos.map((p) => (
-            <Pressable
-              key={p.texto}
-              onPress={p.quitar}
-              accessibilityRole="button"
-              accessibilityLabel={`Quitar el filtro ${p.texto}`}
-              style={estilos.puesto}>
-              <Texto variante="cuerpo" color={colores.aguaTexto} style={{ fontFamily: fuentes.semi }}>
-                {p.texto}
-              </Texto>
-              <X size={24} color={colores.aguaTexto} strokeWidth={2.2} />
-            </Pressable>
-          ))}
-        </View>
+      <FilaChips>
+        <Chip
+          texto={ciudad ?? 'Ciudad'}
+          icono={ChevronDown}
+          onPress={() => {
+            Keyboard.dismiss();
+            setHoja('ciudad');
+          }}
+        />
+        <Chip texto={vista === 'medicos' ? 'Todos' : 'Todas'} activo={!filtrado && !cerca} onPress={limpiar} />
+        {vista === 'medicos' ? (
+          <>
+            {inventario.domicilio && !guiada ? <Chip texto="A domicilio" punto={ambar.punto} activo={aDomicilio} onPress={() => setADomicilio(!aDomicilio)} /> : null}
+            <Chip
+              texto={nombreEspecialidad ?? profesionElegida?.plural ?? 'Profesión'}
+              icono={SlidersHorizontal}
+              activo={!!profesionElegida}
+              onPress={() => {
+                Keyboard.dismiss();
+                setHoja('filtros');
+              }}
+            />
+          </>
+        ) : null}
+        {hayHorarios ? <Chip texto="Abiertas" punto={verde.punto} activo={soloAbiertos} onPress={() => setSoloAbiertos(!soloAbiertos)} /> : null}
+        {haySiempre ? <Chip texto="24 horas" activo={siempre} onPress={() => setSiempre(!siempre)} /> : null}
+        {vista === 'medicos' ? null : <Chip texto={ubicando ? 'Buscándote…' : 'Más cerca'} activo={cerca} onPress={() => void ponerCerca()} />}
+        {vista === 'laboratorios' && (inventario.imagen || diagnostico)
+          ? DIAGNOSTICO.map(([id, texto]) => <Chip key={id} texto={texto} activo={diagnostico === id} onPress={() => setDiagnostico(diagnostico === id ? null : id)} />)
+          : null}
+      </FilaChips>
+      {avisoUbicacion ? (
+        <Texto variante="cuerpoSm" color={colores.error} accessibilityRole="alert">
+          {avisoUbicacion}
+        </Texto>
       ) : null}
 
       {d.error ? (
         <Aviso
           icono={WifiOff}
-          titulo="No pudimos cargar el directorio"
+          titulo="No pudimos cargar la lista"
           texto={d.error}
           accion={<Boton titulo="Reintentar" variante="secundario" onPress={() => void d.recargar()} />}
         />
       ) : d.cargando || lista === null ? (
-        <Cargando />
+        <ListaEsqueleto filas={4} alto={vista === 'medicos' ? 200 : 104} />
       ) : lista.length === 0 ? (
         <Aviso
-          icono={Stethoscope}
-          titulo={ciudad && !q ? `No encontramos nada en ${ciudad}` : conFiltros ? 'No encontramos nada' : 'Todavía no hay nada aquí'}
-          texto={conFiltros ? q ? 'Revisa el nombre o escribe solo una parte.' : 'Prueba en otra ciudad.' : 'Prueba más tarde.'}
-          accion={puestos.length > 0 ? <Boton titulo="Ver todo" variante="secundario" onPress={limpiar} /> : undefined}
+          icono={SearchX}
+          titulo="Sin resultados"
+          accion={
+            <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 8 }}>
+              {filtrado || q ? (
+                <Boton
+                  titulo="Limpiar filtros"
+                  variante="utilidad"
+                  onPress={() => {
+                    limpiar();
+                    setQ('');
+                  }}
+                />
+              ) : null}
+              <Boton titulo="Cambiar ciudad" icono={MapPin} variante={filtrado || q ? 'secundario' : 'utilidad'} onPress={() => setHoja('ciudad')} />
+            </View>
+          }
+        />
+      ) : vista === 'medicos' ? (
+        <VerMas key={clave} lista={d.medicos ?? []} dibujar={(m) => <TarjetaMedicoApp key={m.medicoConsultorioId} m={m} tasa={tasa} conServicio />} />
+      ) : vista === 'clinicas' ? (
+        <VerMas
+          key={clave}
+          lista={clinicas ?? []}
+          dibujar={(c) => (
+            <TarjetaLugarApp
+              key={c.slug}
+              nombre={c.nombre}
+              detalle={[c.sedes > 1 ? `${c.sedes} sedes` : null, `${c.medicos} ${c.medicos === 1 ? 'médico' : 'médicos'}`].filter(Boolean).join(' · ')}
+              direccion={c.sede?.direccion ?? c.ciudades.join(', ')}
+              metros={c.metros}
+              destino={c.sede}
+              onPress={() => abrirClinica(c.slug)}
+            />
+          )}
         />
       ) : (
-        <View style={{ gap: 12 }}>
-          <Texto variante="cuerpo" color={colores.tenue} accessibilityLiveRegion="polite">
-            {resumen}
-          </Texto>
-          {vista === 'medicos' ? (
-            <VerMas key={clave} lista={d.medicos ?? []} dibujar={(m) => <FilaMedico key={m.medicoConsultorioId} medico={m} tasa={tasa} />} />
-          ) : vista === 'clinicas' ? (
-            <VerMas key={clave} lista={d.clinicas ?? []} dibujar={(x) => <TarjetaClinica key={x.slug} clinica={x} compacta />} />
-          ) : (
-            <VerMas key={clave} lista={d.lugares ?? []} dibujar={(l) => <TarjetaLugar key={l.slug} lugar={l} compacta />} />
+        <VerMas
+          key={clave}
+          lista={lugares ?? []}
+          dibujar={(l) => (
+            <TarjetaLugarApp
+              key={l.slug}
+              nombre={l.nombre}
+              direccion={l.direccion}
+              horario={l.horario}
+              metros={yo ? metrosEntre(yo, l) : null}
+              destino={l}
+              onPress={() => abrirLugar(l.slug)}
+            />
           )}
-        </View>
+        />
       )}
 
+      <HojaFiltros titulo="Ciudad" visible={hoja === 'ciudad'} onCerrar={() => setHoja(null)} textoVer="Listo">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {[null, ...d.ciudades].map((c) => (
+            <Opcion
+              key={c ?? ''}
+              activo={ciudad === c}
+              texto={c ?? 'Todas'}
+              onPress={() => {
+                setCiudad(c);
+                setHoja(null);
+              }}
+            />
+          ))}
+        </View>
+      </HojaFiltros>
+
       <HojaFiltros
-        titulo={conFiltro ? 'Filtrar' : '¿En qué ciudad?'}
-        visible={filtrosAbiertos}
-        onCerrar={() => setFiltrosAbiertos(false)}
-        onLimpiar={puestos.length > 0 ? limpiar : undefined}
-        textoLimpiar={conFiltro ? undefined : 'Todas las ciudades'}
-        textoVer={resumen && !d.cargando ? `Ver ${resumen}` : 'Ver resultados'}>
-        {vista === 'medicos' && (inventario.domicilio || aDomicilio) ? (
-          <GrupoFiltro titulo="Dónde te atienden">
-            <Opcion activo={!aDomicilio} texto="Cualquier lugar" onPress={() => setADomicilio(false)} />
-            <Opcion activo={aDomicilio} texto="A domicilio" onPress={() => setADomicilio(true)} />
-          </GrupoFiltro>
-        ) : null}
-        {vista === 'laboratorios' && (inventario.imagen || diagnostico) ? (
-          <GrupoFiltro titulo="Tipo">
-            {DIAGNOSTICO.map(([id, texto]) => (
-              <Opcion key={id} activo={diagnostico === id} texto={texto} onPress={() => setDiagnostico(diagnostico === id ? null : id)} />
-            ))}
-          </GrupoFiltro>
-        ) : null}
-        {vista === 'medicos' ? (
-          <>
-            {d.profesiones.length > 1 ? (
-              <GrupoFiltro titulo="Profesión">
-                {d.profesiones.map((p) => (
-                  <Opcion
-                    key={p.slug}
-                    activo={profesion === p.slug}
-                    texto={p.plural}
-                    onPress={() => elegirProfesion(profesion === p.slug ? null : p.slug)}
-                  />
-                ))}
-              </GrupoFiltro>
-            ) : null}
-            {/* Los servicios, solo con una profesión elegida: sin ella serían demasiados. */}
-            {profesion && d.especialidades.length > 0 ? (
-              <GrupoFiltro titulo="Servicio">
-                {d.especialidades.map((e) => (
-                  <Opcion
-                    key={e.id}
-                    activo={especialidad === e.id}
-                    texto={e.nombre}
-                    onPress={() => setEspecialidad(especialidad === e.id ? null : e.id)}
-                  />
-                ))}
-              </GrupoFiltro>
-            ) : null}
-          </>
-        ) : null}
-        {d.ciudades.length > 0 ? (
-          <GrupoFiltro titulo={conFiltro ? 'Ciudad' : undefined}>
-            {d.ciudades.map((c) => (
-              <Opcion key={c} activo={ciudad === c} texto={c} onPress={() => setCiudad(ciudad === c ? null : c)} />
+        titulo="Profesión"
+        visible={hoja === 'filtros'}
+        onCerrar={() => setHoja(null)}
+        onLimpiar={profesion ? () => elegirProfesion(null) : undefined}
+        textoLimpiar="Todas"
+        textoVer={lista && !d.cargando ? `Ver ${lista.length}` : 'Ver'}>
+        <GrupoFiltro>
+          {d.profesiones.map((p) => (
+            <Opcion key={p.slug} activo={profesion === p.slug} texto={p.plural} onPress={() => elegirProfesion(profesion === p.slug ? null : p.slug)} />
+          ))}
+        </GrupoFiltro>
+        {/* Los servicios, solo con una profesión elegida: sin ella serían demasiados. */}
+        {profesion && d.especialidades.length > 1 ? (
+          <GrupoFiltro titulo="Servicio">
+            {d.especialidades.map((e) => (
+              <Opcion key={e.id} activo={especialidad === e.id} texto={e.nombre} onPress={() => setEspecialidad(especialidad === e.id ? null : e.id)} />
             ))}
           </GrupoFiltro>
         ) : null}
@@ -255,24 +331,15 @@ export default function Buscar() {
 
 const estilos = StyleSheet.create({
   buscador: {
-    minHeight: 70,
-    borderRadius: 26,
-    borderWidth: 1.5,
-    borderColor: bordeVidrio,
-    backgroundColor: colores.superficie2,
+    minHeight: 58,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingHorizontal: 18,
+    paddingHorizontal: 20,
+    borderRadius: 29,
+    borderWidth: 1,
+    borderColor: bordeVidrio,
+    backgroundColor: colores.superficie,
   },
-  entrada: { flex: 1, minHeight: 66, ...tipografia.cuerpo, lineHeight: undefined, color: colores.tinta },
-  puesto: {
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 18,
-    borderRadius: 26,
-    backgroundColor: colores.aguaSuave,
-  },
+  entrada: { flex: 1, minHeight: 56, fontFamily: fuentes.media, fontSize: 18, color: colores.tinta },
 });

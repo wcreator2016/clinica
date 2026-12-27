@@ -68,8 +68,9 @@ function tomarConfirmada(clave: string) {
  * Todo lo que necesita la ficha pública del médico para reservar: el perfil, el consultorio,
  * los días y horas libres, la hora elegida y la reserva. La usan la pantalla nativa y la web.
  * `mc` y `hora` llegan al volver del acceso: la hora que la persona eligió antes de entrar.
+ * `cambia` es la cita que se reprograma: al confirmar, la nueva la sustituye.
  */
-export function useReservaMedico(id: string, mc?: string, hora?: string) {
+export function useReservaMedico(id: string, mc?: string, hora?: string, cambia?: string) {
   const perfil = useDatos<PerfilMedico>(`/medicos/${id}`, 'No pudimos cargar el perfil.');
   const tasa = useTasa();
   const { token } = useSesion();
@@ -196,6 +197,7 @@ export function useReservaMedico(id: string, mc?: string, hora?: string) {
           inicio: elegido.inicio,
           motivoConsulta: motivo.trim() || undefined,
           direccionId: aDomicilio ? (direccionId ?? undefined) : undefined,
+          reemplaza: cambia,
         },
       });
       setHecha(cita);

@@ -1,21 +1,25 @@
-import { CalendarPlus, MapPin, Navigation, WifiOff } from 'lucide-react-native';
+import { ArrowRight, CalendarClock, CalendarPlus, House, MapPin, Navigation, WifiOff } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { Pestanas } from '@/componentes/app';
 import { Aviso, Boton, Cargando, InsigniaEstado, Pantalla, Tarjeta, Texto } from '@/componentes/base';
 import { RequiereSesion } from '@/componentes/requiere-sesion';
 import { SoloPacientes } from '@/componentes/solo-pacientes';
+import { VerMas } from '@/componentes/ver-mas';
 import { ESTADOS_ACTIVOS } from '@/datos/citas-logica';
 import { conPunto, MAXIMO_ACTIVAS, useMisCitas } from '@/datos/mis-citas';
-import { colorAviso, colores, espacios } from '@/tema/tokens';
-import { cuandoCorto, diaHablado, formatoFechaHora, horaHablada } from '@/util/fechas';
+import type { MiCita } from '@/api/cliente';
+import { ambar, colorAviso, colores, espacios } from '@/tema/tokens';
+import { codigoCita } from '@/util/codigo-cita';
+import { cuandoBreve, cuandoCorto, diaHablado, formatoFechaHora, horaHablada } from '@/util/fechas';
 import { abrirRuta } from '@/util/ruta';
 
 export default function MisCitas() {
   return (
-    <RequiereSesion titulo="Mis citas">
+    <RequiereSesion titulo="Citas">
       {(token) => (
-        <SoloPacientes titulo="Mis citas">
+        <SoloPacientes titulo="Citas">
           <ListaCitas token={token} />
         </SoloPacientes>
       )}
@@ -29,11 +33,13 @@ function ListaCitas({ token }: { token: string }) {
   const [confirmando, setConfirmando] = useState<string | null>(null);
   // Respuesta a un cambio de hora propuesto por el médico.
   const [rechazando, setRechazando] = useState<string | null>(null);
+  const [vista, setVista] = useState<'proximas' | 'pasadas'>('proximas');
+  const llena = proximas.length >= MAXIMO_ACTIVAS;
 
   return (
     <Pantalla>
       <Texto variante="display" accessibilityRole="header" style={{ marginTop: espacios.sm }}>
-        Mis citas
+        Citas
       </Texto>
       {error ? (
         <Aviso
@@ -48,34 +54,41 @@ function ListaCitas({ token }: { token: string }) {
         <Aviso
           icono={CalendarPlus}
           titulo="Aún no tienes citas"
-          texto="Busca un profesional y elige una hora."
-          accion={<Boton titulo="Pedir cita" icono={CalendarPlus} onPress={() => router.push('/pedir')} />}
+          accion={<Boton titulo="Pedir primera cita" icono={ArrowRight} style={{ flexDirection: 'row-reverse' }} onPress={() => router.push('/pedir')} />}
         />
       ) : (
         <>
-          <Texto variante="cuerpoSm" color={colores.tenue}>
-            {proximas.length === 0
-              ? 'No tienes citas próximas.'
-              : proximas.length >= MAXIMO_ACTIVAS
-                ? `Tienes ${proximas.length} citas, el máximo. Cancela una para pedir otra.`
-                : `${proximas.length} de ${MAXIMO_ACTIVAS} citas que puedes tener a la vez.`}
-          </Texto>
-          {proximas.length === 0 ? <Boton titulo="Pedir cita" icono={CalendarPlus} onPress={() => router.push('/pedir')} /> : null}
-          {proximas.map((c) => {
+          <Pestanas
+            opciones={[
+              { id: 'proximas', texto: 'Próximas' },
+              { id: 'pasadas', texto: 'Pasadas' },
+            ]}
+            activa={vista}
+            onCambio={setVista}
+          />
+          {vista === 'pasadas' ? <Pasadas citas={anteriores} /> : null}
+          {vista === 'proximas' && proximas.length === 0 ? (
+            <Aviso icono={CalendarPlus} titulo="Sin citas próximas" accion={<Boton titulo="Pedir cita" icono={CalendarPlus} onPress={() => router.push('/pedir')} />} />
+          ) : null}
+          {(vista === 'proximas' ? proximas : []).map((c) => {
             const cancelable = puedeCancelar(c);
             return (
               <Tarjeta key={c.id} style={{ gap: 6 }}>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
-                  <Texto variante="subtitulo" style={{ flexShrink: 1 }}>
-                    {`${diaHablado(c.inicio)}, ${horaHablada(c.inicio).reloj} ${horaHablada(c.inicio).parte}`}
-                  </Texto>
                   <InsigniaEstado estado={c.estado} />
+                  <Texto variante="cuerpoSm" color={colores.tenue}>
+                    {codigoCita(c.id)}
+                  </Texto>
                 </View>
-                <Texto variante="cuerpo">
+                <Texto variante="titulo" style={{ marginTop: 4 }}>
+                  {diaHablado(c.inicio)}
+                </Texto>
+                <Texto variante="encabezado">{`${horaHablada(c.inicio).reloj} ${horaHablada(c.inicio).parte}`}</Texto>
+                <Texto variante="cuerpo" style={{ marginTop: 6 }}>
                   {c.medicoNombre}
                 </Texto>
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-                  <MapPin size={24} color={colores.tenue} strokeWidth={1.9} />
+                  {c.modalidad === 'domicilio' ? <House size={22} color={ambar.punto} strokeWidth={2.1} /> : <MapPin size={22} color={colores.tenue} strokeWidth={2} />}
                   <Texto variante="cuerpoSm" color={colores.tenue} style={{ flex: 1 }}>
                     {c.modalidad === 'domicilio'
                       ? `A domicilio · ${c.domicilioDireccion ?? 'en tu casa'}`
@@ -92,7 +105,7 @@ function ListaCitas({ token }: { token: string }) {
                     <Texto variante="etiqueta" color={colores.tinta2}>
                       El médico propone otra hora
                     </Texto>
-                    <Texto variante="encabezado">{formatoFechaHora(c.inicioPropuesto)}</Texto>
+                    <Texto variante="encabezado">{cuandoBreve(c.inicioPropuesto)}</Texto>
                     {c.consultorioPropuesto && c.consultorioPropuesto !== c.consultorioNombre ? (
                       <Texto variante="cuerpoSm" color={colores.tinta2}>
                         En otro consultorio: {c.consultorioPropuesto}
@@ -175,18 +188,30 @@ function ListaCitas({ token }: { token: string }) {
                       <Boton
                         titulo="Cómo llegar"
                         icono={Navigation}
-                        variante="secundario"
+                        variante="utilidad"
                         compacto
                         onPress={() => abrirRuta(c.lat, c.lng)}
                       />
                     )}
                     {cancelable ? (
-                      <Boton
-                        titulo="Cancelar la cita"
-                        variante="peligro"
-                        compacto
-                        onPress={() => setConfirmando(c.id)}
-                      />
+                      <>
+                        {/* Con un cambio propuesto por el médico, primero se responde a ese. */}
+                        {c.estado === 'cambio_propuesto' ? null : (
+                          <Boton
+                            titulo="Reprogramar"
+                            icono={CalendarClock}
+                            variante="secundario"
+                            compacto
+                            onPress={() =>
+                              router.push({
+                                pathname: '/medico/[id]',
+                                params: { id: c.medicoId, mc: c.medicoConsultorioId, cambia: c.id, antes: c.inicio },
+                              })
+                            }
+                          />
+                        )}
+                        <Boton titulo="Cancelar la cita" variante="peligro" compacto onPress={() => setConfirmando(c.id)} />
+                      </>
                     ) : null}
                   </View>
                 )}
@@ -197,41 +222,55 @@ function ListaCitas({ token }: { token: string }) {
                 ) : null}
                 {!cancelable ? (
                   <Texto variante="cuerpoSm" color={colores.tenue}>
-                    Faltan menos de 2 horas: ya no se puede cancelar desde la app.
+                    Faltan menos de 2 horas: ya no se puede cambiar.
                   </Texto>
                 ) : null}
               </Tarjeta>
             );
           })}
 
-          {anteriores.length > 0 ? (
-            <>
-              <Texto variante="subtitulo" accessibilityRole="header" style={{ marginTop: espacios.sm }}>
-                Anteriores
+          {vista === 'proximas' && proximas.length > 0 ? (
+            llena ? (
+              <Texto variante="cuerpoSm" color={colores.tenue} style={{ textAlign: 'center' }}>
+                {`Ya tienes ${MAXIMO_ACTIVAS} citas, el máximo.`}
               </Texto>
-              {[...anteriores]
-                .sort((a, b) => b.inicio.localeCompare(a.inicio))
-                .map((c) => (
-                  <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 }}>
-                    <View style={{ flex: 1, gap: 1 }}>
-                      <Texto variante="encabezado">{c.medicoNombre}</Texto>
-                      <Texto variante="cuerpoSm" color={colores.tenue}>
-                        {cuandoCorto(c.inicio)}
-                      </Texto>
-                      {c.motivoFinal ? (
-                        <Texto variante="cuerpoSm" color={colores.tenue}>
-                          {c.motivoFinal}
-                        </Texto>
-                      ) : null}
-                    </View>
-                    {/* Ya pasó, pero el profesional aún no la cerró: su estado («Confirmada») confundiría. */}
-                    {ESTADOS_ACTIVOS.includes(c.estado) ? null : <InsigniaEstado estado={c.estado} />}
-                  </View>
-                ))}
-            </>
+            ) : (
+              <Boton titulo="Pedir nueva cita" icono={CalendarPlus} onPress={() => router.push('/pedir')} />
+            )
           ) : null}
         </>
       )}
     </Pantalla>
+  );
+}
+
+function Pasadas({ citas }: { citas: MiCita[] }) {
+  if (citas.length === 0) return <Aviso icono={CalendarClock} titulo="Sin citas pasadas" />;
+  const orden = [...citas].sort((a, b) => b.inicio.localeCompare(a.inicio));
+  return (
+    <VerMas
+      lista={orden}
+      dibujar={(c) => (
+        <Tarjeta key={c.id} style={{ gap: 4 }}>
+          {/* Ya pasó, pero el profesional aún no la cerró: su estado («Confirmada») confundiría. */}
+          {ESTADOS_ACTIVOS.includes(c.estado) ? null : <InsigniaEstado estado={c.estado} />}
+          <Texto variante="encabezado">{cuandoCorto(c.inicio)}</Texto>
+          <Texto variante="cuerpo">{c.medicoNombre}</Texto>
+          {c.motivoFinal ? (
+            <Texto variante="cuerpoSm" color={colores.tenue}>
+              {c.motivoFinal}
+            </Texto>
+          ) : null}
+          <Boton
+            titulo="Pedir otra vez"
+            etiquetaAccesible={`Pedir otra vez con ${c.medicoNombre}`}
+            variante="secundario"
+            compacto
+            style={{ marginTop: 8 }}
+            onPress={() => router.push({ pathname: '/medico/[id]', params: { id: c.medicoId } })}
+          />
+        </Tarjeta>
+      )}
+    />
   );
 }

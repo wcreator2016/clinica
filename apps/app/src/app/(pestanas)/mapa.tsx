@@ -1,17 +1,21 @@
-import * as Location from 'expo-location';
-import { router, useIsFocused } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowLeft, List, LocateFixed, Map as IconoMapa, MapPin, Navigation, WifiOff, X } from 'lucide-react-native';
+import { ArrowLeft, List, LocateFixed, Map as IconoMapa, MapPin, MapPinOff, Navigation, WifiOff, X } from 'lucide-react-native';
 import { useCallback, useContext, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Aviso, Boton, Cargando, EspacioBarra, Texto } from '@/componentes/base';
+import { Aviso, Boton, EspacioBarra, Texto } from '@/componentes/base';
 import { OpcionGrande } from '@/componentes/cristal';
-import { COLOR_TIPO, MapaApp, type Punto } from '@/componentes/mapa-app';
+import { ListaEsqueleto } from '@/componentes/esqueleto';
+import { LineaEstado, TarjetaLugarApp } from '@/componentes/lugar-app';
+import { COLOR_TIPO, MapaApp } from '@/componentes/mapa-app';
+import { useCiudad } from '@/datos/ciudad';
+import { metrosEntre, porCercania } from '@/datos/horario-texto';
 import { type Lugar, lugaresDeMapa, type PuntosMapa, type TipoLugar } from '@/datos/lugares';
 import { direccionLugar, mismoSitio, NOMBRE_TIPO, nombreLugar } from '@/datos/mapa-logica';
+import { type Punto, useUbicacion } from '@/datos/ubicacion';
 import { useDatos } from '@/datos/usar-datos';
-import { colores, ES_NOCHE, espacios, fuentes } from '@/tema/tokens';
+import { bordeVidrio, colores, ES_NOCHE, espacios, fondoActivo, fuentes } from '@/tema/tokens';
 import { abrirRuta } from '@/util/ruta';
 
 const TIPOS: { tipo: TipoLugar | null; texto: string }[] = [
@@ -32,13 +36,32 @@ export default function Mapa() {
   const [enLista, setEnLista] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [clave, setClave] = useState<string | null>(null);
-  const [yo, setYo] = useState<Punto | null>(null);
-  const [ubicando, setUbicando] = useState(false);
+  const [ir, setIr] = useState<Punto | null>(null);
+  const { yo, ubicando, ubicar } = useUbicacion();
+  // Desde un directorio llega con su tipo y su ciudad; `t` marca cada toque.
+  const { tipo: tipoPedido, ciudad: ciudadPedida, t } = useLocalSearchParams<{ tipo?: string; ciudad?: string; t?: string }>();
+  const { ciudad: suya } = useCiudad();
+  const [ciudad, setCiudad] = useState<string | null>(null);
+  const [tocado, setTocado] = useState<string | undefined>(undefined);
+  if (t !== tocado) {
+    setTocado(t);
+    setTipo(TIPOS.find((x) => x.tipo === tipoPedido)?.tipo ?? null);
+    setCiudad(ciudadPedida || null);
+    setClave(null);
+    setIr(null);
+    setEnLista(false);
+  }
 
   const todos = useMemo(() => (datos ? lugaresDeMapa(datos) : null), [datos]);
   // Un tipo sin ningún lugar no se ofrece: llevaría a un mapa vacío.
   const tipos = TIPOS.filter((t) => !t.tipo || t.tipo === tipo || todos?.some((l) => l.tipo === t.tipo));
   const lugares = useMemo(() => (todos ?? []).filter((l) => !tipo || l.tipo === tipo), [todos, tipo]);
+  // Se empieza por su ciudad: Venezuela entera, en un teléfono, son cuatro números juntos.
+  const encuadre = useMemo(() => {
+    const cerca = lugares.filter((l) => l.ciudad === (ciudad ?? suya));
+    return cerca.length > 0 ? cerca : lugares;
+  }, [lugares, ciudad, suya]);
+  const enOrden = useMemo(() => (yo ? porCercania(lugares, yo) : [...encuadre, ...lugares.filter((l) => !encuadre.includes(l))]), [lugares, encuadre, yo]);
   const elegido = lugares.find((l) => l.clave === clave) ?? null;
 
   const sinMapa = useCallback(() => {
@@ -47,21 +70,11 @@ export default function Mapa() {
   }, []);
 
   const ubicarme = async () => {
-    setUbicando(true);
     setAviso(null);
-    try {
-      const permiso = await Location.requestForegroundPermissionsAsync();
-      if (permiso.status !== 'granted') {
-        setAviso('Activa la ubicación en los ajustes del teléfono.');
-        return;
-      }
-      const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      setYo({ lat: p.coords.latitude, lng: p.coords.longitude });
-    } catch {
-      setAviso('No encontramos tu ubicación. Activa el GPS e inténtalo de nuevo.');
-    } finally {
-      setUbicando(false);
-    }
+    const r = await ubicar();
+    if ('error' in r) setAviso(r.error);
+    // Otro objeto cada vez: si ya se movió por el mapa, vuelve a llevarle.
+    else setIr({ ...r.punto });
   };
 
   const cabecera = (
@@ -107,7 +120,7 @@ export default function Mapa() {
                 setTipo(t.tipo);
                 setClave(null);
               }}
-              style={[estilos.chip, !enLista && estilos.flotante, enLista && { backgroundColor: colores.superficie2 }, puesto && { backgroundColor: colores.tinta }]}>
+              style={[estilos.chip, !enLista && estilos.flotante, enLista && { backgroundColor: colores.superficie, borderWidth: 1, borderColor: bordeVidrio }, puesto && { backgroundColor: fondoActivo, borderColor: fondoActivo }]}>
               {t.tipo ? <View style={[estilos.punto, { backgroundColor: COLOR_TIPO[t.tipo] }]} /> : null}
               <Texto style={{ fontFamily: fuentes.semi }} color={puesto ? colores.sobreTinta : colores.tinta}>
                 {t.texto}
@@ -138,18 +151,20 @@ export default function Mapa() {
             accion={<Boton titulo="Reintentar" variante="secundario" onPress={() => void recargar()} />}
           />
         ) : todos === null ? (
-          <Cargando />
+          <View style={{ paddingHorizontal: 20 }}>
+            <ListaEsqueleto filas={5} alto={104} />
+          </View>
         ) : (
           <FlatList
-            data={lugares}
+            data={enOrden}
             keyExtractor={(l) => l.clave}
-            renderItem={({ item }) => <FilaLugar lugar={item} />}
-            contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: barra + espacios.md }}
+            renderItem={({ item }) => <FilaLugar lugar={item} yo={yo} />}
+            contentContainerStyle={{ gap: 12, paddingHorizontal: 20, paddingBottom: barra + espacios.md }}
             ListEmptyComponent={
               <Aviso
-                icono={MapPin}
-                titulo="Todavía no hay lugares"
-                texto={tipo ? 'No hay ninguno de este tipo. Prueba con otro.' : 'Prueba más tarde.'}
+                icono={tipo ? MapPinOff : MapPin}
+                titulo="No hay lugares"
+                accion={tipo ? <Boton titulo="Limpiar filtros" variante="utilidad" onPress={() => setTipo(null)} /> : undefined}
               />
             }
           />
@@ -161,7 +176,7 @@ export default function Mapa() {
   return (
     <View style={{ flex: 1 }}>
       {enfocada ? <StatusBar style={ES_NOCHE ? 'light' : 'dark'} /> : null}
-      <MapaApp lugares={lugares} elegido={elegido} yo={yo} onElegir={setClave} onFallo={sinMapa} abajo={barra} />
+      <MapaApp lugares={lugares} encuadre={encuadre} elegido={elegido} yo={yo} ir={ir} onElegir={setClave} onFallo={sinMapa} abajo={barra} />
       <SafeAreaView style={StyleSheet.absoluteFill} edges={['top', 'left', 'right']} pointerEvents="box-none">
         {cabecera}
         <View style={{ flex: 1 }} pointerEvents="none" />
@@ -169,7 +184,7 @@ export default function Mapa() {
           <View style={{ alignItems: 'flex-end' }} pointerEvents="box-none">
             <BotonRedondo icono={LocateFixed} etiqueta="Ir a mi ubicación" flotante cargando={ubicando} onPress={() => void ubicarme()} />
           </View>
-          {elegido ? <FichaLugar key={elegido.clave} sitio={mismoSitio(lugares, elegido.clave)} onCerrar={() => setClave(null)} onElegir={setClave} /> : null}
+          {elegido ? <FichaLugar key={elegido.clave} sitio={mismoSitio(lugares, elegido.clave)} yo={yo} onCerrar={() => setClave(null)} onElegir={setClave} /> : null}
         </View>
       </SafeAreaView>
     </View>
@@ -203,7 +218,7 @@ function BotonRedondo({
 }
 
 /** El lugar tocado. Si en el mismo edificio hay varios, se pasa de uno a otro. */
-function FichaLugar({ sitio, onCerrar, onElegir }: { sitio: Lugar[]; onCerrar: () => void; onElegir: (clave: string) => void }) {
+function FichaLugar({ sitio, yo, onCerrar, onElegir }: { sitio: Lugar[]; yo: Punto | null; onCerrar: () => void; onElegir: (clave: string) => void }) {
   const lugar = sitio[0];
   const otros = sitio.slice(1);
   const medicos = lugar.medicos.length;
@@ -221,6 +236,7 @@ function FichaLugar({ sitio, onCerrar, onElegir }: { sitio: Lugar[]; onCerrar: (
           <Texto variante="subtitulo" numberOfLines={2} accessibilityLiveRegion="polite">
             {nombreLugar(lugar)}
           </Texto>
+          <LineaEstado horario={lugar.horario} metros={yo ? metrosEntre(yo, lugar) : null} />
           <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={2}>
             {direccionLugar(lugar)}
           </Texto>
@@ -235,11 +251,11 @@ function FichaLugar({ sitio, onCerrar, onElegir }: { sitio: Lugar[]; onCerrar: (
         </Pressable>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Boton titulo="Cómo llegar" variante="utilidad" icono={Navigation} compacto style={{ flex: 1 }} onPress={() => abrirRuta(lugar.lat, lugar.lng)} />
+        <Boton titulo="Cómo llegar" variante="utilidad" icono={Navigation} compacto style={estilos.medio} onPress={() => abrirRuta(lugar.lat, lugar.lng)} />
         {lugar.enlace ? (
-          <Boton titulo="Ver ficha" variante="secundario" compacto style={{ flex: 1 }} onPress={() => router.push(lugar.enlace as never)} />
+          <Boton titulo="Ver ficha" variante="secundario" compacto style={estilos.medio} onPress={() => router.push(lugar.enlace as never)} />
         ) : medicos > 1 ? (
-          <Boton titulo={viendo ? 'Cerrar' : 'Ver médicos'} variante="secundario" compacto style={{ flex: 1 }} onPress={() => setViendo(!viendo)} />
+          <Boton titulo={viendo ? 'Cerrar' : 'Ver médicos'} variante="secundario" compacto style={estilos.medio} onPress={() => setViendo(!viendo)} />
         ) : null}
       </View>
       {/* Un consultorio compartido no tiene ficha propia: se abre la de cada médico. */}
@@ -266,28 +282,20 @@ function FichaLugar({ sitio, onCerrar, onElegir }: { sitio: Lugar[]; onCerrar: (
   );
 }
 
-function FilaLugar({ lugar }: { lugar: Lugar }) {
+function FilaLugar({ lugar, yo }: { lugar: Lugar; yo: Punto | null }) {
   const nombre = nombreLugar(lugar);
-  const direccion = direccionLugar(lugar);
+  const medicos = lugar.medicos.length;
+  const quien = medicos === 0 ? null : medicos === 1 ? lugar.medicos[0].nombre : `${medicos} profesionales`;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Cómo llegar a ${nombre}. ${NOMBRE_TIPO[lugar.tipo]}. ${direccion}`}
-      onPress={() => abrirRuta(lugar.lat, lugar.lng)}
-      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }, pressed && { opacity: 0.6 }]}>
-      <View style={{ flex: 1, gap: 1 }}>
-        <Texto variante="encabezado">{nombre}</Texto>
-        <Texto variante="cuerpoSm" color={colores.tenue}>
-          {direccion}
-        </Texto>
-        <Texto variante="cuerpoSm" color={colores.tenue} numberOfLines={1}>
-          {lugar.medicos.length > 0 ? lugar.medicos.map((m) => m.nombre).join(' · ') : NOMBRE_TIPO[lugar.tipo]}
-        </Texto>
-      </View>
-      <View style={[estilos.redondo, { backgroundColor: colores.aguaSuave }]}>
-        <Navigation size={19} color={colores.aguaTexto} strokeWidth={2.1} />
-      </View>
-    </Pressable>
+    <TarjetaLugarApp
+      nombre={nombre}
+      detalle={[NOMBRE_TIPO[lugar.tipo], quien].filter(Boolean).join(' · ')}
+      direccion={direccionLugar(lugar)}
+      horario={lugar.horario}
+      metros={yo ? metrosEntre(yo, lugar) : null}
+      destino={lugar}
+      onPress={() => (lugar.enlace ? router.push(lugar.enlace as never) : abrirRuta(lugar.lat, lugar.lng))}
+    />
   );
 }
 
@@ -308,5 +316,7 @@ const estilos = StyleSheet.create({
   aviso: { marginHorizontal: 20, borderRadius: 16, padding: 14, backgroundColor: colores.superficie2 },
   abajo: { paddingHorizontal: 16, gap: 12 },
   ficha: { borderRadius: 24, padding: 18, gap: 14 },
+  // A medias en 360 px: con el relleno normal, «Cómo llegar» se parte en dos líneas.
+  medio: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', paddingHorizontal: 10 },
   cerrar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.superficie2 },
 });

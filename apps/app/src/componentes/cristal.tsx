@@ -228,21 +228,6 @@ export function OpcionGrande({
   );
 }
 
-/** Cabecera de la ficha de un lugar: icono grande, nombre y qué es. */
-export function CabezaFicha({ icono, titulo, detalle }: { icono: LucideIcon; titulo: string; detalle: string }) {
-  return (
-    <View style={{ alignItems: 'center', gap: 8 }}>
-      <Retrato icono={icono} tamano={96} />
-      <Texto variante="titulo" accessibilityRole="header" style={{ textAlign: 'center' }}>
-        {titulo}
-      </Texto>
-      <Texto variante="cuerpo" color={colores.tenue} style={{ textAlign: 'center' }}>
-        {detalle}
-      </Texto>
-    </View>
-  );
-}
-
 /** Un dato con su icono delante. */
 export function Dato({ icono: Icono, children }: { icono: LucideIcon; children: ReactNode }) {
   return (
