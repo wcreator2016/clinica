@@ -31,6 +31,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android.blockedPermissions = [...(android.blockedPermissions ?? []), 'android.permission.SYSTEM_ALERT_WINDOW'];
   }
 
+  // APK para repartir a mano: sin las copias para emuladores y con el motor comprimido, de unos 160 MB a unos 40.
+  // La de Google Play no lo necesita: Google ya le manda a cada teléfono solo lo suyo.
+  if (process.env.EAS_BUILD && !['development', 'production'].includes(process.env.EAS_BUILD_PROFILE ?? '')) {
+    plugins.push(['expo-build-properties', { android: { buildArchs: ['arm64-v8a', 'armeabi-v7a'], useLegacyPackaging: true } }]);
+  }
+
   const listo: ExpoConfig = { ...config, android, name: config.name ?? 'Sanu', slug: config.slug ?? 'sanuapp', scheme: esquemas, plugins };
 
   // Android solo deja usar `http://` si se pide: hace falta en una APK de prueba contra la API de un computador.
