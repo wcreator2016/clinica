@@ -1,6 +1,6 @@
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowLeft, Check, ChevronDown, List, LocateFixed, Map as IconoMapa, MapPin, MapPinOff, Navigation, SlidersHorizontal, WifiOff, X } from 'lucide-react-native';
+import { ArrowLeft, Check, ChevronDown, FlaskConical, Hospital, List, LocateFixed, Map as IconoMapa, MapPin, MapPinOff, Navigation, Pill, ScanLine, SlidersHorizontal, Stethoscope, WifiOff, X } from 'lucide-react-native';
 import { useCallback, useContext, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -30,6 +30,26 @@ const TIPOS: { tipo: TipoLugar | null; texto: string }[] = [
   { tipo: 'laboratorio', texto: 'Laboratorios' },
   { tipo: 'imagen', texto: 'Rayos X' },
 ];
+
+/** Los mismos dibujos que llevan las gotas del mapa. */
+const ICONO_TIPO: Record<TipoLugar, typeof MapPin> = {
+  consultorio: Stethoscope,
+  clinica: Hospital,
+  farmacia: Pill,
+  laboratorio: FlaskConical,
+  imagen: ScanLine,
+};
+
+/** El icono de un tipo en su cuadro de color; `invertido`, sobre el azul de lo elegido. */
+function IconoDeTipo({ tipo, tamano, invertido = false }: { tipo: TipoLugar | null; tamano: number; invertido?: boolean }) {
+  const Icono = tipo ? ICONO_TIPO[tipo] : MapPin;
+  const color = tipo ? COLOR_TIPO[tipo] : fondoActivo;
+  return (
+    <View style={[estilos.icono, { width: tamano, height: tamano, borderRadius: tamano / 3, backgroundColor: invertido ? '#FFFFFF' : color }]}>
+      <Icono size={Math.round(tamano * 0.6)} color={invertido ? color : '#FFFFFF'} strokeWidth={2.3} />
+    </View>
+  );
+}
 
 /** «Cómo llegar»: el mapa con los lugares o los mismos lugares en lista (también es la salida si el mapa no carga). */
 export default function Mapa() {
@@ -216,7 +236,7 @@ function BotonFiltrar({ tipo, flotante, onPress }: { tipo: TipoLugar | null; flo
       accessibilityLabel={tipo ? `Viendo ${texto}. Cambiar` : 'Filtrar los lugares'}
       onPress={onPress}
       style={[estilos.pildora, flotante && estilos.flotante, tipo !== null && { backgroundColor: fondoActivo }]}>
-      {tipo ? <View style={[estilos.punto, { backgroundColor: COLOR_TIPO[tipo] }]} /> : <SlidersHorizontal size={20} color={color} strokeWidth={2.1} />}
+      {tipo ? <IconoDeTipo tipo={tipo} tamano={28} invertido /> : <SlidersHorizontal size={20} color={color} strokeWidth={2.1} />}
       <Texto maxFontSizeMultiplier={1.3} numberOfLines={1} color={color} style={{ fontFamily: fuentes.semi, flexShrink: 1 }}>
         {tipo ? texto : 'Filtrar'}
       </Texto>
@@ -234,7 +254,7 @@ function OpcionTipo({ tipo, texto, puesta, onPress }: { tipo: TipoLugar | null; 
       accessibilityState={{ selected: puesta }}
       onPress={onPress}
       style={[estilos.opcion, puesta && { backgroundColor: fondoActivo, borderColor: fondoActivo }]}>
-      {tipo ? <View style={[estilos.punto, estilos.puntoGrande, { backgroundColor: COLOR_TIPO[tipo] }]} /> : null}
+      <IconoDeTipo tipo={tipo} tamano={40} invertido={puesta} />
       <Texto variante="encabezado" color={color} style={{ flex: 1 }}>
         {texto}
       </Texto>
@@ -280,7 +300,7 @@ function FichaLugar({ sitio, yo, onCerrar, onElegir }: { sitio: Lugar[]; yo: Pun
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-            <View style={[estilos.punto, { backgroundColor: COLOR_TIPO[lugar.tipo] }]} />
+            <IconoDeTipo tipo={lugar.tipo} tamano={26} />
             <Texto variante="cuerpoSm" color={colores.tenue}>
               {NOMBRE_TIPO[lugar.tipo]}
             </Texto>
@@ -366,9 +386,8 @@ const estilos = crearEstilos(() => ({
   pildora: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, borderRadius: 24, paddingHorizontal: 16, flexShrink: 1, backgroundColor: colores.superficie2 },
   acciones: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   volverAlMapa: { position: 'absolute', left: 16 },
-  opcion: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20, borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie },
-  puntoGrande: { width: 16, height: 16, borderRadius: 8 },
-  punto: { width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: '#FFFFFF' },
+  opcion: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingLeft: 12, paddingRight: 18, paddingVertical: 9, borderRadius: 20, borderWidth: 1, borderColor: bordeVidrio, backgroundColor: colores.superficie },
+  icono: { alignItems: 'center', justifyContent: 'center' },
   aviso: { marginHorizontal: 20, borderRadius: 16, padding: 14, backgroundColor: colores.superficie2 },
   abajo: { paddingHorizontal: 16, gap: 12 },
   ficha: { borderRadius: 24, padding: 18, gap: 14 },
